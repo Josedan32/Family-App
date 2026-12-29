@@ -1,0 +1,25 @@
+"""Every personal hub route is owner-only (docs/visibility-rules.md §5.5).
+
+`/me` is exempt from the visibility coverage test because a member always sees
+their own data. The hub needs its own guard: being signed in is not enough.
+"""
+
+from fastapi.dependencies.models import Dependant
+
+from family_api.security.hub import hub_member
+
+from .test_route_coverage import _effective_routes
+
+
+def _is_guarded(dependant: Dependant) -> bool:
+    if dependant.call is hub_member:
+        return True
+    return any(_is_guarded(sub) for sub in dependant.dependencies)
+
+
+def test_every_hub_route_requires_hub_access() -> None:
+    routes = [r for r in _effective_routes() if r.path.startswith("/api/v1/me/hub")]
+
+    assert routes, "no hub routes found: this guard would pass vacuously"
+    offenders = [r.path for r in routes if not _is_guarded(r.dependant)]
+    assert offenders == []

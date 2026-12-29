@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/Input";
 import { clientFetch } from "@/lib/api/client";
 import { pushToast } from "@/lib/toast";
 
-interface Category {
+export interface Category {
   id: string;
   name: string;
   kind: string;
@@ -29,6 +29,15 @@ interface EditableTransaction {
   payment_method: string;
 }
 
+/** What another form already knows about a movement that does not exist yet. */
+export interface TransactionDraft {
+  amount_minor: number;
+  category_ids: string[];
+  occurred_on: string;
+  note: string;
+  payment_method: PaymentMethod;
+}
+
 const FREQUENCIES = ["monthly", "once", "biweekly"] as const;
 type Frequency = (typeof FREQUENCIES)[number];
 
@@ -38,8 +47,8 @@ const FREQUENCY_LABEL: Record<Frequency, string> = {
   biweekly: "Quincenal",
 };
 
-const PAYMENT_METHODS = ["cash", "nequi", "bancolombia"] as const;
-type PaymentMethod = (typeof PAYMENT_METHODS)[number];
+export const PAYMENT_METHODS = ["cash", "nequi", "bancolombia"] as const;
+export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 
 export const PAYMENT_METHOD_LABEL: Record<PaymentMethod, string> = {
   cash: "Efectivo",
@@ -51,7 +60,7 @@ function isFrequency(value: string | null | undefined): value is Frequency {
   return FREQUENCIES.includes(value as Frequency);
 }
 
-function isPaymentMethod(value: string | null | undefined): value is PaymentMethod {
+export function isPaymentMethod(value: string | null | undefined): value is PaymentMethod {
   return PAYMENT_METHODS.includes(value as PaymentMethod);
 }
 
@@ -59,32 +68,37 @@ export function TransactionForm({
   kind,
   currency,
   transaction,
+  initial,
   onDone,
 }: {
   kind: "income" | "expense";
   currency: string;
   /** Present in edit mode: prefills the form and PATCHes instead of creating. */
   transaction?: EditableTransaction;
-  onDone: () => void;
+  /** Create mode only: starting values. */
+  initial?: TransactionDraft;
+  onDone: (paymentMethod: PaymentMethod) => void;
 }) {
   const queryClient = useQueryClient();
-  const [amount, setAmount] = useState(transaction?.amount_minor ?? 0);
+  const [amount, setAmount] = useState(transaction?.amount_minor ?? initial?.amount_minor ?? 0);
   const [amountTouched, setAmountTouched] = useState(false);
   const [categoryIds, setCategoryIds] = useState<string[]>(
-    transaction?.categories.map((c) => c.id) ?? [],
+    transaction?.categories.map((c) => c.id) ?? initial?.category_ids ?? [],
   );
   const [categoryTouched, setCategoryTouched] = useState(false);
   const [occurredOn, setOccurredOn] = useState(
-    transaction?.occurred_on ?? new Date().toISOString().slice(0, 10),
+    transaction?.occurred_on ?? initial?.occurred_on ?? new Date().toISOString().slice(0, 10),
   );
   const [name, setName] = useState(transaction?.name ?? "");
-  const [note, setNote] = useState(transaction?.note ?? "");
+  const [note, setNote] = useState(transaction?.note ?? initial?.note ?? "");
   const [isRecurring, setIsRecurring] = useState(transaction?.is_recurring ?? false);
   const [frequency, setFrequency] = useState<Frequency>(
     isFrequency(transaction?.frequency) ? transaction.frequency : "monthly",
   );
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(
-    isPaymentMethod(transaction?.payment_method) ? transaction.payment_method : "cash",
+    isPaymentMethod(transaction?.payment_method) 
+      ? transaction.payment_method
+      : initial?.payment_method ?? "cash",
   );
   // Only when creating an expense: it becomes a household expense the member
   // paid, which counts toward their quota in the open period (FR-M4-12).
@@ -150,10 +164,11 @@ export function TransactionForm({
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["transactions"] });
       await queryClient.invalidateQueries({ queryKey: ["monthly-summary"] });
+      await queryClient.invalidateQueries({ queryKey: ["personal-finance"] });
       if (asContribution) {
         pushToast({ message: "Gasto registrado como tu aporte", type: "success" });
       }
-      onDone();
+      onDone(paymentMethod);
     },
   });
 

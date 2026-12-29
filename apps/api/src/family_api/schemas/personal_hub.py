@@ -1,0 +1,62 @@
+from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from family_api.schemas.finance_summary import MonthlySummaryResponse
+
+
+class HubAccessResponse(BaseModel):
+    enabled: bool
+
+
+class SetBudgetRequest(BaseModel):
+    amount_minor: int = Field(gt=0)
+
+
+class BudgetLimitResponse(BaseModel):
+    category_id: UUID
+    amount_minor: int
+
+
+class CategorySlice(BaseModel):
+    """`category_id` is null for the grouped tail."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    category_id: UUID | None
+    name: str
+    amount_minor: int
+    share_bp: int
+
+
+class MonthPoint(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    period: str
+    income_minor: int
+    expenses_minor: int
+    savings_balance_minor: int
+
+
+class BudgetLine(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    category_id: UUID
+    name: str
+    limit_minor: int | None
+    spent_minor: int
+    card_spent_minor: int
+    used_bp: int | None
+    exceeded: bool
+    over_minor: int
+
+
+class FinanceOverviewResponse(BaseModel):
+    period: str
+    currency: str
+    summary: MonthlySummaryResponse
+    categories: list[CategorySlice]
+    months: list[MonthPoint]
+    budgets: list[BudgetLine]
+    uncategorized_card_minor: int
+    category_usage: list[UUID]

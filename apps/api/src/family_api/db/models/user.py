@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from uuid import UUID
 
-from sqlalchemy import Date, DateTime, ForeignKey, String, Text
+from sqlalchemy import Boolean, Date, DateTime, ForeignKey, String, Text
 from sqlalchemy.dialects.postgresql import CITEXT
 from sqlalchemy.dialects.postgresql import UUID as PgUUID
 from sqlalchemy.orm import Mapped, mapped_column
@@ -19,6 +19,11 @@ class User(Base, TimestampMixin):
     photo_url: Mapped[str | None] = mapped_column(Text, nullable=True)
     # Age is derived from this at read time and never stored (FR-M1-06).
     birth_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    # Opens the personal hub to this one person. Only scripts/personal_hub.py
+    # writes it: no endpoint may, and the admin role does not imply it.
+    personal_hub_enabled: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default="false"
+    )
 
 
 class RefreshToken(Base):

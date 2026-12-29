@@ -34,7 +34,17 @@ function DetailRow({ label, children }: { label: string; children: React.ReactNo
   );
 }
 
-export function TransactionDetailView({ transactionId }: { transactionId: string }) {
+export function TransactionDetailView({
+  transactionId,
+  onDeleted,
+  inlineEdit = false,
+}: {
+  transactionId: string;
+  /** Replaces the return to that month's list. */
+  onDeleted?: () => void;
+  /** Already in a sheet: the form takes this view's place instead of stacking another. */
+  inlineEdit?: boolean;
+}) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState(false);
@@ -50,9 +60,18 @@ export function TransactionDetailView({ transactionId }: { transactionId: string
     mutationFn: () => clientFetch(`/me/transactions/${transactionId}`, { method: "DELETE" }),
     onSuccess: async () => {
       const transaction = query.data;
-      await queryClient.invalidateQueries({ queryKey: ["transactions"] });
+      // Still mounted for a moment: refetching what was just deleted is a 404.
+      await queryClient.invalidateQueries({
+        queryKey: ["transactions"],
+        predicate: ({ queryKey }) => queryKey[2] !== transactionId,
+      });
       await queryClient.invalidateQueries({ queryKey: ["monthly-summary"] });
+      await queryClient.invalidateQueries({ queryKey: ["personal-finance"] });
       pushToast({ message: "Movimiento eliminado", type: "info" });
+      if (onDeleted) {
+        onDeleted();
+        return;
+      }
       if (transaction) {
         router.push(
           `/finanzas?tab=${transaction.kind}&mes=${transaction.occurred_on.slice(0, 7)}`,
@@ -71,6 +90,16 @@ export function TransactionDetailView({ transactionId }: { transactionId: string
   const transaction = query.data;
   const derived = derivedSource(transaction.source);
   const isIncome = transaction.kind === "income";
+
+  const form = (
+    <TransactionForm
+      kind={transaction.kind}
+      currency={transaction.currency}
+      transaction={transaction}
+      onDone={() => setEditing(false)}
+    />
+  );
+  if (inlineEdit && editing) return form;
 
   return (
     <div className="flex flex-col gap-4">
@@ -168,12 +197,7 @@ export function TransactionDetailView({ transactionId }: { transactionId: string
         onClose={() => setEditing(false)}
         title={isIncome ? "Editar ingreso" : "Editar gasto"}
       >
-        <TransactionForm
-          kind={transaction.kind}
-          currency={transaction.currency}
-          transaction={transaction}
-          onDone={() => setEditing(false)}
-        />
+        {form}
       </Sheet>
     </div>
   );

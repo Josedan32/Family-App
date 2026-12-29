@@ -300,3 +300,23 @@ export function IconMoon(props: IconProps) {
     </svg>
   );
 }
+
+export function IconDumbbell(props: IconProps) {
+  return (
+    <svg {...LINE_PROPS} {...props}>
+      <path d="M8.5 12h7" />
+      <rect x="5" y="6.5" width="3.5" height="11" rx="1.2" />
+      <rect x="15.5" y="6.5" width="3.5" height="11" rx="1.2" />
+      <path d="M2.5 10v4M21.5 10v4" />
+    </svg>
+  );
+}
+
+export function IconMap(props: IconProps) {
+  return (
+    <svg {...LINE_PROPS} {...props}>
+      <path d="M9 4 3.5 6.5v13L9 17l6 3 5.5-2.5v-13L15 7 9 4Z" />
+      <path d="M9 4v13M15 7v13" />
+    </svg>
+  );
+}

@@ -1,6 +1,6 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Sheet } from "../ui/Sheet";
 
@@ -52,5 +52,63 @@ describe("Sheet", () => {
 
     expect(latest).toHaveBeenCalledTimes(1);
     expect(first).not.toHaveBeenCalled();
+  });
+});
+
+describe("Sheet closing", () => {
+  function setReducedMotion(reduced: boolean) {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: reduced && query.includes("reduced-motion"),
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+  }
+  const sheet = (open: boolean, animated?: boolean) => (
+    <Sheet open={open} onClose={() => undefined} title="Detalle" animated={animated}>
+      contenido
+    </Sheet>
+  );
+
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it("disappears at once by default", () => {
+    const { rerender } = render(sheet(true));
+    rerender(sheet(false));
+    expect(screen.queryByText("contenido")).toBeNull();
+  });
+
+  it("stays until its exit ends when animated, out of reach meanwhile", () => {
+    setReducedMotion(false);
+    const { rerender } = render(sheet(true, true));
+    rerender(sheet(false, true));
+
+    expect(screen.getByText("contenido")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    act(() => void vi.advanceTimersByTime(300));
+    expect(screen.queryByText("contenido")).toBeNull();
+  });
+
+  it("survives being reopened during its exit", () => {
+    setReducedMotion(false);
+    const { rerender } = render(sheet(true, true));
+    rerender(sheet(false, true));
+    act(() => void vi.advanceTimersByTime(150));
+    rerender(sheet(true, true));
+    act(() => void vi.advanceTimersByTime(1000));
+
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("does not wait when motion is reduced", () => {
+    setReducedMotion(true);
+    const { rerender } = render(sheet(true, true));
+    rerender(sheet(false, true));
+    act(() => void vi.advanceTimersByTime(0));
+    expect(screen.queryByText("contenido")).toBeNull();
   });
 });
