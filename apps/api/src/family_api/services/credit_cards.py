@@ -9,6 +9,7 @@ read of a debt — nothing here is a background job.
 from datetime import date, timedelta
 from decimal import Decimal
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -19,16 +20,23 @@ from family_api.db.models.credit_card import (
     CreditCardPurchase,
     CreditCardStatement,
 )
-from family_api.db.models.household import HouseholdMember
+from family_api.db.models.household import Household, HouseholdMember
 from family_api.db.models.seeded import Category
 from family_api.errors import DomainError, NotFoundError
 from family_api.ids import new_id
+from family_api.periods import today_in
 from family_api.services.credit_card_statements import (
     compute_statement,
     installment_due_in_cycle,
     next_cutoff_on_or_after,
 )
 from family_api.services.transactions import CategoryKindMismatchError
+
+# Rows written without the column count on their own date.
+_PURCHASE_COUNTS_ON = func.coalesce(
+    CreditCardPurchase.counts_on, CreditCardPurchase.purchased_on
+)
+_PAYMENT_COUNTS_ON = func.coalesce(CreditCardPayment.counts_on, CreditCardPayment.paid_on)
 
 
 class CreditCardHasActivityError(DomainError):
@@ -106,6 +114,44 @@ async def latest_statement(session: AsyncSession, card_id: UUID) -> CreditCardSt
     return statement
 
 
+async def _timezone(session: AsyncSession, household_id: UUID) -> str:
+    timezone = await session.scalar(
+        select(Household.timezone).where(Household.id == household_id)
+    )
+    assert timezone is not None
+    return timezone
+
+
+async def _today(session: AsyncSession, household_id: UUID) -> date:
+    return today_in(await _timezone(session, household_id))
+
+
+async def _open_cycle_start(
+    session: AsyncSession, card: CreditCard, last: CreditCardStatement | None
+) -> date:
+    """The day after the last statement or, before any, the household's day on
+    which the card was created."""
+    if last:
+        return last.cycle_ends_on + timedelta(days=1)
+    timezone = await _timezone(session, card.household_id)
+    return card.created_at.astimezone(ZoneInfo(timezone)).date()
+
+
+async def _lock_card(session: AsyncSession, card_id: UUID) -> None:
+    await session.execute(
+        select(CreditCard.id).where(CreditCard.id == card_id).with_for_update()
+    )
+
+
+async def _counts_on(session: AsyncSession, card: CreditCard, entry_date: date) -> date:
+    """An entry older than the open cycle counts in the open cycle: the ones
+    before it are closed and never change (INV-D-14). The lock keeps that
+    cycle from closing before the entry is saved."""
+    await _lock_card(session, card.id)
+    last = await latest_statement(session, card.id)
+    return max(entry_date, await _open_cycle_start(session, card, last))
+
+
 async def _all_installment_purchases(
     session: AsyncSession, card_id: UUID
 ) -> list[CreditCardPurchase]:
@@ -135,6 +181,7 @@ def _installments_due(
             first_installment_on=p.first_installment_on,
             cycle_starts_on=starts_on,
             cycle_ends_on=ends_on,
+            counts_on=p.counted_on,
         )
     return total
 
@@ -151,11 +198,9 @@ async def ensure_statements_current(
     lock on the card serializes concurrent readers, so the second one sees
     what the first committed instead of colliding on uq_ccs_card_cycle."""
     generated: list[CreditCardStatement] = []
-    await session.execute(
-        select(CreditCard.id).where(CreditCard.id == card.id).with_for_update()
-    )
+    await _lock_card(session, card.id)
     last = await latest_statement(session, card.id)
-    cycle_start = (last.cycle_ends_on + timedelta(days=1)) if last else card.created_at.date()
+    cycle_start = await _open_cycle_start(session, card, last)
     opening_balance = last.closing_balance_minor if last else 0
     installment_purchases = await _all_installment_purchases(session, card.id)
 
@@ -168,15 +213,13 @@ async def ensure_statements_current(
             select(func.coalesce(func.sum(CreditCardPurchase.amount_minor), 0)).where(
                 CreditCardPurchase.card_id == card.id,
                 CreditCardPurchase.installments_total.is_(None),
-                CreditCardPurchase.purchased_on >= cycle_start,
-                CreditCardPurchase.purchased_on <= cycle_end,
+                _PURCHASE_COUNTS_ON.between(cycle_start, cycle_end),
             )
         )
         payments_total = await session.scalar(
             select(func.coalesce(func.sum(CreditCardPayment.amount_minor), 0)).where(
                 CreditCardPayment.card_id == card.id,
-                CreditCardPayment.paid_on >= cycle_start,
-                CreditCardPayment.paid_on <= cycle_end,
+                _PAYMENT_COUNTS_ON.between(cycle_start, cycle_end),
             )
         )
         installments_due = _installments_due(installment_purchases, cycle_start, cycle_end)
@@ -226,21 +269,19 @@ async def current_cycle_balance(session: AsyncSession, card: CreditCard, today: 
     Counts the open cycle exactly as `ensure_statements_current` will close
     it: cash purchases in full, installment plans only for what is due."""
     last = await latest_statement(session, card.id)
-    cycle_start = (last.cycle_ends_on + timedelta(days=1)) if last else card.created_at.date()
+    cycle_start = await _open_cycle_start(session, card, last)
     opening = last.closing_balance_minor if last else 0
     purchases = await session.scalar(
         select(func.coalesce(func.sum(CreditCardPurchase.amount_minor), 0)).where(
             CreditCardPurchase.card_id == card.id,
             CreditCardPurchase.installments_total.is_(None),
-            CreditCardPurchase.purchased_on >= cycle_start,
-            CreditCardPurchase.purchased_on <= today,
+            _PURCHASE_COUNTS_ON.between(cycle_start, today),
         )
     )
     payments = await session.scalar(
         select(func.coalesce(func.sum(CreditCardPayment.amount_minor), 0)).where(
             CreditCardPayment.card_id == card.id,
-            CreditCardPayment.paid_on >= cycle_start,
-            CreditCardPayment.paid_on <= today,
+            _PAYMENT_COUNTS_ON.between(cycle_start, today),
         )
     )
     installments_due = _installments_due(
@@ -253,7 +294,9 @@ async def total_outstanding(session: AsyncSession, member_id: UUID) -> int:
     cards = await list_cards(session, member_id)
     total = 0
     for card in cards:
-        await ensure_statements_current(session, card, date.today())
+        await ensure_statements_current(
+            session, card, await _today(session, card.household_id)
+        )
         total += await outstanding_minor(session, card.id)
     return total
 
@@ -311,6 +354,7 @@ async def add_purchase(
         purchased_on=purchased_on, installments_total=installments_total,
         installment_amount_minor=installment_amount_minor,
         first_installment_on=first_installment_on,
+        counts_on=await _counts_on(session, card, purchased_on),
     )
     session.add(purchase)
     await session.flush()
@@ -334,7 +378,7 @@ async def delete_purchase(
     if purchase is None:
         raise NotFoundError
     cutoff = await _billed_cutoff(session, card.id)
-    if cutoff is not None and purchase.purchased_on <= cutoff:
+    if cutoff is not None and purchase.counted_on <= cutoff:
         raise PurchaseAlreadyBilledError
     await session.delete(purchase)
     await session.flush()
@@ -352,6 +396,7 @@ async def add_payment(
     payment = CreditCardPayment(
         id=new_id(), household_id=card.household_id, card_id=card.id,
         amount_minor=amount_minor, paid_on=paid_on, note=note,
+        counts_on=await _counts_on(session, card, paid_on),
     )
     session.add(payment)
     await session.flush()
@@ -370,7 +415,7 @@ async def delete_payment(
     if payment is None:
         raise NotFoundError
     cutoff = await _billed_cutoff(session, card.id)
-    if cutoff is not None and payment.paid_on <= cutoff:
+    if cutoff is not None and payment.counted_on <= cutoff:
         raise PaymentAlreadyBilledError
     await session.delete(payment)
     await session.flush()
@@ -403,7 +448,7 @@ async def get_card_detail(
     session: AsyncSession, member: HouseholdMember, card_id: UUID
 ) -> CardDetail:
     card = await _get_owned_card(session, member, card_id)
-    await ensure_statements_current(session, card, date.today())
+    await ensure_statements_current(session, card, await _today(session, card.household_id))
     purchases = list(
         await session.scalars(
             select(CreditCardPurchase)

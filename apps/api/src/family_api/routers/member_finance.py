@@ -6,7 +6,6 @@ build. That is deliberate.
 """
 
 from datetime import date
-from datetime import date as date_type
 from typing import Annotated
 from uuid import UUID
 
@@ -15,7 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from family_api.db.models.household import Household
 from family_api.db.session import get_session
-from family_api.periods import parse_period
+from family_api.periods import parse_period, today_in
 from family_api.routers.credit_card_views import credit_card_response
 from family_api.routers.debt_views import debt_response
 from family_api.schemas.credit_card import CreditCardResponse, CreditCardSummaryResponse
@@ -162,13 +161,12 @@ async def member_credit_cards(
         )
 
     cards = await credit_card_service.list_cards(session, scope.owner.id)
+    today = today_in(household.timezone)
     responses = []
     for card in cards:
-        await credit_card_service.ensure_statements_current(session, card, date_type.today())
+        await credit_card_service.ensure_statements_current(session, card, today)
         outstanding = await credit_card_service.outstanding_minor(session, card.id)
-        current_cycle = await credit_card_service.current_cycle_balance(
-            session, card, date_type.today()
-        )
+        current_cycle = await credit_card_service.current_cycle_balance(session, card, today)
         last = await credit_card_service.latest_statement(session, card.id)
         responses.append(
             credit_card_response(card, outstanding, current_cycle, last, household.currency)

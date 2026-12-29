@@ -74,17 +74,21 @@ def installment_due_in_cycle(
     first_installment_on: date,
     cycle_starts_on: date,
     cycle_ends_on: date,
+    counts_on: date = date.min,
 ) -> int:
-    """The fixed due amount for one purchase's installment plan in one cycle.
+    """What one purchase's installment plan adds to one cycle.
 
-    A due amount appears exactly once, in the cycle containing its scheduled
-    date, regardless of whether earlier installments were paid (FR-M2-23).
+    Each installment appears exactly once, in the cycle containing its
+    scheduled date, regardless of whether earlier installments were paid
+    (FR-M2-23). Those scheduled before the purchase counts fall due together
+    on `counts_on`.
     """
-    for i in range(installments_total):
-        due_on = add_months(first_installment_on, i)
-        if cycle_starts_on <= due_on <= cycle_ends_on:
-            return installment_amount_minor
-    return 0
+    due_dates = (
+        max(add_months(first_installment_on, i), counts_on) for i in range(installments_total)
+    )
+    return installment_amount_minor * sum(
+        cycle_starts_on <= due_on <= cycle_ends_on for due_on in due_dates
+    )
 
 
 def _day_in_month(month_first: date, day: int) -> date:
