@@ -1,14 +1,15 @@
-/** Mirrors `password: str = Field(min_length=12, ...)` in
+/** Mirrors `password: str = Field(min_length=12, max_length=128)` in
  * apps/api/src/family_api/schemas/auth.py — the one rule the server
  * actually enforces. Everything past it is advisory. */
 export const MIN_PASSWORD_LENGTH = 12;
+export const MAX_PASSWORD_LENGTH = 128;
 
 export type PasswordLevel = "empty" | "insegura" | "media" | "segura";
 
 export interface PasswordStrength {
   level: PasswordLevel;
   label: string;
-  /** Set only while the mandatory length rule isn't met yet. */
+  /** Set only while the mandatory length rule isn't met. */
   missingRequired: string | null;
   /** Optional ways to go from "media" to "segura". */
   suggestions: string[];
@@ -25,6 +26,16 @@ export function evaluatePasswordStrength(password: string): PasswordStrength {
       level: "insegura",
       label: "Insegura",
       missingRequired: `Le faltan ${remaining} caracter${remaining === 1 ? "" : "es"} (mínimo ${MIN_PASSWORD_LENGTH})`,
+      suggestions: [],
+    };
+  }
+
+  if (password.length > MAX_PASSWORD_LENGTH) {
+    const extra = password.length - MAX_PASSWORD_LENGTH;
+    return {
+      level: "insegura",
+      label: "Insegura",
+      missingRequired: `Le sobran ${extra} caracter${extra === 1 ? "" : "es"} (máximo ${MAX_PASSWORD_LENGTH})`,
       suggestions: [],
     };
   }

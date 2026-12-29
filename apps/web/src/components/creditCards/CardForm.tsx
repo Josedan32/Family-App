@@ -90,6 +90,7 @@ export function CardForm({ onDone }: { onDone: () => void }) {
       <Input
         label="Nombre"
         required
+        maxLength={120}
         value={name}
         onChange={(e) => setName(e.target.value)}
         onBlur={() => setNameTouched(true)}
@@ -98,6 +99,7 @@ export function CardForm({ onDone }: { onDone: () => void }) {
       <Input
         label="Banco"
         required
+        maxLength={120}
         value={bank}
         onChange={(e) => setBank(e.target.value)}
         onBlur={() => setBankTouched(true)}

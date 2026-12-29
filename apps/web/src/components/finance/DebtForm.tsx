@@ -82,6 +82,7 @@ export function DebtForm({ onDone }: { onDone: () => void }) {
       <Input
         label="Nombre"
         required
+        maxLength={120}
         value={name}
         onChange={(e) => setName(e.target.value)}
         onBlur={() => setNameTouched(true)}
@@ -90,6 +91,7 @@ export function DebtForm({ onDone }: { onDone: () => void }) {
       <Input
         label="Acreedor"
         required
+        maxLength={120}
         value={creditorLabel}
         onChange={(e) => setCreditorLabel(e.target.value)}
         onBlur={() => setCreditorTouched(true)}

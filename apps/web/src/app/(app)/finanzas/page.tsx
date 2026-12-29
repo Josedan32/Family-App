@@ -94,6 +94,7 @@ function SavingsGoalForm({ onDone }: { onDone: () => void }) {
       <Input
         label="Nombre"
         required
+        maxLength={80}
         value={name}
         onChange={(e) => setName(e.target.value)}
         onBlur={() => setNameTouched(true)}

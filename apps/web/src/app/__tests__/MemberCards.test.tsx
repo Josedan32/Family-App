@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -6,10 +9,8 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/hogar/miembros/m1/tarjetas",
 }));
 
-import {
-  MemberCards,
-  toMemberCardsState,
-} from "@/app/(app)/hogar/miembros/[id]/tarjetas/MemberCards";
+import { MemberCards } from "@/app/(app)/hogar/miembros/[id]/tarjetas/MemberCards";
+import { toMemberCardsState } from "@/app/(app)/hogar/miembros/[id]/tarjetas/memberCardsState";
 import type { CreditCard } from "@/lib/creditCards";
 
 const card: CreditCard = {
@@ -111,5 +112,15 @@ describe("toMemberCardsState", () => {
   it("maps an array to detail, even an empty one", () => {
     expect(toMemberCardsState([])).toEqual({ state: "detail", cards: [] });
     expect(toMemberCardsState([card])).toEqual({ state: "detail", cards: [card] });
+  });
+
+  // The page is a Server Component: calling a function exported from a client
+  // module throws there, and Vitest alone would not notice.
+  it("lives outside any client module", () => {
+    const source = readFileSync(
+      join(process.cwd(), "src/app/(app)/hogar/miembros/[id]/tarjetas/memberCardsState.ts"),
+      "utf8",
+    );
+    expect(source).not.toContain("use client");
   });
 });

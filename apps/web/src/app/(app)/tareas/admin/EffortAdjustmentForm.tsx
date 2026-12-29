@@ -72,6 +72,7 @@ export function EffortAdjustmentForm({ members }: { members: Member[] }) {
         <Input
           label="Motivo"
           required
+          maxLength={500}
           helperText="Un ajuste sin explicación es indistinguible del favoritismo."
           value={reason}
           onChange={(event) => setReason(event.target.value)}
