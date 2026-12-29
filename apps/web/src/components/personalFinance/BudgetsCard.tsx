@@ -4,7 +4,9 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { clientFetch } from "@/lib/api/client";
+import { ApiError } from "@/lib/api/errors";
 import { formatMoney } from "@/lib/money";
+import { pushToast } from "@/lib/toast";
 
 import { BudgetRow, type BudgetLine } from "./BudgetRow";
 import { Panel } from "./Panel";
@@ -41,7 +43,16 @@ function useSetLimit(month: string) {
       void queryClient.cancelQueries({ queryKey: key });
       show(line.category_id, amount === 0 ? null : amount);
     },
-    onError: (_error, { line }) => show(line.category_id, line.limit_minor),
+    onError: (error, { line }) => {
+      show(line.category_id, line.limit_minor);
+      // clientFetch only announces failures the server answered.
+      if (!(error instanceof ApiError)) {
+        pushToast({
+          message: `No se guardó el límite de ${line.name}. Revisa tu conexión.`,
+          type: "danger",
+        });
+      }
+    },
     onSettled: () => queryClient.invalidateQueries({ queryKey: PERSONAL_FINANCE_KEY }),
   });
 }

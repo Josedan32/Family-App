@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { formatMoney } from "@/lib/money";
+import { subscribeToast } from "@/lib/toast";
 import { financeOverview } from "@/test/financeOverview";
 
 import { BudgetsCard } from "../personalFinance/BudgetsCard";
@@ -162,6 +163,19 @@ describe("BudgetsCard", () => {
     await waitFor(() => expect(content()).toContain(cop(200_000)));
     respond();
     await waitFor(() => expect(content()).toContain(cop(100_000)));
+  });
+
+  it("says so when the connection drops while saving", async () => {
+    const toasts: string[] = [];
+    const unsubscribe = subscribeToast((toast) => toasts.push(toast.message));
+    answer = Promise.reject(new TypeError("Failed to fetch"));
+    show([line({})]);
+    const field = edit();
+    fireEvent.change(field, { target: { value: "80000" } });
+    fireEvent.submit(field);
+    await waitFor(() => expect(toasts).toEqual([expect.stringContaining("No se guardó")]));
+    expect(content()).toContain(cop(100_000));
+    unsubscribe();
   });
 
   it("truncates a long name, never the amount", () => {
