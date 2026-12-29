@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 
+import { SpaceSwitcher } from "@/components/hub/SpaceSwitcher";
 import { Avatar } from "@/components/ui/Avatar";
 import { IconLogout } from "@/components/ui/Icons";
 import { logout } from "@/lib/auth";
@@ -33,6 +34,11 @@ export function Sidebar({ user }: { user: CurrentUser }) {
           <div className="text-sm font-semibold">Family Hub</div>
         </div>
       </div>
+      {user.personal_hub_enabled ? (
+        <div className="mb-4">
+          <SpaceSwitcher active="family" />
+        </div>
+      ) : null}
       <ul className="flex flex-col gap-1">
         {TABS.map((tab) => {
           const active = tab.href === "/" ? pathname === "/" : pathname.startsWith(tab.href);
