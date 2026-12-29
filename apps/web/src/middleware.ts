@@ -1,7 +1,12 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-import { renewSession } from "@/lib/api/renewSession";
+import { isApiAwake, renewSession } from "@/lib/api/renewSession";
 import { ACCESS, isExpired, REFRESH, sessionCookies } from "@/lib/session";
+
+// Together they stay under 20 s: the host cuts middleware that takes 25 s to
+// answer, and a renewal cut halfway loses the new tokens.
+const HEALTH_TIMEOUT_MS = 5_000;
+const RENEWAL_TIMEOUT_MS = 10_000;
 
 /**
  * Renews the session before a page renders. A Server Component cannot write
@@ -11,9 +16,11 @@ export async function middleware(request: NextRequest): Promise<NextResponse> {
   const refresh = request.cookies.get(REFRESH)?.value;
   if (!refresh || !isExpired(request.cookies.get(ACCESS)?.value)) return NextResponse.next();
 
-  const renewal = await renewSession(refresh);
+  // From here on, NextResponse.next() without a renewal keeps the cookies: the
+  // page shows the error screen, which retries until the API answers.
+  if (!(await isApiAwake(HEALTH_TIMEOUT_MS))) return NextResponse.next();
 
-  // Keeps the cookies: the page reports the failure and a retry can recover.
+  const renewal = await renewSession(refresh, RENEWAL_TIMEOUT_MS);
   if (renewal.outcome === "unavailable") return NextResponse.next();
 
   if (renewal.outcome === "rejected") {

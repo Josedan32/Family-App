@@ -24,15 +24,30 @@ export function toProblem(body: unknown, status: number): Problem {
   };
 }
 
+/**
+ * The session could not be renewed because the API gave no answer. Says
+ * nothing about whether the session is valid.
+ */
+export const UNAVAILABLE: Problem = {
+  type: "unavailable",
+  title: "No pudimos conectar con el servidor. Inténtalo de nuevo.",
+  status: 503,
+};
+
+/** All an error boundary gets to see of a server error in production. */
+export const UNAVAILABLE_DIGEST = "api-unavailable";
+
 /** Branch on `type`, never on `title` — titles are Spanish copy and will change. */
 export class ApiError extends Error {
   readonly type: string;
   readonly status: number;
+  readonly digest?: string;
 
   constructor(problem: Problem) {
     super(problem.title);
     this.name = "ApiError";
     this.type = problem.type;
     this.status = problem.status;
+    if (problem.type === UNAVAILABLE.type) this.digest = UNAVAILABLE_DIGEST;
   }
 }

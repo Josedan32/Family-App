@@ -16,8 +16,28 @@ function visit(path: string, cookies: Record<string, string>) {
   return middleware(new NextRequest(`http://localhost${path}`, { headers: { cookie } }));
 }
 
+/** Fake timers do not reach the native AbortSignal.timeout. */
+function useFakeClock() {
+  vi.useFakeTimers();
+  vi.spyOn(AbortSignal, "timeout").mockImplementation((ms) => {
+    const controller = new AbortController();
+    setTimeout(() => controller.abort(new DOMException("timed out", "TimeoutError")), ms);
+    return controller.signal;
+  });
+}
+
+/** A fetch that never answers, and fails as the real one does when aborted. */
+function hang(init?: RequestInit): Promise<Response> {
+  return new Promise((_resolve, reject) => {
+    init?.signal?.addEventListener("abort", () => reject(init.signal!.reason));
+  });
+}
+
+/** An API that is awake and answers /auth/refresh with `status` and `body`. */
 function renewalAnswers(status: number, body: unknown) {
-  const fetchMock = vi.fn(async () => Response.json(body, { status }));
+  const fetchMock = vi.fn(async (url: string) =>
+    url.endsWith("/health") ? Response.json({ status: "ok" }) : Response.json(body, { status }),
+  );
   vi.stubGlobal("fetch", fetchMock);
   return fetchMock;
 }
@@ -25,7 +45,11 @@ function renewalAnswers(status: number, body: unknown) {
 const PAIR = { access_token: "new-access", refresh_token: "new-refresh" };
 
 describe("middleware", () => {
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
 
   it.each([
     ["missing", {}],
@@ -81,6 +105,48 @@ describe("middleware", () => {
     const response = await visit("/finanzas", { fh_refresh: "still-good" });
     expect(response.headers.get("location")).toBeNull();
     expect(response.headers.get("set-cookie")).toBeNull();
+  });
+
+  it.each([
+    ["does not answer", () => hang],
+    ["answers an error", () => async () => new Response("", { status: 503 })],
+    ["cannot be reached", () => async () => Promise.reject(new TypeError("fetch failed"))],
+  ])("does not spend the token while the API %s", async (_n, health) => {
+    useFakeClock();
+    const asked: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string, init?: RequestInit) => {
+        asked.push(new URL(url).pathname);
+        return health()(init as never);
+      }),
+    );
+    const pending = visit("/finanzas", { fh_refresh: "still-good" });
+    await vi.advanceTimersByTimeAsync(5_000);
+    const response = await pending;
+
+    expect(asked).toEqual(["/api/v1/health"]);
+    expect(response.headers.get("location")).toBeNull();
+    expect(response.headers.get("set-cookie")).toBeNull();
+  });
+
+  it("answers within 20 s when both the check and the renewal are slow", async () => {
+    useFakeClock();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string, init?: RequestInit) =>
+        url.endsWith("/health")
+          ? new Promise((resolve) => setTimeout(() => resolve(Response.json({})), 4_900))
+          : hang(init),
+      ),
+    );
+    let response: Response | undefined;
+    void visit("/finanzas", { fh_refresh: "still-good" }).then((r) => (response = r));
+    await vi.advanceTimersByTimeAsync(19_000);
+
+    expect(response).toBeDefined();
+    expect(response!.headers.get("location")).toBeNull();
+    expect(response!.headers.get("set-cookie")).toBeNull();
   });
 
   it("runs on pages only", () => {

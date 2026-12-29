@@ -88,10 +88,16 @@ describe("pageFetch", () => {
     // Middleware drops the refresh cookie on a rejection. Still having it with
     // no usable access token means the API was unreachable.
     cookieStore.set("fh_refresh", "still-valid-refresh");
-    vi.stubGlobal("fetch", vi.fn(async () => problem(401, "unauthorized", "x")));
+    const fetchMock = vi.fn(async () => problem(401, "unauthorized", "x"));
+    vi.stubGlobal("fetch", fetchMock);
 
     const pageFetch = await loadPageFetch();
-    await expect(pageFetch("/dashboard")).rejects.toMatchObject({ status: 503 });
+    await expect(pageFetch("/dashboard")).rejects.toMatchObject({
+      status: 503,
+      digest: "api-unavailable",
+    });
+    // Asking anyway would hold the page until a sleeping API wakes up.
+    expect(fetchMock).not.toHaveBeenCalled();
     expect(redirect).not.toHaveBeenCalled();
   });
 

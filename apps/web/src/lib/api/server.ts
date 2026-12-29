@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 
 import { API_BASE_URL } from "./baseUrl";
-import { ApiError, toProblem, type Problem } from "./errors";
+import { ApiError, toProblem, UNAVAILABLE } from "./errors";
 import { renewSession } from "./renewSession";
 import {
   clearSession,
@@ -10,13 +10,6 @@ import {
   isExpired,
   setSession,
 } from "../session";
-
-/** The session could not be checked. Says nothing about whether it is valid. */
-const UNAVAILABLE: Problem = {
-  type: "unavailable",
-  title: "No pudimos conectar con el servidor. Inténtalo de nuevo.",
-  status: 503,
-};
 
 function send(path: string, token: string | undefined, init?: RequestInit): Promise<Response> {
   return fetch(`${API_BASE_URL}${path}`, {
@@ -44,29 +37,29 @@ async function request<T>(path: string, token: string | undefined, init?: Reques
  * Server-side fetch with the current access token. No cookie writes here —
  * this runs during Server Component render (directly, or via `pageFetch`),
  * where Next.js forbids mutating cookies. A 401 is left for the caller.
+ *
+ * Middleware renews an expired session before the render, so a refresh cookie
+ * without a usable access token means the API gave it no answer. Asking again
+ * here would hold the page for as long as the API takes to wake up.
  */
 export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
   const access = await getAccessToken();
+  if (isExpired(access) && (await getRefreshToken())) throw new ApiError(UNAVAILABLE);
   return request<T>(path, access, init);
 }
 
 /**
  * For Server Component reads. Middleware has already renewed the session or
- * sent a rejected one to login, so a 401 here means there is none. The
- * exception is a refresh cookie left without a usable access token: the
- * renewal got no answer, which is an error to report and not a lost session.
- * Every other status rethrows for the caller (or the route's error.tsx
- * boundary) to turn into a toast.
+ * sent a rejected one to login, so a 401 here means there is none. Every other
+ * status rethrows for the caller (or the route's error.tsx boundary) to turn
+ * into a toast.
  */
 export async function pageFetch<T>(path: string, init?: RequestInit): Promise<T> {
   try {
     return await apiFetch<T>(path, init);
   } catch (error) {
-    if (!(error instanceof ApiError && error.status === 401)) throw error;
-    if ((await getRefreshToken()) && isExpired(await getAccessToken())) {
-      throw new ApiError(UNAVAILABLE);
-    }
-    redirect("/login");
+    if (error instanceof ApiError && error.status === 401) redirect("/login");
+    throw error;
   }
 }
 

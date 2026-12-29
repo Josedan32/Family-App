@@ -7,18 +7,33 @@ export type Renewal =
   /** No verdict: the network or the API failed, and the session may be fine. */
   | { outcome: "unavailable" };
 
+/** Whether the API answers in time. A free host puts it to sleep when idle. */
+export async function isApiAwake(timeoutMs: number): Promise<boolean> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/health`, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * The only place that exchanges a refresh token, for pages and proxy alike.
  * It holds no lock: several server instances may exchange the same token at
- * once, and the API answers each of them with a valid pair.
+ * once, and the API answers each of them with a valid pair. Running out of
+ * `timeoutMs` counts as unavailable.
  */
-export async function renewSession(refreshToken: string): Promise<Renewal> {
+export async function renewSession(refreshToken: string, timeoutMs?: number): Promise<Renewal> {
   try {
     const response = await fetch(`${API_BASE_URL}/auth/refresh`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ refresh_token: refreshToken }),
       cache: "no-store",
+      signal: timeoutMs ? AbortSignal.timeout(timeoutMs) : undefined,
     });
     if (response.status === 401) return { outcome: "rejected", response };
     if (!response.ok) return { outcome: "unavailable" };
