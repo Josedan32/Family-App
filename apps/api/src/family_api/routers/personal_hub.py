@@ -1,28 +1,62 @@
 """The owner-only personal hub. Every route here must declare `HubMember`."""
 
+from dataclasses import asdict
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from family_api.db.models.household import Household
 from family_api.db.session import get_session
+from family_api.periods import parse_period, today_in
+from family_api.schemas.finance_summary import MonthlySummaryResponse
 from family_api.schemas.personal_hub import (
     BudgetLimitResponse,
+    BudgetLine,
+    CategorySlice,
+    FinanceOverviewResponse,
     HubAccessResponse,
+    MonthPoint,
     SetBudgetRequest,
 )
 from family_api.security.hub import HubMember
 from family_api.services import budgets as budget_service
+from family_api.services import personal_finance as personal_finance_service
 from family_api.services.transactions import CategoryKindMismatchError
 
 router = APIRouter(prefix="/me/hub", tags=["personal-hub"])
 SessionDep = Annotated[AsyncSession, Depends(get_session)]
+Period = Annotated[str | None, Query(pattern=r"^(19|20)\d{2}-(0[1-9]|1[0-2])$")]
 
 
 @router.get("/access")
 async def hub_access(_: HubMember) -> HubAccessResponse:
     return HubAccessResponse(enabled=True)
+
+
+@router.get("/finance-overview")
+async def finance_overview(
+    member: HubMember, session: SessionDep, period: Period = None
+) -> FinanceOverviewResponse:
+    household = await session.get_one(Household, member.household_id)
+    start, end = parse_period(period, household.timezone)
+    overview = await personal_finance_service.finance_overview(
+        session, member, start, end, today_in(household.timezone)
+    )
+    shown = f"{start.year:04d}-{start.month:02d}"
+    return FinanceOverviewResponse(
+        period=shown,
+        currency=household.currency,
+        summary=MonthlySummaryResponse(
+            period=shown, currency=household.currency, **asdict(overview.summary)
+        ),
+        categories=[CategorySlice.model_validate(c) for c in overview.categories],
+        months=[MonthPoint.model_validate(m) for m in overview.months],
+        budgets=[BudgetLine.model_validate(b) for b in overview.budgets],
+        uncategorized_card_minor=overview.uncategorized_card_minor,
+        category_usage=overview.category_usage,
+    )
 
 
 @router.put("/budgets/{category_id}")

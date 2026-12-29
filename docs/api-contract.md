@@ -147,6 +147,7 @@ Owner-only. Without `users.personal_hub_enabled` every route here answers
 | Method | Path | Notes |
 | ------ | ---- | ----- |
 | `GET` | `/me/hub/access` | `{enabled: true}`. |
+| `GET` | `/me/hub/finance-overview?period=YYYY-MM` | The whole finance page in one read: `summary` (same body as `/me/monthly-summary`), `categories` (by primary category, tail grouped as "Otras"), `months` (six, ending in `period`), `budgets`, `uncategorized_card_minor`, `category_usage`. `422` for a malformed period. |
 | `PUT` | `/me/hub/budgets/{category_id}` | `{amount_minor}` → creates or replaces the monthly limit. `422` for an income category. |
 | `DELETE` | `/me/hub/budgets/{category_id}` | `204`, whether or not there was a limit. |
 
