@@ -28,7 +28,7 @@ function Kpi({
       ) : (
         <p
           data-testid="kpi-amount"
-          className={`tabular text-[1.375rem] font-semibold leading-8 tracking-tight ${
+          className={`tabular text-xl font-semibold @min-[24rem]:text-[1.375rem] leading-8 tracking-tight ${
             accent ? "text-brand" : "text-text"
           }`}
         >
@@ -55,23 +55,27 @@ export function KpiRow({ overview }: { overview: FinanceOverview | undefined }) 
     summary && amount !== undefined ? formatMoney(amount, summary.currency) : undefined;
 
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-      <Kpi label="Ingresos" amount={money(summary?.income_minor)} />
-      <Kpi label="Gastos" amount={money(summary?.expenses_minor)} />
-      <Kpi
-        label="Te queda"
-        className="col-span-2 sm:col-span-1"
-        amount={money(summary?.remaining_minor)}
-        accent={summary !== undefined && summary.remaining_minor < 0}
-        detail={
-          summary
-            ? [
-                `Ahorro ${money(summary.saved_minor)}`,
-                `Deudas ${money(summary.debt_payments_minor)}`,
-              ]
-            : undefined
-        }
-      />
+    // The column's own width decides: beside the entry form, a tablet leaves
+    // less room for three amounts than a phone in landscape does.
+    <div className="@container">
+      <div className="grid grid-cols-2 gap-3 @min-[35rem]:grid-cols-3">
+        <Kpi label="Ingresos" amount={money(summary?.income_minor)} />
+        <Kpi label="Gastos" amount={money(summary?.expenses_minor)} />
+        <Kpi
+          label="Te queda"
+          className="col-span-2 @min-[35rem]:col-span-1"
+          amount={money(summary?.remaining_minor)}
+          accent={summary !== undefined && summary.remaining_minor < 0}
+          detail={
+            summary
+              ? [
+                  `Ahorro ${money(summary.saved_minor)}`,
+                  `Deudas ${money(summary.debt_payments_minor)}`,
+                ]
+              : undefined
+          }
+        />
+      </div>
     </div>
   );
 }

@@ -85,9 +85,13 @@ test("the owner records an expense and sees a budget exceeded", async ({ page },
   await page.getByRole("radio", { name: "Comparar" }).click();
   await expect(page.getByTestId("trend-figure")).toContainText("987.654.321");
 
-  for (const width of [375, 768, 1280, 1440]) {
+  for (const width of [360, 375, 640, 768, 820, 1024, 1280, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     expect(await overflows(page), `horizontal overflow at ${width}px`).toBe(false);
+    const cut = await page
+      .getByTestId("kpi-amount")
+      .evaluateAll((all) => all.filter((e) => e.scrollWidth > e.clientWidth).map((e) => e.textContent));
+    expect(cut, `amounts wider than their card at ${width}px`).toEqual([]);
   }
 
   for (const theme of ["light", "dark"]) {
