@@ -83,6 +83,7 @@ erDiagram
 | `display_name` | `TEXT NOT NULL` | |
 | `photo_url` | `TEXT NULL` | |
 | `birth_date` | `DATE NULL` | Age is **derived**, never stored (FR-M1-06). |
+| `personal_hub_enabled` | `BOOLEAN NOT NULL DEFAULT false` | Opens the personal hub. Written only by `scripts/personal_hub.py`. |
 | `created_at`, `updated_at` | `TIMESTAMPTZ` | |
 
 ### `households`
@@ -586,6 +587,7 @@ Alembic revisions, in dependency order. One concern per revision.
 16. `chores.{activities,requirements,expectation}` + `chore_cycles.seed` — Phase 3
 17. `credit_card_status`, `credit_cards`, `credit_card_purchases`, `credit_card_payments`, `credit_card_statements` — Phase 1
 18. Backfill legacy `credit_card` debts into `credit_cards`, then drop `credit_card` from `debt_creditor_type` — Phase 1
+19. `users.personal_hub_enabled`
 
 Every revision must have a working `downgrade()`. Every revision is applied and
 rolled back once in CI against an empty database before it is considered done.

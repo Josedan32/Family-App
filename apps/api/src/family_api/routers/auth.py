@@ -69,6 +69,7 @@ async def me(user: CurrentUser) -> UserResponse:
         photo_url=user.photo_url,
         birth_date=user.birth_date,
         age=derive_age(user.birth_date),
+        personal_hub_enabled=user.personal_hub_enabled,
     )
 
 
@@ -101,4 +102,5 @@ async def update_profile(
         id=user.id, email=user.email, display_name=user.display_name,
         photo_url=user.photo_url, birth_date=user.birth_date,
         age=derive_age(user.birth_date),
+        personal_hub_enabled=user.personal_hub_enabled,
     )

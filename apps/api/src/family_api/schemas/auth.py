@@ -34,6 +34,7 @@ class UserResponse(BaseModel):
     photo_url: str | None
     birth_date: date | None
     age: int | None
+    personal_hub_enabled: bool
 
 
 class UpdateProfileRequest(BaseModel):
