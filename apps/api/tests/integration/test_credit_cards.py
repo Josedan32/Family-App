@@ -6,6 +6,7 @@ from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from family_api.db.models.credit_card import CreditCard
+from family_api.periods import today_in
 
 CARD = {
     "nickname": "Visa", "bank_label": "Bancolombia", "credit_limit_minor": 5_000_000,
@@ -186,7 +187,7 @@ async def test_card_reports_the_share_of_the_limit_in_use(client: AsyncClient) -
         json={
             "description": "Mercado",
             "amount_minor": 500_000,
-            "purchased_on": date.today().isoformat(),
+            "purchased_on": today_in("America/Bogota").isoformat(),
         },
         headers=headers,
     )

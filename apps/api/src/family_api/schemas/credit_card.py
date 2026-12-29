@@ -54,6 +54,9 @@ class CreditCardPurchaseResponse(BaseModel):
     installments_total: int | None
     installment_amount_minor: int | None
     first_installment_on: date | None
+    # The day it counts toward a cycle: later than `purchased_on` when that
+    # cycle had already closed.
+    counts_on: date
 
 
 class CreditCardPaymentResponse(BaseModel):
@@ -61,6 +64,7 @@ class CreditCardPaymentResponse(BaseModel):
     amount_minor: int
     paid_on: date
     note: str | None
+    counts_on: date
 
 
 class CreditCardStatementResponse(BaseModel):
