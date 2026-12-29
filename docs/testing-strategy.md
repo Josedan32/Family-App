@@ -138,7 +138,7 @@ algorithm, not about CRUD.
 | H-04 | User already in a household creates or joins another | `409 already_in_household`. |
 | H-05 | Any request for a resource in another household | `403`/`404` per the rules, and the repository-level scoping filter is proven present. |
 | H-06 | Deactivated member's historical records | Still present and still attributed (INV-R-03). |
-| H-07 | Refresh token replayed after rotation | `401 token_reused`, whole family revoked. |
+| H-07 | Refresh token used more than 30 s after its rotation | `401 token_reused`, that session revoked, other devices untouched. Proven over separate database connections. |
 | H-08 | Login with a wrong password vs. an unknown email | Indistinguishable response and comparable timing. |
 | H-09 | Rate limits on `/auth/login` and `/households/join` | `429` with `Retry-After`. |
 | H-10 | Member writes a transaction naming another member as owner | Rejected; owner is always the caller (FR-M2-03). |

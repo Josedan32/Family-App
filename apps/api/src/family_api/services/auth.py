@@ -1,4 +1,5 @@
 from datetime import UTC, date, datetime, timedelta
+from uuid import UUID
 
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -27,19 +28,20 @@ from family_api.security.tokens import (
 MAX_PHOTO_URL_LENGTH = 250_000
 
 
-async def _issue_pair(session: AsyncSession, user: User) -> TokenPair:
+async def _issue_pair(session: AsyncSession, user_id: UUID, session_id: UUID) -> TokenPair:
     raw, hashed = generate_refresh_token()
     session.add(
         RefreshToken(
             id=new_id(),
-            user_id=user.id,
+            user_id=user_id,
+            session_id=session_id,
             token_hash=hashed,
             expires_at=datetime.now(UTC)
             + timedelta(days=get_settings().refresh_token_ttl_days),
         )
     )
     await session.flush()
-    return TokenPair(access_token=create_access_token(user.id), refresh_token=raw)
+    return TokenPair(access_token=create_access_token(user_id), refresh_token=raw)
 
 
 async def register_user(
@@ -57,7 +59,7 @@ async def register_user(
     )
     session.add(user)
     await session.flush()
-    return user, await _issue_pair(session, user)
+    return user, await _issue_pair(session, user.id, new_id())
 
 
 async def login(session: AsyncSession, email: str, password: str) -> TokenPair:
@@ -65,31 +67,89 @@ async def login(session: AsyncSession, email: str, password: str) -> TokenPair:
     if user is None or not verify_password(password, user.password_hash):
         # Identical for unknown email and wrong password (H-08).
         raise InvalidCredentialsError
-    return await _issue_pair(session, user)
+    return await _issue_pair(session, user.id, new_id())
+
+
+async def _lock_token(session: AsyncSession, raw_token: str) -> RefreshToken | None:
+    """The token, read once nothing else can change its owner's sessions.
+
+    Renewing and closing a session both write several rows. Taking the owner's
+    row first makes them wait for each other, so a renewal cannot add a token
+    to a session that is being closed.
+    """
+    hashed = hash_refresh_token(raw_token)
+    user_id = await session.scalar(
+        select(RefreshToken.user_id).where(RefreshToken.token_hash == hashed)
+    )
+    if user_id is None:
+        return None
+    await session.execute(select(User.id).where(User.id == user_id).with_for_update(key_share=True))
+    token: RefreshToken | None = await session.scalar(
+        select(RefreshToken)
+        .where(RefreshToken.token_hash == hashed)
+        .execution_options(populate_existing=True)
+    )
+    return token
+
+
+async def _is_open(session: AsyncSession, token: RefreshToken) -> bool:
+    """Whether the token's session still has one that was neither rotated nor revoked."""
+    if token.session_id is None:
+        return False
+    current = await session.scalar(
+        select(RefreshToken.id)
+        .where(
+            RefreshToken.user_id == token.user_id,
+            RefreshToken.session_id == token.session_id,
+            RefreshToken.revoked_at.is_(None),
+            RefreshToken.expires_at > datetime.now(UTC),
+        )
+        .limit(1)
+    )
+    return current is not None
+
+
+async def _close_session(session: AsyncSession, token: RefreshToken) -> None:
+    """Revoke the token and every other one of its session."""
+    same_session = (
+        RefreshToken.id == token.id
+        if token.session_id is None
+        else RefreshToken.session_id == token.session_id
+    )
+    await session.execute(
+        update(RefreshToken)
+        .where(
+            RefreshToken.user_id == token.user_id,
+            same_session,
+            RefreshToken.revoked_at.is_(None),
+        )
+        .values(revoked_at=datetime.now(UTC))
+    )
 
 
 async def rotate_refresh(session: AsyncSession, raw_token: str) -> TokenPair:
-    hashed = hash_refresh_token(raw_token)
-    stored = await session.scalar(
-        select(RefreshToken).where(RefreshToken.token_hash == hashed).with_for_update()
-    )
-    if stored is None:
+    token = await _lock_token(session, raw_token)
+    if token is None:
         raise TokenExpiredError
-    if stored.revoked_at is not None:
-        # Replay of a rotated token means it leaked. Revoke the whole family.
-        await session.execute(
-            update(RefreshToken)
-            .where(RefreshToken.user_id == stored.user_id, RefreshToken.revoked_at.is_(None))
-            .values(revoked_at=datetime.now(UTC))
-        )
-        raise TokenReusedError
-    if stored.expires_at <= datetime.now(UTC):
-        raise TokenExpiredError
+    now = datetime.now(UTC)
 
-    stored.revoked_at = datetime.now(UTC)
-    user = await session.get(User, stored.user_id)
-    assert user is not None
-    return await _issue_pair(session, user)
+    if token.rotated_at is not None:
+        if not await _is_open(session, token):
+            raise TokenExpiredError
+        grace = timedelta(seconds=get_settings().refresh_token_grace_seconds)
+        if now - token.rotated_at > grace:
+            await _close_session(session, token)
+            # Raising ends the request, so the closure is committed here.
+            await session.commit()
+            raise TokenReusedError
+    elif token.revoked_at is not None or token.expires_at <= now:
+        raise TokenExpiredError
+    else:
+        token.revoked_at = token.rotated_at = now
+
+    if token.session_id is None:
+        token.session_id = new_id()
+    return await _issue_pair(session, token.user_id, token.session_id)
 
 
 async def change_password(
@@ -97,7 +157,10 @@ async def change_password(
 ) -> None:
     if not verify_password(current_password, user.password_hash):
         raise IncorrectPasswordError
+    # Flushed ahead of the update below, this locks the row `_lock_token` waits
+    # for: a renewal in flight finishes first, and its new token is revoked too.
     user.password_hash = hash_password(new_password)
+    await session.flush()
     # A password change must end every existing session, not just future ones.
     await session.execute(
         update(RefreshToken)
@@ -124,8 +187,6 @@ async def update_profile(
 
 
 async def revoke_refresh(session: AsyncSession, raw_token: str) -> None:
-    await session.execute(
-        update(RefreshToken)
-        .where(RefreshToken.token_hash == hash_refresh_token(raw_token))
-        .values(revoked_at=datetime.now(UTC))
-    )
+    token = await _lock_token(session, raw_token)
+    if token is not None:
+        await _close_session(session, token)

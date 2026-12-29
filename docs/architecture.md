@@ -144,6 +144,7 @@ ever committed.
 | `JWT_SECRET` | Signing key. Rotating it invalidates all sessions. |
 | `ACCESS_TOKEN_TTL_MINUTES` | Default `15` |
 | `REFRESH_TOKEN_TTL_DAYS` | Default `30` |
+| `REFRESH_TOKEN_GRACE_SECONDS` | Default `30`. How long a rotated refresh token still renews its session |
 | `CORS_ORIGINS` | Comma-separated web origins |
 | `RATE_LIMIT_AUTH_PER_MINUTE` | Default `10` |
 | `RATE_LIMIT_INVITE_PER_HOUR` | Default `20` |
