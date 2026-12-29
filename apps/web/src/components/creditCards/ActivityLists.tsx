@@ -135,8 +135,8 @@ function PlanProgress({
 export function PurchasesTab({ card, editable, onDelete }: ListProps) {
   const categoryNames = useExpenseCategoryNames();
   const latest = card.latest_statement;
-  const open = card.purchases.filter((p) => !isBilled(p.purchased_on, latest));
-  const billed = card.purchases.filter((p) => isBilled(p.purchased_on, latest));
+  const open = card.purchases.filter((p) => !isBilled(p.counts_on, latest));
+  const billed = card.purchases.filter((p) => isBilled(p.counts_on, latest));
 
   const row = (purchase: CreditCardPurchase, locked: boolean) => {
     const category = purchase.category_id ? categoryNames.get(purchase.category_id) : undefined;
@@ -196,8 +196,8 @@ export function PurchasesTab({ card, editable, onDelete }: ListProps) {
 
 export function PaymentsTab({ card, editable, onDelete }: ListProps) {
   const latest = card.latest_statement;
-  const open = card.payments.filter((p) => !isBilled(p.paid_on, latest));
-  const billed = card.payments.filter((p) => isBilled(p.paid_on, latest));
+  const open = card.payments.filter((p) => !isBilled(p.counts_on, latest));
+  const billed = card.payments.filter((p) => isBilled(p.counts_on, latest));
 
   const row = (payment: CreditCardPayment, locked: boolean) => (
     <EntryRow

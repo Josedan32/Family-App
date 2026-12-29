@@ -287,9 +287,8 @@ async def add_entry(
 async def use_goal(
     goal_id: UUID, body: UseGoalRequest, member: CurrentMember, session: SessionDep
 ) -> SavingsGoalResponse:
-    await savings_service.mark_goal_used(
-        session, member, goal_id, body.used_on or date.today()
-    )
+    used_on = body.used_on or today_in(await _timezone(session, member.household_id))
+    await savings_service.mark_goal_used(session, member, goal_id, used_on)
     await session.commit()
     return await _goal_by_id(session, member, goal_id)
 

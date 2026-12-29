@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/Input";
 import { LoadError } from "@/components/ui/LoadError";
 import { MoneyInput } from "@/components/ui/MoneyInput";
 import { clientFetch } from "@/lib/api/client";
+import { todayLocal } from "@/lib/dates";
 import { pushToast } from "@/lib/toast";
 
 import { MoneyDisplay } from "./MoneyDisplay";
@@ -66,7 +67,7 @@ export function GoalDetail({
   const queryClient = useQueryClient();
   const [kind, setKind] = useState<"deposit" | "withdrawal">("deposit");
   const [amount, setAmount] = useState(0);
-  const [occurredOn, setOccurredOn] = useState(new Date().toISOString().slice(0, 10));
+  const [occurredOn, setOccurredOn] = useState(todayLocal());
   const [showActivity, setShowActivity] = useState(activityOpen);
 
   async function refreshSavings() {

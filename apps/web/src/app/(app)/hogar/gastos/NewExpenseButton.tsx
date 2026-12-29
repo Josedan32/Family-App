@@ -12,6 +12,7 @@ import { MoneyInput } from "@/components/ui/MoneyInput";
 import { Sheet } from "@/components/ui/Sheet";
 import { ApiError } from "@/lib/api/errors";
 import { clientFetch } from "@/lib/api/client";
+import { todayLocal } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
 import { pushToast } from "@/lib/toast";
 
@@ -38,7 +39,7 @@ function NewExpenseForm({
   const [amountTouched, setAmountTouched] = useState(false);
   const [categoryId, setCategoryId] = useState("");
   const [categoryTouched, setCategoryTouched] = useState(false);
-  const [occurredOn, setOccurredOn] = useState(new Date().toISOString().slice(0, 10));
+  const [occurredOn, setOccurredOn] = useState(todayLocal());
   const [name, setName] = useState("");
   const [note, setNote] = useState("");
   const [funding, setFunding] = useState<Funding>("pot");

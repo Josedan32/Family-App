@@ -233,6 +233,32 @@ describe("PurchaseForm", () => {
     expect(screen.getByText(/desde el extracto que cierra el 15 oct\./)).toBeInTheDocument();
   });
 
+  it("starts from the open cycle when the purchase date is already closed", () => {
+    answerCategories();
+    wrap(<PurchaseForm card={card} onDone={() => {}} />);
+    fireEvent.change(screen.getByLabelText("Fecha de compra"), { target: { value: "2026-09-03" } });
+    expect(screen.getByText(/hasta el corte del 15 oct\./)).toBeInTheDocument();
+    fillInstallments("6");
+    expect(screen.getByLabelText("Primera cuota")).toHaveValue("2026-10-15");
+    // An overdue first installment also counts in the open cycle.
+    fireEvent.change(screen.getByLabelText("Primera cuota"), { target: { value: "2026-08-20" } });
+    expect(screen.getByText(/desde el extracto que cierra el 15 oct\./)).toBeInTheDocument();
+  });
+
+  it("uses the first cutoff to come on a card without statements", () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 8, 20, 12) });
+    try {
+      answerCategories();
+      wrap(<PurchaseForm card={{ ...card, latest_statement: null }} onDone={() => {}} />);
+      fireEvent.change(screen.getByLabelText("Fecha de compra"), {
+        target: { value: "2026-08-03" },
+      });
+      expect(screen.getByText(/hasta el corte del 15 oct\./)).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("posts a single-payment purchase without installment fields", async () => {
     answerCategories();
     const done = vi.fn();

@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/Input";
 import { MoneyInput } from "@/components/ui/MoneyInput";
 import { Sheet } from "@/components/ui/Sheet";
 import { clientFetch } from "@/lib/api/client";
+import { todayLocal } from "@/lib/dates";
 import { pushToast } from "@/lib/toast";
 
 interface Category {
@@ -18,8 +19,6 @@ interface Category {
   kind: string;
   is_contribution_category: boolean;
 }
-
-const TODAY = () => new Date().toISOString().slice(0, 10);
 
 export function ContributeButton({
   periodId,
@@ -33,7 +32,7 @@ export function ContributeButton({
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState(0);
   const [amountTouched, setAmountTouched] = useState(false);
-  const [paidOn, setPaidOn] = useState(TODAY());
+  const [paidOn, setPaidOn] = useState(todayLocal());
   const [dateTouched, setDateTouched] = useState(false);
   const [note, setNote] = useState("");
   const [categoryIds, setCategoryIds] = useState<string[]>([]);
@@ -46,10 +45,10 @@ export function ContributeButton({
   const amountError =
     amountTouched && amount <= 0 ? "Ingresa un monto mayor a cero" : undefined;
   const dateError =
-    dateTouched && (!paidOn || paidOn > TODAY())
+    dateTouched && (!paidOn || paidOn > todayLocal())
       ? "La fecha no puede ser en el futuro"
       : undefined;
-  const canSubmit = amount > 0 && !!paidOn && paidOn <= TODAY();
+  const canSubmit = amount > 0 && !!paidOn && paidOn <= todayLocal();
 
   const contribute = useMutation({
     mutationFn: () =>

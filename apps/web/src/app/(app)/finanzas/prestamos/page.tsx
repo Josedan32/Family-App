@@ -14,6 +14,7 @@ import { MoneyInput } from "@/components/ui/MoneyInput";
 import { Sheet } from "@/components/ui/Sheet";
 import { Tabs } from "@/components/ui/Tabs";
 import { clientFetch } from "@/lib/api/client";
+import { todayLocal } from "@/lib/dates";
 import { pushToast } from "@/lib/toast";
 
 type Filter = "all" | "lender" | "borrower";
@@ -35,7 +36,7 @@ function LoanForm({ onDone }: { onDone: () => void }) {
   const [borrowerId, setBorrowerId] = useState("");
   const [amount, setAmount] = useState(0);
   const [amountTouched, setAmountTouched] = useState(false);
-  const [lentOn, setLentOn] = useState(new Date().toISOString().slice(0, 10));
+  const [lentOn, setLentOn] = useState(todayLocal());
 
   const members = useQuery({
     queryKey: ["household-members"],
@@ -161,7 +162,7 @@ interface LoanPayment {
 function LoanDetail({ loan }: { loan: Loan }) {
   const queryClient = useQueryClient();
   const [payAmount, setPayAmount] = useState(0);
-  const [paidOn, setPaidOn] = useState(new Date().toISOString().slice(0, 10));
+  const [paidOn, setPaidOn] = useState(todayLocal());
   const [confirmingCancel, setConfirmingCancel] = useState(false);
 
   const active = loan.status === "pending" || loan.status === "partially_paid";

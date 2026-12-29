@@ -5,12 +5,14 @@ was saved and spent is still there, but it leaves the savings total and takes
 no new entries.
 """
 
+from datetime import UTC, datetime
 from uuid import UUID
 
 import pytest
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from family_api import periods
 from family_api.services import savings as savings_service
 
 
@@ -155,3 +157,25 @@ async def test_only_the_owner_can_mark_a_goal_used(client: AsyncClient) -> None:
     )
 
     assert response.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_using_a_goal_without_a_date_takes_the_households_day(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """8 p.m. on 31 December in Bogotá, already next year in UTC."""
+
+    class NewYearsEve(datetime):
+        @classmethod
+        def now(cls, tz=None):  # type: ignore[no-untyped-def]
+            return datetime(2027, 1, 1, 1, tzinfo=UTC).astimezone(tz)
+
+    headers, _ = await _member(client)
+    goal_id = await _goal(client, headers, saved=300_000)
+    monkeypatch.setattr(periods, "datetime", NewYearsEve)
+
+    response = await client.post(
+        f"/api/v1/me/savings-goals/{goal_id}/use", json={}, headers=headers
+    )
+
+    assert response.json()["used_on"] == "2026-12-31"
