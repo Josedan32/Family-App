@@ -19,6 +19,7 @@ vi.mock("next/navigation", () => ({
 import { ProfileForm } from "../(app)/ajustes/perfil/ProfileForm";
 import FinanzasPage from "../(app)/finanzas/page";
 import { NewExpenseButton } from "../(app)/hogar/gastos/NewExpenseButton";
+import { MemberList } from "../(app)/hogar/MemberList";
 import { ChoreAdminClient } from "../(app)/tareas/admin/ChoreAdminClient";
 import { EffortAdjustmentForm } from "../(app)/tareas/admin/EffortAdjustmentForm";
 import RegistroPage from "../(auth)/registro/page";
@@ -26,6 +27,15 @@ import OnboardingPage from "../(onboarding)/onboarding/hogar/page";
 
 const card = { id: "c1", currency: "COP", statement_cutoff_day: 15 } as CreditCard;
 const profile = { display_name: "Daniel", photo_url: null, birth_date: null, age: null };
+const member = {
+  id: "m1",
+  display_name: "Papá",
+  photo_url: null,
+  relationship: null,
+  role: "adult",
+  status: "active",
+  age: null,
+};
 const noop = () => undefined;
 
 function show(node: ReactNode) {
@@ -44,6 +54,13 @@ const FIELDS: [string, ReactNode, string | RegExp, number, (() => void)?][] = [
   ["register", <RegistroPage key="r" />, "Nombre", 120],
   ["household", <OnboardingPage key="o" />, "Nombre del hogar", 120],
   ["adjustment", <EffortAdjustmentForm key="e" members={[]} />, "Motivo", 500],
+  [
+    "relationship",
+    <MemberList key="m" members={[member]} isAdmin myMemberId="m2" />,
+    "Parentesco",
+    60,
+    () => fireEvent.click(screen.getByLabelText("Editar a Papá")),
+  ],
   [
     "goal",
     <FinanzasPage key="g" />,

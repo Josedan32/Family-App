@@ -51,6 +51,22 @@ async def test_admin_can_set_a_relationship_label(client: AsyncClient) -> None:
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(("length", "status"), [(60, 200), (61, 422)])
+async def test_a_relationship_label_fits_its_column(
+    client: AsyncClient, length: int, status: int
+) -> None:
+    admin, _, papa_id = await _household_with_two_members(client)
+
+    response = await client.patch(
+        f"/api/v1/households/current/members/{papa_id}",
+        json={"relationship": "x" * length},
+        headers=_auth(admin),
+    )
+
+    assert response.status_code == status
+
+
+@pytest.mark.asyncio
 async def test_admin_can_change_a_role(client: AsyncClient) -> None:
     admin, _, papa_id = await _household_with_two_members(client)
 

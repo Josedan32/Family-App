@@ -2,7 +2,9 @@
 
 import { useQuery } from "@tanstack/react-query";
 
+import { LoadError } from "@/components/ui/LoadError";
 import { clientFetch } from "@/lib/api/client";
+import { ApiError } from "@/lib/api/errors";
 
 import { GoalCard, type Goal } from "./GoalCard";
 import { GoalDetail } from "./GoalDetail";
@@ -19,7 +21,11 @@ export function GoalDetailPage({ goalId }: { goalId: string }) {
     return <div className="h-48 animate-pulse rounded-2xl bg-surface-sunken" />;
   }
   if (!goal.data) {
-    return <p className="text-sm text-text-muted">No encontramos esta meta.</p>;
+    return goal.error instanceof ApiError && goal.error.status === 404 ? (
+      <p className="text-sm text-text-muted">No encontramos esta meta.</p>
+    ) : (
+      <LoadError onRetry={() => void goal.refetch()} />
+    );
   }
 
   return (

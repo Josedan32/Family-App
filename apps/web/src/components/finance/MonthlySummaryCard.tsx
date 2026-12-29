@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { Card } from "@/components/ui/Card";
+import { LoadError } from "@/components/ui/LoadError";
 import { clientFetch } from "@/lib/api/client";
 import { formatMoney } from "@/lib/money";
 import { useMediaQuery } from "@/lib/useMediaQuery";
@@ -107,7 +108,9 @@ export function MonthlySummaryCard({
         ) : null}
       </button>
 
-      {!expanded ? null : summary.isLoading ? null : summary.data ? (
+      {summary.isLoading ? null : summary.data === undefined ? (
+        <LoadError onRetry={() => void summary.refetch()} />
+      ) : !expanded ? null : summary.data ? (
         <>
           <div className="flex flex-col gap-1.5">
             <SummaryRow

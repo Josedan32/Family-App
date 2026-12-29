@@ -7,8 +7,10 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { LoadError } from "@/components/ui/LoadError";
 import { Sheet } from "@/components/ui/Sheet";
 import { clientFetch } from "@/lib/api/client";
+import { ApiError } from "@/lib/api/errors";
 import { formatDayMonthYear } from "@/lib/dates";
 import { pushToast } from "@/lib/toast";
 
@@ -84,7 +86,11 @@ export function TransactionDetailView({
     return <div className="h-40 animate-pulse rounded-2xl bg-surface-sunken" />;
   }
   if (!query.data) {
-    return <p className="text-sm text-text-muted">No encontramos este movimiento.</p>;
+    return query.error instanceof ApiError && query.error.status === 404 ? (
+      <p className="text-sm text-text-muted">No encontramos este movimiento.</p>
+    ) : (
+      <LoadError onRetry={() => void query.refetch()} />
+    );
   }
 
   const transaction = query.data;

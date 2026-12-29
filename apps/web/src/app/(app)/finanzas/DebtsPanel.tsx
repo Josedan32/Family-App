@@ -17,6 +17,7 @@ import {
   FilterSection,
 } from "@/components/ui/filters";
 import { IconChevronRight, IconCircleFilled } from "@/components/ui/Icons";
+import { LoadError } from "@/components/ui/LoadError";
 import { Sheet } from "@/components/ui/Sheet";
 import { clientFetch } from "@/lib/api/client";
 import {
@@ -61,7 +62,16 @@ export function DebtsPanel({ onCreate }: { onCreate: () => void }) {
     return <div className="h-40 animate-pulse rounded-2xl bg-surface-sunken" />;
   }
 
-  const all = debts.data ?? [];
+  if (!debts.data) {
+    return (
+      <div className="flex flex-col gap-3">
+        <CardsLink />
+        <LoadError onRetry={() => void debts.refetch()} />
+      </div>
+    );
+  }
+
+  const all = debts.data;
   if (!all.length) {
     return (
       <div className="flex flex-col gap-3">
