@@ -9,6 +9,7 @@ import { LoadError } from "@/components/ui/LoadError";
 import { MoneyInput } from "@/components/ui/MoneyInput";
 import { ApiError } from "@/lib/api/errors";
 import { clientFetch } from "@/lib/api/client";
+import { todayLocal } from "@/lib/dates";
 import { pushToast } from "@/lib/toast";
 
 import type { Debt } from "./DebtCard";
@@ -38,7 +39,7 @@ interface DebtDetailData extends Debt {
 export function DebtDetail({ debt, onDeleted }: { debt: Debt; onDeleted: () => void }) {
   const queryClient = useQueryClient();
   const [amount, setAmount] = useState(0);
-  const [paidOn, setPaidOn] = useState(new Date().toISOString().slice(0, 10));
+  const [paidOn, setPaidOn] = useState(todayLocal());
   const [note, setNote] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cash");
   const [confirmingDelete, setConfirmingDelete] = useState(false);
