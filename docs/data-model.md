@@ -563,6 +563,23 @@ A revolving debt with a statement cycle. Deliberately **not** a row in `debts`
   purchase or payment already folded into a generated statement cannot be
   deleted (INV-D-15).
 
+### `category_budgets`
+
+The personal hub's monthly limits. Visible to their owner only.
+
+| Column | Type | Notes |
+| ------ | ---- | ----- |
+| `id` | `UUID PK` | |
+| `household_id` | `UUID NOT NULL REFERENCES households ON DELETE CASCADE` | |
+| `member_id` | `UUID NOT NULL REFERENCES household_members ON DELETE CASCADE` | |
+| `category_id` | `UUID NOT NULL REFERENCES categories ON DELETE RESTRICT` | An expense category. |
+| `amount_minor` | `BIGINT NOT NULL CHECK (> 0)` | One limit for every month. |
+| `created_at`, `updated_at` | `TIMESTAMPTZ` | |
+
+- Unique: `(member_id, category_id)`
+- **No spent column.** Spending is the ledger's expenses by primary category plus
+  card purchases, in full, by purchase date.
+
 ---
 
 ## 9. Migration order
@@ -588,6 +605,7 @@ Alembic revisions, in dependency order. One concern per revision.
 17. `credit_card_status`, `credit_cards`, `credit_card_purchases`, `credit_card_payments`, `credit_card_statements` — Phase 1
 18. Backfill legacy `credit_card` debts into `credit_cards`, then drop `credit_card` from `debt_creditor_type` — Phase 1
 19. `users.personal_hub_enabled`
+20. `category_budgets`
 
 Every revision must have a working `downgrade()`. Every revision is applied and
 rolled back once in CI against an empty database before it is considered done.

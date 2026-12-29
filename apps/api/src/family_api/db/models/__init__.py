@@ -1,3 +1,4 @@
+from family_api.db.models.budget import CategoryBudget
 from family_api.db.models.chore import (
     Chore,
     ChoreAssignment,
@@ -22,8 +23,8 @@ from family_api.db.models.transaction_category import TransactionCategory
 from family_api.db.models.user import RefreshToken, User
 
 __all__ = [
-    "Category", "Chore", "ChoreAssignment", "ChoreCycle", "ChoreCycleView", "Contribution",
-    "ContributionPeriod", "ContributionPledge", "Debt", "DebtPayment",
+    "Category", "CategoryBudget", "Chore", "ChoreAssignment", "ChoreCycle", "ChoreCycleView",
+    "Contribution", "ContributionPeriod", "ContributionPledge", "Debt", "DebtPayment",
     "EffortAdjustment", "Household", "HouseholdExpense", "HouseholdMember",
     "InviteCode", "MemberAbsence", "MemberLoan", "MemberLoanPayment",
     "RefreshToken", "SavingsEntry", "SavingsGoal", "Transaction",

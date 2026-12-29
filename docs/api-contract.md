@@ -147,6 +147,8 @@ Owner-only. Without `users.personal_hub_enabled` every route here answers
 | Method | Path | Notes |
 | ------ | ---- | ----- |
 | `GET` | `/me/hub/access` | `{enabled: true}`. |
+| `PUT` | `/me/hub/budgets/{category_id}` | `{amount_minor}` → creates or replaces the monthly limit. `422` for an income category. |
+| `DELETE` | `/me/hub/budgets/{category_id}` | `204`, whether or not there was a limit. |
 
 ---
 
