@@ -5,8 +5,9 @@ import { requireAppUser } from "@/lib/appUser";
 import { Providers } from "@/lib/query";
 
 /**
- * To anyone but its owner this space does not exist. The boundary that
- * protects the data is the API's; this one only decides what is drawn.
+ * Every member has this space, unless it was closed for them: then it does
+ * not exist. The boundary that protects the data is the API's; this one only
+ * decides what is drawn.
  */
 export default async function PersonalLayout({ children }: { children: React.ReactNode }) {
   const user = await requireAppUser();

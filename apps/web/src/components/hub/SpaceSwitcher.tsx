@@ -7,7 +7,7 @@ const SPACES: { id: Space; label: string; href: string }[] = [
   { id: "family", label: "Familia", href: "/" },
 ];
 
-/** Render it only for the hub's owner: nobody else should learn it exists. */
+/** Render it only for a member whose personal hub is open. */
 export function SpaceSwitcher({ active }: { active: Space }) {
   return (
     <nav
