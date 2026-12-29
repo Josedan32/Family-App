@@ -73,6 +73,7 @@ Hermana, Abuelo, Abuela, Tío, Tía, Otro.
 | Compra | `purchase` (`credit_card_purchases`) | Increases the card's balance only. Never an expense until paid (see `debt` vs `member_loan` note above, same principle). |
 | Diferido / cuotas | `installments_total` / `installment_amount_minor` on a purchase | A fixed monthly due amount, independent of the card's revolving interest rate. |
 | Pago mínimo | `minimum_payment_minor` | Derived once per statement, frozen. |
+| Presupuesto | `budget` (`category_budgets`) | A monthly limit for one expense category, in the personal hub. Card purchases count in full on the purchase date. |
 
 ### The `debt` vs `member_loan` distinction
 

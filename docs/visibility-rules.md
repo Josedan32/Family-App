@@ -239,6 +239,18 @@ business while *why* may not be.
 
 ---
 
+### 5.5 The personal hub
+
+The hub (`/me/hub/*`) belongs to one person. Every route declares
+`HubMember`, which answers `404 not_found` unless that user's
+`personal_hub_enabled` is set. The admin role does not open it.
+
+It reads the owner's existing ledger, so those movements keep following the
+owner's settings everywhere else. What exists only in the hub, such as budgets,
+is never exposed to another member: no summary, no total, no endpoint.
+
+---
+
 ## 6. The derivability disclosure
 
 Household totals (`FR-D1-02`) are computed from **all** members, including

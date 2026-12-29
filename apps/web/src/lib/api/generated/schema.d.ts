@@ -583,6 +583,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/hub/access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Hub Access */
+        get: operations["hub_access_api_v1_me_hub_access_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/hub/finance-overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Finance Overview */
+        get: operations["finance_overview_api_v1_me_hub_finance_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/hub/budgets/{category_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Budget */
+        put: operations["set_budget_api_v1_me_hub_budgets__category_id__put"];
+        post?: never;
+        /** Remove Budget */
+        delete: operations["remove_budget_api_v1_me_hub_budgets__category_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/loans": {
         parameters: {
             query?: never;
@@ -1298,6 +1350,38 @@ export interface components {
             /** Completed By Member Id */
             completed_by_member_id: string | null;
         };
+        /** BudgetLimitResponse */
+        BudgetLimitResponse: {
+            /**
+             * Category Id
+             * Format: uuid
+             */
+            category_id: string;
+            /** Amount Minor */
+            amount_minor: number;
+        };
+        /** BudgetLine */
+        BudgetLine: {
+            /**
+             * Category Id
+             * Format: uuid
+             */
+            category_id: string;
+            /** Name */
+            name: string;
+            /** Limit Minor */
+            limit_minor: number | null;
+            /** Spent Minor */
+            spent_minor: number;
+            /** Card Spent Minor */
+            card_spent_minor: number;
+            /** Used Bp */
+            used_bp: number | null;
+            /** Exceeded */
+            exceeded: boolean;
+            /** Over Minor */
+            over_minor: number;
+        };
         /** CategoryRef */
         CategoryRef: {
             /**
@@ -1329,6 +1413,20 @@ export interface components {
             is_reserved: boolean;
             /** Archived At */
             archived_at: string | null;
+        };
+        /**
+         * CategorySlice
+         * @description `category_id` is null for the grouped tail.
+         */
+        CategorySlice: {
+            /** Category Id */
+            category_id: string | null;
+            /** Name */
+            name: string;
+            /** Amount Minor */
+            amount_minor: number;
+            /** Share Bp */
+            share_bp: number;
         };
         /** ChangePasswordRequest */
         ChangePasswordRequest: {
@@ -2111,6 +2209,24 @@ export interface components {
             /** Members */
             members: components["schemas"]["EffortBalanceRow"][];
         };
+        /** FinanceOverviewResponse */
+        FinanceOverviewResponse: {
+            /** Period */
+            period: string;
+            /** Currency */
+            currency: string;
+            summary: components["schemas"]["MonthlySummaryResponse"];
+            /** Categories */
+            categories: components["schemas"]["CategorySlice"][];
+            /** Months */
+            months: components["schemas"]["MonthPoint"][];
+            /** Budgets */
+            budgets: components["schemas"]["BudgetLine"][];
+            /** Uncategorized Card Minor */
+            uncategorized_card_minor: number;
+            /** Category Usage */
+            category_usage: string[];
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -2192,6 +2308,11 @@ export interface components {
             timezone: string;
             /** My Role */
             my_role: string;
+        };
+        /** HubAccessResponse */
+        HubAccessResponse: {
+            /** Enabled */
+            enabled: boolean;
         };
         /** InviteResponse */
         InviteResponse: {
@@ -2365,6 +2486,17 @@ export interface components {
             total_minor: number;
             /** Currency */
             currency: string;
+        };
+        /** MonthPoint */
+        MonthPoint: {
+            /** Period */
+            period: string;
+            /** Income Minor */
+            income_minor: number;
+            /** Expenses Minor */
+            expenses_minor: number;
+            /** Savings Balance Minor */
+            savings_balance_minor: number;
         };
         /**
          * MonthlySummaryResponse
@@ -2579,6 +2711,11 @@ export interface components {
             /** Currency */
             currency: string;
         };
+        /** SetBudgetRequest */
+        SetBudgetRequest: {
+            /** Amount Minor */
+            amount_minor: number;
+        };
         /** SetPledgesRequest */
         SetPledgesRequest: {
             /** Pledges */
@@ -2772,6 +2909,8 @@ export interface components {
             birth_date: string | null;
             /** Age */
             age: number | null;
+            /** Personal Hub Enabled */
+            personal_hub_enabled: boolean;
         };
         /** ValidationError */
         ValidationError: {
@@ -4420,6 +4559,138 @@ export interface operations {
             path: {
                 card_id: string;
                 payment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hub_access_api_v1_me_hub_access_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HubAccessResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    finance_overview_api_v1_me_hub_finance_overview_get: {
+        parameters: {
+            query?: {
+                period?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceOverviewResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_budget_api_v1_me_hub_budgets__category_id__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                category_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetBudgetRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetLimitResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_budget_api_v1_me_hub_budgets__category_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                category_id: string;
             };
             cookie?: never;
         };

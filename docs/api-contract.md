@@ -70,7 +70,7 @@ Related: `docs/visibility-rules.md`, `docs/data-model.md`
 | `POST` | `/auth/login` | `{email, password}` → `200` + token pair. Rate limited, uniform failure. |
 | `POST` | `/auth/refresh` | `{refresh_token}` → new pair. **Rotates**: the old token is revoked; replaying it returns `token_reused` and revokes the family. |
 | `POST` | `/auth/logout` | Revokes the presented refresh token. |
-| `GET` | `/auth/me` | The user, their membership, role, household, and their own visibility settings. |
+| `GET` | `/auth/me` | The user, their membership, role, household, and their own visibility settings. `personal_hub_enabled` says whether to show the personal hub. |
 
 Access token TTL 15 min, refresh 30 days.
 
@@ -138,6 +138,18 @@ a member always sees their own data in full.
 | `DELETE` | `/me/credit-cards/{id}/purchases/{purchase_id}` | `409 purchase_already_billed` if folded into a generated statement. |
 | `POST` | `/me/credit-cards/{id}/payments` | `{amount_minor, paid_on, note?}`. Feeds `debt_payments_minor`, not `expenses_minor`. |
 | `DELETE` | `/me/credit-cards/{id}/payments/{payment_id}` | `409 payment_already_billed` if folded into a generated statement. |
+
+### 5.1 Personal hub
+
+Owner-only. Without `users.personal_hub_enabled` every route here answers
+`404 not_found`, whatever the caller's role.
+
+| Method | Path | Notes |
+| ------ | ---- | ----- |
+| `GET` | `/me/hub/access` | `{enabled: true}`. |
+| `GET` | `/me/hub/finance-overview?period=YYYY-MM` | The whole finance page in one read: `summary` (same body as `/me/monthly-summary`), `categories` (by primary category, tail grouped as "Otras"), `months` (six, ending in `period`), `budgets`, `uncategorized_card_minor`, `category_usage`. `422` for a malformed period. |
+| `PUT` | `/me/hub/budgets/{category_id}` | `{amount_minor}` → creates or replaces the monthly limit. `422` for an income category. |
+| `DELETE` | `/me/hub/budgets/{category_id}` | `204`, whether or not there was a limit. |
 
 ---
 

@@ -1,7 +1,7 @@
 from datetime import date
 from uuid import UUID
 
-from sqlalchemy import case, func, select
+from sqlalchemy import case, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from family_api.db.models.household import HouseholdMember
@@ -91,6 +91,21 @@ async def total_balance(session: AsyncSession, member_id: UUID) -> int:
         .select_from(SavingsEntry)
         .join(SavingsGoal, SavingsGoal.id == SavingsEntry.goal_id)
         .where(SavingsGoal.member_id == member_id, SavingsGoal.used_on.is_(None))
+    )
+    return int(total or 0)
+
+
+async def balance_as_of(session: AsyncSession, member_id: UUID, as_of: date) -> int:
+    """What was saved at the end of that day, counting goals not yet used then."""
+    total = await session.scalar(
+        select(func.coalesce(func.sum(_SIGNED_AMOUNT), 0))
+        .select_from(SavingsEntry)
+        .join(SavingsGoal, SavingsGoal.id == SavingsEntry.goal_id)
+        .where(
+            SavingsGoal.member_id == member_id,
+            SavingsEntry.occurred_on <= as_of,
+            or_(SavingsGoal.used_on.is_(None), SavingsGoal.used_on > as_of),
+        )
     )
     return int(total or 0)
 
