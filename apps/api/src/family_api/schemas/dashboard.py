@@ -1,3 +1,4 @@
+from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel
@@ -21,15 +22,21 @@ class CategoryAmount(BaseModel):
 
 
 class CategoryBreakdown(BaseModel):
-    """Same omission semantics as `ModuleCell`.
+    """The breakdown for a viewer who resolves to `full`."""
 
-    `rows` is ABSENT (not null, not an empty list) when the level is
-    `private` — an empty list would still disclose "no expenses", which is a
-    figure (docs/visibility-rules.md §3.2).
+    level: Literal["full"] = "full"
+    rows: list[CategoryAmount]
+
+
+class WithheldCategoryBreakdown(BaseModel):
+    """The breakdown for everyone else. It has no `rows` field.
+
+    A summary may not carry a category breakdown of any kind
+    (docs/visibility-rules.md §3.1), and an empty list would still disclose
+    "no expenses", which is a figure (§3.2).
     """
 
-    level: str
-    rows: list[CategoryAmount] | None = None
+    level: Literal["summary", "private"]
 
 
 class HouseholdTotals(BaseModel):
@@ -67,7 +74,7 @@ class MemberCard(BaseModel):
     expenses: ModuleCell
     savings: ModuleCell
     debts: ModuleCell
-    expenses_by_category: CategoryBreakdown
+    expenses_by_category: CategoryBreakdown | WithheldCategoryBreakdown
 
 
 class DashboardResponse(BaseModel):

@@ -16,6 +16,7 @@ import {
   SearchField,
 } from "@/components/ui/filters";
 import { IconFileText, IconSearch } from "@/components/ui/Icons";
+import { LoadError } from "@/components/ui/LoadError";
 import { Sheet } from "@/components/ui/Sheet";
 import { clientFetch } from "@/lib/api/client";
 import {
@@ -92,6 +93,8 @@ export function TransactionsPanel({
       </div>
     );
   }
+
+  if (!query.data) return <LoadError onRetry={() => void query.refetch()} />;
 
   if (!all.length) {
     return (

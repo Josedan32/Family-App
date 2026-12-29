@@ -174,8 +174,9 @@ Entra como **Daniel** salvo que una sección diga lo contrario.
 
 ## 9. Gastos por categoría, por persona: desplegable
 
-1. En el **Dashboard**, abre la tarjeta de un miembro con varias
-   categorías de gasto personal.
+1. En el **Dashboard**, abre tu propia tarjeta, o la de un miembro con sus
+   gastos en **Público**, que tenga varias categorías de gasto personal. En
+   **Resumen** la sección no aparece: solo se ve el total.
 2. La sección "Gastos personales por categoría" debe verse **colapsada**
    por defecto (solo el título con una flechita ▸).
 3. Haz clic — debe desplegarse mostrando las categorías; vuelve a hacer

@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { LoadError } from "@/components/ui/LoadError";
 import { MoneyInput } from "@/components/ui/MoneyInput";
 import { ApiError } from "@/lib/api/errors";
 import { clientFetch } from "@/lib/api/client";
@@ -128,7 +129,9 @@ export function DebtDetail({ debt, onDeleted }: { debt: Debt; onDeleted: () => v
         <span className="text-xs font-semibold uppercase tracking-wide text-text-muted">
           Pagos registrados
         </span>
-        {detail.isLoading ? null : detail.data?.payments.length ? (
+        {detail.isLoading ? null : !detail.data ? (
+          <LoadError onRetry={() => void detail.refetch()} />
+        ) : detail.data.payments.length ? (
           <ul className="flex flex-col gap-1.5">
             {detail.data.payments.map((payment) => (
               <li key={payment.id} className="flex items-center justify-between text-sm">

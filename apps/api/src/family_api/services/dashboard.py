@@ -13,6 +13,7 @@ from family_api.schemas.dashboard import (
     MemberCard,
     ModuleCell,
     PotSummary,
+    WithheldCategoryBreakdown,
 )
 from family_api.services import contributions as contribution_service
 from family_api.services import credit_cards as credit_card_service
@@ -46,14 +47,15 @@ async def _category_breakdown_cell(
     owner: HouseholdMember,
     module: str,
     rows: list[tuple[str, int]],
-) -> CategoryBreakdown:
-    """Same gating decision as `_cell`, reusing `resolve` — no parallel
-    visibility mechanism."""
+) -> CategoryBreakdown | WithheldCategoryBreakdown:
+    """Rows only at FULL: a summary is one number, never a breakdown
+    (docs/visibility-rules.md §3.1)."""
     level = await resolve(session, viewer, owner, module)
-    if level is Level.NONE:
-        return CategoryBreakdown(level="private")
+    if level is not Level.FULL:
+        return WithheldCategoryBreakdown(
+            level="summary" if level is Level.SUMMARY else "private"
+        )
     return CategoryBreakdown(
-        level=level.value,
         rows=[CategoryAmount(category_name=name, amount_minor=amount) for name, amount in rows],
     )
 

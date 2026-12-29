@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { IconHandshake } from "@/components/ui/Icons";
 import { Input } from "@/components/ui/Input";
+import { LoadError } from "@/components/ui/LoadError";
 import { MoneyInput } from "@/components/ui/MoneyInput";
 import { Sheet } from "@/components/ui/Sheet";
 import { Tabs } from "@/components/ui/Tabs";
@@ -233,7 +234,9 @@ function LoanDetail({ loan }: { loan: Loan }) {
         <span className="text-xs font-semibold uppercase tracking-wide text-text-muted">
           Pagos registrados
         </span>
-        {detail.isLoading ? null : detail.data?.payments.length ? (
+        {detail.isLoading ? null : !detail.data ? (
+          <LoadError onRetry={() => void detail.refetch()} />
+        ) : detail.data.payments.length ? (
           <ul className="flex flex-col gap-1.5">
             {detail.data.payments.map((payment) => (
               <li key={payment.id} className="flex items-center justify-between text-sm">
@@ -337,7 +340,9 @@ export default function PrestamosPage() {
 
       <Tabs tabs={TABS} active={filter} onChange={(id) => setFilter(id as Filter)} />
 
-      {loans.data?.length ? (
+      {loans.isLoading ? null : !loans.data ? (
+        <LoadError onRetry={() => void loans.refetch()} />
+      ) : loans.data.length ? (
         <div className="flex flex-col gap-2.5">
           {loans.data.map((loan) => (
             <div key={loan.id} className="flex flex-col gap-2">
@@ -352,7 +357,7 @@ export default function PrestamosPage() {
             </div>
           ))}
         </div>
-      ) : loans.isLoading ? null : (
+      ) : (
         <EmptyState
           icon={<IconHandshake />}
           message="Aún no hay préstamos."

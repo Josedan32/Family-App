@@ -9,6 +9,7 @@ import { MoneyDisplay } from "@/components/finance/MoneyDisplay";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
+import { LoadError } from "@/components/ui/LoadError";
 import { MoneyInput } from "@/components/ui/MoneyInput";
 import { Sheet } from "@/components/ui/Sheet";
 import { clientFetch } from "@/lib/api/client";
@@ -191,16 +192,20 @@ export function MyContributions({ periodId }: { periodId: string }) {
     queryFn: () => clientFetch<OwnContribution[]>(`/contribution-periods/${periodId}/contributions/mine`),
   });
 
-  if (!contributions.data?.length) return null;
+  if (contributions.isLoading || contributions.data?.length === 0) return null;
 
   return (
     <div className="flex flex-col gap-2.5">
       <h2 className="text-sm font-semibold">Mis aportes</h2>
-      <Card className="flex flex-col divide-y divide-border p-0">
-        {contributions.data.map((contribution) => (
-          <ContributionRow key={contribution.id} contribution={contribution} />
-        ))}
-      </Card>
+      {!contributions.data ? (
+        <LoadError onRetry={() => void contributions.refetch()} />
+      ) : (
+        <Card className="flex flex-col divide-y divide-border p-0">
+          {contributions.data.map((contribution) => (
+            <ContributionRow key={contribution.id} contribution={contribution} />
+          ))}
+        </Card>
+      )}
     </div>
   );
 }

@@ -3,7 +3,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 
+import { LoadError } from "@/components/ui/LoadError";
 import { clientFetch } from "@/lib/api/client";
+import { ApiError } from "@/lib/api/errors";
 
 import { DebtCard, type Debt } from "./DebtCard";
 import { DebtDetail } from "./DebtDetail";
@@ -22,7 +24,11 @@ export function DebtDetailPage({ debtId }: { debtId: string }) {
     return <div className="h-48 animate-pulse rounded-2xl bg-surface-sunken" />;
   }
   if (!detail.data) {
-    return <p className="text-sm text-text-muted">No encontramos esta deuda.</p>;
+    return detail.error instanceof ApiError && detail.error.status === 404 ? (
+      <p className="text-sm text-text-muted">No encontramos esta deuda.</p>
+    ) : (
+      <LoadError onRetry={() => void detail.refetch()} />
+    );
   }
 
   return (

@@ -238,7 +238,7 @@ async def test_amount_and_funding_are_immutable(client: AsyncClient) -> None:
     )
 
     assert response.status_code in (200, 422)
-    listed = await client.get("/api/v1/household-expenses", headers=daniel)
+    listed = await client.get("/api/v1/household-expenses?period=2026-09", headers=daniel)
     assert listed.json()[0]["amount_minor"] == 400_000
     assert listed.json()[0]["funding"] == "pot"
 

@@ -31,12 +31,13 @@ export interface CategoryAmount {
   amount_minor: number;
 }
 
-export interface CategoryBreakdown {
-  /** Same resolved-level semantics as `ModuleCell`. */
-  level: "full" | "summary" | "private";
-  /** Absent — not null, not an empty list — when the level is private. */
-  rows?: CategoryAmount[];
-}
+/**
+ * Same resolved-level semantics as `ModuleCell`. Rows exist only at full: a
+ * summary is one number, never a breakdown (docs/visibility-rules.md §3.1).
+ */
+export type CategoryBreakdown =
+  | { level: "full"; rows: CategoryAmount[] }
+  | { level: "summary" | "private" };
 
 export interface DashboardMember {
   member_id: string;
@@ -156,7 +157,7 @@ export function MemberCard({
               <Cell key={name} name={name} cell={member[name]} currency={currency} />
             ))}
           </div>
-          {member.expenses_by_category.level !== "private" ? (
+          {"rows" in member.expenses_by_category ? (
             <div className="border-t border-border pt-3">
               <button
                 type="button"
@@ -181,7 +182,7 @@ export function MemberCard({
               {showByPerson ? (
                 <div className="mt-2 flex flex-col gap-2">
                   <CategoryBreakdownList
-                    rows={member.expenses_by_category.rows ?? []}
+                    rows={member.expenses_by_category.rows}
                     currency={currency}
                   />
                 </div>

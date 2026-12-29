@@ -94,6 +94,7 @@ function MemberEditModal({
 
         <Input
           label="Parentesco"
+          maxLength={60}
           value={relationship}
           onChange={(event) => setRelationship(event.target.value)}
         />

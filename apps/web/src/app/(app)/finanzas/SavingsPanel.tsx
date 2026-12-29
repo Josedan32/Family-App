@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ChipChoice } from "@/components/ui/filters";
 import { IconDiamondFilled } from "@/components/ui/Icons";
+import { LoadError } from "@/components/ui/LoadError";
 import { clientFetch } from "@/lib/api/client";
 import { filterGoals, type GoalStateFilter } from "@/lib/financeFilters";
 import { useViewMode } from "@/lib/viewMode";
@@ -26,7 +27,9 @@ export function SavingsPanel({ onCreate }: { onCreate: () => void }) {
     return <div className="h-40 animate-pulse rounded-2xl bg-surface-sunken" />;
   }
 
-  const all = goals.data ?? [];
+  if (!goals.data) return <LoadError onRetry={() => void goals.refetch()} />;
+
+  const all = goals.data;
   if (!all.length) {
     return (
       <EmptyState

@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { LoadError } from "@/components/ui/LoadError";
 import { clientFetch } from "@/lib/api/client";
 import { pushToast } from "@/lib/toast";
 
@@ -200,6 +201,10 @@ export function InvitesSection() {
           </div>
         ) : null}
       </div>
+
+      {!invites.data && !invites.isLoading ? (
+        <LoadError onRetry={() => void invites.refetch()} />
+      ) : null}
 
       {invites.data?.length ? (
         <Card className="flex flex-col divide-y divide-border p-0">

@@ -243,7 +243,7 @@ describe("CardsPanel", () => {
     clientFetch.mockRejectedValueOnce(new Error("boom"));
     renderPanel();
     expect(
-      await screen.findByText("No pudimos cargar tus tarjetas."),
+      await screen.findByText("No se pudo cargar"),
     ).toBeInTheDocument();
     expect(
       screen.queryByText("Aún no tienes tarjetas"),
