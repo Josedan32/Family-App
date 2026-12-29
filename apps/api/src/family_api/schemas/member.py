@@ -1,7 +1,7 @@
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class MemberResponse(BaseModel):
@@ -16,4 +16,4 @@ class MemberResponse(BaseModel):
 
 class UpdateMemberRequest(BaseModel):
     role: Literal["admin", "adult", "teen", "guest"] | None = None
-    relationship: str | None = None
+    relationship: str | None = Field(default=None, max_length=60)
