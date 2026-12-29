@@ -9,13 +9,13 @@ const PASSWORD = "correct-horse-battery";
 const API = path.resolve(process.cwd(), "../api");
 const LONG_NAME = "Suscripciones y membresías digitales de toda la familia 2026";
 
-/** The owner's own step: uses DATABASE_URL, or apps/api/.env. Local databases only. */
-function enableHub(email: string) {
+/** Closes the hub for one person: uses DATABASE_URL, or apps/api/.env. Local databases only. */
+function closeHub(email: string) {
   const python = [".venv/Scripts/python.exe", ".venv/bin/python"]
     .map((p) => path.join(API, p))
     .find(existsSync);
   if (!python) throw new Error("No virtualenv in apps/api");
-  execFileSync(python, ["scripts/personal_hub.py", "--email", email, "--enable"], { cwd: API });
+  execFileSync(python, ["scripts/personal_hub.py", "--email", email, "--disable"], { cwd: API });
 }
 
 async function register(page: Page, email: string, name: string) {
@@ -42,15 +42,12 @@ async function overflows(page: Page): Promise<boolean> {
 // Fail fast on a missing element instead of using up the whole test.
 test.use({ actionTimeout: 10_000 });
 
-test("the owner records an expense and sees a budget exceeded", async ({ page }, info) => {
+test("a new member records an expense and sees a budget exceeded", async ({ page }, info) => {
   test.setTimeout(120_000);
   const email = `hub-${info.project.name}-${Date.now()}@example.com`;
   await register(page, email, "Daniel");
   await createHousehold(page);
 
-  // Nobody has the hub until its owner turns it on.
-  await expect(page.getByRole("link", { name: "Personal", exact: true })).toHaveCount(0);
-  enableHub(email);
   const created = await page.request.post("/api/proxy/categories", {
     data: { name: LONG_NAME, kind: "expense" },
   });
@@ -111,13 +108,24 @@ test("the owner records an expense and sees a budget exceeded", async ({ page },
   }
 });
 
-test("the hub does not exist for anyone else", async ({ page }, info) => {
-  await register(page, `otro-${info.project.name}-${Date.now()}@example.com`, "Otro");
+test("every member has the hub until it is closed for them", async ({ page }, info) => {
+  const email = `otro-${info.project.name}-${Date.now()}@example.com`;
+  await register(page, email, "Otro");
   await createHousehold(page);
 
-  await expect(page.getByRole("link", { name: "Personal", exact: true })).toHaveCount(0);
-  const response = await page.goto("/personal/finanzas");
-  expect(response?.status()).toBe(404);
+  const personal = page.getByRole("link", { name: "Personal", exact: true });
+  await expect(personal.filter({ visible: true })).toHaveCount(1);
+  const opened = await page.goto("/personal/finanzas");
+  expect(opened?.status()).toBe(200);
+  await expect(page.getByRole("heading", { name: "Finanzas", level: 1 })).toBeVisible();
+
+  closeHub(email);
+
+  await page.goto("/", { waitUntil: "networkidle" });
+  await expect(page.getByRole("heading", { name: "Inicio" })).toBeVisible();
+  await expect(personal).toHaveCount(0);
+  const closed = await page.goto("/personal/finanzas");
+  expect(closed?.status()).toBe(404);
   await expect(page.getByRole("heading", { name: "Esta página no existe" })).toBeVisible();
   const api = await page.request.get("/api/proxy/me/hub/finance-overview");
   expect(api.status()).toBe(404);

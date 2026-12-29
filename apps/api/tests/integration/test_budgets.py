@@ -21,6 +21,7 @@ from family_api.services.budgets import BudgetFigures
 from family_api.services.households import create_household
 
 from .test_dashboard import _household
+from .test_personal_hub_access import set_hub_access
 
 START, END = date(2026, 9, 1), date(2026, 9, 30)
 
@@ -263,8 +264,9 @@ async def test_another_households_category_is_not_found(client, db_session, make
 
 
 @pytest.mark.asyncio
-async def test_budgets_do_not_exist_without_access(client) -> None:
+async def test_budgets_do_not_exist_without_access(client, db_session) -> None:
     admin, _, _ = await _household(client)
+    await set_hub_access(db_session, "daniel@example.com", False)
     url = f"/api/v1/me/hub/budgets/{await _category_id(client, admin, 'expense', 'Comida')}"
 
     put = await client.put(url, json={"amount_minor": 1}, headers=admin)

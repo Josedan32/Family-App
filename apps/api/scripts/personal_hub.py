@@ -1,9 +1,9 @@
-"""Open or close the personal hub for one person.
+"""Close the personal hub for one person, or open it again. Everyone starts with it.
 
-    python scripts/personal_hub.py --email someone@example.com --enable
     python scripts/personal_hub.py --email someone@example.com --disable
+    python scripts/personal_hub.py --email someone@example.com --enable
 
-Acts on DATABASE_URL. This is the only thing that writes the flag.
+Acts on DATABASE_URL. No endpoint writes the flag.
 """
 
 import argparse
