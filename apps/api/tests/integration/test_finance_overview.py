@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from .test_budgets import _category_id, _open_hub
 from .test_dashboard import _household
+from .test_personal_hub_access import set_hub_access
 
 URL = "/api/v1/me/hub/finance-overview"
 
@@ -177,6 +178,9 @@ async def test_a_malformed_period_is_rejected(
 
 
 @pytest.mark.asyncio
-async def test_the_overview_does_not_exist_without_access(client: AsyncClient) -> None:
+async def test_the_overview_does_not_exist_without_access(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
     admin, _, _ = await _household(client)
+    await set_hub_access(db_session, "daniel@example.com", False)
     assert (await client.get(URL, headers=admin)).status_code == 404
