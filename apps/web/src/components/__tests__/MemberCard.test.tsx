@@ -12,10 +12,7 @@ const base: DashboardMember = {
   expenses: { level: "summary", total_minor: 2_100_000 },
   savings: { level: "full", total_minor: 900_000 },
   debts: { level: "private" },
-  expenses_by_category: {
-    level: "summary",
-    rows: [{ category_name: "Comida", amount_minor: 500_000 }],
-  },
+  expenses_by_category: { level: "summary" },
 };
 
 describe("MemberCard", () => {
@@ -54,7 +51,15 @@ describe("MemberCard", () => {
   });
 
   it("shows the per-category expense breakdown collapsed, expanding on demand", () => {
-    render(<MemberCard member={base} currency="COP" />);
+    const open: DashboardMember = {
+      ...base,
+      expenses: { level: "full", total_minor: 500_000 },
+      expenses_by_category: {
+        level: "full",
+        rows: [{ category_name: "Comida", amount_minor: 500_000 }],
+      },
+    };
+    render(<MemberCard member={open} currency="COP" />);
     const toggle = screen.getByText("Gastos personales por categoría");
     expect(toggle).toBeInTheDocument();
     expect(screen.queryByText("Comida")).toBeNull();
@@ -62,6 +67,13 @@ describe("MemberCard", () => {
     fireEvent.click(toggle);
 
     expect(screen.getByText("Comida")).toBeInTheDocument();
+  });
+
+  it("omits the category breakdown at summary, keeping the total", () => {
+    render(<MemberCard member={base} currency="COP" />);
+    expect(screen.getByTestId("cell-expenses")).toHaveTextContent("2.100.000");
+    expect(screen.queryByText("Gastos personales por categoría")).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
   });
 
   it("omits the category breakdown when private", () => {

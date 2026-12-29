@@ -74,6 +74,20 @@ async def _spend(
     )
 
 
+async def _set_expenses_visibility(
+    client: AsyncClient, headers: dict, level: str
+) -> None:
+    response = await client.put(
+        "/api/v1/me/visibility",
+        json={
+            "income": "summary", "expenses": level,
+            "savings": "summary", "debts": "private",
+        },
+        headers=headers,
+    )
+    assert response.status_code == 200
+
+
 async def _spend_household(
     client: AsyncClient, headers: dict, amount: int, category_name: str = "Servicios"
 ) -> None:
@@ -237,10 +251,77 @@ async def test_a_private_members_category_breakdown_is_omitted(
 
 
 @pytest.mark.asyncio
-async def test_a_visible_members_category_breakdown_sums_correctly(
+async def test_a_summary_members_category_breakdown_omits_rows(
+    client: AsyncClient,
+) -> None:
+    """visibility-rules.md §3.1: no category breakdown of any kind in a summary."""
+    admin, papa, papa_id = await _household(client)
+    await _spend(client, papa, 100_000, "Comida")
+    await _set_expenses_visibility(client, papa, "summary")
+
+    response = await client.get("/api/v1/dashboard?period=2026-09", headers=admin)
+    card = next(m for m in response.json()["members"] if m["member_id"] == papa_id)
+
+    assert card["expenses"] == {"level": "summary", "total_minor": 100_000}
+    assert card["expenses_by_category"] == {"level": "summary"}
+
+
+@pytest.mark.asyncio
+async def test_a_member_sees_their_own_category_breakdown_at_summary(
+    client: AsyncClient,
+) -> None:
+    """VR-03: the setting describes what others see, never the owner."""
+    _, papa, papa_id = await _household(client)
+    await _spend(client, papa, 100_000, "Comida")
+    await _set_expenses_visibility(client, papa, "summary")
+
+    response = await client.get("/api/v1/dashboard?period=2026-09", headers=papa)
+    card = next(m for m in response.json()["members"] if m["member_id"] == papa_id)
+
+    assert card["expenses_by_category"] == {
+        "level": "full",
+        "rows": [{"category_name": "Comida", "amount_minor": 100_000}],
+    }
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("setting", "level", "has_total", "has_rows"),
+    [
+        ("public", "full", True, True),
+        ("summary", "summary", True, False),
+        ("private", "private", False, False),
+    ],
+)
+async def test_every_viewer_gets_what_the_members_level_allows(
+    client: AsyncClient, setting: str, level: str, has_total: bool, has_rows: bool
+) -> None:
+    """Same card for an admin and for an adult, and the same household totals."""
+    admin, papa, papa_id = await _household(client)
+    await _spend(client, papa, 100_000, "Comida")
+    await _spend(client, admin, 30_000, "Comida")
+    await _set_expenses_visibility(client, papa, setting)
+    await _set_expenses_visibility(client, admin, setting)
+
+    for viewer, seen_by_admin in ((admin, True), (papa, False)):
+        body = (await client.get("/api/v1/dashboard?period=2026-09", headers=viewer)).json()
+        card = next(
+            m for m in body["members"] if (m["member_id"] == papa_id) is seen_by_admin
+        )
+
+        assert card["expenses"]["level"] == level
+        assert ("total_minor" in card["expenses"]) is has_total
+        assert card["expenses_by_category"]["level"] == level
+        assert ("rows" in card["expenses_by_category"]) is has_rows
+        assert body["household"]["expenses_minor"] == 130_000
+
+
+@pytest.mark.asyncio
+async def test_a_public_members_category_breakdown_sums_correctly(
     client: AsyncClient,
 ) -> None:
     admin, papa, papa_id = await _household(client)
+    await _set_expenses_visibility(client, papa, "public")
     await _spend(client, papa, 100_000, "Comida")
     await _spend(client, papa, 40_000, "Comida")
     await _spend(client, papa, 25_000, "Transporte")
@@ -248,7 +329,7 @@ async def test_a_visible_members_category_breakdown_sums_correctly(
     response = await client.get("/api/v1/dashboard?period=2026-09", headers=admin)
     card = next(m for m in response.json()["members"] if m["member_id"] == papa_id)
 
-    assert card["expenses_by_category"]["level"] == "summary"
+    assert card["expenses_by_category"]["level"] == "full"
     rows = {r["category_name"]: r["amount_minor"] for r in card["expenses_by_category"]["rows"]}
     assert rows == {"Comida": 140_000, "Transporte": 25_000}
 
@@ -261,6 +342,7 @@ async def test_a_multi_category_expense_counts_fully_in_each_category(
     breakdown of "how much went toward X", not a partition of the total:
     each category gets the full amount, so rows can outsum the plain total."""
     admin, papa, papa_id = await _household(client)
+    await _set_expenses_visibility(client, papa, "public")
     categories = await client.get("/api/v1/categories?kind=expense", headers=papa)
     comida = next(c["id"] for c in categories.json() if c["name"] == "Comida")
     transporte = next(c["id"] for c in categories.json() if c["name"] == "Transporte")
