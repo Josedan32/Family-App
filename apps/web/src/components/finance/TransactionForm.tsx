@@ -8,6 +8,7 @@ import { MoneyInput } from "@/components/ui/MoneyInput";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { clientFetch } from "@/lib/api/client";
+import { todayLocal } from "@/lib/dates";
 import { pushToast } from "@/lib/toast";
 
 export interface Category {
@@ -87,7 +88,7 @@ export function TransactionForm({
   );
   const [categoryTouched, setCategoryTouched] = useState(false);
   const [occurredOn, setOccurredOn] = useState(
-    transaction?.occurred_on ?? initial?.occurred_on ?? new Date().toISOString().slice(0, 10),
+    transaction?.occurred_on ?? initial?.occurred_on ?? todayLocal(),
   );
   const [name, setName] = useState(transaction?.name ?? "");
   const [note, setNote] = useState(transaction?.note ?? initial?.note ?? "");

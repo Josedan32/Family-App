@@ -1,6 +1,6 @@
 import type { components } from "@/lib/api/generated/schema";
 
-import { addMonths, daysBetween } from "./dates";
+import { addDays, addMonths, daysBetween, nextCutoffOn } from "./dates";
 
 type Schemas = components["schemas"];
 export type CreditCard = Schemas["CreditCardResponse"];
@@ -116,15 +116,33 @@ export function filterCards(cards: CreditCard[], filters: CardFilters, today: st
   });
 }
 
-/** A purchase or payment dated on or before the latest cutoff sits inside a
- *  closed statement and can no longer be deleted. ISO dates compare as text. */
-export function isBilled(entryDate: string, statement: CreditCardStatement | null): boolean {
-  return statement !== null && entryDate <= statement.cycle_ends_on;
+const later = (a: string, b: string) => (a > b ? a : b);
+
+/** The cutoff closing the cycle an entry of this date counts in. A date from a
+ *  closed cycle counts in the open one: the one that starts after the latest
+ *  statement or, before any, the one running today. */
+export function cutoffCounting(
+  card: Pick<CreditCard, "statement_cutoff_day" | "latest_statement">,
+  entryDate: string,
+  today: string,
+): string {
+  const openFrom = card.latest_statement
+    ? addDays(card.latest_statement.cycle_ends_on, 1)
+    : today;
+  return nextCutoffOn(card.statement_cutoff_day, later(entryDate, openFrom));
+}
+
+/** A purchase or payment that counts on or before the latest cutoff sits
+ *  inside a closed statement and can no longer be deleted. ISO dates compare
+ *  as text. */
+export function isBilled(countsOn: string, statement: CreditCardStatement | null): boolean {
+  return statement !== null && countsOn <= statement.cycle_ends_on;
 }
 
 /** Installments already billed: derived from the plan and the latest cutoff,
  *  never stored. Installment i falls due on `first_installment_on + i months`
- *  and lands in the cycle containing that date. */
+ *  and lands in the cycle containing that date, or the one the purchase
+ *  counts in when that is later. */
 export function installmentsBilled(
   purchase: CreditCardPurchase,
   statement: CreditCardStatement | null,
@@ -132,7 +150,8 @@ export function installmentsBilled(
   if (!statement || !purchase.installments_total || !purchase.first_installment_on) return 0;
   let billed = 0;
   for (let i = 0; i < purchase.installments_total; i += 1) {
-    if (addMonths(purchase.first_installment_on, i) <= statement.cycle_ends_on) billed += 1;
+    const dueOn = later(addMonths(purchase.first_installment_on, i), purchase.counts_on);
+    if (dueOn <= statement.cycle_ends_on) billed += 1;
   }
   return billed;
 }

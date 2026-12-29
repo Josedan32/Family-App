@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { MoneyInput } from "@/components/ui/MoneyInput";
 import { clientFetch } from "@/lib/api/client";
+import { todayLocal } from "@/lib/dates";
 import { pushToast } from "@/lib/toast";
 
 const CURRENCY = "COP";
@@ -28,9 +29,7 @@ export function DebtForm({ onDone }: { onDone: () => void }) {
   const [hasPlan, setHasPlan] = useState(false);
   const [installmentsTotal, setInstallmentsTotal] = useState("");
   const [installmentAmount, setInstallmentAmount] = useState(0);
-  const [firstInstallmentOn, setFirstInstallmentOn] = useState(
-    new Date().toISOString().slice(0, 10),
-  );
+  const [firstInstallmentOn, setFirstInstallmentOn] = useState(todayLocal());
 
   const create = useMutation({
     mutationFn: () =>
