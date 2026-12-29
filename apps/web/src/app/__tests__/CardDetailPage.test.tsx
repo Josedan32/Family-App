@@ -70,13 +70,13 @@ const detail: CreditCardDetail = {
   latest_statement: statementSep,
   purchases: [
     { id: "p-open", description: "Almacenes Éxito", category_id: null, amount_minor: 184_900,
-      purchased_on: "2026-09-26", installments_total: null, installment_amount_minor: null, first_installment_on: null },
+      purchased_on: "2026-09-26", counts_on: "2026-09-26", installments_total: null, installment_amount_minor: null, first_installment_on: null },
     { id: "p-billed", description: "Tiquetes Medellín", category_id: null, amount_minor: 640_000,
-      purchased_on: "2026-09-03", installments_total: null, installment_amount_minor: null, first_installment_on: null },
+      purchased_on: "2026-09-03", counts_on: "2026-09-03", installments_total: null, installment_amount_minor: null, first_installment_on: null },
     { id: "p-plan", description: "Colchón Spring", category_id: "cat-home", amount_minor: 1_080_000,
-      purchased_on: "2026-06-12", installments_total: 6, installment_amount_minor: 180_000, first_installment_on: "2026-07-15" },
+      purchased_on: "2026-06-12", counts_on: "2026-06-12", installments_total: 6, installment_amount_minor: 180_000, first_installment_on: "2026-07-15" },
   ],
-  payments: [{ id: "pay-billed", amount_minor: 400_000, paid_on: "2026-09-05", note: "Transferencia" }],
+  payments: [{ id: "pay-billed", amount_minor: 400_000, paid_on: "2026-09-05", counts_on: "2026-09-05", note: "Transferencia" }],
   statements: [statementAug, statementSep],
 };
 
@@ -131,6 +131,34 @@ describe("CardDetailPage", () => {
     expect(screen.getByRole("button", { name: "Borrar compra Almacenes Éxito" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Borrar compra Tiquetes Medellín" })).not.toBeInTheDocument();
     expect(screen.getAllByLabelText("Facturada").length).toBeGreaterThan(0);
+  });
+
+  it("keeps an entry recorded late in the open cycle, showing its real date", async () => {
+    respondWith({
+      ...detail,
+      purchases: [{ ...detail.purchases[1], counts_on: "2026-09-16" }],
+      payments: [{ ...detail.payments[0], counts_on: "2026-09-16" }],
+    });
+    render(<Wrapped><CardDetailPage id="c1" /></Wrapped>);
+    expect(
+      await screen.findByRole("button", { name: "Borrar compra Tiquetes Medellín" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/^3 sep/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: "Pagos" }));
+    expect(screen.getByRole("button", { name: "Borrar pago del 5 sep" })).toBeInTheDocument();
+  });
+
+  it("names the statement a late entry was billed in, not the one of its date", async () => {
+    const late = { ...detail.purchases[1], counts_on: "2026-09-16" };
+    respondStale(
+      { ...detail, purchases: [late] },
+      { ...withOctStatement, purchases: [late] },
+      "purchase_already_billed",
+    );
+    render(<Wrapped><CardDetailPage id="c1" /></Wrapped>);
+    fireEvent.click(await screen.findByRole("button", { name: "Borrar compra Tiquetes Medellín" }));
+    const dialog = await screen.findByRole("alertdialog");
+    expect(dialog).toHaveTextContent("16 sep – 15 oct 2026");
   });
 
   it("derives the installment number from the plan instead of reading a counter", async () => {
@@ -209,7 +237,7 @@ describe("CardDetailPage", () => {
   it("uses the payment wording when a payment delete answers 409", async () => {
     const withOpenPayment = {
       ...detail,
-      payments: [{ id: "pay-open", amount_minor: 90_000, paid_on: "2026-09-20", note: null }],
+      payments: [{ id: "pay-open", amount_minor: 90_000, paid_on: "2026-09-20", counts_on: "2026-09-20", note: null }],
     };
     respondStale(withOpenPayment, { ...withOctStatement, payments: withOpenPayment.payments }, "payment_already_billed");
     render(<Wrapped><CardDetailPage id="c1" /></Wrapped>);
@@ -252,8 +280,8 @@ describe("CardDetailPage", () => {
     respondWith({
       ...detail,
       purchases: [
-        { ...detail.purchases[0], id: "on-cutoff", description: "En el corte", purchased_on: "2026-09-15" },
-        { ...detail.purchases[0], id: "after-cutoff", description: "Después del corte", purchased_on: "2026-09-16" },
+        { ...detail.purchases[0], id: "on-cutoff", description: "En el corte", purchased_on: "2026-09-15", counts_on: "2026-09-15" },
+        { ...detail.purchases[0], id: "after-cutoff", description: "Después del corte", purchased_on: "2026-09-16", counts_on: "2026-09-16" },
       ],
     });
     render(<Wrapped><CardDetailPage id="c1" /></Wrapped>);

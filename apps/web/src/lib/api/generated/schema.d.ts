@@ -1910,6 +1910,11 @@ export interface components {
             paid_on: string;
             /** Note */
             note: string | null;
+            /**
+             * Counts On
+             * Format: date
+             */
+            counts_on: string;
         };
         /** CreditCardPurchaseResponse */
         CreditCardPurchaseResponse: {
@@ -1935,6 +1940,11 @@ export interface components {
             installment_amount_minor: number | null;
             /** First Installment On */
             first_installment_on: string | null;
+            /**
+             * Counts On
+             * Format: date
+             */
+            counts_on: string;
         };
         /** CreditCardResponse */
         CreditCardResponse: {

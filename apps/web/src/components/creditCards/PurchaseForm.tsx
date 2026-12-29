@@ -8,8 +8,8 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { MoneyInput } from "@/components/ui/MoneyInput";
 import { clientFetch } from "@/lib/api/client";
-import type { CreditCard } from "@/lib/creditCards";
-import { formatDayMonth, nextCutoffOn, todayLocal } from "@/lib/dates";
+import { cutoffCounting, type CreditCard } from "@/lib/creditCards";
+import { formatDayMonth, todayLocal } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
 import { pushToast } from "@/lib/toast";
 
@@ -46,7 +46,7 @@ export function PurchaseForm({ card, onDone }: { card: CreditCard; onDone: () =>
 
   const purchaseDateValid = isIsoDate(purchasedOn);
   const cutoffAfterPurchase = purchaseDateValid
-    ? nextCutoffOn(card.statement_cutoff_day, purchasedOn)
+    ? cutoffCounting(card, purchasedOn, todayLocal())
     : "";
   const first = firstOverride ?? cutoffAfterPurchase;
 
@@ -217,7 +217,7 @@ export function PurchaseForm({ card, onDone }: { card: CreditCard; onDone: () =>
           {planComplete ? (
             <span className="text-xs text-text-muted">
               {total} cuotas de {formatMoney(installmentAmount, card.currency)}, desde el extracto
-              que cierra el {formatDayMonth(nextCutoffOn(card.statement_cutoff_day, first))}.
+              que cierra el {formatDayMonth(cutoffCounting(card, first, todayLocal()))}.
             </span>
           ) : null}
         </div>

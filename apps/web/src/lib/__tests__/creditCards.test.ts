@@ -137,10 +137,18 @@ describe("installmentsBilled", () => {
     installments_total: 6,
     installment_amount_minor: 180_000,
     first_installment_on: "2026-07-15",
+    counts_on: "2026-06-12",
   };
 
   it("counts installments scheduled on or before the latest cutoff", () => {
     expect(installmentsBilled(purchase, statement)).toBe(3);
+  });
+
+  it("counts none of a plan that only counts after the latest cutoff", () => {
+    const late = { ...purchase, counts_on: "2026-09-16" };
+    expect(installmentsBilled(late, statement)).toBe(0);
+    // Four due dates have passed by the next cutoff; all four are billed there.
+    expect(installmentsBilled(late, { ...statement, cycle_ends_on: "2026-10-15" })).toBe(4);
   });
 
   it("never exceeds the plan length", () => {

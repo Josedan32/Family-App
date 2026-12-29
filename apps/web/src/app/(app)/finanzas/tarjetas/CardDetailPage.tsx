@@ -63,12 +63,12 @@ export function CardDetailPage({ id }: { id: string }) {
   const explainBilled = async (
     kind: Billed["kind"],
     entry: Billed["entry"],
-    entryDate: string,
+    countsOn: string,
   ) => {
     await invalidate();
     const fresh = queryClient.getQueryData<CreditCardDetail>(["credit-card", id]);
     const statement = fresh?.statements.find(
-      (s) => s.cycle_starts_on <= entryDate && entryDate <= s.cycle_ends_on,
+      (s) => s.cycle_starts_on <= countsOn && countsOn <= s.cycle_ends_on,
     );
     if (statement) setBilled({ kind, entry, statement });
     else
@@ -99,7 +99,7 @@ export function CardDetailPage({ id }: { id: string }) {
             detail: formatDayMonthYear(purchase.purchased_on),
             amountMinor: purchase.amount_minor,
           },
-          purchase.purchased_on,
+          purchase.counts_on,
         );
       }
     },
@@ -126,7 +126,7 @@ export function CardDetailPage({ id }: { id: string }) {
             detail: formatDayMonthYear(payment.paid_on),
             amountMinor: payment.amount_minor,
           },
-          payment.paid_on,
+          payment.counts_on,
         );
       }
     },
