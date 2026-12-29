@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { LoadError } from "@/components/ui/LoadError";
 import { MoneyInput } from "@/components/ui/MoneyInput";
 import { clientFetch } from "@/lib/api/client";
 import { pushToast } from "@/lib/toast";
@@ -28,7 +29,8 @@ function ActivityList({ goalId }: { goalId: string }) {
   });
 
   if (entries.isLoading) return null;
-  if (!entries.data?.length) {
+  if (!entries.data) return <LoadError onRetry={() => void entries.refetch()} />;
+  if (!entries.data.length) {
     return <p className="text-sm text-text-muted">Todavía no hay movimientos.</p>;
   }
 

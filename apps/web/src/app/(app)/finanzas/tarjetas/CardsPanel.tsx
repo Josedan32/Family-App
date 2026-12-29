@@ -16,6 +16,7 @@ import { PaymentForm } from "@/components/creditCards/PaymentForm";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ChipChoice } from "@/components/ui/filters";
+import { LoadError } from "@/components/ui/LoadError";
 import { Sheet } from "@/components/ui/Sheet";
 import { clientFetch } from "@/lib/api/client";
 import {
@@ -56,16 +57,7 @@ export function CardsPanel() {
     return <div className="h-40 animate-pulse rounded-2xl bg-surface-sunken" />;
   }
 
-  if (cards.isError && !cards.data) {
-    return (
-      <div className="flex flex-col items-center gap-3 py-12 text-center">
-        <p className="text-text-muted">No pudimos cargar tus tarjetas.</p>
-        <Button variant="secondary" onClick={() => void cards.refetch()}>
-          Reintentar
-        </Button>
-      </div>
-    );
-  }
+  if (!cards.data) return <LoadError onRetry={() => void cards.refetch()} />;
 
   const counts = cardStatusCounts(all, today);
   const closeSheet = () => setSheet(null);
