@@ -131,6 +131,11 @@
   background: var(--surface-sunken);
 }
 
+/* White on the dark theme's light accent is unreadable. */
+[data-space="personal"] .bg-danger {
+  color: var(--brand-contrast);
+}
+
 [data-space="personal"] .hub-press {
   transition:
     transform 200ms var(--ease),
