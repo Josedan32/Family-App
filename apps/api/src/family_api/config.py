@@ -19,6 +19,9 @@ class Settings(BaseSettings):
     jwt_secret: str
     access_token_ttl_minutes: int = 15
     refresh_token_ttl_days: int = 30
+    # How long a rotated refresh token still renews its session. A page load
+    # sends several requests at once, all holding the same token.
+    refresh_token_grace_seconds: int = 30
     cors_origins: list[str] = []
     rate_limit_auth_per_minute: int = 10
     rate_limit_invite_per_hour: int = 20

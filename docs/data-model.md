@@ -142,7 +142,9 @@ backstop against a concurrent over-redemption.
 | `user_id` | `UUID NOT NULL REFERENCES users ON DELETE CASCADE` | |
 | `token_hash` | `TEXT NOT NULL UNIQUE` | SHA-256 of the token. The raw value is never stored. |
 | `expires_at` | `TIMESTAMPTZ NOT NULL` | |
-| `revoked_at` | `TIMESTAMPTZ NULL` | Set on rotation, so reuse of an old token is detectable. |
+| `revoked_at` | `TIMESTAMPTZ NULL` | Set on rotation and when the session is closed. |
+| `session_id` | `UUID NULL` | Shared by every token descended from one login. Empty on tokens older than migration `0031` until first renewed. |
+| `rotated_at` | `TIMESTAMPTZ NULL` | First rotation only. Starts the 30 s grace period. |
 
 ---
 

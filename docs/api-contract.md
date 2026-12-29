@@ -42,7 +42,7 @@ Related: `docs/visibility-rules.md`, `docs/data-model.md`
 | ------ | :----: | ------- |
 | `invalid_credentials` | 401 | Login failed. Identical for bad email and bad password. |
 | `token_expired` | 401 | Access token expired; refresh. |
-| `token_reused` | 401 | A rotated refresh token was replayed. All sessions revoked. |
+| `token_reused` | 401 | A rotated refresh token was used after its grace period. That session is revoked; the member's other devices are not. |
 | `not_visible` | 403 | Visibility denial. **Uniform across every denial reason.** |
 | `forbidden_role` | 403 | The action requires a role the member lacks. |
 | `not_found` | 404 | Resource absent, and its absence is not itself sensitive. |
@@ -68,8 +68,8 @@ Related: `docs/visibility-rules.md`, `docs/data-model.md`
 | ------ | ---- | ----- |
 | `POST` | `/auth/register` | `{email, password, display_name}` → `201` + token pair. Rate limited. |
 | `POST` | `/auth/login` | `{email, password}` → `200` + token pair. Rate limited, uniform failure. |
-| `POST` | `/auth/refresh` | `{refresh_token}` → new pair. **Rotates**: the old token is revoked; replaying it returns `token_reused` and revokes the family. |
-| `POST` | `/auth/logout` | Revokes the presented refresh token. |
+| `POST` | `/auth/refresh` | `{refresh_token}` → new pair. **Rotates**: the old token still renews the same session for 30 s after its first rotation, so simultaneous requests all succeed. After that, using it returns `token_reused` and revokes that session. Any token of a closed session returns `token_expired`. |
+| `POST` | `/auth/logout` | Closes the session: revokes every refresh token of the presented one's session. |
 | `GET` | `/auth/me` | The user, their membership, role, household, and their own visibility settings. `personal_hub_enabled` says whether to show the personal hub. |
 
 Access token TTL 15 min, refresh 30 days.
