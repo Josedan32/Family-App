@@ -6,7 +6,7 @@ import { Suspense, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { PasswordStrengthMeter } from "@/components/ui/PasswordStrengthMeter";
-import { MIN_PASSWORD_LENGTH } from "@/lib/passwordStrength";
+import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from "@/lib/passwordStrength";
 import { pushToast } from "@/lib/toast";
 
 export default function RegistroPage() {
@@ -29,7 +29,8 @@ function RegistroForm() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const passwordReady = password.length >= MIN_PASSWORD_LENGTH;
+  const passwordReady =
+    password.length >= MIN_PASSWORD_LENGTH && password.length <= MAX_PASSWORD_LENGTH;
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -69,6 +70,7 @@ function RegistroForm() {
             type="text"
             autoComplete="name"
             required
+            maxLength={120}
             value={displayName}
             onChange={(e) => setDisplayName(e.target.value)}
           />

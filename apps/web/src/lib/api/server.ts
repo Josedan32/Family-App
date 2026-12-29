@@ -1,12 +1,12 @@
 import { redirect } from "next/navigation";
 
-import { ApiError, type Problem } from "./errors";
+import { ApiError, toProblem } from "./errors";
 import { getAccessToken, getRefreshToken, setSession } from "../session";
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8001/api/v1";
 
-async function request<T>(path: string, token: string | undefined, init?: RequestInit): Promise<T> {
-  const response = await fetch(`${BASE_URL}${path}`, {
+function send(path: string, token: string | undefined, init?: RequestInit): Promise<Response> {
+  return fetch(`${BASE_URL}${path}`, {
     ...init,
     headers: {
       "Content-Type": "application/json",
@@ -16,19 +16,14 @@ async function request<T>(path: string, token: string | undefined, init?: Reques
     // Financial data is never served stale.
     cache: "no-store",
   });
+}
 
+async function request<T>(path: string, token: string | undefined, init?: RequestInit): Promise<T> {
+  const response = await send(path, token, init);
   if (response.status === 204) return undefined as T;
 
   const body = await response.json().catch(() => null);
-  if (!response.ok) {
-    throw new ApiError(
-      (body as Problem) ?? {
-        type: "unknown",
-        title: "Ocurrió un error",
-        status: response.status,
-      },
-    );
-  }
+  if (!response.ok) throw new ApiError(toProblem(body, response.status));
   return body as T;
 }
 
@@ -59,26 +54,25 @@ export async function pageFetch<T>(path: string, init?: RequestInit): Promise<T>
 }
 
 /**
- * Fetch with one transparent refresh attempt, persisting the new pair on
- * success. Only legal to call from a Server Action or Route Handler (e.g. the
- * `/api/proxy` handler backing client-side reads) — never from a Server
- * Component render, since it writes cookies.
+ * The API's own response, after one transparent refresh attempt that persists
+ * the new pair on success. Only legal to call from a Server Action or Route
+ * Handler (the `/api/proxy` handler backing client-side calls) — never from a
+ * Server Component render, since it writes cookies.
  */
-export async function apiFetchWithRefresh<T>(path: string, init?: RequestInit): Promise<T> {
-  try {
-    return await apiFetch<T>(path, init);
-  } catch (error) {
-    if (!(error instanceof ApiError) || error.status !== 401) throw error;
+export async function apiResponseWithRefresh(path: string, init?: RequestInit): Promise<Response> {
+  const response = await send(path, await getAccessToken(), init);
+  if (response.status !== 401) return response;
 
-    const refresh = await getRefreshToken();
-    if (!refresh) throw error;
+  const refresh = await getRefreshToken();
+  if (!refresh) return response;
 
-    const pair = await request<{ access_token: string; refresh_token: string }>(
-      "/auth/refresh",
-      undefined,
-      { method: "POST", body: JSON.stringify({ refresh_token: refresh }) },
-    );
-    await setSession(pair.access_token, pair.refresh_token);
-    return await request<T>(path, pair.access_token, init);
-  }
+  const refreshed = await send("/auth/refresh", undefined, {
+    method: "POST",
+    body: JSON.stringify({ refresh_token: refresh }),
+  });
+  if (!refreshed.ok) return refreshed;
+
+  const pair = (await refreshed.json()) as { access_token: string; refresh_token: string };
+  await setSession(pair.access_token, pair.refresh_token);
+  return send(path, pair.access_token, init);
 }

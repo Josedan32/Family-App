@@ -10,9 +10,9 @@ vi.mock("next/headers", () => ({
   }),
 }));
 
-async function loadApiFetchWithRefresh() {
+async function loadApiResponseWithRefresh() {
   const mod = await import("../server");
-  return mod.apiFetchWithRefresh;
+  return mod.apiResponseWithRefresh;
 }
 
 const problem = (status: number, type: string, title: string) => ({
@@ -21,7 +21,7 @@ const problem = (status: number, type: string, title: string) => ({
   json: async () => ({ type, title, status }),
 });
 
-describe("apiFetchWithRefresh", () => {
+describe("apiResponseWithRefresh", () => {
   afterEach(() => {
     cookieStore.clear();
     vi.unstubAllGlobals();
@@ -48,13 +48,14 @@ describe("apiFetchWithRefresh", () => {
     });
     vi.stubGlobal("fetch", fetchMock);
 
-    const apiFetchWithRefresh = await loadApiFetchWithRefresh();
-    await expect(apiFetchWithRefresh("/dashboard")).resolves.toEqual({ hello: "world" });
+    const apiResponseWithRefresh = await loadApiResponseWithRefresh();
+    const response = await apiResponseWithRefresh("/dashboard");
+    expect(await response.json()).toEqual({ hello: "world" });
     expect(cookieStore.get("fh_access")).toBe("new-access");
     expect(cookieStore.get("fh_refresh")).toBe("new-refresh");
   });
 
-  it("rethrows the original 401 when the refresh token is also invalid", async () => {
+  it("answers 401 when the refresh token is also invalid", async () => {
     cookieStore.set("fh_access", "expired-access");
     cookieStore.set("fh_refresh", "expired-refresh");
 
@@ -63,7 +64,7 @@ describe("apiFetchWithRefresh", () => {
       vi.fn(async () => problem(401, "unauthorized", "Sesión expirada")),
     );
 
-    const apiFetchWithRefresh = await loadApiFetchWithRefresh();
-    await expect(apiFetchWithRefresh("/dashboard")).rejects.toMatchObject({ status: 401 });
+    const apiResponseWithRefresh = await loadApiResponseWithRefresh();
+    expect((await apiResponseWithRefresh("/dashboard")).status).toBe(401);
   });
 });

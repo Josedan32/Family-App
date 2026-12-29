@@ -2,7 +2,7 @@
 
 import { pushToast } from "@/lib/toast";
 
-import { ApiError, type Problem } from "./errors";
+import { ApiError, toProblem } from "./errors";
 
 /** Browser fetch. Goes through the proxy route so the token stays httpOnly. */
 export async function clientFetch<T>(
@@ -19,8 +19,7 @@ export async function clientFetch<T>(
 
   const body = await response.json().catch(() => null);
   if (!response.ok) {
-    const problem =
-      (body as Problem) ?? { type: "unknown", title: "Ocurrió un error", status: response.status };
+    const problem = toProblem(body, response.status);
     // A toast fires for every failed request so a failure is never silent,
     // unless the caller renders its own explanation for that problem type.
     if (!options?.quietOn?.includes(problem.type)) {

@@ -130,6 +130,7 @@ function ChoreForm({
       <Input
         label="Nombre"
         required
+        maxLength={80}
         value={form.name}
         onChange={(event) => setForm({ ...form, name: event.target.value })}
       />
