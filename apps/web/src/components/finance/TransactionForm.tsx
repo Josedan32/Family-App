@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/Input";
 import { clientFetch } from "@/lib/api/client";
 import { pushToast } from "@/lib/toast";
 
-interface Category {
+export interface Category {
   id: string;
   name: string;
   kind: string;
@@ -38,8 +38,8 @@ const FREQUENCY_LABEL: Record<Frequency, string> = {
   biweekly: "Quincenal",
 };
 
-const PAYMENT_METHODS = ["cash", "nequi", "bancolombia"] as const;
-type PaymentMethod = (typeof PAYMENT_METHODS)[number];
+export const PAYMENT_METHODS = ["cash", "nequi", "bancolombia"] as const;
+export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 
 export const PAYMENT_METHOD_LABEL: Record<PaymentMethod, string> = {
   cash: "Efectivo",
@@ -51,7 +51,7 @@ function isFrequency(value: string | null | undefined): value is Frequency {
   return FREQUENCIES.includes(value as Frequency);
 }
 
-function isPaymentMethod(value: string | null | undefined): value is PaymentMethod {
+export function isPaymentMethod(value: string | null | undefined): value is PaymentMethod {
   return PAYMENT_METHODS.includes(value as PaymentMethod);
 }
 
@@ -150,6 +150,7 @@ export function TransactionForm({
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["transactions"] });
       await queryClient.invalidateQueries({ queryKey: ["monthly-summary"] });
+      await queryClient.invalidateQueries({ queryKey: ["personal-finance"] });
       if (asContribution) {
         pushToast({ message: "Gasto registrado como tu aporte", type: "success" });
       }

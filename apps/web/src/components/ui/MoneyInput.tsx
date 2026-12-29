@@ -20,6 +20,7 @@ interface Props {
   /** Feedback before submit, not only after a failed request. */
   error?: string;
   onBlur?: () => void;
+  inputRef?: React.Ref<HTMLInputElement>;
 }
 
 const SIGN: Partial<Record<Kind, string>> = { income: "+", expense: "−" };
@@ -39,6 +40,7 @@ export function MoneyInput({
   kind,
   error,
   onBlur,
+  inputRef,
 }: Props) {
   const id = useId();
   const tone = kind ? TONE[kind] : "";
@@ -56,6 +58,7 @@ export function MoneyInput({
         </span>
         <input
           id={id}
+          ref={inputRef}
           /* Not type="number": its mobile keyboard and validation are both wrong
              for currency, and it allows exponent notation. */
           type="text"

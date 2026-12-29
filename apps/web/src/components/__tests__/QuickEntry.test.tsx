@@ -1,0 +1,198 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
+
+import { subscribeToast } from "@/lib/toast";
+
+import { QuickEntry } from "../personalFinance/QuickEntry";
+import { movementsKey, type MovementList } from "../personalFinance/useMovements";
+
+const category = (id: string, name: string, kind = "expense") => ({
+  id, name, kind, is_contribution_category: false, is_reserved: false,
+});
+const EXPENSE = [category("c1", "Comida"), category("c2", "Transporte"), category("c3", "Salud")];
+const INCOME = [category("i1", "Salario", "income")];
+
+let client: QueryClient;
+let post: Mock<(body: unknown) => Promise<unknown>>;
+let toasts: string[];
+let unsubscribe: () => void;
+
+const sent = () => post.mock.calls.map(([body]) => body);
+
+function setup(props: Partial<React.ComponentProps<typeof QuickEntry>> = {}) {
+  return render(
+    <QueryClientProvider client={client}>
+      <QuickEntry month="2026-08" currency="COP" usage={[]} {...props} />
+    </QueryClientProvider>,
+  );
+}
+
+async function fill(amount = "15000") {
+  fireEvent.click(await screen.findByRole("radio", { name: "Comida" }));
+  fireEvent.change(screen.getByLabelText("Monto"), { target: { value: amount } });
+}
+const submit = () => fireEvent.click(screen.getByRole("button", { name: "Agregar" }));
+
+beforeEach(() => {
+  localStorage.clear();
+  vi.useFakeTimers({ toFake: ["Date"] });
+  // 8 p.m. in Bogotá on the 31st is already the 1st in UTC.
+  vi.setSystemTime(new Date(2026, 7, 31, 20, 0));
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  post = vi.fn(async () => ({ ok: true, status: 201, json: async () => ({ id: "new" }) }));
+  toasts = [];
+  unsubscribe = subscribeToast((toast) => toasts.push(toast.message));
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string, init?: RequestInit) => {
+      if (init?.method === "POST") return post(JSON.parse(String(init.body)));
+      const list = String(url).includes("kind=income") ? INCOME : EXPENSE;
+      return { ok: true, status: 200, json: async () => list };
+    }),
+  );
+});
+
+afterEach(() => {
+  unsubscribe();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+describe("QuickEntry", () => {
+  it("sends one category and the full payload", async () => {
+    setup();
+    await fill();
+    fireEvent.change(screen.getByLabelText("Método de pago"), { target: { value: "nequi" } });
+    submit();
+
+    await waitFor(() => expect(post).toHaveBeenCalled());
+    expect(sent()).toEqual([
+      {
+        kind: "expense", category_ids: ["c1"], amount_minor: 15000, occurred_on: "2026-08-31",
+        name: null, note: null, is_recurring: false, frequency: null, payment_method: "nequi",
+      },
+    ]);
+  });
+
+  it("creates one movement on a double tap", async () => {
+    setup();
+    await fill();
+    act(() => {
+      const button = screen.getByRole("button", { name: "Agregar" });
+      button.click();
+      button.click();
+    });
+    await waitFor(() => expect(screen.getByLabelText("Monto")).toHaveValue(""));
+    expect(post).toHaveBeenCalledOnce();
+  });
+
+  it("defaults to local today at 8 p.m. on the 31st", async () => {
+    setup();
+    expect(screen.getByLabelText("Fecha")).toHaveValue("2026-08-31");
+  });
+
+  it("names the month when the date is outside the view", async () => {
+    setup({ month: "2026-09" });
+    await fill();
+    submit();
+    await waitFor(() => expect(toasts).toContain("Guardado en agosto 2026"));
+  });
+
+  it("clears amount and note, keeps category and date, refocuses amount", async () => {
+    setup();
+    await fill();
+    fireEvent.change(screen.getByLabelText("Fecha"), { target: { value: "2026-08-20" } });
+    fireEvent.change(screen.getByLabelText("Nota (opcional)"), { target: { value: "Pan" } });
+    submit();
+
+    await waitFor(() => expect(screen.getByLabelText("Monto")).toHaveValue(""));
+    expect(sent()[0]).toMatchObject({ note: "Pan", occurred_on: "2026-08-20" });
+    expect(screen.getByLabelText("Nota (opcional)")).toHaveValue("");
+    expect(screen.getByLabelText("Fecha")).toHaveValue("2026-08-20");
+    expect(screen.getByRole("radio", { name: "Comida" })).toBeChecked();
+    expect(screen.getByLabelText("Monto")).toHaveFocus();
+  });
+
+  it("keeps everything typed when saving fails", async () => {
+    post.mockRejectedValue(new TypeError("Failed to fetch"));
+    client.setQueryData<MovementList>(movementsKey("2026-08"), { items: [], next_cursor: null });
+    setup();
+    await fill();
+    submit();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("No se guardó");
+    expect(screen.getByLabelText("Monto")).toHaveValue("15.000");
+    expect(screen.getByRole("radio", { name: "Comida" })).toBeChecked();
+    expect(client.getQueryData<MovementList>(movementsKey("2026-08"))?.items).toEqual([]);
+    // And it can be tried again.
+    submit();
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(2));
+  });
+
+  it("shows the movement at once in the month being viewed", async () => {
+    post.mockReturnValue(new Promise(() => undefined));
+    client.setQueryData<MovementList>(movementsKey("2026-08"), { items: [], next_cursor: null });
+    setup();
+    await fill();
+    submit();
+
+    await waitFor(() =>
+      expect(client.getQueryData<MovementList>(movementsKey("2026-08"))?.items).toMatchObject([
+        { amount_minor: 15000, categories: [{ id: "c1", name: "Comida" }] },
+      ]),
+    );
+  });
+
+  it("says what is missing instead of sending it", async () => {
+    setup();
+    await screen.findByRole("radio", { name: "Comida" });
+    submit();
+    expect(screen.getByText("Ingresa un monto mayor a cero")).toBeInTheDocument();
+    expect(screen.getByText("Elige una categoría")).toBeInTheDocument();
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it("resets the category when switching Gasto/Ingreso", async () => {
+    setup();
+    await fill();
+    fireEvent.click(screen.getByRole("radio", { name: "Ingreso" }));
+    await screen.findByRole("radio", { name: "Salario" });
+    submit();
+    expect(screen.getByText("Elige una categoría")).toBeInTheDocument();
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it("orders categories by use", async () => {
+    setup({ usage: ["c3", "c2"] });
+    await screen.findByRole("radio", { name: "Comida" });
+    const group = screen.getByRole("radiogroup", { name: "Categoría" });
+    expect([...group.querySelectorAll("button")].map((b) => b.textContent)).toEqual([
+      "Salud", "Transporte", "Comida",
+    ]);
+  });
+
+  it("remembers the last payment method", async () => {
+    const { unmount } = setup();
+    expect(screen.getByLabelText("Método de pago")).toHaveValue("cash");
+    await fill();
+    fireEvent.change(screen.getByLabelText("Método de pago"), { target: { value: "bancolombia" } });
+    submit();
+    await waitFor(() => expect(screen.getByLabelText("Monto")).toHaveValue(""));
+    unmount();
+    setup();
+    expect(screen.getByLabelText("Método de pago")).toHaveValue("bancolombia");
+  });
+
+  it("opens the full form, in place when it is already inside a sheet", async () => {
+    const { unmount } = setup();
+    fireEvent.click(screen.getByRole("button", { name: "Más opciones" }));
+    expect(screen.getByRole("dialog", { name: "Nuevo gasto" })).toBeInTheDocument();
+    unmount();
+
+    setup({ inSheet: true });
+    fireEvent.click(screen.getByRole("button", { name: "Más opciones" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByLabelText("Nombre (opcional)")).toBeInTheDocument();
+  });
+});

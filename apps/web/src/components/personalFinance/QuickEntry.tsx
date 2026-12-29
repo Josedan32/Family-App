@@ -1,0 +1,277 @@
+"use client";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useId, useRef, useState, useSyncExternalStore } from "react";
+
+import { CategoryPicker } from "@/components/finance/CategoryPicker";
+import {
+  PAYMENT_METHOD_LABEL,
+  PAYMENT_METHODS,
+  TransactionForm,
+  type Category,
+  type PaymentMethod,
+} from "@/components/finance/TransactionForm";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
+import { MoneyInput } from "@/components/ui/MoneyInput";
+import { Segmented } from "@/components/ui/Segmented";
+import { Sheet } from "@/components/ui/Sheet";
+import { clientFetch } from "@/lib/api/client";
+import { todayLocal } from "@/lib/dates";
+import { readLastMethod, saveLastMethod } from "@/lib/lastPaymentMethod";
+import { monthLabel } from "@/lib/months";
+import { pushToast } from "@/lib/toast";
+
+import { PERSONAL_FINANCE_KEY } from "./useFinanceOverview";
+import { movementsKey, unsavedId, withMovement, type MovementList } from "./useMovements";
+
+const KINDS = [
+  { value: "expense", label: "Gasto" },
+  { value: "income", label: "Ingreso" },
+] as const;
+type Kind = (typeof KINDS)[number]["value"];
+
+interface Entry {
+  /** The month on screen when it was sent. */
+  viewed: string;
+  categories: Category[];
+  body: {
+    kind: Kind;
+    category_ids: string[];
+    amount_minor: number;
+    occurred_on: string;
+    name: null;
+    note: string | null;
+    is_recurring: false;
+    frequency: null;
+    payment_method: PaymentMethod;
+  };
+}
+
+const subscribeNever = () => () => undefined;
+
+/** Only the browser knows it; the server renders the fallback, then it settles. */
+function useBrowserValue<Value>(read: () => Value, onServer: Value): Value {
+  return useSyncExternalStore(subscribeNever, read, () => onServer);
+}
+
+function byUse(categories: Category[] | undefined, usage: string[]): Category[] | undefined {
+  const rank = new Map(usage.map((id, i) => [id, i]));
+  const position = (c: Category) => rank.get(c.id) ?? usage.length;
+  return categories && [...categories].sort((a, b) => position(a) - position(b));
+}
+
+export function QuickEntry({
+  month,
+  currency,
+  usage,
+  onSaved,
+  inSheet = false,
+}: {
+  /** The month on screen, which is where an unsaved movement can appear. */
+  month: string;
+  currency: string;
+  /** Category ids, most used first. */
+  usage: string[];
+  onSaved?: () => void;
+  /** Already in a sheet: the full form replaces this one instead of stacking another. */
+  inSheet?: boolean;
+}) {
+  const queryClient = useQueryClient();
+  const methodId = useId();
+  const amountRef = useRef<HTMLInputElement>(null);
+  // A ref, because `isPending` only changes on the next render: two taps in
+  // the same frame would both get through.
+  const submitting = useRef(false);
+
+  const [kind, setKind] = useState<Kind>("expense");
+  const [amount, setAmount] = useState(0);
+  const [categoryId, setCategoryId] = useState("");
+  const [typedDate, setTypedDate] = useState<string | null>(null);
+  const [note, setNote] = useState("");
+  const [chosenMethod, setChosenMethod] = useState<PaymentMethod | null>(null);
+  const [checked, setChecked] = useState(false);
+  const [fullForm, setFullForm] = useState(false);
+
+  const today = useBrowserValue(todayLocal, "");
+  const lastMethod = useBrowserValue<PaymentMethod>(readLastMethod, "cash");
+  const date = typedDate ?? today;
+  const method = chosenMethod ?? lastMethod;
+
+  const categories = useQuery({
+    queryKey: ["categories", kind],
+    queryFn: () => clientFetch<Category[]>(`/categories?kind=${kind}`),
+  });
+
+  // Everything the handlers need travels in `entry`: by the time they run, the
+  // fields and the month on screen may have changed.
+  const save = useMutation({
+    mutationFn: ({ body }: Entry) =>
+      clientFetch("/me/transactions", { method: "POST", body: JSON.stringify(body) }),
+    onMutate: async ({ body, viewed, categories: chosen }: Entry) => {
+      if (body.occurred_on.slice(0, 7) !== viewed) return undefined;
+      const key = movementsKey(viewed);
+      const id = unsavedId();
+      await queryClient.cancelQueries({ queryKey: key });
+      queryClient.setQueryData<MovementList>(
+        key,
+        (list) =>
+          list &&
+          withMovement(list, { ...body, id, currency, categories: chosen, source: "manual" }),
+      );
+      return { key, id };
+    },
+    onError: (_error, _entry, unsaved) => {
+      if (!unsaved) return;
+      queryClient.setQueryData<MovementList>(
+        unsaved.key,
+        (list) => list && { ...list, items: list.items.filter((m) => m.id !== unsaved.id) },
+      );
+    },
+    onSuccess: (_saved, { body, viewed }) => {
+      const savedIn = body.occurred_on.slice(0, 7);
+      saveLastMethod(body.payment_method);
+      setAmount(0);
+      setNote("");
+      setChecked(false);
+      amountRef.current?.focus();
+      pushToast({
+        message:
+          savedIn === viewed
+            ? "Movimiento guardado"
+            : `Guardado en ${monthLabel(savedIn).toLowerCase()}`,
+        type: "success",
+      });
+      onSaved?.();
+    },
+    onSettled: () => {
+      submitting.current = false;
+      for (const queryKey of [PERSONAL_FINANCE_KEY, ["transactions"], ["monthly-summary"]]) {
+        void queryClient.invalidateQueries({ queryKey });
+      }
+    },
+  });
+
+  const form = (
+    <TransactionForm
+      kind={kind}
+      currency={currency}
+      onDone={() => {
+        setFullForm(false);
+        onSaved?.();
+      }}
+    />
+  );
+
+  if (inSheet && fullForm) return form;
+
+  return (
+    <>
+      <form
+        noValidate
+        aria-label="Registrar movimiento"
+        className="flex flex-col gap-3"
+        onSubmit={(event) => {
+          event.preventDefault();
+          setChecked(true);
+          if (submitting.current || amount <= 0 || !categoryId || !date) return;
+          submitting.current = true;
+          save.mutate({
+            viewed: month,
+            categories: (categories.data ?? []).filter((c) => c.id === categoryId),
+            body: {
+              kind, category_ids: [categoryId], amount_minor: amount, occurred_on: date,
+              name: null, note: note || null, is_recurring: false, frequency: null,
+              payment_method: method,
+            },
+          });
+        }}
+      >
+        <Segmented
+          label="Tipo de movimiento"
+          options={KINDS}
+          value={kind}
+          onChange={(next) => {
+            if (next === kind) return;
+            setKind(next);
+            setCategoryId("");
+          }}
+        />
+        <MoneyInput
+          label="Monto"
+          value={amount}
+          onChange={setAmount}
+          currency={currency}
+          kind={kind}
+          inputRef={amountRef}
+          error={checked && amount <= 0 ? "Ingresa un monto mayor a cero" : undefined}
+        />
+        <CategoryPicker
+          key={kind}
+          categories={byUse(categories.data, usage)}
+          value={categoryId}
+          onChange={setCategoryId}
+        />
+        {checked && !categoryId ? (
+          <p role="alert" className="-mt-1 text-xs font-medium text-danger">
+            Elige una categoría
+          </p>
+        ) : null}
+        <Input
+          label="Fecha"
+          type="date"
+          value={date}
+          onChange={(event) => setTypedDate(event.target.value)}
+          error={checked && !date ? "Elige una fecha" : undefined}
+        />
+        <Input
+          label="Nota (opcional)"
+          value={note}
+          onChange={(event) => setNote(event.target.value)}
+        />
+        <div className="flex flex-col gap-1">
+          <label htmlFor={methodId} className="text-sm font-medium text-text-muted">
+            Método de pago
+          </label>
+          <select
+            id={methodId}
+            value={method}
+            onChange={(event) => setChosenMethod(event.target.value as PaymentMethod)}
+            className="min-h-[52px] border px-3 text-base"
+          >
+            {PAYMENT_METHODS.map((value) => (
+              <option key={value} value={value}>
+                {PAYMENT_METHOD_LABEL[value]}
+              </option>
+            ))}
+          </select>
+        </div>
+        {save.isError ? (
+          <p role="alert" className="text-sm text-danger">
+            No se guardó. Revisa tu conexión e inténtalo de nuevo.
+          </p>
+        ) : null}
+        <Button type="submit" disabled={save.isPending} className="hub-press !rounded-xl">
+          {save.isPending ? "Guardando…" : "Agregar"}
+        </Button>
+        <button
+          type="button"
+          onClick={() => setFullForm(true)}
+          className="hub-press min-h-[44px] text-sm font-semibold text-brand"
+        >
+          Más opciones
+        </button>
+      </form>
+      {inSheet ? null : (
+        <Sheet
+          animated
+          open={fullForm}
+          onClose={() => setFullForm(false)}
+          title={kind === "income" ? "Nuevo ingreso" : "Nuevo gasto"}
+        >
+          {form}
+        </Sheet>
+      )}
+    </>
+  );
+}
