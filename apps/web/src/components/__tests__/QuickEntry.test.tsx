@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 
 import { subscribeToast } from "@/lib/toast";
@@ -83,7 +83,7 @@ describe("QuickEntry", () => {
       button.click();
       button.click();
     });
-    await waitFor(() => expect(screen.getByLabelText("Monto")).toHaveValue(""));
+    await waitFor(() => expect(toasts).toContain("Movimiento guardado"));
     expect(post).toHaveBeenCalledOnce();
   });
 
@@ -106,7 +106,8 @@ describe("QuickEntry", () => {
     fireEvent.change(screen.getByLabelText("Nota (opcional)"), { target: { value: "Pan" } });
     submit();
 
-    await waitFor(() => expect(screen.getByLabelText("Monto")).toHaveValue(""));
+    await waitFor(() => expect(toasts).toContain("Movimiento guardado"));
+    expect(screen.getByLabelText("Monto")).toHaveValue("");
     expect(sent()[0]).toMatchObject({ note: "Pan", occurred_on: "2026-08-20" });
     expect(screen.getByLabelText("Nota (opcional)")).toHaveValue("");
     expect(screen.getByLabelText("Fecha")).toHaveValue("2026-08-20");
@@ -144,6 +145,38 @@ describe("QuickEntry", () => {
     );
   });
 
+  it("leaves alone what is typed while the previous one is still saving", async () => {
+    let respond: (value: unknown) => void = () => undefined;
+    post.mockReturnValueOnce(new Promise((resolve) => (respond = resolve)));
+    const onSaved = vi.fn();
+    setup({ onSaved });
+    await fill();
+    submit();
+    await waitFor(() => expect(post).toHaveBeenCalledOnce());
+    expect(screen.getByLabelText("Monto")).toHaveValue("");
+
+    fireEvent.change(screen.getByLabelText("Monto"), { target: { value: "12" } });
+    respond({ ok: true, status: 201, json: async () => ({ id: "new" }) });
+    await waitFor(() => expect(toasts).toContain("Movimiento guardado"));
+    expect(screen.getByLabelText("Monto")).toHaveValue("12");
+    // Closing the sheet now would throw the new one away.
+    expect(onSaved).not.toHaveBeenCalled();
+  });
+
+  it("a failed save does not overwrite the next one, and names the lost amount", async () => {
+    let failNow: (reason: Error) => void = () => undefined;
+    post.mockReturnValueOnce(new Promise((_, reject) => (failNow = reject)));
+    setup();
+    await fill();
+    submit();
+    await waitFor(() => expect(post).toHaveBeenCalledOnce());
+    fireEvent.change(screen.getByLabelText("Monto"), { target: { value: "12" } });
+    failNow(new TypeError("Failed to fetch"));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(/No se guardó.*15\.000/);
+    expect(screen.getByLabelText("Monto")).toHaveValue("12");
+  });
+
   it("says what is missing instead of sending it", async () => {
     setup();
     await screen.findByRole("radio", { name: "Comida" });
@@ -178,10 +211,31 @@ describe("QuickEntry", () => {
     await fill();
     fireEvent.change(screen.getByLabelText("Método de pago"), { target: { value: "bancolombia" } });
     submit();
-    await waitFor(() => expect(screen.getByLabelText("Monto")).toHaveValue(""));
+    await waitFor(() => expect(toasts).toContain("Movimiento guardado"));
     unmount();
     setup();
     expect(screen.getByLabelText("Método de pago")).toHaveValue("bancolombia");
+  });
+
+  it("carries what was typed into the full form, and clears it once saved", async () => {
+    setup();
+    await fill();
+    fireEvent.change(screen.getByLabelText("Fecha"), { target: { value: "2026-08-20" } });
+    fireEvent.change(screen.getByLabelText("Nota (opcional)"), { target: { value: "Pan" } });
+    fireEvent.change(screen.getByLabelText("Método de pago"), { target: { value: "nequi" } });
+    fireEvent.click(screen.getByRole("button", { name: "Más opciones" }));
+
+    const full = within(screen.getByRole("dialog", { name: "Nuevo gasto" }));
+    expect(full.getByLabelText("Monto")).toHaveValue("15.000");
+    fireEvent.click(full.getByRole("radio", { name: "Bancolombia" }));
+    fireEvent.click(full.getByRole("button", { name: "Guardar" }));
+    await waitFor(() => expect(post).toHaveBeenCalledOnce());
+    expect(sent()[0]).toMatchObject({
+      category_ids: ["c1"], amount_minor: 15000, occurred_on: "2026-08-20", note: "Pan",
+      payment_method: "bancolombia",
+    });
+    await waitFor(() => expect(screen.getByLabelText("Monto")).toHaveValue(""));
+    expect(localStorage.getItem("fh-last-method")).toBe("bancolombia");
   });
 
   it("opens the full form, in place when it is already inside a sheet", async () => {

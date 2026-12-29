@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useId, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 
 import { CategoryPicker } from "@/components/finance/CategoryPicker";
 import {
@@ -19,6 +19,7 @@ import { Sheet } from "@/components/ui/Sheet";
 import { clientFetch } from "@/lib/api/client";
 import { todayLocal } from "@/lib/dates";
 import { readLastMethod, saveLastMethod } from "@/lib/lastPaymentMethod";
+import { formatMoney } from "@/lib/money";
 import { monthLabel } from "@/lib/months";
 import { pushToast } from "@/lib/toast";
 
@@ -98,6 +99,18 @@ export function QuickEntry({
   const date = typedDate ?? today;
   const method = chosenMethod ?? lastMethod;
 
+  // The fields are free again as soon as a movement is sent, so by the time
+  // the answer arrives they may hold the next one. This is what they hold now.
+  const latest = useRef({ kind, untouched: true });
+  useEffect(() => {
+    latest.current = { kind, untouched: amount === 0 && note === "" };
+  }, [kind, amount, note]);
+  const clear = () => {
+    setAmount(0);
+    setNote("");
+    setChecked(false);
+  };
+
   const categories = useQuery({
     queryKey: ["categories", kind],
     queryFn: () => clientFetch<Category[]>(`/categories?kind=${kind}`),
@@ -121,7 +134,11 @@ export function QuickEntry({
       );
       return { key, id };
     },
-    onError: (_error, _entry, unsaved) => {
+    onError: (_error, { body }, unsaved) => {
+      if (latest.current.untouched && latest.current.kind === body.kind) {
+        setAmount(body.amount_minor);
+        setNote(body.note ?? "");
+      }
       if (!unsaved) return;
       queryClient.setQueryData<MovementList>(
         unsaved.key,
@@ -131,10 +148,6 @@ export function QuickEntry({
     onSuccess: (_saved, { body, viewed }) => {
       const savedIn = body.occurred_on.slice(0, 7);
       saveLastMethod(body.payment_method);
-      setAmount(0);
-      setNote("");
-      setChecked(false);
-      amountRef.current?.focus();
       pushToast({
         message:
           savedIn === viewed
@@ -142,7 +155,6 @@ export function QuickEntry({
             : `Guardado en ${monthLabel(savedIn).toLowerCase()}`,
         type: "success",
       });
-      onSaved?.();
     },
     onSettled: () => {
       submitting.current = false;
@@ -156,7 +168,17 @@ export function QuickEntry({
     <TransactionForm
       kind={kind}
       currency={currency}
-      onDone={() => {
+      initial={{
+        amount_minor: amount,
+        category_ids: categoryId ? [categoryId] : [],
+        occurred_on: date,
+        note,
+        payment_method: method,
+      }}
+      onDone={(paidWith) => {
+        saveLastMethod(paidWith);
+        setChosenMethod(null);
+        clear();
         setFullForm(false);
         onSaved?.();
       }}
@@ -173,10 +195,11 @@ export function QuickEntry({
         className="flex flex-col gap-3 xl:gap-2"
         onSubmit={(event) => {
           event.preventDefault();
+          if (submitting.current) return;
           setChecked(true);
-          if (submitting.current || amount <= 0 || !categoryId || !date) return;
+          if (amount <= 0 || !categoryId || !date) return;
           submitting.current = true;
-          save.mutate({
+          const entry: Entry = {
             viewed: month,
             categories: (categories.data ?? []).filter((c) => c.id === categoryId),
             body: {
@@ -184,7 +207,15 @@ export function QuickEntry({
               name: null, note: note || null, is_recurring: false, frequency: null,
               payment_method: method,
             },
+          };
+          save.mutate(entry, {
+            // Closing the sheet would throw away a next movement already begun.
+            onSuccess: () => {
+              if (latest.current.untouched) onSaved?.();
+            },
           });
+          clear();
+          amountRef.current?.focus();
         }}
       >
         <Segmented
@@ -248,7 +279,8 @@ export function QuickEntry({
         </div>
         {save.isError ? (
           <p role="alert" className="text-sm text-danger">
-            No se guardó. Revisa tu conexión e inténtalo de nuevo.
+            No se guardó el movimiento de {formatMoney(save.variables.body.amount_minor, currency)}.
+            Revisa tu conexión e inténtalo de nuevo.
           </p>
         ) : null}
         <Button type="submit" disabled={save.isPending} className="hub-press !rounded-xl">
