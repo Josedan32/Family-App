@@ -243,6 +243,7 @@ export function TransactionForm({
       />
       <Input
         label="Nombre (opcional)"
+        maxLength={120}
         value={name}
         onChange={(event) => setName(event.target.value)}
       />

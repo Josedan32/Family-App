@@ -6,7 +6,7 @@ import { Suspense, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Tabs } from "@/components/ui/Tabs";
-import { ApiError, type Problem } from "@/lib/api/errors";
+import { ApiError, toProblem } from "@/lib/api/errors";
 import { pushToast } from "@/lib/toast";
 
 type Mode = "create" | "join";
@@ -23,11 +23,7 @@ async function onboardingFetch<T>(path: string, init: RequestInit): Promise<T> {
     headers: { "Content-Type": "application/json" },
   });
   const body = await response.json().catch(() => null);
-  if (!response.ok) {
-    throw new ApiError(
-      (body as Problem) ?? { type: "unknown", title: "Ocurrió un error", status: response.status },
-    );
-  }
+  if (!response.ok) throw new ApiError(toProblem(body, response.status));
   return body as T;
 }
 
@@ -124,6 +120,7 @@ function OnboardingForm() {
             type="text"
             placeholder="Familia Hernández"
             required
+            maxLength={120}
             value={name}
             onChange={(e) => setName(e.target.value)}
             helperText="Serás el administrador de este hogar."

@@ -1,26 +1,18 @@
-import { NextResponse } from "next/server";
+import { apiResponseWithRefresh } from "@/lib/api/server";
 
-import { apiFetchWithRefresh } from "@/lib/api/server";
-import { ApiError } from "@/lib/api/errors";
-
+/** Hands back the API's status and body untouched: an error stays an error. */
 async function forward(request: Request, path: string[], method: string) {
   const url = new URL(request.url);
   const target = `/${path.join("/")}${url.search}`;
   const body =
     method === "GET" || method === "DELETE" ? undefined : await request.text();
 
-  try {
-    const data = await apiFetchWithRefresh<unknown>(target, { method, body });
-    return NextResponse.json(data ?? { ok: true });
-  } catch (error) {
-    if (error instanceof ApiError) {
-      return NextResponse.json(
-        { type: error.type, title: error.message, status: error.status },
-        { status: error.status },
-      );
-    }
-    throw error;
-  }
+  const response = await apiResponseWithRefresh(target, { method, body });
+  const contentType = response.headers.get("Content-Type");
+  return new Response(response.status === 204 ? null : await response.text(), {
+    status: response.status,
+    headers: contentType ? { "Content-Type": contentType } : undefined,
+  });
 }
 
 type Ctx = { params: Promise<{ path: string[] }> };

@@ -100,6 +100,7 @@ export function PurchaseForm({ card, onDone }: { card: CreditCard; onDone: () =>
       <Input
         label="Descripción"
         required
+        maxLength={200}
         value={description}
         onChange={(e) => setDescription(e.target.value)}
         onBlur={() => setDescriptionTouched(true)}
