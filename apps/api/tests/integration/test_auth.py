@@ -1,6 +1,8 @@
 import pytest
 from httpx import AsyncClient
 
+from family_api.config import get_settings
+
 REGISTRATION = {
     "email": "daniel@example.com",
     "password": "correct-horse-battery",
@@ -71,8 +73,11 @@ async def test_refresh_rotates_the_token(client: AsyncClient) -> None:
 
 
 @pytest.mark.asyncio
-async def test_replaying_a_rotated_refresh_token_is_rejected(client: AsyncClient) -> None:
-    """H-07: replay means the token leaked. Revoke the whole family."""
+async def test_replaying_a_rotated_refresh_token_is_rejected(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """H-07. The grace period itself is covered in test_session_renewal.py."""
+    monkeypatch.setattr(get_settings(), "refresh_token_grace_seconds", -1)
     registered = await client.post("/api/v1/auth/register", json=REGISTRATION)
     original = registered.json()["refresh_token"]
     rotated = await client.post("/api/v1/auth/refresh", json={"refresh_token": original})
