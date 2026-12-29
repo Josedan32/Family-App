@@ -1,0 +1,120 @@
+import { execFileSync } from "node:child_process";
+import { existsSync } from "node:fs";
+import path from "node:path";
+
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+
+const PASSWORD = "correct-horse-battery";
+const API = path.resolve(process.cwd(), "../api");
+const LONG_NAME = "Suscripciones y membresías digitales de toda la familia 2026";
+
+/** The owner's own step: uses DATABASE_URL, or apps/api/.env. Local databases only. */
+function enableHub(email: string) {
+  const python = [".venv/Scripts/python.exe", ".venv/bin/python"]
+    .map((p) => path.join(API, p))
+    .find(existsSync);
+  if (!python) throw new Error("No virtualenv in apps/api");
+  execFileSync(python, ["scripts/personal_hub.py", "--email", email, "--enable"], { cwd: API });
+}
+
+async function register(page: Page, email: string, name: string) {
+  await page.goto("/registro", { waitUntil: "networkidle" });
+  await page.getByLabel("Correo").fill(email);
+  await page.getByLabel("Nombre").fill(name);
+  await page.getByLabel("Contraseña").fill(PASSWORD);
+  await page.getByRole("button", { name: "Registrarme" }).click();
+}
+
+async function createHousehold(page: Page) {
+  await page.getByLabel("Nombre del hogar").fill("Familia Hub");
+  await page.getByRole("button", { name: "Crear" }).click();
+  await expect(page.getByRole("heading", { name: "Inicio" })).toBeVisible();
+  await page.waitForLoadState("networkidle");
+}
+
+async function overflows(page: Page): Promise<boolean> {
+  return page.evaluate(
+    () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+  );
+}
+
+// Fail fast on a missing element instead of using up the whole test.
+test.use({ actionTimeout: 10_000 });
+
+test("the owner records an expense and sees a budget exceeded", async ({ page }, info) => {
+  test.setTimeout(120_000);
+  const email = `hub-${info.project.name}-${Date.now()}@example.com`;
+  await register(page, email, "Daniel");
+  await createHousehold(page);
+
+  // Nobody has the hub until its owner turns it on.
+  await expect(page.getByRole("link", { name: "Personal", exact: true })).toHaveCount(0);
+  enableHub(email);
+  const created = await page.request.post("/api/proxy/categories", {
+    data: { name: LONG_NAME, kind: "expense" },
+  });
+  expect(created.ok()).toBe(true);
+
+  await page.goto("/", { waitUntil: "networkidle" });
+  await page.getByRole("link", { name: "Personal", exact: true }).filter({ visible: true }).click();
+  await expect(page.getByRole("heading", { name: "Finanzas", level: 1 })).toBeVisible();
+  await page.waitForLoadState("networkidle");
+
+  // Record a nine-digit expense.
+  const phone = (page.viewportSize()?.width ?? 0) < 768;
+  if (phone) await page.getByRole("button", { name: "Registrar movimiento" }).click();
+  const form = page.getByRole("form", { name: "Registrar movimiento" });
+  await form.getByLabel("Monto").fill("987654321");
+  await expect(form.getByRole("radio", { name: "Comida" })).toBeVisible();
+  const more = form.getByRole("button", { name: /^\+\d+ más$/ });
+  if (await more.count()) await more.click();
+  await form.getByRole("radio", { name: LONG_NAME }).click();
+  await form.getByRole("button", { name: "Agregar" }).click();
+  const movements = page.getByRole("region", { name: "Movimientos" });
+  await expect(movements.getByRole("button", { name: /987\.654\.321/ })).toBeEnabled();
+
+  // Set a limit below it.
+  const budgets = page.getByRole("region", { name: "Presupuestos del mes" });
+  await budgets.getByRole("button", { name: new RegExp(`Poner límite a ${LONG_NAME}`) }).click();
+  await budgets.getByLabel(`Límite mensual de ${LONG_NAME}`).fill("100000");
+  await budgets.getByLabel(`Límite mensual de ${LONG_NAME}`).press("Enter");
+  await expect(budgets.getByText(/Superaste por \$\s987\.554\.321/)).toBeVisible();
+
+  // The savings and comparison views, with a month selected.
+  await page.getByRole("radio", { name: "Comparar" }).click();
+  await expect(page.getByTestId("trend-figure")).toContainText("987.654.321");
+
+  for (const width of [375, 768, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await overflows(page), `horizontal overflow at ${width}px`).toBe(false);
+  }
+
+  for (const theme of ["light", "dark"]) {
+    await page.evaluate((value) => {
+      document.documentElement.dataset.theme = value;
+    }, theme);
+    // Colours cross-fade; measure them once they have settled.
+    await page.waitForTimeout(400);
+    const { violations } = await new AxeBuilder({ page }).analyze();
+    expect(violations.map((v) => [v.id, v.nodes.map((n) => n.html)]), theme).toEqual([]);
+  }
+
+  for (const [module, heading] of [["gym", "Gym"], ["viajes", "Viajes"]]) {
+    await page.goto(`/personal/${module}`);
+    await expect(page.getByRole("heading", { name: heading })).toBeVisible();
+    await expect(page.getByText("Próximamente")).toBeVisible();
+  }
+});
+
+test("the hub does not exist for anyone else", async ({ page }, info) => {
+  await register(page, `otro-${info.project.name}-${Date.now()}@example.com`, "Otro");
+  await createHousehold(page);
+
+  await expect(page.getByRole("link", { name: "Personal", exact: true })).toHaveCount(0);
+  const response = await page.goto("/personal/finanzas");
+  expect(response?.status()).toBe(404);
+  await expect(page.getByRole("heading", { name: "Esta página no existe" })).toBeVisible();
+  const api = await page.request.get("/api/proxy/me/hub/finance-overview");
+  expect(api.status()).toBe(404);
+});

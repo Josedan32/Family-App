@@ -39,8 +39,8 @@ export function CategoryDonut({
           Sin gastos este mes
         </p>
       ) : (
-        <div className="flex flex-1 flex-wrap items-center justify-center gap-x-5 gap-y-3">
-          <div className="relative h-36 w-36 flex-none">
+        <div className="flex flex-1 flex-wrap items-center justify-center gap-x-4 gap-y-3">
+          <div className="relative h-36 w-36 xl:h-32 xl:w-32 flex-none">
             <svg viewBox="0 0 144 144" aria-hidden="true" className="h-full w-full -rotate-90">
               {arcs.map(({ offset, length }, i) => (
                 <circle
@@ -68,7 +68,7 @@ export function CategoryDonut({
             </p>
           </div>
           {/* The legend doubles as the chart's text equivalent. */}
-          <table className="min-w-0 flex-1 basis-52 text-[0.8125rem]">
+          <table className="min-w-0 flex-1 basis-[13.5rem] text-[0.8125rem]">
             <caption className="sr-only">Gastos por categoría</caption>
             <thead className="sr-only">
               <tr>

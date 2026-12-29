@@ -115,6 +115,12 @@
   backdrop-filter: blur(20px) saturate(1.6);
 }
 
+/* Behind a sheet is the dimmed page, not the page: at the header's opacity it
+   would turn grey and take the contrast of the text with it. */
+[data-space="personal"] .hub-sheet {
+  background: color-mix(in srgb, var(--bg) 94%, transparent);
+}
+
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   [data-space="personal"] .hub-glass {
     background: var(--surface);
@@ -159,7 +165,9 @@
   }
 }
 
-[data-space="personal"] .hub-enter {
+/* Not on fixed children, nor on this wrapper: a transform here would pin them to
+   the page instead of the screen while it runs. */
+[data-space="personal"] .hub-enter > :not(.fixed) {
   animation: hub-enter 300ms var(--ease);
 }
 
@@ -213,5 +221,33 @@
   to {
     opacity: 0;
     transform: translateY(24px);
+  }
+}
+
+/* The whole dashboard has to fit a laptop screen. 44px targets are for fingers:
+   with a mouse and room for three columns, controls can be shorter. */
+@media (min-width: 1280px) and (pointer: fine) {
+  [data-space="personal"] .hub-dense button {
+    min-height: 32px;
+    min-width: 0;
+  }
+
+  [data-space="personal"] .hub-dense :is(input, select) {
+    min-height: 40px;
+    padding-block: 0;
+    font-size: 14px;
+  }
+
+  [data-space="personal"] .hub-dense li button:not(.hub-row) {
+    min-height: 24px;
+  }
+
+  [data-space="personal"] .hub-dense li input {
+    min-height: 28px;
+  }
+
+  [data-space="personal"] .hub-dense button[type="submit"] {
+    min-height: 40px;
+    padding-block: 0;
   }
 }

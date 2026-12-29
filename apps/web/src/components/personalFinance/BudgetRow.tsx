@@ -84,7 +84,7 @@ export function BudgetRow({
 
   return (
     <li aria-label={line.name} className="flex min-w-0 flex-col gap-1">
-      <div className="flex min-h-[36px] items-center justify-between gap-2 text-[0.8125rem]">
+      <div className="flex min-h-[24px] items-center justify-between gap-2 text-[0.8125rem]">
         <span className="min-w-0 truncate font-medium">{line.name}</span>
         {editing ? (
           <LimitField

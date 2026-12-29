@@ -29,7 +29,7 @@ export function Panel({
       aria-labelledby={titleId}
       aria-busy={loading || undefined}
       style={{ minHeight }}
-      className={`hub-card flex min-w-0 flex-col gap-3 p-4 ${className}`}
+      className={`hub-card flex min-w-0 flex-col gap-3 p-4 xl:gap-2 xl:py-3 ${className}`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id={titleId} className="text-[0.9375rem] font-semibold">

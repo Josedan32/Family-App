@@ -30,7 +30,7 @@ export function HubShell({ children, user }: { children: React.ReactNode; user: 
           </Link>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-[96rem] px-4 pb-28 pt-4 md:px-6 md:pb-6">
+      <main className="mx-auto w-full max-w-[96rem] px-4 pb-28 pt-4 md:px-6 md:pb-6 xl:pb-4">
         {children}
       </main>
       <HubBottomBar />

@@ -170,7 +170,7 @@ export function QuickEntry({
       <form
         noValidate
         aria-label="Registrar movimiento"
-        className="flex flex-col gap-3"
+        className="flex flex-col gap-3 xl:gap-2"
         onSubmit={(event) => {
           event.preventDefault();
           setChecked(true);

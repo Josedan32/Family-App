@@ -11,7 +11,7 @@ function Kpi({
 }: {
   label: string;
   amount: string | undefined;
-  detail?: string;
+  detail?: string[];
   accent?: boolean;
   className?: string;
 }) {
@@ -35,7 +35,16 @@ function Kpi({
           {amount}
         </p>
       )}
-      {detail ? <p className="tabular text-xs text-text-muted">{detail}</p> : null}
+      {detail ? (
+        <p className="tabular text-xs text-text-muted">
+          {detail.map((part, i) => (
+            <span key={part}>
+              {i > 0 ? " · " : null}
+              <span className="whitespace-nowrap">{part}</span>
+            </span>
+          ))}
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -56,7 +65,10 @@ export function KpiRow({ overview }: { overview: FinanceOverview | undefined }) 
         accent={summary !== undefined && summary.remaining_minor < 0}
         detail={
           summary
-            ? `Ahorro ${money(summary.saved_minor)} · Deudas ${money(summary.debt_payments_minor)}`
+            ? [
+                `Ahorro ${money(summary.saved_minor)}`,
+                `Deudas ${money(summary.debt_payments_minor)}`,
+              ]
             : undefined
         }
       />

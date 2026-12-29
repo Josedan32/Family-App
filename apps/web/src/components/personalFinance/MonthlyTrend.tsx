@@ -19,7 +19,7 @@ const VIEWS = [
   { value: "savings", label: "Ahorro" },
 ] as const;
 
-const PLOT_HEIGHT = 104;
+const PLOT_HEIGHT = 96;
 const EXPENSES = { key: "expenses_minor", label: "Gastos", color: "bg-brand" } as const;
 const INCOME = { key: "income_minor", label: "Ingresos", color: "bg-text-muted" } as const;
 const SAVINGS = { key: "savings_balance_minor", label: "Ahorro acumulado", color: "bg-brand" } as const;
@@ -117,27 +117,30 @@ function Chart({ overview, view }: { overview: FinanceOverview; view: View }) {
           );
         })}
       </div>
-      <table className="sr-only">
-        <caption>Últimos 6 meses</caption>
-        <thead>
-          <tr>
-            <th scope="col">Mes</th>
-            <th scope="col">Ingresos</th>
-            <th scope="col">Gastos</th>
-            <th scope="col">Ahorro acumulado</th>
-          </tr>
-        </thead>
-        <tbody>
-          {months.map((month) => (
-            <tr key={month.period}>
-              <th scope="row">{monthLabel(month.period)}</th>
-              <td>{formatMoney(month.income_minor, currency)}</td>
-              <td>{formatMoney(month.expenses_minor, currency)}</td>
-              <td>{formatMoney(month.savings_balance_minor, currency)}</td>
+      {/* A table ignores the 1px width of sr-only and would widen the page. */}
+      <div className="sr-only">
+        <table>
+          <caption>Últimos 6 meses</caption>
+          <thead>
+            <tr>
+              <th scope="col">Mes</th>
+              <th scope="col">Ingresos</th>
+              <th scope="col">Gastos</th>
+              <th scope="col">Ahorro acumulado</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {months.map((month) => (
+              <tr key={month.period}>
+                <th scope="row">{monthLabel(month.period)}</th>
+                <td>{formatMoney(month.income_minor, currency)}</td>
+                <td>{formatMoney(month.expenses_minor, currency)}</td>
+                <td>{formatMoney(month.savings_balance_minor, currency)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </>
   );
 }
