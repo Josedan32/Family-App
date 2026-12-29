@@ -152,7 +152,8 @@ async def test_filtering_by_category_matches_any_of_the_transactions_categories(
     )
 
     response = await client.get(
-        f"/api/v1/me/transactions?kind=expense&category_id={transporte}", headers=headers
+        f"/api/v1/me/transactions?kind=expense&period=2026-09&category_id={transporte}",
+        headers=headers,
     )
 
     assert response.status_code == 200
@@ -233,7 +234,9 @@ async def test_expense_name_is_optional_and_persisted(client: AsyncClient) -> No
     body = response.json()
     assert body["name"] == "Mercado de la semana"
 
-    listed = await client.get("/api/v1/me/transactions?kind=expense", headers=headers)
+    listed = await client.get(
+        "/api/v1/me/transactions?kind=expense&period=2026-09", headers=headers
+    )
     assert listed.json()["items"][0]["name"] == "Mercado de la semana"
 
 

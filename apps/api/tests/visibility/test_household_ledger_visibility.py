@@ -69,7 +69,7 @@ async def test_the_household_ledger_is_visible_while_the_payers_ledger_is_not(
     )
 
     # Surface 1: the household ledger. Always visible, including who paid.
-    ledger = await client.get("/api/v1/household-expenses", headers=daniel)
+    ledger = await client.get("/api/v1/household-expenses?period=2026-09", headers=daniel)
     assert ledger.status_code == 200
     assert ledger.json()[0]["amount_minor"] == 250_000
     assert ledger.json()[0]["paid_by_name"] == "Mamá"
