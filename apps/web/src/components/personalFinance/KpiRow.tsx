@@ -1,0 +1,65 @@
+import { formatMoney } from "@/lib/money";
+
+import type { FinanceOverview } from "./useFinanceOverview";
+
+function Kpi({
+  label,
+  amount,
+  detail,
+  accent = false,
+  className = "",
+}: {
+  label: string;
+  amount: string | undefined;
+  detail?: string;
+  accent?: boolean;
+  className?: string;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label={label}
+      aria-busy={amount === undefined || undefined}
+      className={`hub-card min-h-[5.75rem] min-w-0 px-4 py-3 ${className}`}
+    >
+      <p className="text-[0.8125rem] font-medium text-text-muted">{label}</p>
+      {amount === undefined ? (
+        <div aria-hidden="true" className="mt-1.5 h-7 w-32 animate-pulse rounded-lg bg-surface-sunken" />
+      ) : (
+        <p
+          data-testid="kpi-amount"
+          className={`tabular text-[1.375rem] font-semibold leading-8 tracking-tight ${
+            accent ? "text-brand" : "text-text"
+          }`}
+        >
+          {amount}
+        </p>
+      )}
+      {detail ? <p className="tabular text-xs text-text-muted">{detail}</p> : null}
+    </div>
+  );
+}
+
+export function KpiRow({ overview }: { overview: FinanceOverview | undefined }) {
+  const summary = overview?.summary;
+  const money = (amount: number | undefined) =>
+    summary && amount !== undefined ? formatMoney(amount, summary.currency) : undefined;
+
+  return (
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <Kpi label="Ingresos" amount={money(summary?.income_minor)} />
+      <Kpi label="Gastos" amount={money(summary?.expenses_minor)} />
+      <Kpi
+        label="Te queda"
+        className="col-span-2 sm:col-span-1"
+        amount={money(summary?.remaining_minor)}
+        accent={summary !== undefined && summary.remaining_minor < 0}
+        detail={
+          summary
+            ? `Ahorro ${money(summary.saved_minor)} · Deudas ${money(summary.debt_payments_minor)}`
+            : undefined
+        }
+      />
+    </div>
+  );
+}

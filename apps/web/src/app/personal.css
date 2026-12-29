@@ -30,6 +30,9 @@
   --warning: #C2410C;
   --success: #1D1D1F;
 
+  /* Where the donut's accent ramp ends. */
+  --chart-neutral: #C9C9CF;
+
   --glass: rgb(255 255 255 / 0.72);
   --card-shadow: 0 1px 2px rgb(0 0 0 / 0.03), 0 8px 24px rgb(0 0 0 / 0.05);
   color-scheme: light;
@@ -61,6 +64,8 @@
     --warning: #FF8A5C;
     --success: #F5F5F7;
 
+    --chart-neutral: #48484C;
+
     --glass: rgb(28 28 30 / 0.72);
     --card-shadow: none;
     color-scheme: dark;
@@ -89,6 +94,8 @@
   --danger: #FF8A5C;
   --warning: #FF8A5C;
   --success: #F5F5F7;
+
+  --chart-neutral: #48484C;
 
   --glass: rgb(28 28 30 / 0.72);
   --card-shadow: none;
