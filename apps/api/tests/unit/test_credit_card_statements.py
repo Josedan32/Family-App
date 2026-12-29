@@ -147,6 +147,24 @@ def test_installment_due_in_cycle_stops_after_last_installment() -> None:
     ) == 0
 
 
+def _late_plan_due(starts_on: date, ends_on: date) -> int:
+    return installment_due_in_cycle(
+        installments_total=3,
+        installment_amount_minor=40_000,
+        first_installment_on=date(2026, 1, 10),
+        cycle_starts_on=starts_on,
+        cycle_ends_on=ends_on,
+        counts_on=date(2026, 2, 16),
+    )
+
+
+def test_installments_due_before_the_plan_counts_add_up_in_that_cycle() -> None:
+    assert _late_plan_due(date(2026, 1, 16), date(2026, 2, 15)) == 0
+    # Due 10 Jan and 10 Feb, counted from 16 Feb, next to the one due 10 Mar.
+    assert _late_plan_due(date(2026, 2, 16), date(2026, 3, 15)) == 120_000
+    assert _late_plan_due(date(2026, 3, 16), date(2026, 4, 15)) == 0
+
+
 def test_next_cutoff_same_month_when_day_not_yet_passed() -> None:
     assert next_cutoff_on_or_after(15, date(2026, 3, 1)) == date(2026, 3, 15)
 

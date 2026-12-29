@@ -1,5 +1,4 @@
 from datetime import date
-from datetime import date as date_type
 from decimal import Decimal
 from typing import Annotated, Literal
 from uuid import UUID
@@ -12,7 +11,7 @@ from family_api.db.models.household import Household, HouseholdMember
 from family_api.db.models.savings import SavingsGoal
 from family_api.db.session import get_session
 from family_api.errors import NotFoundError
-from family_api.periods import parse_period
+from family_api.periods import parse_period, today_in
 from family_api.routers.credit_card_views import credit_card_response, statement_response
 from family_api.routers.debt_views import debt_response
 from family_api.schemas.credit_card import (
@@ -389,11 +388,10 @@ async def delete_debt_payment(
 async def _card_response(
     session: AsyncSession, member: HouseholdMember, card: CreditCard
 ) -> CreditCardResponse:
-    await credit_card_service.ensure_statements_current(session, card, date_type.today())
+    today = today_in(await _timezone(session, member.household_id))
+    await credit_card_service.ensure_statements_current(session, card, today)
     outstanding = await credit_card_service.outstanding_minor(session, card.id)
-    current_cycle = await credit_card_service.current_cycle_balance(
-        session, card, date_type.today()
-    )
+    current_cycle = await credit_card_service.current_cycle_balance(session, card, today)
     last = await credit_card_service.latest_statement(session, card.id)
     return credit_card_response(
         card, outstanding, current_cycle, last, await _currency(session, member.household_id)
@@ -437,13 +435,14 @@ async def get_credit_card(
                 amount_minor=p.amount_minor, purchased_on=p.purchased_on,
                 installments_total=p.installments_total,
                 installment_amount_minor=p.installment_amount_minor,
-                first_installment_on=p.first_installment_on,
+                first_installment_on=p.first_installment_on, counts_on=p.counted_on,
             )
             for p in purchases
         ],
         payments=[
             CreditCardPaymentResponse(
-                id=p.id, amount_minor=p.amount_minor, paid_on=p.paid_on, note=p.note
+                id=p.id, amount_minor=p.amount_minor, paid_on=p.paid_on, note=p.note,
+                counts_on=p.counted_on,
             )
             for p in payments
         ],
@@ -477,7 +476,7 @@ async def add_credit_card_purchase(
         amount_minor=purchase.amount_minor, purchased_on=purchase.purchased_on,
         installments_total=purchase.installments_total,
         installment_amount_minor=purchase.installment_amount_minor,
-        first_installment_on=purchase.first_installment_on,
+        first_installment_on=purchase.first_installment_on, counts_on=purchase.counted_on,
     )
 
 

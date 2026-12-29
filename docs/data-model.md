@@ -515,11 +515,19 @@ A revolving debt with a statement cycle. Deliberately **not** a row in `debts`
 | `installments_total` | `SMALLINT NULL CHECK (IS NULL OR > 0)` | |
 | `installment_amount_minor` | `BIGINT NULL CHECK (IS NULL OR > 0)` | |
 | `first_installment_on` | `DATE NULL` | |
+| `counts_on` | `DATE NULL` | The day it counts toward a cycle. `NULL` means `purchased_on`. |
 | `created_at`, `updated_at` | `TIMESTAMPTZ` | |
 
 - `CHECK ((installments_total IS NULL AND installment_amount_minor IS NULL AND first_installment_on IS NULL) OR (installments_total IS NOT NULL AND installment_amount_minor IS NOT NULL AND first_installment_on IS NOT NULL))`
   — same all-or-nothing shape as the `debts` installment `CHECK` (INV-D-13).
 - Index: `(card_id, purchased_on)`
+- `counts_on` is set on creation, with the card locked: the later of
+  `purchased_on` and the start of the open cycle (the day after the last
+  statement or, before any, the household's day on which the card was
+  created). Statements, the cycle balance and deletion follow it; budgets and
+  the monthly summary follow `purchased_on`.
+- Each installment falls due on the later of its scheduled date and
+  `counts_on`, so several can fall in the same cycle.
 - Increases the card's balance only. Never an expense until paid — see the
   `debt` vs `member_loan` note in `docs/glossary.md` §2, same principle.
 
@@ -533,9 +541,11 @@ A revolving debt with a statement cycle. Deliberately **not** a row in `debts`
 | `amount_minor` | `BIGINT NOT NULL CHECK (> 0)` | |
 | `paid_on` | `DATE NOT NULL` | |
 | `note` | `TEXT NULL` | |
+| `counts_on` | `DATE NULL` | The day it counts toward a cycle. `NULL` means `paid_on`. |
 | `created_at`, `updated_at` | `TIMESTAMPTZ` | |
 
 - Index: `(card_id, paid_on)`
+- `counts_on` follows the same rule as in `credit_card_purchases`.
 - Never writes a row to `transactions` and never affects `expenses_minor` in
   any summary (INV-D-16) — it reduces the card's outstanding balance, the same
   way a `debt_payment` does.
@@ -636,5 +646,5 @@ it, each with a named test.
 | INV-D-12 | A guest is never assigned a chore. |
 | INV-D-13 | A credit card purchase's installment plan is all-or-nothing, identical in shape to the debts installment CHECK. |
 | INV-D-14 | A `credit_card_statement` is never regenerated or edited once created. |
-| INV-D-15 | A purchase or payment already folded into a generated statement cannot be deleted. |
+| INV-D-15 | A purchase or payment already folded into a generated statement, by its `counts_on`, cannot be deleted. |
 | INV-D-16 | `credit_card_payments` never write a row to `transactions` and never affect `expenses_minor` in any summary. |

@@ -98,6 +98,12 @@ class CreditCardPurchase(Base, TimestampMixin):
     installments_total: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
     installment_amount_minor: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     first_installment_on: Mapped[date | None] = mapped_column(Date, nullable=True)
+    # When it counts toward a cycle. Empty means on its own date.
+    counts_on: Mapped[date | None] = mapped_column(Date, nullable=True)
+
+    @property
+    def counted_on(self) -> date:
+        return self.counts_on or self.purchased_on
 
 
 class CreditCardPayment(Base, TimestampMixin):
@@ -115,6 +121,12 @@ class CreditCardPayment(Base, TimestampMixin):
     amount_minor: Mapped[int] = mapped_column(BigInteger, nullable=False)
     paid_on: Mapped[date] = mapped_column(Date, nullable=False)
     note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # When it counts toward a cycle. Empty means on its own date.
+    counts_on: Mapped[date | None] = mapped_column(Date, nullable=True)
+
+    @property
+    def counted_on(self) -> date:
+        return self.counts_on or self.paid_on
 
 
 class CreditCardStatement(Base):
