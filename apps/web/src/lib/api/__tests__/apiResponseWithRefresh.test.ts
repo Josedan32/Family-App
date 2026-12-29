@@ -21,6 +21,20 @@ const problem = (status: number, type: string, title: string) => ({
   json: async () => ({ type, title, status }),
 });
 
+/** The API rejects the access token; `renewal` answers /auth/refresh. */
+function stubExpiredAccess(renewal: () => Promise<Response>) {
+  cookieStore.set("fh_access", "expired-access");
+  cookieStore.set("fh_refresh", "a-refresh");
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string) =>
+      String(url).includes("/auth/refresh")
+        ? renewal()
+        : Response.json({ type: "token_expired", title: "Tu sesión expiró" }, { status: 401 }),
+    ),
+  );
+}
+
 describe("apiResponseWithRefresh", () => {
   afterEach(() => {
     cookieStore.clear();
@@ -66,5 +80,24 @@ describe("apiResponseWithRefresh", () => {
 
     const apiResponseWithRefresh = await loadApiResponseWithRefresh();
     expect((await apiResponseWithRefresh("/dashboard")).status).toBe(401);
+  });
+
+  it("drops the cookies when the session itself is rejected", async () => {
+    stubExpiredAccess(async () => Response.json({ type: "token_expired" }, { status: 401 }));
+    const apiResponseWithRefresh = await loadApiResponseWithRefresh();
+    expect((await apiResponseWithRefresh("/dashboard")).status).toBe(401);
+    expect(cookieStore.size).toBe(0);
+  });
+
+  it.each([
+    ["a 5xx", async () => new Response("", { status: 502 })],
+    ["a network failure", async () => Promise.reject(new TypeError("fetch failed"))],
+  ])("keeps the session through %s and does not call it expired", async (_name, renewal) => {
+    stubExpiredAccess(renewal);
+    const apiResponseWithRefresh = await loadApiResponseWithRefresh();
+    const response = await apiResponseWithRefresh("/dashboard");
+    expect(response.status).toBe(503);
+    expect((await response.json()).title).toMatch(/No pudimos conectar/);
+    expect(cookieStore.get("fh_refresh")).toBe("a-refresh");
   });
 });

@@ -3,7 +3,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/api/errors";
 
 const apiFetch = vi.fn();
-vi.mock("@/lib/api/server", () => ({ apiFetch: (path: string) => apiFetch(path) }));
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
+vi.stubGlobal("fetch", async (url: string) => {
+  try {
+    return Response.json(await apiFetch(new URL(url).pathname.replace("/api/v1", "")));
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error;
+    return Response.json({ type: error.type, title: error.message }, { status: error.status });
+  }
+});
 vi.mock("next/navigation", () => ({
   redirect: (url: string) => {
     throw new Error(`REDIRECT ${url}`);
@@ -40,6 +48,15 @@ describe("(app) layout", () => {
     respond({ "/auth/me": problem(401), "/households/current": problem(401) });
 
     await expect(AppLayout({ children: null })).rejects.toThrow("REDIRECT /login");
+  });
+
+  it.each([
+    ["answers a 5xx", problem(500)],
+    ["cannot be reached", new TypeError("fetch failed")],
+  ])("does not send a member to login when the API %s", async (_name, failure) => {
+    respond({ "/auth/me": failure, "/households/current": failure });
+
+    await expect(AppLayout({ children: null })).rejects.not.toThrow("REDIRECT");
   });
 
   it("lets a member of a household in", async () => {

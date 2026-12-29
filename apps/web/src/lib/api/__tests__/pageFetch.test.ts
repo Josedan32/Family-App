@@ -60,10 +60,7 @@ describe("pageFetch", () => {
     expect(redirect).not.toHaveBeenCalled();
   });
 
-  it("redirects to /login on an expired token without attempting to write cookies", async () => {
-    cookieStore.set("fh_access", "expired-access");
-    cookieStore.set("fh_refresh", "still-valid-refresh");
-
+  it("goes to login when there is no session, without trying to renew it", async () => {
     const fetchMock = vi.fn(async (url: string) => {
       void url;
       return problem(401, "unauthorized", "Sesión expirada");
@@ -72,11 +69,30 @@ describe("pageFetch", () => {
 
     const pageFetch = await loadPageFetch();
     await expect(pageFetch("/dashboard")).rejects.toThrow("NEXT_REDIRECT:/login");
-    expect(redirect).toHaveBeenCalledWith("/login");
-    // A render-time refresh attempt would call /auth/refresh and then try to
-    // write the new pair via setSession — neither may happen here.
+    // Renewing writes cookies, which a render may not do: that is middleware's.
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(String(fetchMock.mock.calls[0][0])).not.toContain("/auth/refresh");
+  });
+
+  it("goes to login when the API rejects a token that has not expired", async () => {
+    const payload = Buffer.from(JSON.stringify({ exp: Date.now() / 1000 + 60 }));
+    cookieStore.set("fh_access", `h.${payload.toString("base64url")}.s`);
+    cookieStore.set("fh_refresh", "a-refresh");
+    vi.stubGlobal("fetch", vi.fn(async () => problem(401, "unauthorized", "x")));
+
+    const pageFetch = await loadPageFetch();
+    await expect(pageFetch("/dashboard")).rejects.toThrow("NEXT_REDIRECT:/login");
+  });
+
+  it("reports an error, not a lost session, when the session could not be renewed", async () => {
+    // Middleware drops the refresh cookie on a rejection. Still having it with
+    // no usable access token means the API was unreachable.
+    cookieStore.set("fh_refresh", "still-valid-refresh");
+    vi.stubGlobal("fetch", vi.fn(async () => problem(401, "unauthorized", "x")));
+
+    const pageFetch = await loadPageFetch();
+    await expect(pageFetch("/dashboard")).rejects.toMatchObject({ status: 503 });
+    expect(redirect).not.toHaveBeenCalled();
   });
 
   it("rethrows non-401 errors instead of redirecting", async () => {

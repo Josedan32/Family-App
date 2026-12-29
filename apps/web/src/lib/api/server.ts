@@ -1,12 +1,25 @@
 import { redirect } from "next/navigation";
 
-import { ApiError, toProblem } from "./errors";
-import { getAccessToken, getRefreshToken, setSession } from "../session";
+import { API_BASE_URL } from "./baseUrl";
+import { ApiError, toProblem, type Problem } from "./errors";
+import { renewSession } from "./renewSession";
+import {
+  clearSession,
+  getAccessToken,
+  getRefreshToken,
+  isExpired,
+  setSession,
+} from "../session";
 
-const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8001/api/v1";
+/** The session could not be checked. Says nothing about whether it is valid. */
+const UNAVAILABLE: Problem = {
+  type: "unavailable",
+  title: "No pudimos conectar con el servidor. Inténtalo de nuevo.",
+  status: 503,
+};
 
 function send(path: string, token: string | undefined, init?: RequestInit): Promise<Response> {
-  return fetch(`${BASE_URL}${path}`, {
+  return fetch(`${API_BASE_URL}${path}`, {
     ...init,
     headers: {
       "Content-Type": "application/json",
@@ -38,18 +51,22 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
 }
 
 /**
- * For Server Component reads. A 401 means the session is gone (there is no
- * legal way to refresh it here), so we leave for the login screen instead of
- * letting the exception surface as an unhandled render error. Every other
- * status rethrows for the caller (or the route's error.tsx boundary) to turn
- * into a toast.
+ * For Server Component reads. Middleware has already renewed the session or
+ * sent a rejected one to login, so a 401 here means there is none. The
+ * exception is a refresh cookie left without a usable access token: the
+ * renewal got no answer, which is an error to report and not a lost session.
+ * Every other status rethrows for the caller (or the route's error.tsx
+ * boundary) to turn into a toast.
  */
 export async function pageFetch<T>(path: string, init?: RequestInit): Promise<T> {
   try {
     return await apiFetch<T>(path, init);
   } catch (error) {
-    if (error instanceof ApiError && error.status === 401) redirect("/login");
-    throw error;
+    if (!(error instanceof ApiError && error.status === 401)) throw error;
+    if ((await getRefreshToken()) && isExpired(await getAccessToken())) {
+      throw new ApiError(UNAVAILABLE);
+    }
+    redirect("/login");
   }
 }
 
@@ -66,13 +83,14 @@ export async function apiResponseWithRefresh(path: string, init?: RequestInit): 
   const refresh = await getRefreshToken();
   if (!refresh) return response;
 
-  const refreshed = await send("/auth/refresh", undefined, {
-    method: "POST",
-    body: JSON.stringify({ refresh_token: refresh }),
-  });
-  if (!refreshed.ok) return refreshed;
-
-  const pair = (await refreshed.json()) as { access_token: string; refresh_token: string };
-  await setSession(pair.access_token, pair.refresh_token);
-  return send(path, pair.access_token, init);
+  const renewal = await renewSession(refresh);
+  if (renewal.outcome === "unavailable") {
+    return Response.json(UNAVAILABLE, { status: UNAVAILABLE.status });
+  }
+  if (renewal.outcome === "rejected") {
+    await clearSession();
+    return renewal.response;
+  }
+  await setSession(renewal.access, renewal.refresh);
+  return send(path, renewal.access, init);
 }

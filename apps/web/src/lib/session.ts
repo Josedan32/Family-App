@@ -8,8 +8,8 @@ import { cookies } from "next/headers";
  * send it and JavaScript cannot read it.
  */
 
-const ACCESS = "fh_access";
-const REFRESH = "fh_refresh";
+export const ACCESS = "fh_access";
+export const REFRESH = "fh_refresh";
 
 const BASE = {
   httpOnly: true,
@@ -18,10 +18,32 @@ const BASE = {
   path: "/",
 };
 
+export function sessionCookies(access: string, refresh: string) {
+  return [
+    { ...BASE, name: ACCESS, value: access, maxAge: 60 * 15 },
+    { ...BASE, name: REFRESH, value: refresh, maxAge: 60 * 60 * 24 * 30 },
+  ];
+}
+
+/**
+ * Whether an access token is missing, unreadable or past its `exp`. Only
+ * decides when to renew: the API is what verifies the signature.
+ */
+export function isExpired(accessToken: string | undefined): boolean {
+  try {
+    const payload = accessToken!.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    const { exp } = JSON.parse(atob(payload)) as { exp: number };
+    return !(exp * 1000 > Date.now());
+  } catch {
+    return true;
+  }
+}
+
 export async function setSession(access: string, refresh: string): Promise<void> {
   const jar = await cookies();
-  jar.set(ACCESS, access, { ...BASE, maxAge: 60 * 15 });
-  jar.set(REFRESH, refresh, { ...BASE, maxAge: 60 * 60 * 24 * 30 });
+  for (const { name, value, ...options } of sessionCookies(access, refresh)) {
+    jar.set(name, value, options);
+  }
 }
 
 export async function clearSession(): Promise<void> {
