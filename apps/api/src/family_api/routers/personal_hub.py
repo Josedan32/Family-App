@@ -1,4 +1,7 @@
-"""The owner-only personal hub. Every route here must declare `HubMember`."""
+"""Each member's personal hub: only their own data, whatever their role.
+
+Every route here must declare `HubMember`.
+"""
 
 from dataclasses import asdict
 from typing import Annotated

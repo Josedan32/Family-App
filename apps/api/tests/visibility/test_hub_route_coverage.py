@@ -1,7 +1,7 @@
-"""Every personal hub route is owner-only (docs/visibility-rules.md §5.5).
+"""Every personal hub route is guarded (docs/visibility-rules.md §5.5).
 
 `/me` is exempt from the visibility coverage test because a member always sees
-their own data. The hub needs its own guard: being signed in is not enough.
+their own data. The hub needs its own guard: it can be closed for one person.
 """
 
 from fastapi.dependencies.models import Dependant

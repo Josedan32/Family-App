@@ -141,8 +141,9 @@ a member always sees their own data in full.
 
 ### 5.1 Personal hub
 
-Owner-only. Without `users.personal_hub_enabled` every route here answers
-`404 not_found`, whatever the caller's role.
+Every member has it, whatever their role, and each one reads and writes only
+their own data. While `users.personal_hub_enabled` is off for someone, every
+route here answers them `404 not_found`.
 
 | Method | Path | Notes |
 | ------ | ---- | ----- |

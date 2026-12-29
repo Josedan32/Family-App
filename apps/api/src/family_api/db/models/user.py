@@ -19,10 +19,10 @@ class User(Base, TimestampMixin):
     photo_url: Mapped[str | None] = mapped_column(Text, nullable=True)
     # Age is derived from this at read time and never stored (FR-M1-06).
     birth_date: Mapped[date | None] = mapped_column(Date, nullable=True)
-    # Opens the personal hub to this one person. Only scripts/personal_hub.py
-    # writes it: no endpoint may, and the admin role does not imply it.
+    # Everyone has the personal hub, whatever their role. Only
+    # scripts/personal_hub.py closes it for one person: no endpoint writes this.
     personal_hub_enabled: Mapped[bool] = mapped_column(
-        Boolean, nullable=False, server_default="false"
+        Boolean, nullable=False, server_default="true"
     )
 
 

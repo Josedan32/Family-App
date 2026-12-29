@@ -83,7 +83,7 @@ erDiagram
 | `display_name` | `TEXT NOT NULL` | |
 | `photo_url` | `TEXT NULL` | |
 | `birth_date` | `DATE NULL` | Age is **derived**, never stored (FR-M1-06). |
-| `personal_hub_enabled` | `BOOLEAN NOT NULL DEFAULT false` | Opens the personal hub. Written only by `scripts/personal_hub.py`. |
+| `personal_hub_enabled` | `BOOLEAN NOT NULL DEFAULT true` | Everyone has the personal hub. `scripts/personal_hub.py` closes it for one person; no endpoint writes it. |
 | `created_at`, `updated_at` | `TIMESTAMPTZ` | |
 
 ### `households`
@@ -577,7 +577,7 @@ A revolving debt with a statement cycle. Deliberately **not** a row in `debts`
 
 ### `category_budgets`
 
-The personal hub's monthly limits. Visible to their owner only.
+The personal hub's monthly limits. Each member sees only their own.
 
 | Column | Type | Notes |
 | ------ | ---- | ----- |
