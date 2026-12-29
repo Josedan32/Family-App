@@ -1,0 +1,205 @@
+/*
+ * The personal hub's look. Everything here is scoped to
+ * [data-space="personal"], so shared components restyle themselves inside the
+ * hub and the family space never changes.
+ */
+
+[data-space="personal"] {
+  --bg: #F5F5F7;
+  --surface: #FFFFFF;
+  --surface-sunken: #EFEFF2;
+  --border: rgb(0 0 0 / 0.07);
+  /* The edge of something you type into or press. --border is decoration and
+     far below the 3:1 a control needs. */
+  --outline: #7F7F85;
+  --text: #1D1D1F;
+  --text-muted: #66666B;
+
+  --brand: #C2410C;
+  --brand-contrast: #FFFFFF;
+  --brand-pressed: #9A3412;
+  --brand-tint: #FCEFE8;
+
+  /* One accent: income and expense differ by sign and label, not by hue. */
+  --income: #1D1D1F;
+  --expense: #1D1D1F;
+  --savings: #1D1D1F;
+  --debt: #1D1D1F;
+  --private: #66666B;
+  --danger: #C2410C;
+  --warning: #C2410C;
+  --success: #1D1D1F;
+
+  --glass: rgb(255 255 255 / 0.72);
+  --card-shadow: 0 1px 2px rgb(0 0 0 / 0.03), 0 8px 24px rgb(0 0 0 / 0.05);
+  color-scheme: light;
+
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) [data-space="personal"] {
+    --bg: #0B0B0D;
+    --surface: #1C1C1E;
+    --surface-sunken: #141416;
+    --border: rgb(255 255 255 / 0.08);
+    --outline: #7C7C82;
+    --text: #F5F5F7;
+    --text-muted: #A1A1A6;
+
+    --brand: #FF8A5C;
+    --brand-contrast: #1C1C1E;
+    --brand-pressed: #FF7A45;
+    --brand-tint: #3A241B;
+
+    --income: #F5F5F7;
+    --expense: #F5F5F7;
+    --savings: #F5F5F7;
+    --debt: #F5F5F7;
+    --private: #A1A1A6;
+    --danger: #FF8A5C;
+    --warning: #FF8A5C;
+    --success: #F5F5F7;
+
+    --glass: rgb(28 28 30 / 0.72);
+    --card-shadow: none;
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] [data-space="personal"] {
+  --bg: #0B0B0D;
+  --surface: #1C1C1E;
+  --surface-sunken: #141416;
+  --border: rgb(255 255 255 / 0.08);
+  --outline: #7C7C82;
+  --text: #F5F5F7;
+  --text-muted: #A1A1A6;
+
+  --brand: #FF8A5C;
+  --brand-contrast: #1C1C1E;
+  --brand-pressed: #FF7A45;
+  --brand-tint: #3A241B;
+
+  --income: #F5F5F7;
+  --expense: #F5F5F7;
+  --savings: #F5F5F7;
+  --debt: #F5F5F7;
+  --private: #A1A1A6;
+  --danger: #FF8A5C;
+  --warning: #FF8A5C;
+  --success: #F5F5F7;
+
+  --glass: rgb(28 28 30 / 0.72);
+  --card-shadow: none;
+  color-scheme: dark;
+}
+
+[data-space="personal"] .hub-card {
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: var(--card-shadow);
+}
+
+[data-space="personal"] .hub-glass {
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(20px) saturate(1.6);
+  backdrop-filter: blur(20px) saturate(1.6);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  [data-space="personal"] .hub-glass {
+    background: var(--surface);
+  }
+}
+
+/* Every text field, shared ones included. An invalid one keeps its own edge. */
+[data-space="personal"] :is(input, select, textarea):not([type="checkbox"], [aria-invalid="true"]) {
+  border-color: var(--outline);
+  border-radius: 12px;
+}
+
+[data-space="personal"] :is(input, select, textarea) {
+  background: var(--surface-sunken);
+}
+
+[data-space="personal"] .hub-press {
+  transition:
+    transform 200ms var(--ease),
+    background-color 200ms var(--ease),
+    color 200ms var(--ease),
+    opacity 200ms var(--ease);
+}
+
+[data-space="personal"] .hub-press:active {
+  transform: scale(0.97);
+}
+
+/* Decoration only: nothing is ever revealed by hovering. */
+@media (hover: hover) {
+  [data-space="personal"] .hub-press:hover {
+    opacity: 0.8;
+  }
+
+  [data-space="personal"] .hub-row:hover {
+    background-color: var(--surface-sunken);
+  }
+}
+
+[data-space="personal"] .hub-enter {
+  animation: hub-enter 300ms var(--ease);
+}
+
+[data-space="personal"] .hub-enter-fast {
+  animation: hub-enter 250ms var(--ease);
+}
+
+[data-space="personal"] .hub-backdrop {
+  animation: hub-fade 300ms var(--ease);
+}
+
+[data-space="personal"] .hub-sheet {
+  animation: hub-sheet 300ms var(--ease);
+}
+
+[data-space="personal"] .hub-backdrop[data-closing] {
+  animation: hub-fade-out 300ms var(--ease) forwards;
+}
+
+[data-space="personal"] .hub-backdrop[data-closing] .hub-sheet {
+  animation: hub-sheet-out 300ms var(--ease) forwards;
+}
+
+@keyframes hub-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes hub-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes hub-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes hub-sheet {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
+@keyframes hub-sheet-out {
+  to {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}

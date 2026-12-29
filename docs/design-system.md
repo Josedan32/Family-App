@@ -299,6 +299,31 @@ Use this copy on the settings screen and the badges:
 
 ---
 
+## 9C. The personal hub
+
+`/personal/*` has its own look, defined in `apps/web/src/app/personal.css` and
+scoped to `[data-space="personal"]`. It overrides the tokens of §4, so shared
+components restyle themselves there and the family space never changes. Three
+rules of this document are relaxed, **only inside the hub**:
+
+- **A third column** from 1280px, capped at `96rem`: quick entry, dashboard,
+  movements. There is content for it, which §2 found the family space lacked.
+- **Hover exists, as decoration.** It sits behind `@media (hover: hover)` and
+  never reveals anything.
+- **One accent.** Income and expense use the text colour and differ by sign and
+  label. `--brand` marks the main action, selection, errors and exceeded budgets.
+
+`--outline` is the edge of a control (3:1 or more). `--border` is decoration and
+is not enough for one. Motion uses `cubic-bezier(0.22, 1, 0.36, 1)`: 200ms press,
+250ms filters, 300ms sheets and module changes. `personalTokens.test.ts` checks
+palette, contrast and scope.
+
+**Never render a sheet inside a `hub-glass` element.** `backdrop-filter` makes it
+the containing block of `position: fixed` children, so the sheet would be
+trapped inside it.
+
+---
+
 ## 10. States
 
 Every list and card must define four states, and the empty state is the one
