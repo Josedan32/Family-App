@@ -104,8 +104,15 @@ A page reached from somewhere its address does not say, such as
 `/ajustes/ausencias`, gets its trail there. No page writes its own back link.
 
 **A panel worth coming back to lives in the address** (`useUrlPanel` in
-`lib/urlPanel.ts`): `?ver=movimientos` and `?registrar=1`. Back closes it instead
-of leaving the page, and reloading keeps it. `?mes=` survives both.
+`lib/urlPanel.ts`): `?ver=movimientos`, `?registrar=1` and `?avisos=1`. Back
+closes it instead of leaving the page, and reloading keeps it. `?mes=` survives
+them.
+
+**The bell is in Personal's header only**, beside the profile: the notices are
+one member's own. The number on it is `--danger` when something is overdue or
+over its limit and `--warning` otherwise, and its accessible name says how many.
+Each notice says its state in words and leads to its card, debt or budget. Any
+successful change reads them again (`lib/query.tsx`), so no form has to.
 
 ---
 
@@ -290,6 +297,7 @@ caller's perspective — receivable or payable from the same row), `MemberCard`,
 | Card | `Card`, or the `hub-card` class: 20px corners, `--card-shadow`, `p-4`. `flush` when it holds a list. Rows inside a card are divided by a line; they are not cards. |
 | Field | Sunken background, 12px corners, `--outline`. `globals.css` does it for every field; `field-bare` is for one inside a box that already is the field. |
 | One choice out of a few | `Segmented`. The chosen one is lifted and in `--brand`. |
+| Something on or off | `Switch`, applied at once. Off is `--outline`, on is `--brand`. |
 | Views of a page | `Tabs`, or `LinkTabs` when each has its address. Same look. |
 | Filters | Chips; the chosen one is filled with `--brand`. |
 | Quiet action | `--brand-tint` behind `--brand` text. Never to say that something is chosen. |
@@ -332,6 +340,7 @@ One set: [Phosphor](https://phosphoricons.com) 2.1.1 (MIT), copied as paths into
 | `/hogar/miembros/[id]` | Another member's finances, rendered at the resolved level |
 | `/ajustes/privacidad` | The visibility settings screen |
 | `/ajustes/perfil` | Own profile |
+| `/ajustes/avisos` | Whether notices also arrive by email, and which |
 
 ---
 

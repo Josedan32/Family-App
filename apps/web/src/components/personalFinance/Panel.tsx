@@ -4,6 +4,7 @@ import { useId } from "react";
 
 /** A titled card that loads and fails on its own. */
 export function Panel({
+  id,
   title,
   note,
   action,
@@ -14,6 +15,8 @@ export function Panel({
   className = "",
   children,
 }: {
+  /** To link to it from another page. */
+  id?: string;
   title: string;
   /** What matters about it, next to the title. */
   note?: string;
@@ -29,10 +32,11 @@ export function Panel({
   const titleId = useId();
   return (
     <section
+      id={id}
       aria-labelledby={titleId}
       aria-busy={loading || undefined}
       style={{ minHeight }}
-      className={`hub-card flex min-w-0 flex-col gap-4 p-4 xl:gap-2 ${className}`}
+      className={`hub-card flex min-w-0 scroll-mt-[calc(5.25rem+env(safe-area-inset-top,0px))] flex-col gap-4 p-4 xl:gap-2 ${className}`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 flex-auto flex-wrap items-baseline gap-x-2">
