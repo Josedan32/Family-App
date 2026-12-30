@@ -4,9 +4,8 @@ import { CardsPanel } from "./CardsPanel";
 
 export default function CreditCardsPage() {
   return (
-    <div className="flex flex-col gap-5">
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
       <PageHeader />
-      <h1 className="text-2xl font-bold tracking-tight">Tarjetas de crédito</h1>
       <CardsPanel />
     </div>
   );

@@ -2,13 +2,9 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { BilledSheet } from "../creditCards/BilledSheet";
+import { makeStatement } from "@/test/creditCards";
 
-const statement = {
-  id: "s1", cycle_starts_on: "2026-08-16", cycle_ends_on: "2026-09-15",
-  opening_balance_minor: 0, purchases_total_minor: 0, installments_due_minor: 0,
-  interest_charged_minor: 0, payments_total_minor: 0, closing_balance_minor: 0,
-  minimum_payment_minor: 0, payment_due_on: "2026-10-02",
-};
+const statement = makeStatement();
 
 describe("BilledSheet", () => {
   it("explains a purchase locked in a closed statement", () => {

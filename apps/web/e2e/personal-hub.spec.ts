@@ -250,13 +250,13 @@ test("a member's own finances never leave the personal space", async ({ page }, 
   await expectAccessible(page);
 
   await page.getByRole("link", { name: "Tarjetas de crédito" }).click();
-  await page.getByRole("link", { name: /Ver extracto y movimientos/ }).click();
+  await page.getByRole("link", { name: /Ver movimientos y extractos/ }).click();
   await expect(page.getByRole("heading", { name: "Visa", level: 1 })).toBeVisible();
   await expectSection("Deudas");
 
   // The page scrolls here, so what sticks to its bottom has the menu below it.
   if ((page.viewportSize()?.width ?? 0) < 768) {
-    const button = await page.getByRole("button", { name: "Registrar compra" }).boundingBox();
+    const button = await page.getByRole("button", { name: "Agregar compra" }).boundingBox();
     const bar = await menu.boundingBox();
     expect(button!.y + button!.height).toBeLessThanOrEqual(bar!.y);
   }

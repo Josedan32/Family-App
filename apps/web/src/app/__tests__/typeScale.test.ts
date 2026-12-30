@@ -9,8 +9,8 @@ const SRC = join(__dirname, "..", "..");
 // and 40 do not, so they are written out, and nothing else is.
 const WRITTEN_OUT = new Set(["1.375rem", "1.75rem", "2.5rem"]);
 
-/** The cards screens have their own review; the coming-soon page is Gym and Viajes. */
-const LATER = [/creditCards/, /tarjetas/, /ComingSoon/];
+/** The coming-soon page is Gym and Viajes. */
+const LATER = [/ComingSoon/];
 
 function components(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {

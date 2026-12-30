@@ -7,41 +7,10 @@ vi.mock("next/navigation", () => ({
 
 import { CardsTable } from "../creditCards/CardsTable";
 import type { CreditCard } from "@/lib/creditCards";
+import { makeCard } from "@/test/creditCards";
 
-const statement = {
-  id: "s1",
-  cycle_starts_on: "2026-08-16",
-  cycle_ends_on: "2026-09-15",
-  opening_balance_minor: 0,
-  purchases_total_minor: 0,
-  installments_due_minor: 0,
-  interest_charged_minor: 0,
-  payments_total_minor: 0,
-  closing_balance_minor: 1_842_300,
-  minimum_payment_minor: 184_230,
-  payment_due_on: "2099-10-02",
-};
 
-const active: CreditCard = {
-  id: "c1",
-  nickname: "Visa del día a día",
-  bank_label: "Bancolombia",
-  credit_limit_minor: 8_000_000,
-  interest_rate_monthly_pct: 1.89,
-  minimum_payment_pct: 10,
-  minimum_payment_floor_minor: 50_000,
-  statement_cutoff_day: 15,
-  payment_due_days: 17,
-  status: "active",
-  currency: "COP",
-  outstanding_minor: 1_842_300,
-  remaining_minimum_minor: 184_230,
-  current_cycle_balance_minor: 624_900,
-  deferred_minor: 0,
-  available_minor: 5_532_800,
-  credit_used_ratio: 0.31,
-  latest_statement: statement,
-};
+const active = makeCard();
 
 const fresh: CreditCard = {
   ...active,
@@ -50,6 +19,7 @@ const fresh: CreditCard = {
   outstanding_minor: 0, remaining_minimum_minor: 0,
   credit_used_ratio: 0,
   latest_statement: null,
+  payment_due_on: null,
 };
 
 const cancelled: CreditCard = {
@@ -72,6 +42,11 @@ function rowOf(name: string) {
 afterEach(cleanup);
 
 describe("CardsTable", () => {
+  it("shows the limit date the bank confirmed", () => {
+    renderTable([{ ...active, payment_due_on: "2026-10-05" }]);
+    expect(within(rowOf("Visa del día a día")).getByText("5 oct")).toBeInTheDocument();
+  });
+
   it("links each row to its card", () => {
     renderTable([active, fresh]);
     expect(screen.getByRole("link", { name: "Visa del día a día" })).toHaveAttribute(

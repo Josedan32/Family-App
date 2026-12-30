@@ -3,7 +3,9 @@
 import { useState } from "react";
 
 import { CardCarousel } from "@/components/creditCards/CardCarousel";
-import { StatementSummary } from "@/components/creditCards/StatementSummary";
+import { CreditPanel } from "@/components/creditCards/CreditPanel";
+import { NextStatementPanel } from "@/components/creditCards/NextStatementPanel";
+import { PaymentPanel } from "@/components/creditCards/PaymentPanel";
 import { MoneyDisplay } from "@/components/finance/MoneyDisplay";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { VisibilityBadge } from "@/components/privacy/VisibilityBadge";
@@ -36,14 +38,10 @@ function ReadOnlyCards({
   return (
     <div className="flex flex-col gap-3.5">
       <CardCarousel cards={cards} today={today} selectedId={selected.id} onSelect={setSelectedId} />
-      {selected.latest_statement ? (
-        <StatementSummary
-          statement={selected.latest_statement}
-          currency={selected.currency}
-          today={today}
-        />
-      ) : null}
-      <p className="text-[0.8125rem] text-text-muted">
+      <PaymentPanel card={selected} today={today} />
+      <CreditPanel card={selected} />
+      <NextStatementPanel card={selected} />
+      <p className="text-sm text-text-muted">
         Solo lectura. {memberName} comparte esta sección.
       </p>
     </div>
@@ -54,7 +52,7 @@ function SummaryTotal({ memberName, summary }: { memberName: string; summary: Cr
   return (
     <div className="flex flex-col gap-3">
       <Card className="flex flex-col gap-1.5 p-[1.125rem]">
-        <span className="text-[0.8125rem] text-text-muted">
+        <span className="text-sm text-text-muted">
           Saldo pendiente de todas sus tarjetas
         </span>
         <MoneyDisplay

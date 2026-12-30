@@ -24,39 +24,22 @@ vi.mock("@/lib/api/client", () => ({
 
 import { CardsPanel } from "@/app/(personal)/finanzas/tarjetas/CardsPanel";
 import type { CreditCard } from "@/lib/creditCards";
+import { makeCard, makeDetail, makePurchase, makeStatement } from "@/test/creditCards";
 
-const base: CreditCard = {
-  id: "c1",
-  nickname: "Visa del día a día",
-  bank_label: "Bancolombia",
-  credit_limit_minor: 8_000_000,
-  interest_rate_monthly_pct: 1.89,
-  minimum_payment_pct: 10,
-  minimum_payment_floor_minor: 50_000,
-  statement_cutoff_day: 15,
-  payment_due_days: 17,
-  status: "active",
-  currency: "COP",
-  outstanding_minor: 1_842_300,
-  remaining_minimum_minor: 184_230,
-  current_cycle_balance_minor: 624_900,
-  deferred_minor: 0,
-  available_minor: 5_532_800,
-  credit_used_ratio: 0.31,
-  latest_statement: {
-    id: "s1",
-    cycle_starts_on: "2026-08-16",
-    cycle_ends_on: "2026-09-15",
-    opening_balance_minor: 0,
-    purchases_total_minor: 0,
-    installments_due_minor: 0,
-    interest_charged_minor: 0,
-    payments_total_minor: 0,
-    closing_balance_minor: 1_842_300,
-    minimum_payment_minor: 184_230,
-    payment_due_on: "2099-10-02",
-  },
-};
+const base = makeCard({ latest_statement: makeStatement({ payment_due_on: "2099-10-02" }) });
+
+/** The list, and the detail the installments are read from. */
+function respond(cards: CreditCard[], detail = makeDetail({ purchases: [] })) {
+  clientFetch.mockImplementation((path: string) =>
+    Promise.resolve(path === "/me/credit-cards" ? cards : path.startsWith("/categories") ? [] : detail),
+  );
+}
+
+function onComputer(matches: boolean) {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches, media: query, addEventListener: vi.fn(), removeEventListener: vi.fn(),
+  }));
+}
 
 function renderPanel() {
   const client = new QueryClient({
@@ -74,143 +57,136 @@ afterEach(() => {
   cleanup();
   clientFetch.mockReset();
   window.localStorage.clear();
+  vi.unstubAllGlobals();
 });
 
 describe("CardsPanel", () => {
-  it("invites the first card when there are none, without filters", async () => {
-    clientFetch.mockResolvedValue([]);
+  const second = makeCard({ ...base, id: "c2", nickname: "Mastercard Mercado", payment_due_on: "2099-11-10" });
+
+  it("invites the first card when there are none", async () => {
+    respond([]);
     renderPanel();
-    expect(
-      await screen.findByText("Aún no tienes tarjetas"),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Registra tu primera tarjeta" }),
-    ).toBeInTheDocument();
-    expect(screen.queryByText(/Activas/)).not.toBeInTheDocument();
+    expect(await screen.findByText("Aún no tienes tarjetas")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Registra tu primera tarjeta" })).toBeInTheDocument();
   });
 
-  it("shows the centred card's balances and follows the selection", async () => {
-    const second: CreditCard = {
-      ...base,
-      id: "c2",
-      nickname: "Mastercard Mercado",
-      outstanding_minor: 0, remaining_minimum_minor: 0,
-      current_cycle_balance_minor: 312_000,
-    };
-    clientFetch.mockResolvedValue([base, second]);
+  it("shows a single card without a carousel", async () => {
+    respond([base]);
     renderPanel();
+    expect(await screen.findByRole("heading", { name: "Visa del día a día" })).toBeInTheDocument();
+    expect(screen.getByText("Corte el 15 · Interés 1,89 % mensual")).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Visa del día a día" })).not.toBeInTheDocument();
+  });
 
-    expect(
-      await screen.findByRole("group", { name: "Visa del día a día" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText("Ciclo abierto · sin facturar"),
-    ).toBeInTheDocument();
+  it("orders the panels: pay, limit, next statement, installments", async () => {
+    respond([base]);
+    renderPanel();
+    await screen.findByRole("region", { name: "Compras a cuotas" });
+    expect(screen.getAllByRole("region").map((r) => r.getAttribute("aria-labelledby")).map(
+      (id) => document.getElementById(id!)?.textContent,
+    )).toEqual([
+      "Paga antes del 2 de octubre", "Cupo disponible", "Próximo extracto", "Compras a cuotas",
+    ]);
+  });
 
-    fireEvent.click(screen.getByRole("group", { name: "Mastercard Mercado" }));
-    await waitFor(() =>
-      expect(
-        screen.getByRole("link", { name: /Ver extracto y movimientos/ }),
-      ).toHaveAttribute("href", "/finanzas/tarjetas/c2"),
+  it("has no filters and no sorting", async () => {
+    respond([base, second]);
+    renderPanel();
+    await screen.findByRole("group", { name: "Visa del día a día" });
+    expect(screen.queryByRole("radiogroup")).not.toBeInTheDocument();
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Canceladas/)).not.toBeInTheDocument();
+  });
+
+  it("starts on the card due first and follows the selection", async () => {
+    respond([second, base]);
+    renderPanel();
+    const tiles = await screen.findAllByRole("group", { name: /Visa|Mastercard/ });
+    expect(tiles.map((t) => t.getAttribute("aria-label"))).toEqual([
+      "Visa del día a día", "Mastercard Mercado",
+    ]);
+    expect(tiles[0]).toHaveAttribute("aria-current", "true");
+    fireEvent.click(tiles[1]);
+    expect(await screen.findByRole("heading", { name: "Paga antes del 10 de noviembre" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Ver movimientos y extractos/ })).toHaveAttribute(
+      "href", "/finanzas/tarjetas/c2",
     );
   });
 
-  it("moves cancelled cards behind their own filter", async () => {
-    const cancelled: CreditCard = {
-      ...base,
-      id: "c9",
-      nickname: "Amex antigua",
-      status: "cancelled",
-      outstanding_minor: 0, remaining_minimum_minor: 0,
-    };
-    clientFetch.mockResolvedValue([base, cancelled]);
+  it("starts a debt from before on a card with no statement yet", async () => {
+    respond([makeCard({ latest_statement: null, remaining_minimum_minor: 0 })]);
     renderPanel();
-    await screen.findByRole("group", { name: "Visa del día a día" });
-    expect(
-      screen.queryByRole("group", { name: "Amex antigua" }),
-    ).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("radio", { name: /Canceladas\s*1/ }));
-    expect(
-      await screen.findByRole("group", { name: "Amex antigua" }),
-    ).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole("button", { name: "¿Ya debías algo? Agrégalo" }));
+    const dialog = screen.getByRole("dialog", { name: "Agregar a la tarjeta" });
+    expect(within(dialog).getByRole("radio", { name: "Deuda que ya tenía" })).toBeChecked();
   });
 
-  it("hides register actions for a cancelled card", async () => {
-    const cancelled: CreditCard = {
-      ...base,
-      status: "cancelled",
-      outstanding_minor: 0, remaining_minimum_minor: 0,
-    };
-    clientFetch.mockResolvedValue([cancelled]);
+  it("lists what is being paid in installments and how much is left", async () => {
+    respond([base], makeDetail({
+      purchases: [
+        makePurchase({ id: "a", description: "Celular", installments_total: 12, installments_billed: 3, remaining_minor: 900_000 }),
+        makePurchase({ id: "b", description: "Colchón", installments_total: 6, installments_billed: 6, remaining_minor: 0 }),
+        makePurchase({ id: "c", description: "Mercado", remaining_minor: 50_000 }),
+      ],
+    }));
     renderPanel();
-    fireEvent.click(
-      await screen.findByRole("radio", { name: /Canceladas\s*1/ }),
+    const panel = await screen.findByRole("region", { name: "Compras a cuotas" });
+    expect(await within(panel).findByText("Celular")).toBeInTheDocument();
+    expect(panel).toHaveTextContent("Van 3 de 12 cuotas");
+    expect(panel).toHaveTextContent("900.000");
+    expect(panel).not.toHaveTextContent("Colchón");
+    expect(panel).not.toHaveTextContent("Mercado");
+  });
+
+  it("says when no installments are left", async () => {
+    respond([base]);
+    renderPanel();
+    expect(await screen.findByText("No tienes cuotas pendientes.")).toBeInTheDocument();
+  });
+
+  it("lets the installments fail on their own", async () => {
+    clientFetch.mockImplementation((path: string) =>
+      path === "/me/credit-cards" ? Promise.resolve([base]) : Promise.reject(new Error("boom")),
     );
-    await screen.findByRole("group", { name: "Visa del día a día" });
-    expect(
-      screen.queryByRole("button", { name: "Registrar compra" }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Registrar pago" }),
-    ).not.toBeInTheDocument();
+    renderPanel();
+    expect(await screen.findByText("No pudimos cargar tus cuotas.")).toBeInTheDocument();
+    expect(screen.getByTestId("card-to-pay")).toBeInTheDocument();
   });
 
   it("opens the new-card sheet from the plus button", async () => {
-    clientFetch.mockResolvedValue([base]);
+    respond([base]);
     renderPanel();
-    await screen.findByRole("group", { name: "Visa del día a día" });
-    fireEvent.click(screen.getByRole("button", { name: "Nueva tarjeta" }));
-    expect(
-      screen.getByRole("dialog", { name: "Nueva tarjeta de crédito" }),
-    ).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole("button", { name: "Nueva tarjeta" }));
+    expect(screen.getByRole("dialog", { name: "Nueva tarjeta de crédito" })).toBeInTheDocument();
   });
 
-  it("renders the table view with rows linking to each card", async () => {
+  it("offers the table on a computer only", async () => {
     window.localStorage.setItem(VIEW_MODE_STORAGE_KEY, "table");
-    clientFetch.mockResolvedValue([base]);
+    onComputer(false);
+    respond([base]);
     renderPanel();
-    expect(
-      await screen.findByRole("table", { name: "Tarjetas de crédito" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: "Visa del día a día" }),
-    ).toHaveAttribute("href", "/finanzas/tarjetas/c1");
-    expect(
-      screen.queryByRole("group", { name: "Visa del día a día" }),
-    ).not.toBeInTheDocument();
-  });
+    await screen.findByTestId("card-to-pay");
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Ver como tabla" })).not.toBeInTheDocument();
+    cleanup();
 
-  it("explains when a filter matches no card", async () => {
-    clientFetch.mockResolvedValue([base]);
+    onComputer(true);
     renderPanel();
-    await screen.findByRole("group", { name: "Visa del día a día" });
-    fireEvent.click(screen.getByRole("radio", { name: /Canceladas/ }));
-    expect(
-      await screen.findByText("Ninguna tarjeta coincide con el filtro."),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole("table", { name: "Tarjetas de crédito" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Ver como tabla" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("link", { name: "Visa del día a día" })).toHaveAttribute(
+      "href", "/finanzas/tarjetas/c1",
+    );
   });
 
   it("keeps an open sheet on the card it was opened for", async () => {
-    const second: CreditCard = {
-      ...base,
-      id: "c2",
-      nickname: "Mastercard Mercado",
-    };
-    clientFetch.mockResolvedValue([base, second]);
+    respond([base, second]);
     renderPanel();
     await screen.findByRole("group", { name: "Visa del día a día" });
     fireEvent.click(screen.getByRole("button", { name: "Registrar pago" }));
-
     fireEvent.click(screen.getByRole("group", { name: "Mastercard Mercado" }));
-    clientFetch.mockImplementation(async (path: string) =>
-      path.endsWith("/payments") ? {} : [base, second],
-    );
     const dialog = screen.getByRole("dialog", { name: "Registrar pago" });
-    fireEvent.click(
-      within(dialog).getByRole("button", { name: "Registrar pago" }),
-    );
-
+    fireEvent.click(within(dialog).getByRole("button", { name: "Guardar pago" }));
     await waitFor(() =>
       expect(clientFetch).toHaveBeenCalledWith(
         "/me/credit-cards/c1/payments",
@@ -220,98 +196,63 @@ describe("CardsPanel", () => {
   });
 
   it("closes the sheet when its card disappears after a refetch", async () => {
-    const second: CreditCard = {
-      ...base,
-      id: "c2",
-      nickname: "Mastercard Mercado",
-    };
-    clientFetch.mockResolvedValue([base, second]);
+    respond([base, second]);
     const client = renderPanel();
     await screen.findByRole("group", { name: "Visa del día a día" });
-    fireEvent.click(screen.getByRole("button", { name: "Registrar compra" }));
-    expect(
-      screen.getByRole("dialog", { name: "Registrar compra" }),
-    ).toBeInTheDocument();
-
-    clientFetch.mockResolvedValue([second]);
+    fireEvent.click(screen.getByRole("button", { name: "Agregar compra" }));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    respond([second]);
     await act(() => client.invalidateQueries({ queryKey: ["credit-cards"] }));
-    await waitFor(() =>
-      expect(
-        screen.queryByRole("dialog", { name: "Registrar compra" }),
-      ).not.toBeInTheDocument(),
-    );
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 
   it("shows an error with retry, not the empty invitation, when loading fails", async () => {
     clientFetch.mockRejectedValueOnce(new Error("boom"));
     renderPanel();
-    expect(
-      await screen.findByText("No se pudo cargar"),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByText("Aún no tienes tarjetas"),
-    ).not.toBeInTheDocument();
-
-    clientFetch.mockResolvedValue([base]);
+    expect(await screen.findByText("No se pudo cargar")).toBeInTheDocument();
+    expect(screen.queryByText("Aún no tienes tarjetas")).not.toBeInTheDocument();
+    respond([base]);
     fireEvent.click(screen.getByRole("button", { name: "Reintentar" }));
-    expect(
-      await screen.findByRole("group", { name: "Visa del día a día" }),
-    ).toBeInTheDocument();
+    expect(await screen.findByTestId("card-to-pay")).toBeInTheDocument();
   });
 
-  describe("sorting", () => {
-    const due = (payment_due_on: string) => ({
-      ...base.latest_statement!,
-      payment_due_on,
+  describe("comparing with the bank", () => {
+    async function openCompare() {
+      respond([base]);
+      renderPanel();
+      fireEvent.click(await screen.findByRole("button", { name: "Comparar" }));
+      return screen.getByRole("dialog", { name: "Comparar con tu extracto" });
+    }
+
+    it("starts from the estimate and says the difference while typing", async () => {
+      const dialog = within(await openCompare());
+      expect(dialog.getByText(/Abre el extracto del banco del 15 de septiembre/)).toBeInTheDocument();
+      expect(dialog.getByLabelText("Pago mínimo")).toHaveValue("184.230");
+      expect(dialog.getByLabelText("Pago total")).toHaveValue("1.842.300");
+      expect(dialog.getByLabelText("Fecha límite de pago")).toHaveValue("2099-10-02");
+      expect(dialog.getByRole("status")).toHaveTextContent("Coincide con el estimado.");
+      fireEvent.change(dialog.getByLabelText("Pago mínimo"), { target: { value: "200.000" } });
+      expect(dialog.getByRole("status")).toHaveTextContent("Tu banco cobra $ 15.770 más que el estimado.");
     });
-    const sortable: CreditCard[] = [
-      { ...base, id: "s1", nickname: "Beta", outstanding_minor: 500, latest_statement: due("2099-10-02") },
-      { ...base, id: "s2", nickname: "Alfa", outstanding_minor: 900, latest_statement: due("2099-11-10") },
-      { ...base, id: "s3", nickname: "Ñandú", outstanding_minor: 0, remaining_minimum_minor: 0, latest_statement: null },
-      { ...base, id: "s4", nickname: "Oso", outstanding_minor: 300, latest_statement: due("2099-12-01") },
-    ];
-    const NAMES = sortable.map((card) => card.nickname);
-    const tileNames = () =>
-      screen
-        .getAllByRole("group")
-        .map((group) => group.getAttribute("aria-label") ?? "")
-        .filter((name) => NAMES.includes(name));
-    const sortBy = (label: string) =>
-      fireEvent.change(screen.getByRole("combobox", { name: /Ordenar/ }), {
-        target: { value: label },
+
+    it("sends the bank's three figures as they were typed", async () => {
+      const dialog = within(await openCompare());
+      fireEvent.change(dialog.getByLabelText("Pago mínimo"), { target: { value: "200.000" } });
+      fireEvent.click(dialog.getByRole("button", { name: "Guardar" }));
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+      const call = clientFetch.mock.calls.find(([path]) => String(path).endsWith("/bank-figures"))!;
+      expect(call[0]).toBe("/me/credit-cards/c1/statements/s1/bank-figures");
+      expect(call[1].method).toBe("PUT");
+      expect(JSON.parse(call[1].body)).toEqual({
+        minimum_payment_minor: 200_000, total_payment_minor: 1_842_300, payment_due_on: "2099-10-02",
       });
-
-    it("orders by nearest limit date first, cards without a statement last", async () => {
-      clientFetch.mockResolvedValue(sortable);
-      renderPanel();
-      await screen.findByRole("group", { name: "Beta" });
-      expect(tileNames()).toEqual(["Beta", "Alfa", "Oso", "Ñandú"]);
     });
 
-    it("orders by largest outstanding balance", async () => {
-      clientFetch.mockResolvedValue(sortable);
-      renderPanel();
-      await screen.findByRole("group", { name: "Beta" });
-      sortBy("outstanding");
-      expect(tileNames()).toEqual(["Alfa", "Beta", "Oso", "Ñandú"]);
-    });
-
-    it("orders by name using Spanish collation", async () => {
-      clientFetch.mockResolvedValue(sortable);
-      renderPanel();
-      await screen.findByRole("group", { name: "Beta" });
-      sortBy("name");
-      expect(tileNames()).toEqual(["Alfa", "Beta", "Ñandú", "Oso"]);
-    });
-
-    it("offers the same sort in the table view", async () => {
-      window.localStorage.setItem(VIEW_MODE_STORAGE_KEY, "table");
-      clientFetch.mockResolvedValue(sortable);
-      renderPanel();
-      await screen.findByRole("table", { name: "Tarjetas de crédito" });
-      sortBy("name");
-      const links = within(screen.getByRole("table")).getAllByRole("link");
-      expect(links.map((link) => link.textContent)).toEqual(["Alfa", "Beta", "Ñandú", "Oso"]);
+    it("refuses a total below the minimum", async () => {
+      const dialog = within(await openCompare());
+      fireEvent.change(dialog.getByLabelText("Pago total"), { target: { value: "1.000" } });
+      expect(dialog.getByRole("alert")).toHaveTextContent("El total no puede ser menor que el mínimo");
+      expect(dialog.getByRole("button", { name: "Guardar" })).toBeDisabled();
     });
   });
 });

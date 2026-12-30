@@ -63,7 +63,7 @@ export function CardCarousel({
     fallback.current = setTimeout(releaseLock, LOCK_FALLBACK_MS);
   }, [releaseLock]);
 
-  // Tapping a tile (or a filter change) brings it to the centre.
+  // Tapping a tile brings it to the centre.
   useEffect(() => {
     if (selectedByScroll.current === selectedId) {
       selectedByScroll.current = null;
@@ -88,7 +88,7 @@ export function CardCarousel({
   }, [releaseLock]);
 
   return (
-    <div className="flex flex-col gap-3.5">
+    <div className="flex flex-col gap-2">
       <div
         ref={scroller}
         onScroll={(event) => {
@@ -116,7 +116,7 @@ export function CardCarousel({
           }
         }}
         style={{ gap: CARD_TILE_GAP }}
-        className="relative -mx-4 flex snap-x snap-mandatory overflow-x-auto px-4 md:-mx-6 md:px-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="relative -mx-4 flex snap-x snap-mandatory overflow-x-auto px-4 py-0.5 md:-mx-6 md:px-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {cards.map((card) => (
           <CardTile

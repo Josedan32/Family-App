@@ -200,8 +200,7 @@ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
 No other size, and nothing below 12px; `typeScale.test.ts` checks it. Tailwind
 has no class for 22, 28 and 40px: write `text-[1.375rem]`, `text-[1.75rem]` and
 `text-[2.5rem]`, the only sizes written out. A long amount goes down a size, or
-follows the screen with `min(2.5rem, 11.5vw)`: it is never cut. The credit card
-pages (`/finanzas/tarjetas`) have not moved to this scale yet.
+follows the screen with `min(2.5rem, 11.5vw)`: it is never cut.
 
 **Monetary figures use tabular numerals** (`font-variant-numeric: tabular-nums`).
 Without it, columns of amounts visibly jitter and comparison gets harder.

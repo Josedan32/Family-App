@@ -11,53 +11,25 @@ vi.mock("next/navigation", () => ({
 
 import { MemberCards } from "@/app/(app)/hogar/miembros/[id]/tarjetas/MemberCards";
 import { toMemberCardsState } from "@/app/(app)/hogar/miembros/[id]/tarjetas/memberCardsState";
-import type { CreditCard } from "@/lib/creditCards";
+import { makeCard } from "@/test/creditCards";
 
-const card: CreditCard = {
-  id: "c1",
-  nickname: "Visa del día a día",
-  bank_label: "Bancolombia",
-  credit_limit_minor: 8_000_000,
-  interest_rate_monthly_pct: 1.89,
-  minimum_payment_pct: 10,
-  minimum_payment_floor_minor: 50_000,
-  statement_cutoff_day: 15,
-  payment_due_days: 17,
-  status: "active",
-  currency: "COP",
-  outstanding_minor: 1_842_300,
-  remaining_minimum_minor: 184_230,
-  current_cycle_balance_minor: 624_900,
-  deferred_minor: 0,
-  available_minor: 5_532_800,
-  credit_used_ratio: 0.31,
-  latest_statement: {
-    id: "s1",
-    cycle_starts_on: "2026-08-16",
-    cycle_ends_on: "2026-09-15",
-    opening_balance_minor: 0,
-    purchases_total_minor: 0,
-    installments_due_minor: 0,
-    interest_charged_minor: 0,
-    payments_total_minor: 0,
-    closing_balance_minor: 1_842_300,
-    minimum_payment_minor: 184_230,
-    payment_due_on: "2026-10-02",
-  },
-};
+const card = makeCard();
 
 afterEach(cleanup);
 
 describe("MemberCards", () => {
-  it("public: shows tiles and the latest statement, with no write actions", () => {
+  it("public: shows what they owe and until when, with no write actions", () => {
     render(
       <MemberCards state="detail" memberId="m1" memberName="Mamá" cards={[card]} today="2026-09-30" />,
     );
     expect(screen.getByText("Público")).toBeInTheDocument();
     expect(screen.getByRole("group", { name: "Visa del día a día" })).toBeInTheDocument();
-    expect(screen.getByRole("group", { name: /Extracto 16 ago – 15 sep 2026/ })).toBeInTheDocument();
+    expect(screen.getByTestId("card-to-pay")).toHaveTextContent("184.230");
+    expect(screen.getByText(/^Paga antes del/)).toBeInTheDocument();
+    for (const title of ["Cupo disponible", "Toda la deuda", "Próximo extracto"])
+      expect(screen.getByText(title)).toBeInTheDocument();
     expect(screen.getByText(/Solo lectura. Mamá comparte esta sección./)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Registrar|Nueva|Borrar/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Registrar|Agregar|Nueva|Borrar|Editar|Cancelar|Comparar/ })).not.toBeInTheDocument();
   });
 
   it("public: links only back to the member profile, never to the owner's card page", () => {

@@ -7,7 +7,7 @@ import { CardForm } from "@/components/creditCards/CardForm";
 import { PurchaseForm } from "@/components/creditCards/PurchaseForm";
 import { DebtForm } from "@/components/finance/DebtForm";
 import { TransactionForm } from "@/components/finance/TransactionForm";
-import type { CreditCard } from "@/lib/creditCards";
+import { makeCard } from "@/test/creditCards";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
@@ -24,7 +24,7 @@ import { EffortAdjustmentForm } from "../(app)/tareas/admin/EffortAdjustmentForm
 import RegistroPage from "../(auth)/registro/page";
 import OnboardingPage from "../(onboarding)/onboarding/hogar/page";
 
-const card = { id: "c1", currency: "COP", statement_cutoff_day: 15 } as CreditCard;
+const card = makeCard();
 const profile = { display_name: "Daniel", photo_url: null, birth_date: null, age: null };
 const member = {
   id: "m1",
@@ -48,7 +48,7 @@ const FIELDS: [string, ReactNode, string | RegExp, number, (() => void)?][] = [
   ["creditor", <DebtForm key="d" onDone={noop} />, "Acreedor", 120],
   ["card", <CardForm key="c" onDone={noop} />, "Nombre", 120],
   ["bank", <CardForm key="c" onDone={noop} />, "Banco", 120],
-  ["purchase", <PurchaseForm key="p" card={card} onDone={noop} />, "Descripción", 200],
+  ["purchase", <PurchaseForm key="p" card={card} onDone={noop} />, "Nombre (opcional)", 200],
   ["profile", <ProfileForm key="f" initial={profile} />, "Nombre", 120],
   ["register", <RegistroPage key="r" />, "Nombre", 120],
   ["household", <OnboardingPage key="o" />, "Nombre del hogar", 120],

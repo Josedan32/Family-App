@@ -1,19 +1,21 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { CategoryPicker } from "@/components/finance/CategoryPicker";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { MoneyInput } from "@/components/ui/MoneyInput";
 import { clientFetch } from "@/lib/api/client";
-import { cutoffCounting, type CreditCard } from "@/lib/creditCards";
-import { formatDayMonth, todayLocal } from "@/lib/dates";
+import type { CreditCard, CreditCardQuote } from "@/lib/creditCards";
+import { formatDayLongMonth, todayLocal } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
 import { pushToast } from "@/lib/toast";
 
-import { isIsoDate } from "./decimal";
+import { FigureRow } from "./CardSection";
+import { Chips } from "./Chips";
+import { isDay, isIsoDate } from "./decimal";
 
 interface Category {
   id: string;
@@ -22,105 +24,208 @@ interface Category {
   is_contribution_category: boolean;
 }
 
-const PRESETS = [3, 6, 12, 24];
-const MAX_INSTALLMENTS = 60;
+const KINDS = [
+  { value: "purchase", label: "Compra" },
+  { value: "advance", label: "Avance" },
+  { value: "charge", label: "Cargo" },
+  { value: "opening", label: "Deuda que ya tenía" },
+] as const;
+export type PurchaseKind = (typeof KINDS)[number]["value"];
 
-export function PurchaseForm({ card, onDone }: { card: CreditCard; onDone: () => void }) {
+const COUNTS = ["1", "3", "6", "12", "24", "other"].map((value) => ({
+  value,
+  label: value === "other" ? "Otro" : value,
+}));
+const MAX_INSTALLMENTS = 60;
+const TYPING_MS = 300;
+
+/** The value once it has stopped changing: not a quote per keystroke. */
+function useSettled<Value>(value: Value): Value {
+  const [settled, setSettled] = useState(value);
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(value), TYPING_MS);
+    return () => clearTimeout(timer);
+  }, [value]);
+  return settled;
+}
+
+function QuoteFigures({ quote }: { quote: CreditCardQuote }) {
+  const money = (amount: number) => formatMoney(amount, quote.currency);
+  const [first, second] = quote.installments;
+  const statement = `el extracto del ${formatDayLongMonth(first.due_on)}`;
+  if (!second) {
+    return (
+      <>
+        Pagas {money(first.total_minor)} en {statement}
+        {quote.total_interest_minor > 0
+          ? `: ${money(quote.total_interest_minor)} son interés.`
+          : ", sin interés."}
+      </>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-2">
+      <dl className="flex flex-col gap-2">
+        <FigureRow label="Primera cuota" value={money(first.total_minor)} />
+        <FigureRow label="Segunda cuota" value={money(second.total_minor)} />
+        <FigureRow strong label="Interés total" value={money(quote.total_interest_minor)} />
+        <FigureRow label="En total pagas" value={money(quote.total_minor)} />
+      </dl>
+      <p className="text-text-muted">La primera va en {statement}.</p>
+    </div>
+  );
+}
+
+export function PurchaseForm({
+  card,
+  initialKind = "purchase",
+  onDone,
+}: {
+  card: CreditCard;
+  initialKind?: PurchaseKind;
+  onDone: () => void;
+}) {
   const queryClient = useQueryClient();
-  const [description, setDescription] = useState("");
-  const [descriptionTouched, setDescriptionTouched] = useState(false);
+  const [kind, setKind] = useState<PurchaseKind>(initialKind);
   const [amount, setAmount] = useState(0);
   const [amountTouched, setAmountTouched] = useState(false);
-  const [categoryId, setCategoryId] = useState("");
   const [purchasedOn, setPurchasedOn] = useState(todayLocal());
-  const [installments, setInstallments] = useState(false);
-  const [total, setTotal] = useState(0);
-  const [customTotal, setCustomTotal] = useState(false);
-  const [installmentAmount, setInstallmentAmount] = useState(0);
-  const [firstOverride, setFirstOverride] = useState<string | null>(null);
+  const [count, setCount] = useState("1");
+  const [customCount, setCustomCount] = useState("");
+  const [description, setDescription] = useState("");
+  const [categoryId, setCategoryId] = useState("");
 
   const categories = useQuery({
     queryKey: ["categories", "expense"],
     queryFn: () => clientFetch<Category[]>("/categories?kind=expense"),
   });
 
-  const purchaseDateValid = isIsoDate(purchasedOn);
-  const cutoffAfterPurchase = purchaseDateValid
-    ? cutoffCounting(card, purchasedOn, todayLocal())
-    : "";
-  const first = firstOverride ?? cutoffAfterPurchase;
+  const typedCount = count === "other" ? customCount : count;
+  // The bank bills a charge whole.
+  const installments = kind === "charge" ? 1 : Number(typedCount);
+  const countValid = kind === "charge" || isDay(typedCount, MAX_INSTALLMENTS);
+  const tooMany = amount > 0 && countValid && installments > amount;
+  const valid = amount > 0 && countValid && !tooMany && isIsoDate(purchasedOn);
+
+  const plan = JSON.stringify({
+    card_id: card.id,
+    amount_minor: amount,
+    kind,
+    purchased_on: purchasedOn,
+    installments_total: installments,
+  });
+  const settledPlan = useSettled(plan);
+  const settled = settledPlan === plan;
+  const quote = useQuery({
+    queryKey: ["credit-card-quote", settledPlan],
+    queryFn: () =>
+      clientFetch<CreditCardQuote>("/me/credit-cards/quote", { method: "POST", body: settledPlan }),
+    enabled: valid && settled,
+    retry: false,
+  });
+  // Nobody saves before seeing what it costs, unless it cannot be worked out.
+  const quoted = settled && (quote.isSuccess || quote.isError);
 
   const create = useMutation({
     mutationFn: () =>
       clientFetch(`/me/credit-cards/${card.id}/purchases`, {
         method: "POST",
         body: JSON.stringify({
-          description,
+          description: description.trim() || KINDS.find(({ value }) => value === kind)?.label,
           category_id: categoryId || null,
           amount_minor: amount,
           purchased_on: purchasedOn,
-          ...(installments
-            ? {
-                installments_total: total,
-                installment_amount_minor: installmentAmount,
-                first_installment_on: first,
-              }
-            : {}),
+          kind,
+          installments_total: installments,
         }),
       }),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["credit-cards"] });
       await queryClient.invalidateQueries({ queryKey: ["credit-card", card.id] });
-      pushToast({ message: "Compra registrada", type: "success" });
+      pushToast({ message: "Agregado a la tarjeta", type: "success" });
       onDone();
     },
   });
-
-  const planComplete =
-    Number.isInteger(total) &&
-    total >= 2 &&
-    total <= MAX_INSTALLMENTS &&
-    installmentAmount > 0 &&
-    isIsoDate(first);
-  const canSubmit =
-    !!description && amount > 0 && purchaseDateValid && (!installments || planComplete);
-  const descriptionError = descriptionTouched && !description ? "Describe la compra" : undefined;
-  const amountError = amountTouched && amount <= 0 ? "Ingresa un monto mayor a cero" : undefined;
 
   return (
     <form
       className="flex flex-col gap-5"
       onSubmit={(event) => {
         event.preventDefault();
-        setDescriptionTouched(true);
         setAmountTouched(true);
-        if (canSubmit) create.mutate();
+        if (valid && quoted) create.mutate();
       }}
     >
-      <Input
-        label="Descripción"
-        required
-        maxLength={200}
-        value={description}
-        onChange={(e) => setDescription(e.target.value)}
-        onBlur={() => setDescriptionTouched(true)}
-        error={descriptionError}
-      />
+      <Chips label="Tipo" options={KINDS} value={kind} onChange={setKind} />
+      {kind === "opening" ? (
+        <div className="-mt-2 flex flex-col gap-0.5 rounded-xl bg-surface-sunken p-3 text-sm">
+          <span className="font-semibold">¿Ya debías algo?</span>
+          <span className="text-text-muted">
+            Pon lo que te falta por pagar y en cuántas cuotas, no el valor original.
+          </span>
+        </div>
+      ) : null}
       <MoneyInput
-        label="Monto"
+        label="Valor"
         value={amount}
         onChange={setAmount}
         onBlur={() => setAmountTouched(true)}
         currency={card.currency}
-        error={amountError}
+        error={amountTouched && amount <= 0 ? "Ingresa un valor mayor a cero" : undefined}
         required
       />
-      <span className="-mt-3 text-xs text-text-muted">
-        Queda en el ciclo abierto
-        {purchaseDateValid ? ` hasta el corte del ${formatDayMonth(cutoffAfterPurchase)}` : ""}. No
-        cuenta como gasto.
-      </span>
+      <Input
+        label="Fecha"
+        type="date"
+        required
+        value={purchasedOn}
+        onChange={(event) => setPurchasedOn(event.target.value)}
+      />
+      {kind !== "charge" ? (
+        <Chips label="Cuotas" options={COUNTS} value={count} onChange={setCount} />
+      ) : null}
+      {kind !== "charge" && count === "other" ? (
+        <Input
+          label="Número de cuotas"
+          type="number"
+          inputMode="numeric"
+          min={1}
+          max={MAX_INSTALLMENTS}
+          value={customCount}
+          onChange={(event) => setCustomCount(event.target.value)}
+          error={
+            customCount !== "" && !countValid
+              ? `Elige entre 1 y ${MAX_INSTALLMENTS} cuotas`
+              : undefined
+          }
+        />
+      ) : null}
 
+      <div role="status" className="rounded-xl bg-surface-sunken p-3 text-sm">
+        {tooMany ? (
+          "El valor no alcanza para tantas cuotas."
+        ) : !valid ? (
+          "Escribe el valor y verás cuánto pagas."
+        ) : settled && quote.data ? (
+          <QuoteFigures quote={quote.data} />
+        ) : settled && quote.isError ? (
+          "No pudimos calcular las cuotas."
+        ) : (
+          "Calculando…"
+        )}
+      </div>
+      {kind === "advance" ? (
+        <p className="-mt-3 text-xs text-text-muted">
+          Tu banco puede sumar una comisión por el avance.
+        </p>
+      ) : null}
+
+      <Input
+        label="Nombre (opcional)"
+        maxLength={200}
+        value={description}
+        onChange={(event) => setDescription(event.target.value)}
+      />
       <CategoryPicker
         categories={categories.data}
         value={categoryId}
@@ -128,108 +233,13 @@ export function PurchaseForm({ card, onDone }: { card: CreditCard; onDone: () =>
         label="Categoría (opcional)"
       />
 
-      <Input
-        label="Fecha de compra"
-        type="date"
-        required
-        value={purchasedOn}
-        onChange={(e) => setPurchasedOn(e.target.value)}
-      />
-
-      <button
-        type="button"
-        role="switch"
-        aria-checked={installments}
-        onClick={() => setInstallments(!installments)}
-        className="flex min-h-[48px] items-center justify-between rounded-xl border border-border bg-surface px-3.5 text-sm font-semibold"
-      >
-        <span>A cuotas (diferido)</span>
-        <span aria-hidden="true">{installments ? "Sí" : "No"}</span>
-      </button>
-
-      {installments ? (
-        <div className="flex flex-col gap-5 rounded-xl border border-border p-3.5">
-          <div className="flex flex-col gap-2">
-            <span className="text-xs font-semibold uppercase tracking-wide text-text-muted">
-              Número de cuotas
-            </span>
-            <div className="flex flex-wrap gap-1.5">
-              {PRESETS.map((preset) => {
-                const selected = !customTotal && total === preset;
-                return (
-                  <button
-                    key={preset}
-                    type="button"
-                    aria-pressed={selected}
-                    onClick={() => {
-                      setCustomTotal(false);
-                      setTotal(preset);
-                    }}
-                    className={`min-h-9 rounded-full border px-3 text-sm font-medium ${
-                      selected
-                        ? "border-brand bg-brand font-bold text-brand-contrast"
-                        : "border-border bg-surface text-text active:bg-surface-sunken"
-                    }`}
-                  >
-                    {preset}
-                  </button>
-                );
-              })}
-              <button
-                type="button"
-                aria-pressed={customTotal}
-                onClick={() => setCustomTotal(true)}
-                className={`min-h-9 rounded-full border px-3 text-sm font-medium ${
-                  customTotal
-                    ? "border-brand bg-brand font-bold text-brand-contrast"
-                    : "border-border bg-surface text-text active:bg-surface-sunken"
-                }`}
-              >
-                Otro
-              </button>
-            </div>
-          </div>
-          {customTotal ? (
-            <Input
-              label="Número de cuotas"
-              type="number"
-              inputMode="numeric"
-              min={2}
-              max={MAX_INSTALLMENTS}
-              value={total === 0 ? "" : String(total)}
-              onChange={(e) => setTotal(Number(e.target.value))}
-            />
-          ) : null}
-          <MoneyInput
-            label="Valor cuota"
-            value={installmentAmount}
-            onChange={setInstallmentAmount}
-            currency={card.currency}
-            required
-          />
-          <Input
-            label="Primera cuota"
-            type="date"
-            required
-            value={first}
-            onChange={(e) => setFirstOverride(e.target.value)}
-          />
-          {planComplete ? (
-            <span className="text-xs text-text-muted">
-              {total} cuotas de {formatMoney(installmentAmount, card.currency)}, desde el extracto
-              que cierra el {formatDayMonth(cutoffCounting(card, first, todayLocal()))}.
-            </span>
-          ) : null}
-        </div>
-      ) : null}
-
       {create.isError ? (
         <p role="alert" className="text-sm text-danger">
           {(create.error as Error).message}
         </p>
       ) : null}
-      <Button type="submit" disabled={!canSubmit || create.isPending}>
-        {create.isPending ? "Guardando…" : "Registrar compra"}
+      <Button type="submit" disabled={!valid || !quoted || create.isPending}>
+        {create.isPending ? "Guardando…" : "Guardar"}
       </Button>
     </form>
   );

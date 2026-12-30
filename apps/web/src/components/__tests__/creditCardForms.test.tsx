@@ -1,383 +1,461 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const clientFetch = vi.fn();
 vi.mock("@/lib/api/client", () => ({
   clientFetch: (...args: unknown[]) => clientFetch(...args),
 }));
 
+import { todayLocal } from "@/lib/dates";
+import { makeCard, makeStatement } from "@/test/creditCards";
+
 import { CardForm } from "../creditCards/CardForm";
 import { PaymentForm } from "../creditCards/PaymentForm";
 import { PurchaseForm } from "../creditCards/PurchaseForm";
-import type { CreditCard } from "@/lib/creditCards";
 
-const card: CreditCard = {
-  id: "c1",
-  nickname: "Visa del día a día",
-  bank_label: "Bancolombia",
-  credit_limit_minor: 8_000_000,
-  interest_rate_monthly_pct: 1.89,
-  minimum_payment_pct: 10,
-  minimum_payment_floor_minor: 50_000,
-  statement_cutoff_day: 15,
-  payment_due_days: 17,
-  status: "active",
-  currency: "COP",
-  outstanding_minor: 1_842_300,
-  remaining_minimum_minor: 184_230,
-  current_cycle_balance_minor: 0,
-  deferred_minor: 0,
-  available_minor: 5_532_800,
-  credit_used_ratio: 0.23,
-  latest_statement: {
-    id: "s1",
-    cycle_starts_on: "2026-08-16",
-    cycle_ends_on: "2026-09-15",
-    opening_balance_minor: 0,
-    purchases_total_minor: 0,
-    installments_due_minor: 0,
-    interest_charged_minor: 0,
-    payments_total_minor: 0,
-    closing_balance_minor: 1_842_300,
-    minimum_payment_minor: 184_230,
-    payment_due_on: "2026-10-02",
-  },
-};
-
-/** The purchase form also loads categories; route them apart from the POST. */
-function answerCategories() {
-  clientFetch.mockImplementation((path: string) =>
-    Promise.resolve(path.startsWith("/categories") ? [] : {}),
-  );
-}
-
-function postCall(pathPart: string) {
-  return clientFetch.mock.calls.find(([path]) => String(path).includes(pathPart));
-}
+const card = makeCard({ payment_due_on: "2099-12-30" });
 
 function wrap(node: React.ReactNode) {
-  return render(<QueryClientProvider client={new QueryClient()}>{node}</QueryClientProvider>);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(<QueryClientProvider client={client}>{node}</QueryClientProvider>);
 }
 
-afterEach(() => clientFetch.mockReset());
+function sent(pathPart: string, method = "POST") {
+  const call = clientFetch.mock.calls.find(
+    ([path, init]) => String(path).endsWith(pathPart) && init?.method === method,
+  );
+  return call ? { path: call[0], body: JSON.parse(call[1].body) } : undefined;
+}
+
+const type = (label: string | RegExp, value: string) =>
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+const press = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
+const pick = (name: string | RegExp) => fireEvent.click(screen.getByRole("radio", { name }));
+
+beforeEach(() => clientFetch.mockResolvedValue({}));
+afterEach(() => {
+  cleanup();
+  clientFetch.mockReset();
+});
 
 describe("CardForm", () => {
+  function fill(overrides: Record<string, string> = {}) {
+    const values: Record<string, string> = {
+      Nombre: "Visa",
+      Banco: "Banco de ejemplo",
+      Cupo: "8.000.000",
+      "Día de corte": "15",
+      "Días para pagar": "17",
+      "Interés mensual (%)": "1,89",
+      ...overrides,
+    };
+    for (const [label, value] of Object.entries(values)) type(label, value);
+  }
+
+  it("asks for six things, says where to find them and never for the card number", () => {
+    wrap(<CardForm onDone={() => {}} />);
+    expect(screen.getAllByText("Está en tu extracto")).toHaveLength(4);
+    expect(screen.queryByLabelText(/número/i)).not.toBeInTheDocument();
+    expect(document.querySelector("details")).not.toHaveAttribute("open");
+    expect(
+      [...document.querySelectorAll("form label")]
+        .filter((label) => !label.closest("details"))
+        .map((label) => label.textContent),
+    ).toEqual([
+      "Nombre", "Banco", "Cupo", "Día de corte", "Días para pagar", "Interés mensual (%)",
+    ]);
+  });
+
   it("previews the next cutoff and limit date from the two day fields", () => {
     wrap(<CardForm onDone={() => {}} />);
-    fireEvent.change(screen.getByLabelText("Día de corte"), { target: { value: "15" } });
-    fireEvent.change(screen.getByLabelText("Días para pagar"), { target: { value: "17" } });
+    fill();
     expect(
       screen.getByText(/Corte el 15 de cada mes; la fecha límite de pago cae 17 días después/),
     ).toBeInTheDocument();
   });
 
-  function fillCard(overrides: Record<string, string> = {}) {
-    const values: Record<string, string> = {
-      Nombre: "Visa",
-      Banco: "Bancolombia",
-      Cupo: "8.000.000",
-      "Día de corte": "15",
-      "Días para pagar": "17",
-      "Interés mensual": "1,89",
-      Porcentaje: "10",
-      ...overrides,
-    };
-    for (const [label, value] of Object.entries(values)) {
-      fireEvent.change(screen.getByLabelText(label), { target: { value } });
-    }
-  }
-
-  it.each(["29", "30", "31", "32", "0"])(
-    "rejects cutoff day %s and keeps submit disabled",
-    (day) => {
-      wrap(<CardForm onDone={() => {}} />);
-      fillCard({ "Día de corte": day });
-      expect(screen.getByRole("button", { name: "Registrar tarjeta" })).toBeDisabled();
-    },
-  );
-
-  it("accepts cutoff day 28", () => {
+  it.each(["32", "0", "1.5"])("rejects cutoff day %s", (day) => {
     wrap(<CardForm onDone={() => {}} />);
-    fillCard({ "Día de corte": "28" });
-    expect(screen.getByRole("button", { name: "Registrar tarjeta" })).toBeEnabled();
+    fill({ "Día de corte": day });
+    expect(screen.getByRole("button", { name: "Guardar tarjeta" })).toBeDisabled();
   });
 
-  it.each([
-    ["Interés mensual", "1000"],
-    ["Interés mensual", "abc"],
-    ["Interés mensual", "1,5,5"],
-    ["Porcentaje", "1000"],
-    ["Porcentaje", "abc"],
-  ])("rejects %s = %s", (label, value) => {
+  it("accepts a cutoff on the 31st and says what happens in short months", () => {
     wrap(<CardForm onDone={() => {}} />);
-    fillCard({ [label]: value });
-    expect(screen.getByRole("button", { name: "Registrar tarjeta" })).toBeDisabled();
+    fill({ "Día de corte": "31" });
+    expect(screen.getByText(/En los meses más cortos, el último día/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Guardar tarjeta" })).toBeEnabled();
   });
 
-  it("accepts percentages at the 999.99 cap", () => {
+  it.each(["1000", "abc", "1,5,5"])("rejects an interest of %s", (value) => {
     wrap(<CardForm onDone={() => {}} />);
-    fillCard({ "Interés mensual": "999,99", Porcentaje: "999.99" });
-    expect(screen.getByRole("button", { name: "Registrar tarjeta" })).toBeEnabled();
+    fill({ "Interés mensual (%)": value });
+    expect(screen.getByRole("button", { name: "Guardar tarjeta" })).toBeDisabled();
   });
 
-  it("sends decimals with a comma as numbers and the floor as integer minor units", async () => {
-    clientFetch.mockResolvedValue({});
+  it("creates a card with the usual terms when the options are left alone", async () => {
     const done = vi.fn();
     wrap(<CardForm onDone={done} />);
-    fireEvent.change(screen.getByLabelText("Nombre"), { target: { value: "Visa" } });
-    fireEvent.change(screen.getByLabelText("Banco"), { target: { value: "Bancolombia" } });
-    fireEvent.change(screen.getByLabelText("Cupo"), { target: { value: "8.000.000" } });
-    fireEvent.change(screen.getByLabelText("Día de corte"), { target: { value: "15" } });
-    fireEvent.change(screen.getByLabelText("Días para pagar"), { target: { value: "17" } });
-    fireEvent.change(screen.getByLabelText("Interés mensual"), { target: { value: "1,89" } });
-    fireEvent.change(screen.getByLabelText("Porcentaje"), { target: { value: "10" } });
-    fireEvent.change(screen.getByLabelText("Mínimo desde"), { target: { value: "50.000" } });
-    fireEvent.click(screen.getByRole("button", { name: "Registrar tarjeta" }));
-
+    fill();
+    press("Guardar tarjeta");
     await waitFor(() => expect(done).toHaveBeenCalled());
-    const [path, init] = clientFetch.mock.calls[0];
-    expect(path).toBe("/me/credit-cards");
-    expect(JSON.parse(init.body)).toEqual({
+    expect(sent("/me/credit-cards")!.body).toEqual({
       nickname: "Visa",
-      bank_label: "Bancolombia",
+      bank_label: "Banco de ejemplo",
       credit_limit_minor: 8_000_000,
       interest_rate_monthly_pct: 1.89,
-      minimum_payment_pct: 10,
-      minimum_payment_floor_minor: 50_000,
       statement_cutoff_day: 15,
       payment_due_days: 17,
+      management_fee_minor: null,
+      advance_rate_monthly_pct: null,
+      minimum_method: "installments",
+      minimum_payment_pct: 0,
+      minimum_payment_floor_minor: null,
+      interest_from_purchase: false,
     });
+  });
+
+  it("sends the options, with the percentage only when the minimum uses one", async () => {
+    const done = vi.fn();
+    wrap(<CardForm onDone={done} />);
+    fill();
+    expect(screen.queryByLabelText("Porcentaje (%)")).not.toBeInTheDocument();
+    type("Cuota de manejo", "30.000");
+    type("Tasa de avances (%)", "2,5");
+    fireEvent.click(screen.getByRole("radio", { name: "Un porcentaje" }));
+    expect(screen.getByRole("button", { name: "Guardar tarjeta" })).toBeDisabled();
+    expect(screen.getByText("Revisa los datos de Más opciones")).toBeInTheDocument();
+    type("Porcentaje (%)", "5");
+    type("Mínimo desde", "50.000");
+    fireEvent.click(screen.getByLabelText("Cobra interés desde el día de la compra"));
+    press("Guardar tarjeta");
+    await waitFor(() => expect(done).toHaveBeenCalled());
+    expect(sent("/me/credit-cards")!.body).toMatchObject({
+      management_fee_minor: 30_000,
+      advance_rate_monthly_pct: 2.5,
+      minimum_method: "percentage",
+      minimum_payment_pct: 5,
+      minimum_payment_floor_minor: 50_000,
+      interest_from_purchase: true,
+    });
+  });
+
+  it("edits with the same form and sends only what changed", async () => {
+    const done = vi.fn();
+    wrap(<CardForm card={makeCard({ management_fee_minor: 30_000 })} onDone={done} />);
+    expect(screen.getByLabelText("Nombre")).toHaveValue("Visa del día a día");
+    expect(screen.getByLabelText("Interés mensual (%)")).toHaveValue("1,89");
+    expect(screen.getByLabelText("Porcentaje (%)")).toHaveValue("10");
+    type("Interés mensual (%)", "2");
+    type("Cuota de manejo", "");
+    press("Guardar cambios");
+    await waitFor(() => expect(done).toHaveBeenCalled());
+    const patch = sent("/me/credit-cards/c1", "PATCH")!;
+    expect(patch.body).toEqual({ interest_rate_monthly_pct: 2, management_fee_minor: null });
+  });
+
+  it("asks the API for nothing when nothing changed", async () => {
+    const done = vi.fn();
+    wrap(<CardForm card={makeCard()} onDone={done} />);
+    press("Guardar cambios");
+    await waitFor(() => expect(done).toHaveBeenCalled());
+    expect(clientFetch).not.toHaveBeenCalled();
   });
 });
 
 describe("PurchaseForm", () => {
-  it("does not colour the amount as an expense and says it is not one", () => {
-    answerCategories();
-    wrap(<PurchaseForm card={card} onDone={() => {}} />);
-    expect(screen.getByText(/No cuenta como gasto/)).toBeInTheDocument();
-    expect(document.querySelector(".text-expense")).toBeNull();
+  const quoteOf = (totals: number[], interest: number, total: number) => ({
+    monthly_rate_pct: 2,
+    installments: totals.map((total_minor, index) => ({
+      number: index + 1, due_on: `2027-0${index + 1}-15`, capital_minor: 0, interest_minor: 0, total_minor,
+    })),
+    total_interest_minor: interest,
+    total_minor: total,
+    currency: "COP",
   });
 
-  it("keeps submit disabled for a zero amount", () => {
-    answerCategories();
-    wrap(<PurchaseForm card={card} onDone={() => {}} />);
-    fireEvent.change(screen.getByLabelText("Descripción"), { target: { value: "Mercado" } });
-    expect(screen.getByRole("button", { name: "Registrar compra" })).toBeDisabled();
-  });
-
-  it("reveals the three installment fields together and requires them", () => {
-    answerCategories();
-    wrap(<PurchaseForm card={card} onDone={() => {}} />);
-    expect(screen.queryByLabelText("Valor cuota")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("switch", { name: /A cuotas/ }));
-    expect(screen.getByLabelText("Valor cuota")).toBeInTheDocument();
-    expect(screen.getByLabelText("Primera cuota")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "6" }));
-    fireEvent.change(screen.getByLabelText("Descripción"), { target: { value: "Colchón" } });
-    fireEvent.change(screen.getByLabelText("Monto"), { target: { value: "1.080.000" } });
-    // installment amount still empty → cannot submit
-    expect(screen.getByRole("button", { name: "Registrar compra" })).toBeDisabled();
-    expect(screen.getByLabelText("Valor cuota")).toHaveValue("");
-    fireEvent.change(screen.getByLabelText("Valor cuota"), { target: { value: "180.000" } });
-    expect(screen.getByRole("button", { name: "Registrar compra" })).toBeEnabled();
-  });
-
-  function fillInstallments(total: "6" | "Otro", custom?: string) {
-    fireEvent.click(screen.getByRole("switch", { name: /A cuotas/ }));
-    fireEvent.click(screen.getByRole("button", { name: total }));
-    if (custom !== undefined) {
-      fireEvent.change(screen.getByLabelText("Número de cuotas"), { target: { value: custom } });
-    }
-    fireEvent.change(screen.getByLabelText("Descripción"), { target: { value: "Colchón" } });
-    fireEvent.change(screen.getByLabelText("Monto"), { target: { value: "1.080.000" } });
-    fireEvent.change(screen.getByLabelText("Valor cuota"), { target: { value: "18.000" } });
-  }
-
-  it.each(["61", "120", "2.5", "1"])("rejects a custom count of %s", (count) => {
-    answerCategories();
-    wrap(<PurchaseForm card={card} onDone={() => {}} />);
-    fillInstallments("Otro", count);
-    expect(screen.getByRole("button", { name: "Registrar compra" })).toBeDisabled();
-  });
-
-  it("accepts a custom count of 60", () => {
-    answerCategories();
-    wrap(<PurchaseForm card={card} onDone={() => {}} />);
-    fillInstallments("Otro", "60");
-    expect(screen.getByRole("button", { name: "Registrar compra" })).toBeEnabled();
-  });
-
-  it("does not crash or enable submit when the purchase date is cleared", () => {
-    answerCategories();
-    wrap(<PurchaseForm card={card} onDone={() => {}} />);
-    fireEvent.change(screen.getByLabelText("Descripción"), { target: { value: "Mercado" } });
-    fireEvent.change(screen.getByLabelText("Monto"), { target: { value: "1.000" } });
-    fireEvent.change(screen.getByLabelText("Fecha de compra"), { target: { value: "" } });
-    expect(screen.getByRole("button", { name: "Registrar compra" })).toBeDisabled();
-  });
-
-  it("does not crash or enable submit when the first installment date is cleared", () => {
-    answerCategories();
-    wrap(<PurchaseForm card={card} onDone={() => {}} />);
-    fillInstallments("6");
-    expect(screen.getByRole("button", { name: "Registrar compra" })).toBeEnabled();
-    fireEvent.change(screen.getByLabelText("Primera cuota"), { target: { value: "" } });
-    expect(screen.getByRole("button", { name: "Registrar compra" })).toBeDisabled();
-  });
-
-  it("names the cutoff of the cycle holding an edited first installment date", () => {
-    answerCategories();
-    wrap(<PurchaseForm card={card} onDone={() => {}} />);
-    fillInstallments("6");
-    fireEvent.change(screen.getByLabelText("Primera cuota"), { target: { value: "2026-10-20" } });
-    expect(screen.getByText(/desde el extracto que cierra el 15 nov\./)).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText("Primera cuota"), { target: { value: "2026-10-15" } });
-    expect(screen.getByText(/desde el extracto que cierra el 15 oct\./)).toBeInTheDocument();
-  });
-
-  it("starts from the open cycle when the purchase date is already closed", () => {
-    answerCategories();
-    wrap(<PurchaseForm card={card} onDone={() => {}} />);
-    fireEvent.change(screen.getByLabelText("Fecha de compra"), { target: { value: "2026-09-03" } });
-    expect(screen.getByText(/hasta el corte del 15 oct\./)).toBeInTheDocument();
-    fillInstallments("6");
-    expect(screen.getByLabelText("Primera cuota")).toHaveValue("2026-10-15");
-    // An overdue first installment also counts in the open cycle.
-    fireEvent.change(screen.getByLabelText("Primera cuota"), { target: { value: "2026-08-20" } });
-    expect(screen.getByText(/desde el extracto que cierra el 15 oct\./)).toBeInTheDocument();
-  });
-
-  it("uses the first cutoff to come on a card without statements", () => {
-    vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 8, 20, 12) });
-    try {
-      answerCategories();
-      wrap(<PurchaseForm card={{ ...card, latest_statement: null }} onDone={() => {}} />);
-      fireEvent.change(screen.getByLabelText("Fecha de compra"), {
-        target: { value: "2026-08-03" },
-      });
-      expect(screen.getByText(/hasta el corte del 15 oct\./)).toBeInTheDocument();
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it("posts a single-payment purchase without installment fields", async () => {
-    answerCategories();
-    const done = vi.fn();
-    wrap(<PurchaseForm card={card} onDone={done} />);
-    fireEvent.change(screen.getByLabelText("Descripción"), { target: { value: "Mercado" } });
-    fireEvent.change(screen.getByLabelText("Monto"), { target: { value: "184.900" } });
-    fireEvent.click(screen.getByRole("button", { name: "Registrar compra" }));
-    await waitFor(() => expect(done).toHaveBeenCalled());
-    const [path, init] = postCall("/purchases")!;
-    expect(path).toBe("/me/credit-cards/c1/purchases");
-    const body = JSON.parse(init.body);
-    expect(body.amount_minor).toBe(184_900);
-    expect(body.category_id).toBeNull();
-    expect(body).not.toHaveProperty("installments_total");
-  });
-
-  it("posts the installment plan with its three fields", async () => {
-    answerCategories();
-    const done = vi.fn();
-    wrap(<PurchaseForm card={card} onDone={done} />);
-    fireEvent.click(screen.getByRole("switch", { name: /A cuotas/ }));
-    fireEvent.click(screen.getByRole("button", { name: "6" }));
-    fireEvent.change(screen.getByLabelText("Descripción"), { target: { value: "Colchón" } });
-    fireEvent.change(screen.getByLabelText("Monto"), { target: { value: "1.080.000" } });
-    fireEvent.change(screen.getByLabelText("Valor cuota"), { target: { value: "180.000" } });
-    fireEvent.click(screen.getByRole("button", { name: "Registrar compra" }));
-    await waitFor(() => expect(done).toHaveBeenCalled());
-    const body = JSON.parse(postCall("/purchases")![1].body);
-    expect(body).toMatchObject({
-      amount_minor: 1_080_000,
-      installments_total: 6,
-      installment_amount_minor: 180_000,
+  function answer(quote: unknown = quoteOf([600_000], 0, 600_000)) {
+    clientFetch.mockImplementation((path: string) => {
+      if (path.startsWith("/categories")) return Promise.resolve([]);
+      if (!path.endsWith("/quote")) return Promise.resolve({});
+      return quote instanceof Error ? Promise.reject(quote) : Promise.resolve(quote);
     });
-    expect(body.first_installment_on).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  }
+  const ready = () =>
+    waitFor(() => expect(screen.getByRole("button", { name: "Guardar" })).toBeEnabled());
+
+  it("starts as a purchase in one installment, today", () => {
+    answer();
+    wrap(<PurchaseForm card={card} onDone={() => {}} />);
+    expect(screen.getByRole("radio", { name: "Compra" })).toBeChecked();
+    expect(screen.getByRole("radio", { name: "1" })).toBeChecked();
+    expect(screen.getByLabelText("Fecha")).toHaveValue(todayLocal());
+    expect(screen.getByRole("status")).toHaveTextContent("Escribe el valor y verás cuánto pagas.");
+    expect(screen.getByRole("button", { name: "Guardar" })).toBeDisabled();
+    expect(clientFetch).not.toHaveBeenCalledWith("/me/credit-cards/quote", expect.anything());
+  });
+
+  it("no longer asks for the installment's amount or date", () => {
+    answer();
+    wrap(<PurchaseForm card={card} onDone={() => {}} />);
+    pick("6");
+    expect(screen.queryByLabelText("Valor cuota")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Primera cuota")).not.toBeInTheDocument();
+  });
+
+  it("says a single installment carries no interest, and when it is billed", async () => {
+    answer();
+    wrap(<PurchaseForm card={card} onDone={() => {}} />);
+    type("Valor", "600.000");
+    await waitFor(() =>
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "Pagas $ 600.000 en el extracto del 15 de enero, sin interés.",
+      ),
+    );
+  });
+
+  it("says how much of a single installment is interest", async () => {
+    answer(quoteOf([610_400], 10_400, 610_400));
+    wrap(<PurchaseForm card={card} onDone={() => {}} />);
+    pick("Avance");
+    type("Valor", "600.000");
+    await waitFor(() =>
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "Pagas $ 610.400 en el extracto del 15 de enero: $ 10.400 son interés.",
+      ),
+    );
+    expect(screen.getByText("Tu banco puede sumar una comisión por el avance.")).toBeInTheDocument();
+  });
+
+  it("shows first, second and total interest of six installments before saving", async () => {
+    answer(quoteOf([100_000, 110_000, 108_000], 30_000, 630_000));
+    wrap(<PurchaseForm card={card} onDone={() => {}} />);
+    type("Valor", "600.000");
+    pick("6");
+    const status = screen.getByRole("status");
+    await waitFor(() => expect(status).toHaveTextContent("Interés total"));
+    const value = (label: string) =>
+      within(status).getByText(label, { selector: "dt" }).nextElementSibling;
+    expect(value("Primera cuota")).toHaveTextContent("100.000");
+    expect(value("Segunda cuota")).toHaveTextContent("110.000");
+    expect(value("Interés total")).toHaveTextContent("30.000");
+    expect(value("En total pagas")).toHaveTextContent("630.000");
+    expect(sent("/purchases")).toBeUndefined();
+    const quotes = clientFetch.mock.calls.filter(([path]) => path === "/me/credit-cards/quote");
+    expect(JSON.parse(quotes.at(-1)![1].body)).toEqual({
+      card_id: "c1", amount_minor: 600_000, kind: "purchase",
+      purchased_on: todayLocal(), installments_total: 6,
+    });
+  });
+
+  it("posts what was quoted, without an amount or a date for the installments", async () => {
+    answer();
+    const done = vi.fn();
+    wrap(<PurchaseForm card={card} onDone={done} />);
+    type("Valor", "1.080.000");
+    type("Nombre (opcional)", "Colchón");
+    pick("6");
+    await ready();
+    press("Guardar");
+    await waitFor(() => expect(done).toHaveBeenCalled());
+    expect(sent("/me/credit-cards/c1/purchases")!.body).toEqual({
+      description: "Colchón", category_id: null, amount_minor: 1_080_000,
+      purchased_on: todayLocal(), kind: "purchase", installments_total: 6,
+    });
+  });
+
+  it("names an entry after its kind when it was given no name", async () => {
+    answer();
+    const done = vi.fn();
+    wrap(<PurchaseForm card={card} onDone={done} />);
+    pick("Avance");
+    type("Valor", "100.000");
+    await ready();
+    press("Guardar");
+    await waitFor(() => expect(done).toHaveBeenCalled());
+    expect(sent("/purchases")!.body).toMatchObject({ description: "Avance", kind: "advance" });
+  });
+
+  it("bills a charge whole", async () => {
+    answer();
+    const done = vi.fn();
+    wrap(<PurchaseForm card={card} onDone={done} />);
+    pick("6");
+    pick("Cargo");
+    expect(screen.queryByRole("radiogroup", { name: "Cuotas" })).not.toBeInTheDocument();
+    type("Valor", "20.000");
+    await ready();
+    press("Guardar");
+    await waitFor(() => expect(done).toHaveBeenCalled());
+    expect(sent("/purchases")!.body).toMatchObject({ kind: "charge", installments_total: 1 });
+  });
+
+  it("explains what to write for a debt from before", () => {
+    answer();
+    wrap(<PurchaseForm card={card} initialKind="opening" onDone={() => {}} />);
+    expect(screen.getByRole("radio", { name: "Deuda que ya tenía" })).toBeChecked();
+    expect(screen.getByText("¿Ya debías algo?")).toBeInTheDocument();
+    expect(
+      screen.getByText(/Pon lo que te falta por pagar y en cuántas cuotas, no el valor original/),
+    ).toBeInTheDocument();
+  });
+
+  it.each(["61", "2.5", "0", ""])("rejects a custom count of %s", async (count) => {
+    answer();
+    wrap(<PurchaseForm card={card} onDone={() => {}} />);
+    type("Valor", "1.080.000");
+    pick("Otro");
+    type("Número de cuotas", count);
+    expect(screen.getByRole("button", { name: "Guardar" })).toBeDisabled();
+  });
+
+  it("accepts a custom count of 60", async () => {
+    answer();
+    wrap(<PurchaseForm card={card} onDone={() => {}} />);
+    type("Valor", "1.080.000");
+    pick("Otro");
+    type("Número de cuotas", "60");
+    await ready();
+  });
+
+  it("refuses more installments than pesos without asking the API", () => {
+    answer();
+    wrap(<PurchaseForm card={card} onDone={() => {}} />);
+    type("Valor", "3");
+    pick("6");
+    expect(screen.getByRole("status")).toHaveTextContent("El valor no alcanza para tantas cuotas.");
+    expect(screen.getByRole("button", { name: "Guardar" })).toBeDisabled();
+  });
+
+  it("does not crash or enable submit when the date is cleared", () => {
+    answer();
+    wrap(<PurchaseForm card={card} onDone={() => {}} />);
+    type("Valor", "1.000");
+    type("Fecha", "");
+    expect(screen.getByRole("button", { name: "Guardar" })).toBeDisabled();
+  });
+
+  it("still saves when the quote cannot be read", async () => {
+    answer(new Error("boom"));
+    wrap(<PurchaseForm card={card} onDone={() => {}} />);
+    type("Valor", "600.000");
+    await waitFor(() =>
+      expect(screen.getByRole("status")).toHaveTextContent("No pudimos calcular las cuotas."),
+    );
+    expect(screen.getByRole("button", { name: "Guardar" })).toBeEnabled();
   });
 });
 
 describe("PaymentForm", () => {
-  it("offers the statement's two figures as shortcuts, taken from the API", () => {
+  const effect = () => screen.getByRole("status");
+
+  it("starts on this month, with both figures from the API", () => {
     wrap(<PaymentForm card={card} onDone={() => {}} />);
-    const minimum = screen.getByRole("radio", { name: /Pago mínimo/ });
-    const full = screen.getByRole("radio", { name: /Saldo pendiente/ });
-    expect(minimum).toHaveTextContent("184.230");
-    expect(full).toHaveTextContent("1.842.300");
-    expect(full).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("radio", { name: /Este mes/ })).toBeChecked();
+    expect(screen.getByRole("radio", { name: /Este mes/ })).toHaveTextContent("184.230");
+    expect(screen.getByRole("radio", { name: /Toda la deuda/ })).toHaveTextContent("2.467.200");
+    expect(effect()).toHaveTextContent("Quedas al día.");
+    expect(screen.queryByLabelText("Valor del pago")).not.toBeInTheDocument();
   });
 
-  it("proposes what is left to pay, not what was billed", async () => {
-    clientFetch.mockResolvedValue({});
-    wrap(
-      <PaymentForm
-        card={{ ...card, outstanding_minor: 1_742_300, remaining_minimum_minor: 84_230 }}
-        onDone={() => {}}
-      />,
+  it("posts this month's exact amount without settling the rest", async () => {
+    const done = vi.fn();
+    wrap(<PaymentForm card={card} onDone={done} />);
+    press("Guardar pago");
+    await waitFor(() => expect(done).toHaveBeenCalled());
+    expect(sent("/me/credit-cards/c1/payments")!.body).toEqual({
+      amount_minor: 184_230, paid_on: todayLocal(), note: null, settles_all: false,
+    });
+  });
+
+  it("settles everything with the whole debt", async () => {
+    const done = vi.fn();
+    wrap(<PaymentForm card={card} onDone={done} />);
+    pick(/Toda la deuda/);
+    expect(effect()).toHaveTextContent("Quedas en cero.");
+    press("Guardar pago");
+    await waitFor(() => expect(done).toHaveBeenCalled());
+    expect(sent("/payments")!.body).toMatchObject({ amount_minor: 2_467_200, settles_all: true });
+  });
+
+  it("says how much is missing when another amount falls short", () => {
+    wrap(<PaymentForm card={card} onDone={() => {}} />);
+    pick(/Otro valor/);
+    expect(effect()).toHaveTextContent("Escribe cuánto pagaste.");
+    expect(screen.getByRole("button", { name: "Guardar pago" })).toBeDisabled();
+    type("Valor del pago", "84.230");
+    expect(effect()).toHaveTextContent(
+      "Te faltan $ 100.000 para quedar al día. Si no los pagas antes del 30 de diciembre, el banco cobra mora.",
     );
-    expect(screen.getByLabelText("Monto")).toHaveValue("1.742.300");
-    fireEvent.click(screen.getByRole("radio", { name: /Pago mínimo/ }));
-    expect(screen.getByLabelText("Monto")).toHaveValue("84.230");
+    expect(screen.getByRole("button", { name: "Guardar pago" })).toBeEnabled();
   });
 
-  it("drops the minimum once it is covered", () => {
+  it("does not promise time that already ran out", () => {
+    wrap(<PaymentForm card={{ ...card, payment_due_on: "2020-01-05" }} onDone={() => {}} />);
+    pick(/Otro valor/);
+    type("Valor del pago", "84.230");
+    expect(effect()).toHaveTextContent(
+      "Te faltan $ 100.000 para quedar al día. El pago venció el 5 de enero.",
+    );
+  });
+
+  it("says another amount is enough", () => {
+    wrap(<PaymentForm card={card} onDone={() => {}} />);
+    pick(/Otro valor/);
+    type("Valor del pago", "184.230");
+    expect(effect()).toHaveTextContent("Quedas al día.");
+  });
+
+  it("does not claim zero when installments would keep running", () => {
+    const { unmount } = wrap(<PaymentForm card={{ ...card, deferred_minor: 900 }} onDone={() => {}} />);
+    pick(/Otro valor/);
+    type("Valor del pago", "2.467.200");
+    expect(effect()).toHaveTextContent("Quedas al día. Para quedar en cero, elige Toda la deuda.");
+    unmount();
+    wrap(<PaymentForm card={card} onDone={() => {}} />);
+    pick(/Otro valor/);
+    type("Valor del pago", "2.467.200");
+    expect(effect()).toHaveTextContent("Quedas en cero.");
+  });
+
+  it("offers no monthly payment once it is covered", () => {
     wrap(<PaymentForm card={{ ...card, remaining_minimum_minor: 0 }} onDone={() => {}} />);
-    expect(screen.queryByRole("radio", { name: /Pago mínimo/ })).not.toBeInTheDocument();
-    expect(screen.getByRole("radio", { name: /Saldo pendiente/ })).toBeInTheDocument();
+    expect(screen.queryByRole("radio", { name: /Este mes/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: /Otro valor/ })).toBeChecked();
+    type("Valor del pago", "1.000");
+    expect(effect()).toHaveTextContent("Ya cubriste este mes. Este pago baja el resto de tu deuda.");
   });
 
-  it("does not propose paying a settled card again", () => {
+  it("only takes a free amount when nothing is owed", () => {
     wrap(
       <PaymentForm
-        card={{ ...card, outstanding_minor: 0, remaining_minimum_minor: 0 }}
+        card={makeCard({ latest_statement: null, remaining_minimum_minor: 0, total_debt_minor: 0 })}
         onDone={() => {}}
       />,
     );
     expect(screen.queryByRole("radio")).not.toBeInTheDocument();
-    expect(screen.queryByText(/Fecha límite de pago/)).not.toBeInTheDocument();
-    expect(screen.getByLabelText("Monto")).toHaveValue("");
-    expect(screen.getByRole("button", { name: "Registrar pago" })).toBeDisabled();
+    expect(screen.getByLabelText("Valor del pago")).toHaveValue("");
+    type("Valor del pago", "1.000");
+    expect(effect()).toHaveTextContent("Queda como saldo a favor.");
   });
 
-  it("posts the chosen shortcut's exact minor-unit amount", async () => {
-    clientFetch.mockResolvedValue({});
-    const done = vi.fn();
-    wrap(<PaymentForm card={card} onDone={done} />);
-    fireEvent.click(screen.getByRole("radio", { name: /Pago mínimo/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Registrar pago" }));
-    await waitFor(() => expect(done).toHaveBeenCalled());
-    const [path, init] = clientFetch.mock.calls[0];
-    expect(path).toBe("/me/credit-cards/c1/payments");
-    expect(JSON.parse(init.body)).toMatchObject({ amount_minor: 184_230, note: null });
-  });
-
-  it("clears the amount for another value and keeps submit disabled at zero", () => {
+  it("does not crash or enable submit when the date is cleared", () => {
     wrap(<PaymentForm card={card} onDone={() => {}} />);
-    fireEvent.click(screen.getByRole("radio", { name: /Otro valor/ }));
-    expect(screen.getByLabelText("Monto")).toHaveValue("");
-    expect(screen.getByRole("button", { name: "Registrar pago" })).toBeDisabled();
-    fireEvent.change(screen.getByLabelText("Monto"), { target: { value: "90.000" } });
-    expect(screen.getByRole("button", { name: "Registrar pago" })).toBeEnabled();
+    type("Fecha", "");
+    expect(screen.getByRole("button", { name: "Guardar pago" })).toBeDisabled();
   });
 
-  it("does not crash or enable submit when the payment date is cleared", () => {
-    wrap(<PaymentForm card={card} onDone={() => {}} />);
-    expect(screen.getByRole("button", { name: "Registrar pago" })).toBeEnabled();
-    fireEvent.change(screen.getByLabelText("Fecha"), { target: { value: "" } });
-    expect(screen.getByRole("button", { name: "Registrar pago" })).toBeDisabled();
-  });
-
-  it("works for a card with no statement: only a free amount", () => {
+  it("goes by the bank's minimum when it was confirmed", () => {
     wrap(
       <PaymentForm
-        card={{ ...card, latest_statement: null, outstanding_minor: 0, remaining_minimum_minor: 0 }}
+        card={makeCard({
+          remaining_minimum_minor: 200_000,
+          latest_statement: makeStatement({ confirmed_minimum_minor: 200_000 }),
+        })}
         onDone={() => {}}
       />,
     );
-    expect(screen.queryByRole("radio", { name: /Pago mínimo/ })).not.toBeInTheDocument();
-    expect(screen.getByLabelText("Monto")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Registrar pago" })).toBeDisabled();
+    expect(screen.getByRole("radio", { name: /Este mes/ })).toHaveTextContent("200.000");
   });
 });
