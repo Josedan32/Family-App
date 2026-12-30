@@ -45,6 +45,8 @@ export default async function AportesPage() {
         currency={period.currency}
       />
 
+      <ContributeButton periodId={period.id} currency={period.currency} />
+
       <div className="flex flex-col gap-2.5">
         <div className="flex items-baseline justify-between gap-4">
           <h2 className="text-sm font-semibold">Quién aportó</h2>
@@ -82,8 +84,6 @@ export default async function AportesPage() {
       <Link href="/aportes/periodos" className="self-center text-sm font-semibold text-brand">
         Ver periodos anteriores
       </Link>
-
-      <ContributeButton periodId={period.id} currency={period.currency} />
     </div>
   );
 }

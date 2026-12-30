@@ -79,6 +79,10 @@ export default async function PeriodDetailPage({
         currency={period.currency}
       />
 
+      {period.status === "open" ? (
+        <ContributeButton periodId={period.id} currency={period.currency} />
+      ) : null}
+
       <div className="flex flex-col gap-2.5">
         <div className="flex items-center justify-between gap-4">
           <div className="flex flex-col gap-0.5">
@@ -126,10 +130,6 @@ export default async function PeriodDetailPage({
           ))}
         </Card>
       </div>
-
-      {period.status === "open" ? (
-        <ContributeButton periodId={period.id} currency={period.currency} />
-      ) : null}
 
       {period.status === "open" ? (
         <ClosePeriodButton periodId={period.id} isAdmin={isAdmin} status={period.status} />
