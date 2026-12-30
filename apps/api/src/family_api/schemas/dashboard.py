@@ -39,17 +39,14 @@ class WithheldCategoryBreakdown(BaseModel):
     level: Literal["summary", "private"]
 
 
-class HouseholdTotals(BaseModel):
-    income_minor: int
-    expenses_minor: int
-    savings_minor: int
-    # Household-ledger expenses (HouseholdExpense), not the sum of members'
-    # personal expense transactions above — see docstring on
-    # services.dashboard.build_dashboard. Always visible: this is a
-    # household-wide total, the same exemption as the totals it sits beside.
-    # Named distinctly from `MemberCard.expenses_by_category` (a different
-    # population: personal Transaction expenses) to keep the two from being
-    # confused at the schema level, not just in a UI caption.
+class HouseholdLedger(BaseModel):
+    """Shared money only: never a sum of members' personal figures, from which
+    a private one could be recovered (docs/visibility-rules.md §6).
+
+    The breakdown is of HouseholdExpense, a different population from
+    `MemberCard.expenses_by_category` (personal expense transactions).
+    """
+
     household_ledger_expenses_by_category: list[CategoryAmount]
 
 
@@ -80,7 +77,7 @@ class MemberCard(BaseModel):
 class DashboardResponse(BaseModel):
     period: str
     currency: str
-    household: HouseholdTotals
+    household: HouseholdLedger
     contribution: ContributionSummary | None
     pot: PotSummary
     members: list[MemberCard]

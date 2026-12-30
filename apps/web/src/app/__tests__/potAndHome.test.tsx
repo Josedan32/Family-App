@@ -39,10 +39,7 @@ beforeEach(() => {
     "/dashboard": {
       period: "2026-12",
       currency: "COP",
-      household: {
-        income_minor: 1, expenses_minor: 1, savings_minor: 1,
-        household_ledger_expenses_by_category: [],
-      },
+      household: { household_ledger_expenses_by_category: [] },
       contribution: { goal_amount_minor: 200, collected_minor: 100, progress: 0.5 },
       pot,
       members: [],

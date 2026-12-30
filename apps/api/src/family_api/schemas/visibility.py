@@ -6,11 +6,10 @@ Level = Literal["private", "summary", "public"]
 
 # Spanish copy lives here, next to the rules it describes, so the settings
 # screen cannot drift away from what the backend actually does
-# (docs/visibility-rules.md §6, spec §8.4).
+# (docs/visibility-rules.md §6).
 DISCLOSURES = [
-    "Los totales del hogar incluyen a todos. Tu configuración controla si los "
-    "demás ven tus números individuales, no si cuentas en el total del hogar.",
-    "Los aportes al hogar siempre son visibles para toda la familia.",
+    "Tus aportes y los gastos que pagas para el hogar los ven todos. Tu configuración "
+    "controla quién ve tus ingresos, gastos, ahorros y deudas.",
 ]
 
 

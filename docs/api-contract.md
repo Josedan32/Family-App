@@ -240,7 +240,7 @@ Response for `/contribution-periods/current`:
 | `PUT` | `/me/visibility` | `{income, expenses, savings, debts}`. **Self only** (FR-M3-06) — there is deliberately no route to set another member's visibility, for any role. |
 
 The `GET` response also carries `disclosures`, the Spanish copy the settings
-screen must render (household totals include everyone; contributions are always
+screen must render (contributions and member-paid household expenses are always
 visible), so the disclosure text lives with the rules rather than drifting in
 the frontend.
 
@@ -257,11 +257,12 @@ the frontend.
   "period": "2026-09",
   "currency": "COP",
   "household": {
-    "income_minor": 5500000,
-    "expenses_minor": 3900000,
-    "savings_minor": 1600000
+    "household_ledger_expenses_by_category": [
+      { "category_name": "Mercado", "amount_minor": 850000 }
+    ]
   },
   "contribution": { "goal_amount_minor": 2000000, "collected_minor": 1900000, "progress": 0.95 },
+  "pot": { "collected_minor": 1900000, "spent_minor": 850000, "balance_minor": 1050000 },
   "members": [
     {
       "member_id": "...", "display_name": "Papá", "relationship": "Padre",
@@ -279,9 +280,8 @@ Note the shape: a `private` module carries **`level` and no figure at all** —
 not `null`, not `0`. A member with everything private renders as name, photo
 and relationship only (FR-D1-03).
 
-`household` totals include every member, private ones included (FR-D1-02, §8.4
-of the spec). The client must render the disclosure from `/me/visibility`
-alongside them.
+`household` carries shared money only. There is no total of members' incomes,
+expenses or savings (`visibility-rules.md` §6).
 
 ---
 

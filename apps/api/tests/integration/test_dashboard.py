@@ -104,25 +104,21 @@ async def _spend_household(
 
 
 @pytest.mark.asyncio
-async def test_household_totals_include_private_members(client: AsyncClient) -> None:
-    """FR-D1-02 / spec §8.4.
-
-    The derivability leak is disclosed, not fixed by suppression. Excluding
-    private members would make the dashboard wrong AND create a new leak.
-    """
+async def test_the_household_block_carries_shared_money_only(client: AsyncClient) -> None:
+    """No sum of personal figures: with few members, one is recoverable by subtraction."""
     admin, papa, _ = await _household(client)
-    await _earn(client, admin, 2_500_000)
     await _earn(client, papa, 3_000_000)
-    await client.put(
-        "/api/v1/me/visibility",
-        json={m: "private" for m in ("income", "expenses", "savings", "debts")},
-        headers=papa,
-    )
+    await _spend(client, papa, 100_000, "Comida")
+    await _spend_household(client, papa, 40_000)
 
     response = await client.get("/api/v1/dashboard?period=2026-09", headers=admin)
 
     assert response.status_code == 200
-    assert response.json()["household"]["income_minor"] == 5_500_000
+    assert response.json()["household"] == {
+        "household_ledger_expenses_by_category": [
+            {"category_name": "Servicios", "amount_minor": 40_000}
+        ]
+    }
 
 
 @pytest.mark.asyncio
@@ -225,7 +221,7 @@ async def test_a_guest_sees_aggregates_but_no_member_figures(
     response = await client.get("/api/v1/dashboard?period=2026-09", headers=guest)
 
     assert response.status_code == 200
-    assert response.json()["household"]["income_minor"] == 3_000_000
+    assert response.json()["pot"]["balance_minor"] == 0
     card = next(m for m in response.json()["members"] if m["member_id"] == papa_id)
     assert card["income"] == {"level": "private"}
 
@@ -296,7 +292,7 @@ async def test_a_member_sees_their_own_category_breakdown_at_summary(
 async def test_every_viewer_gets_what_the_members_level_allows(
     client: AsyncClient, setting: str, level: str, has_total: bool, has_rows: bool
 ) -> None:
-    """Same card for an admin and for an adult, and the same household totals."""
+    """Same card for an admin and for an adult."""
     admin, papa, papa_id = await _household(client)
     await _spend(client, papa, 100_000, "Comida")
     await _spend(client, admin, 30_000, "Comida")
@@ -313,7 +309,6 @@ async def test_every_viewer_gets_what_the_members_level_allows(
         assert ("total_minor" in card["expenses"]) is has_total
         assert card["expenses_by_category"]["level"] == level
         assert ("rows" in card["expenses_by_category"]) is has_rows
-        assert body["household"]["expenses_minor"] == 130_000
 
 
 @pytest.mark.asyncio

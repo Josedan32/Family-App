@@ -253,23 +253,21 @@ is never exposed to another member: no summary, no total, no endpoint.
 
 ---
 
-## 6. The derivability disclosure
+## 6. No totals of personal money
 
-Household totals (`FR-D1-02`) are computed from **all** members, including
-private ones. With three of four members public, the fourth is recoverable by
-subtraction.
+`GET /dashboard` carries no sum of members' incomes, expenses or savings. A
+total published alongside its parts gives away the missing one: with three of
+four members public, the fourth is recoverable by subtraction.
 
-This is inherent to publishing a total alongside its parts. No implementation
-removes it. The chosen mitigation is **disclosure, not suppression**: the
-visibility settings screen states, in Spanish:
+Its `household` block holds shared money only (the household ledger by
+category), which every member may see anyway. Do not add a personal total back,
+and do not "fix" one by excluding private members: a total that shifts when
+someone changes their setting reveals that they changed it.
 
-> Los totales del hogar incluyen a todos. Tu configuración controla si los demás
-> ven tus números individuales, no si cuentas en el total del hogar.
+The visibility settings screen states what stays visible, in Spanish:
 
-Implementers must not "fix" this by excluding private members from household
-totals. That would make the dashboard wrong — which is worse, and would create
-a *new* leak, since a total that shifts when someone changes their setting
-reveals that they changed it.
+> Tus aportes y los gastos que pagas para el hogar los ven todos. Tu
+> configuración controla quién ve tus ingresos, gastos, ahorros y deudas.
 
 ---
 
