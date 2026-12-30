@@ -33,6 +33,8 @@ class Settings(BaseSettings):
     resend_api_key: str = ""
     email_from: str = ""
     web_base_url: str = ""
+    # What the daily job must present. The job does not exist while it is empty.
+    notices_job_secret: str = ""
 
     model_config = SettingsConfigDict(env_file=".env", case_sensitive=False, extra="ignore")
 
