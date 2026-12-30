@@ -464,6 +464,42 @@ async def test_a_reset_and_a_change_at_once_do_not_deadlock(
     assert (reset.status_code, change.status_code) in {(204, 400), (400, 204)}
 
 
+async def test_a_login_with_the_old_password_loses_to_an_unfinished_change(
+    api: AsyncClient, factory: Factory
+) -> None:
+    """The login checked the password before the change was saved."""
+    async with factory() as other:
+        user_id = (await other.scalars(LOCK_ACCOUNT)).one()
+        user = await auth_service.lock_user(other, user_id)
+        await auth_service.replace_password(other, user, NEW_PASSWORD)
+        await other.flush()
+        login = asyncio.create_task(_login(api))
+        await _until_waiting(factory, 1)
+        await other.commit()
+
+    assert (await login).status_code == 401
+    assert await _open_sessions(factory) == 0
+    assert (await _login(api, NEW_PASSWORD)).status_code == 200
+
+
+async def test_logins_at_once_with_the_current_password_all_enter(
+    api: AsyncClient, factory: Factory
+) -> None:
+    responses = await _together(factory, *(_login(api) for _ in range(3)))
+    assert [r.status_code for r in responses] == [200, 200, 200]
+    assert await _open_sessions(factory) == 3
+
+
+async def test_a_wrong_password_never_waits_for_the_account(
+    api: AsyncClient, factory: Factory
+) -> None:
+    """Otherwise anyone could queue guesses in front of its owner."""
+    async with factory() as holder:
+        await holder.execute(LOCK_ACCOUNT)
+        response = await asyncio.wait_for(_login(api, "not-the-password"), timeout=5)
+    assert response.status_code == 401
+
+
 # --- The notice -------------------------------------------------------------
 
 
