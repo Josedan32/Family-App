@@ -102,7 +102,7 @@ describe("TareasClient — filtro de estado", () => {
 
     fireEvent.change(getByLabelText("Estado"), { target: { value: "skipped" } });
 
-    expect(await findByText("No hay tareas omitidas en este periodo.")).toBeInTheDocument();
+    expect(await findByText("No hay tareas omitidas en este ciclo.")).toBeInTheDocument();
   });
 
   it("does not show the empty-state message when pending items are visible", async () => {

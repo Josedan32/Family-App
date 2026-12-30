@@ -11,6 +11,9 @@ import {
 } from "@/components/chores/AssignmentRow";
 import { AssignmentWheel } from "@/components/chores/AssignmentWheel";
 import { ChoresTable } from "@/components/chores/ChoresTable";
+import { FilterButton } from "@/components/ui/filters";
+import { IconChevronRight } from "@/components/ui/Icons";
+import { Tabs } from "@/components/ui/Tabs";
 import { clientFetch } from "@/lib/api/client";
 import { addDays, todayLocal } from "@/lib/dates";
 import { useViewMode } from "@/lib/viewMode";
@@ -53,6 +56,42 @@ function thisWeek(assignments: Assignment[], today: string): Assignment[] {
     .sort((a, b) => a.due_on.localeCompare(b.due_on));
 }
 
+const SCOPES = [
+  { id: "all", label: "Todas las tareas" },
+  { id: "mine", label: "Mis tareas" },
+] as const;
+
+const FILTER_LABEL = "flex min-w-0 flex-col gap-1 text-xs text-text-muted";
+const FILTER_FIELD =
+  "min-h-11 rounded-xl border border-outline bg-surface px-2 text-sm font-semibold text-text";
+
+function PointsField({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: number | null;
+  onChange: (points: number | null) => void;
+}) {
+  return (
+    <label className={FILTER_LABEL}>
+      {label}
+      <input
+        type="number"
+        inputMode="numeric"
+        min={1}
+        max={10}
+        value={value ?? ""}
+        onChange={(event) =>
+          onChange(event.target.value === "" ? null : Number(event.target.value))
+        }
+        className={`${FILTER_FIELD} w-16`}
+      />
+    </label>
+  );
+}
+
 export function TareasClient({
   cycle,
   members,
@@ -83,7 +122,17 @@ export function TareasClient({
   // switch, and it must stay visually separate rather than double as the
   // same control (see task-12 brief).
   const [adminScope, setAdminScope] = useState<"all" | "mine">("all");
+  // From md up they are always in sight; on a phone they would push the
+  // chores of the day off the screen.
+  const [showFilters, setShowFilters] = useState(false);
   const router = useRouter();
+
+  const activeFilters = [
+    memberFilter !== "all",
+    statusFilter !== "all",
+    minPoints !== null,
+    maxPoints !== null,
+  ].filter(Boolean).length;
 
   const effectiveMemberFilter =
     isAdmin && adminScope === "mine" ? myMemberId : memberFilter;
@@ -117,7 +166,7 @@ export function TareasClient({
   const otherStatusOnly = filtered.length > 0 && pending.length === 0 && done.length === 0;
   const otherStatusMessage =
     statusFilter !== "all"
-      ? `No hay tareas ${STATUS_LABELS_PLURAL[statusFilter]} en este periodo.`
+      ? `No hay tareas ${STATUS_LABELS_PLURAL[statusFilter]} en este ciclo.`
       : "No hay tareas que coincidan con estos filtros.";
 
   const complete = useMutation({
@@ -192,43 +241,33 @@ export function TareasClient({
           ) : null}
         </div>
         {isAdmin ? (
-          <div
-            role="tablist"
-            aria-label="Alcance de la vista"
-            className="flex gap-1 rounded-xl border border-border bg-surface-sunken p-1"
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={adminScope === "all"}
-              onClick={() => setAdminScope("all")}
-              className={`min-h-9 flex-1 rounded-lg text-xs font-semibold ${
-                adminScope === "all" ? "bg-surface text-brand shadow-sm" : "text-text-muted"
-              }`}
-            >
-              Todas las tareas
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={adminScope === "mine"}
-              onClick={() => setAdminScope("mine")}
-              className={`min-h-9 flex-1 rounded-lg text-xs font-semibold ${
-                adminScope === "mine" ? "bg-surface text-brand shadow-sm" : "text-text-muted"
-              }`}
-            >
-              Mis tareas
-            </button>
-          </div>
+          <Tabs
+            label="Alcance de la vista"
+            tabs={SCOPES}
+            active={adminScope}
+            onChange={(scope) => setAdminScope(scope as "all" | "mine")}
+          />
         ) : null}
         <div className="flex items-center justify-between gap-2">
-          <label className="flex items-center gap-2 text-xs text-text-muted">
+          <span className="text-xs tabular-nums text-text-muted">
+            {pending.length} {pending.length === 1 ? "pendiente" : "pendientes"} · {pendingPoints} pts
+          </span>
+          <FilterButton
+            count={activeFilters}
+            expanded={showFilters}
+            onClick={() => setShowFilters((shown) => !shown)}
+          />
+        </div>
+        <div
+          className={`flex-wrap items-end gap-2 md:flex ${showFilters ? "flex" : "hidden"}`}
+        >
+          <label className={FILTER_LABEL}>
             Ver
             <select
               value={memberFilter}
               disabled={isAdmin && adminScope === "mine"}
               onChange={(event) => setMemberFilter(event.target.value)}
-              className="min-h-9 rounded-lg border border-outline bg-surface px-2 text-xs font-semibold text-text disabled:opacity-50"
+              className={`${FILTER_FIELD} disabled:opacity-50`}
             >
               <option value="all">Todos</option>
               {members.map((m) => (
@@ -238,17 +277,12 @@ export function TareasClient({
               ))}
             </select>
           </label>
-          <span className="whitespace-nowrap text-xs tabular-nums text-text-muted">
-            {pending.length} pendientes · {pendingPoints} pts
-          </span>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <label className="flex items-center gap-2 text-xs text-text-muted">
+          <label className={FILTER_LABEL}>
             Estado
             <select
               value={statusFilter}
               onChange={(event) => setStatusFilter(event.target.value)}
-              className="min-h-9 rounded-lg border border-outline bg-surface px-2 text-xs font-semibold text-text"
+              className={FILTER_FIELD}
             >
               <option value="all">Todos</option>
               {Object.entries(STATUS_LABELS).map(([value, label]) => (
@@ -258,34 +292,8 @@ export function TareasClient({
               ))}
             </select>
           </label>
-          <label className="flex items-center gap-2 text-xs text-text-muted">
-            Puntos
-            <input
-              type="number"
-              inputMode="numeric"
-              min={1}
-              max={10}
-              placeholder="Mín"
-              value={minPoints ?? ""}
-              onChange={(event) =>
-                setMinPoints(event.target.value === "" ? null : Number(event.target.value))
-              }
-              className="min-h-9 w-14 rounded-lg border border-outline bg-surface px-2 text-xs font-semibold text-text"
-            />
-            –
-            <input
-              type="number"
-              inputMode="numeric"
-              min={1}
-              max={10}
-              placeholder="Máx"
-              value={maxPoints ?? ""}
-              onChange={(event) =>
-                setMaxPoints(event.target.value === "" ? null : Number(event.target.value))
-              }
-              className="min-h-9 w-14 rounded-lg border border-outline bg-surface px-2 text-xs font-semibold text-text"
-            />
-          </label>
+          <PointsField label="Puntos, desde" value={minPoints} onChange={setMinPoints} />
+          <PointsField label="hasta" value={maxPoints} onChange={setMaxPoints} />
         </div>
         {pending.length && !dayGroups.some((group) => group.tone === "today") ? (
           <p className="rounded-xl border border-border bg-surface-sunken p-4 text-center text-xs text-text-muted">
@@ -307,11 +315,11 @@ export function TareasClient({
                 type="button"
                 onClick={() => toggleDay(group.key)}
                 aria-expanded={open}
-                className="flex min-h-[52px] w-full items-center gap-2 px-4 text-left"
+                className="flex min-h-[52px] w-full flex-wrap items-center gap-x-2 px-4 text-left"
               >
-                <span aria-hidden="true" className="text-xs text-text-muted">
-                  {open ? "▾" : "▸"}
-                </span>
+                <IconChevronRight
+                  className={`flex-none text-text-muted transition-transform ${open ? "rotate-90" : ""}`}
+                />
                 <span
                   className={`flex-1 font-semibold ${
                     group.tone === "overdue"
@@ -369,11 +377,11 @@ export function TareasClient({
           <button
             onClick={() => setShowDone((value) => !value)}
             aria-expanded={showDone}
-            className="flex min-h-[52px] w-full items-center gap-2 px-4 text-left"
+            className="flex min-h-[52px] w-full flex-wrap items-center gap-x-2 px-4 text-left"
           >
-            <span aria-hidden="true" className="text-xs text-text-muted">
-              {showDone ? "▾" : "▸"}
-            </span>
+            <IconChevronRight
+              className={`flex-none text-text-muted transition-transform ${showDone ? "rotate-90" : ""}`}
+            />
             <span className="flex-1 font-semibold text-text-muted">Hechas</span>
             <span className="whitespace-nowrap text-xs tabular-nums text-text-muted">
               {done.length} · {donePoints} pts
