@@ -20,16 +20,16 @@ describe("KpiRow", () => {
     const left = screen.getByRole("group", { name: "Te queda" });
     expect(text(left)).toContain(cop(3_500_000));
     expect(text(left)).toContain(`Ahorro ${cop(300_000)} · Deudas ${cop(200_000)}`);
-    expect(within(left).getByTestId("kpi-amount")).not.toHaveClass("text-brand");
+    expect(within(left).getByTestId("kpi-amount")).not.toHaveClass("text-danger");
     expect(text(screen.getByRole("group", { name: "Ingresos" }))).toContain(cop(5_000_000));
     expect(text(screen.getByRole("group", { name: "Gastos" }))).toContain(cop(1_000_000));
   });
 
-  it("marks a negative remainder with the accent", () => {
+  it("marks a negative remainder as a problem", () => {
     render(
       <KpiRow overview={{ ...base, summary: { ...base.summary, remaining_minor: -10_000 } }} />,
     );
-    expect(screen.getAllByTestId("kpi-amount")[2]).toHaveClass("text-brand");
+    expect(screen.getAllByTestId("kpi-amount")[2]).toHaveClass("text-danger");
   });
 
   it("holds its place while loading", () => {

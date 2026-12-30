@@ -67,19 +67,20 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("BudgetsCard", () => {
-  it("shows an exceeded budget with a full accent bar", () => {
+  it("shows an exceeded budget as a problem", () => {
     show([line({ spent_minor: 150_000, used_bp: 15_000, exceeded: true, over_minor: 50_000 })]);
     expect(content()).toContain(`Superaste por ${cop(50_000)}`);
     const bar = within(row()).getByRole("progressbar");
     expect(bar).toHaveAttribute("aria-valuenow", "100");
-    expect(bar.firstElementChild).toHaveClass("bg-brand");
+    expect(bar.firstElementChild).toHaveClass("bg-danger");
+    expect(within(row()).getByText(/Superaste/)).toHaveClass("text-danger");
     expect(bar.firstElementChild).toHaveStyle({ width: "100%" });
   });
 
   it("does not treat exactly the limit as exceeded", () => {
     show([line({ spent_minor: 100_000, used_bp: 10_000 })]);
     expect(content()).not.toContain("Superaste");
-    expect(within(row()).getByRole("progressbar").firstElementChild).not.toHaveClass("bg-brand");
+    expect(within(row()).getByRole("progressbar").firstElementChild).toHaveClass("bg-brand");
   });
 
   it("explains what card purchases added", () => {

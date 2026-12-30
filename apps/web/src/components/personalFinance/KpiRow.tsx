@@ -8,14 +8,14 @@ function Kpi({
   amount,
   detail,
   status,
-  accent = false,
+  problem = false,
   className = "",
 }: {
   label: string;
   amount: string | undefined;
   detail?: string[];
   status?: { label: string; className: string };
-  accent?: boolean;
+  problem?: boolean;
   className?: string;
 }) {
   return (
@@ -37,7 +37,7 @@ function Kpi({
         <p
           data-testid="kpi-amount"
           className={`tabular text-xl font-semibold @min-[24rem]:text-[1.375rem] leading-8 tracking-tight ${
-            accent ? "text-brand" : "text-text"
+            problem ? "text-danger" : "text-text"
           }`}
         >
           {amount}
@@ -74,7 +74,7 @@ export function KpiRow({ overview }: { overview: FinanceOverview | undefined }) 
           className="col-span-2 @min-[35rem]:col-span-1"
           amount={money(summary?.remaining_minor)}
           status={summary && STATUS_COPY[summary.status]}
-          accent={summary !== undefined && summary.remaining_minor < 0}
+          problem={summary !== undefined && summary.remaining_minor < 0}
           detail={
             summary
               ? [

@@ -6,7 +6,7 @@ const VARIANTS: Record<Variant, string> = {
   primary: "bg-brand text-brand-contrast active:opacity-80",
   secondary: "bg-surface border border-border text-text active:bg-surface-sunken",
   ghost: "text-brand active:bg-surface-sunken",
-  danger: "bg-danger text-white active:opacity-80",
+  danger: "bg-danger text-brand-contrast active:opacity-80",
 };
 
 interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {

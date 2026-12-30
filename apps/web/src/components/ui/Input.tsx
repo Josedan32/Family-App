@@ -27,7 +27,7 @@ export function Input({ label, helperText, error, warning, className = "", ...re
         aria-invalid={error ? true : undefined}
         {...rest}
         className={`min-h-[52px] rounded-xl border bg-surface px-3.5 text-base ${
-          error ? "border-danger" : warning ? "border-warning" : "border-border"
+          error ? "border-danger" : warning ? "border-warning" : "border-outline"
         } ${className}`}
       />
       {error ? (

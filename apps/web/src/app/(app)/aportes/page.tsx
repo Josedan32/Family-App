@@ -93,7 +93,7 @@ export default async function AportesPage() {
                       Completó su cuota
                     </span>
                   ) : member.pledged_minor > 0 ? (
-                    <span className="flex items-center gap-1 text-xs font-semibold text-debt">
+                    <span className="flex items-center gap-1 text-xs font-semibold text-warning">
                       Le faltan{" "}
                       <MoneyDisplay
                         amountMinor={missing}

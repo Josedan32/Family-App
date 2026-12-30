@@ -3,7 +3,7 @@
   "short_name": "Family Hub",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#FAFAF9",
+  "background_color": "#F5F5F7",
   "theme_color": "#0F766E",
   "lang": "es-CO",
   "icons": [

@@ -24,7 +24,7 @@ export function SearchField({
         placeholder={placeholder}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="min-h-11 w-full rounded-xl border border-border bg-surface pl-9 pr-9 text-sm placeholder:text-text-muted [&::-webkit-search-cancel-button]:hidden"
+        className="min-h-11 w-full rounded-xl border border-outline bg-surface pl-9 pr-9 text-sm placeholder:text-text-muted [&::-webkit-search-cancel-button]:hidden"
       />
       {value ? (
         <button

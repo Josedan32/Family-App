@@ -127,7 +127,7 @@ export function BudgetRow({
         >
           <div
             className={`h-full rounded-full transition-[width] duration-300 ${
-              line.exceeded ? "bg-brand" : "bg-text-muted"
+              line.exceeded ? "bg-danger" : "bg-brand"
             }`}
             style={{ width: `${percent}%` }}
           />
@@ -136,7 +136,7 @@ export function BudgetRow({
       {line.exceeded || line.card_spent_minor > 0 ? (
         <p className="tabular flex flex-wrap gap-x-2 text-xs text-text-muted">
           {line.exceeded ? (
-            <span className="font-semibold text-brand">
+            <span className="font-semibold text-danger">
               Superaste por {formatMoney(line.over_minor, currency)}
             </span>
           ) : null}
