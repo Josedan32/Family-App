@@ -3,37 +3,22 @@ import Link from "next/link";
 import type { CategoryAmount } from "@/components/finance/CategoryBreakdownList";
 import { CategoryBreakdownList } from "@/components/finance/CategoryBreakdownList";
 import { ContributionProgress } from "@/components/finance/ContributionProgress";
-import { MemberCard, type DashboardMember } from "@/components/finance/MemberCard";
+import { MemberCard, type HouseholdMember } from "@/components/finance/MemberCard";
 import { MoneyDisplay } from "@/components/finance/MoneyDisplay";
 import { Card } from "@/components/ui/Card";
-import { IconArrowDown, IconArrowUp, IconClock, IconDiamondFilled } from "@/components/ui/Icons";
+import { IconClock } from "@/components/ui/Icons";
 import { ApiError } from "@/lib/api/errors";
 import { pageFetch } from "@/lib/api/server";
+import { currentPeriod } from "@/lib/currentPeriod";
 
 interface Dashboard {
   period: string;
   currency: string;
-  household: {
-    income_minor: number;
-    expenses_minor: number;
-    savings_minor: number;
-    household_ledger_expenses_by_category: CategoryAmount[];
-  };
-  contribution?: {
-    goal_amount_minor: number;
-    collected_minor: number;
-    progress: number;
-  };
+  household: { household_ledger_expenses_by_category: CategoryAmount[] };
   /** Always present — the API's DashboardResponse.pot is not optional. */
   pot: { collected_minor: number; spent_minor: number; balance_minor: number };
-  members: DashboardMember[];
+  members: HouseholdMember[];
 }
-
-const HOUSEHOLD_TOTALS = [
-  { key: "income_minor", label: "Ingresos", Icon: IconArrowUp, color: "text-income" },
-  { key: "expenses_minor", label: "Gastos", Icon: IconArrowDown, color: "text-expense" },
-  { key: "savings_minor", label: "Ahorros", Icon: IconDiamondFilled, color: "text-savings" },
-] as const;
 
 interface PendingCycle {
   starts_on: string;
@@ -52,11 +37,14 @@ async function pendingCycle(): Promise<PendingCycle | null> {
 }
 
 export default async function DashboardPage() {
-  // Server Component: figures the viewer may not see never reach the browser.
-  const [data, cycle] = await Promise.all([
+  // Server Component: what the page does not draw never reaches the browser.
+  const [data, period, cycle] = await Promise.all([
     pageFetch<Dashboard>("/dashboard"),
+    currentPeriod(),
     pendingCycle(),
   ]);
+  const periodMonth = period?.period_month.slice(0, 7);
+  const contributions = new Map(period?.members.map((share) => [share.member_id, share]));
 
   return (
     <div className="flex flex-col gap-5">
@@ -79,24 +67,32 @@ export default async function DashboardPage() {
         </Link>
       ) : null}
 
-      <Card>
-        <p className="mb-3.5 text-sm font-medium text-text-muted">Totales del hogar</p>
-        <div className="grid grid-cols-3 gap-3">
-          {HOUSEHOLD_TOTALS.map(({ key, label, Icon, color }) => (
-            <div key={key} className="flex min-w-0 flex-col gap-1">
-              <span className={`inline-flex items-center gap-1 text-xs font-medium ${color}`}>
-                <Icon />
-                {label}
-              </span>
-              <MoneyDisplay
-                amountMinor={data.household[key]}
-                currency={data.currency}
-                className="text-[1.0625rem] font-bold"
-              />
-            </div>
-          ))}
-        </div>
-      </Card>
+      {period ? (
+        <Link href="/aportes">
+          <ContributionProgress
+            goalMinor={period.goal_amount_minor}
+            collectedMinor={period.collected_minor}
+            progress={period.progress}
+            currency={period.currency}
+            month={periodMonth}
+          />
+        </Link>
+      ) : (
+        <Link href="/aportes/periodos">
+          <Card>
+            <p className="font-semibold">No hay un periodo de aportes abierto</p>
+          </Card>
+        </Link>
+      )}
+
+      <Link href="/hogar/gastos">
+        <Card className="flex items-center gap-3">
+          <span className="min-w-0 flex-1 truncate text-[0.9375rem] font-semibold tabular">
+            Pozo: <MoneyDisplay amountMinor={data.pot.balance_minor} currency={data.currency} />
+          </span>
+          <span className="flex-none text-sm text-text-muted">Libro del hogar</span>
+        </Card>
+      </Link>
 
       <Card>
         <p className="mb-3.5 text-sm font-medium text-text-muted">
@@ -108,26 +104,6 @@ export default async function DashboardPage() {
         />
       </Card>
 
-      {data.contribution ? (
-        <Link href="/aportes">
-          <ContributionProgress
-            goalMinor={data.contribution.goal_amount_minor}
-            collectedMinor={data.contribution.collected_minor}
-            progress={data.contribution.progress}
-            currency={data.currency}
-          />
-        </Link>
-      ) : null}
-
-      <Link href="/hogar/gastos">
-        <Card className="flex items-center gap-3">
-          <span className="min-w-0 flex-1 truncate text-[0.9375rem] font-semibold tabular">
-            Pozo: <MoneyDisplay amountMinor={data.pot.balance_minor} currency={data.currency} />
-          </span>
-          <span className="flex-none text-sm text-text-muted">Libro del hogar</span>
-        </Card>
-      </Link>
-
       <section className="mt-1 flex flex-col gap-3">
         <div className="flex items-baseline justify-between gap-4">
           <h2 className="text-xl font-semibold">Miembros</h2>
@@ -136,7 +112,12 @@ export default async function DashboardPage() {
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {data.members.map((member) => (
             <Link key={member.member_id} href={`/hogar/miembros/${member.member_id}`}>
-              <MemberCard member={member} currency={data.currency} />
+              <MemberCard
+                member={member}
+                contribution={contributions.get(member.member_id)}
+                month={periodMonth}
+                currency={data.currency}
+              />
             </Link>
           ))}
         </div>

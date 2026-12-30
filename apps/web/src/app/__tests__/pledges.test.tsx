@@ -8,7 +8,7 @@ vi.mock("next/navigation", () => ({
 
 import { CreatePeriodButton } from "../(app)/aportes/periodos/CreatePeriodButton";
 import { EditPledgesButton } from "../(app)/aportes/[periodId]/EditPledgesButton";
-import { pledgeStatus } from "../(app)/aportes/[periodId]/pledgeStatus";
+import { pledgeStatus } from "@/components/finance/pledgeStatus";
 
 const MEMBERS = [
   { id: "m1", display_name: "Daniel" },

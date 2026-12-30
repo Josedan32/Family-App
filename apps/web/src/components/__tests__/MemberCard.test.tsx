@@ -1,87 +1,47 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { MemberCard, type DashboardMember } from "../finance/MemberCard";
+import { MemberCard } from "../finance/MemberCard";
 
-const base: DashboardMember = {
-  member_id: "1",
-  display_name: "Papá",
-  relationship: "Padre",
-  photo_url: null,
-  income: { level: "summary", total_minor: 3_000_000 },
-  expenses: { level: "summary", total_minor: 2_100_000 },
-  savings: { level: "full", total_minor: 900_000 },
-  debts: { level: "private" },
-  expenses_by_category: { level: "summary" },
-};
+const papa = { member_id: "1", display_name: "Papá", relationship: "Padre", photo_url: null };
+const quota = { contributed_minor: 80_000, pledged_minor: 500_000, missing_minor: 420_000 };
+
+function show(contribution?: typeof quota) {
+  return render(
+    <MemberCard member={papa} contribution={contribution} month="2026-12" currency="COP" />,
+  );
+}
 
 describe("MemberCard", () => {
-  it("shows a summary total", () => {
-    render(<MemberCard member={base} currency="COP" />);
-    // getByText's default normalizer collapses the NBSP formatMoney emits
-    // into a regular space, so the query below uses a plain space.
-    expect(screen.getByText("$ 3.000.000")).toBeInTheDocument();
-  });
-
-  it("renders PrivateBlock for a private module, with no figure", () => {
-    render(<MemberCard member={base} currency="COP" />);
-    const debts = screen.getByTestId("cell-debts");
-    expect(debts).toHaveTextContent("Privado");
-    expect(debts.textContent).not.toMatch(/\d/);
-  });
-
-  it("shows identity only when every module is private", () => {
-    const hidden: DashboardMember = {
-      ...base,
-      income: { level: "private" },
-      expenses: { level: "private" },
-      savings: { level: "private" },
-      debts: { level: "private" },
-    };
-    render(<MemberCard member={hidden} currency="COP" />);
+  it("shows what the member put into the open period, and what is left", () => {
+    show(quota);
     expect(screen.getByText("Papá")).toBeInTheDocument();
     expect(screen.getByText("Padre")).toBeInTheDocument();
-    expect(screen.queryByText(/\$/)).toBeNull();
+    expect(screen.getByText("Aporte de diciembre 2026")).toBeInTheDocument();
+    expect(screen.getByText("$ 80.000")).toBeInTheDocument();
+    expect(screen.getByText("$ 500.000")).toBeInTheDocument();
+    expect(screen.getByText(/Le faltan/)).toHaveTextContent("Le faltan $ 420.000");
   });
 
-  it("never renders a zero in place of a private figure", () => {
-    const hidden: DashboardMember = { ...base, income: { level: "private" } };
-    render(<MemberCard member={hidden} currency="COP" />);
-    expect(screen.getByTestId("cell-income")).not.toHaveTextContent("$0");
+  it("takes what is missing from the API instead of working it out", () => {
+    show({ ...quota, missing_minor: 7 });
+    expect(screen.getByText(/Le faltan/)).toHaveTextContent("Le faltan $ 7");
   });
 
-  it("shows the per-category expense breakdown collapsed, expanding on demand", () => {
-    const open: DashboardMember = {
-      ...base,
-      expenses: { level: "full", total_minor: 500_000 },
-      expenses_by_category: {
-        level: "full",
-        rows: [{ category_name: "Comida", amount_minor: 500_000 }],
-      },
-    };
-    render(<MemberCard member={open} currency="COP" />);
-    const toggle = screen.getByText("Gastos personales por categoría");
-    expect(toggle).toBeInTheDocument();
-    expect(screen.queryByText("Comida")).toBeNull();
-
-    fireEvent.click(toggle);
-
-    expect(screen.getByText("Comida")).toBeInTheDocument();
+  it("says when the quota is complete", () => {
+    show({ contributed_minor: 500_000, pledged_minor: 500_000, missing_minor: 0 });
+    expect(screen.getByText("Completó su cuota")).toBeInTheDocument();
   });
 
-  it("omits the category breakdown at summary, keeping the total", () => {
-    render(<MemberCard member={base} currency="COP" />);
-    expect(screen.getByTestId("cell-expenses")).toHaveTextContent("2.100.000");
-    expect(screen.queryByText("Gastos personales por categoría")).toBeNull();
-    expect(screen.queryByRole("button")).toBeNull();
+  it("does not call a member without a quota done", () => {
+    show({ contributed_minor: 0, pledged_minor: 0, missing_minor: 0 });
+    expect(screen.getByText("Sin cuota asignada")).toBeInTheDocument();
+    expect(screen.queryByText("Completó su cuota")).toBeNull();
   });
 
-  it("omits the category breakdown when private", () => {
-    const hidden: DashboardMember = {
-      ...base,
-      expenses_by_category: { level: "private" },
-    };
-    render(<MemberCard member={hidden} currency="COP" />);
-    expect(screen.queryByText("Gastos personales por categoría")).toBeNull();
+  it("is identity alone without an open period", () => {
+    const { container } = show();
+    expect(screen.getByText("Papá")).toBeInTheDocument();
+    expect(container).not.toHaveTextContent(/\$|Aporte|cuota/);
   });
 });
