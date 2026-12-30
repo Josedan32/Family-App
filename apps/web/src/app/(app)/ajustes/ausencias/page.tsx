@@ -1,5 +1,4 @@
-import Link from "next/link";
-
+import { PageHeader } from "@/components/layout/PageHeader";
 import { pageFetch } from "@/lib/api/server";
 
 import { AbsenceForm, type Absence } from "./AbsenceForm";
@@ -9,13 +8,8 @@ export default async function AbsencesPage() {
 
   return (
     <div className="flex flex-col gap-4">
+      <PageHeader />
       <div className="flex flex-col gap-1">
-        <Link
-          href="/tareas"
-          className="flex min-h-11 items-center self-start text-sm font-semibold text-brand"
-        >
-          ‹ Volver a Tareas
-        </Link>
         <h1 className="text-[1.75rem] font-bold">Ausencias</h1>
         <p className="text-sm text-text-muted">
           Mientras estás ausente no se te asignan tareas; al volver, el sistema te asigna
