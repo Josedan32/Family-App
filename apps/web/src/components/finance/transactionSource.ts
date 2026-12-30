@@ -42,7 +42,7 @@ const DERIVED: Record<string, DerivedSource> = {
 const UNKNOWN: DerivedSource = {
   pill: "Automático",
   explanation: "Se registra automáticamente desde otro módulo.",
-  href: "/finanzas",
+  href: "/personal/finanzas",
   linkLabel: "Ver finanzas ›",
 };
 

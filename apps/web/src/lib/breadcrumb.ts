@@ -46,8 +46,6 @@ function financeTrail([section, id, page]: string[], pathname: string): Crumb[] 
     }
     case "movimientos":
       return [FINANCES, here("Detalle")];
-    case "nuevo":
-      return [FINANCES, here("Nuevo")];
     default:
       return [FINANCES];
   }

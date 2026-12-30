@@ -26,7 +26,7 @@ import LoginPage from "@/app/(auth)/login/page";
 import { CategoryBreakdownList } from "../finance/CategoryBreakdownList";
 import { standingLook } from "../finance/debtStanding";
 import { GoalCard, type Goal } from "../finance/GoalCard";
-import { STATUS_COPY } from "../finance/MonthlySummaryCard";
+import { STATUS_COPY } from "../personalFinance/KpiRow";
 import { MonthlyTrend } from "../personalFinance/MonthlyTrend";
 import { Button } from "../ui/Button";
 

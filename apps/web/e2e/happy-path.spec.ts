@@ -34,19 +34,30 @@ test("register, create a household, invite, record, and verify visibility", asyn
   const code = (await page.getByTestId("invite-code").textContent())?.trim() ?? "";
   expect(code).toHaveLength(8);
 
-  // 3. Daniel records income. The category picker is a chip radiogroup, not
-  // a <select> — the plan predates that design decision (Task 8).
-  await page.goto("/finanzas?tab=income", { waitUntil: "networkidle" });
-  await page.getByRole("button", { name: "Registrar un ingreso" }).first().click();
-  await page.getByLabel("Monto").fill("2000000");
-  await page.getByRole("radio", { name: "Salario" }).click();
-  await page.getByRole("button", { name: "Guardar" }).click();
-  await expect(page.getByText("+$ 2.000.000")).toBeVisible();
+  // An open period: without one, a member's page does not load.
+  const period = await page.request.post("/api/proxy/contribution-periods", {
+    data: { period_month: `${new Date().toISOString().slice(0, 7)}-01`, goal_amount_minor: 900_000 },
+  });
+  expect(period.ok()).toBe(true);
+
+  // 3. Daniel records income in his own space.
+  await page.goto("/personal/finanzas", { waitUntil: "networkidle" });
+  if ((page.viewportSize()?.width ?? 0) < 768) {
+    await page.getByRole("button", { name: "Registrar movimiento" }).click();
+  }
+  const form = page.getByRole("form", { name: "Registrar movimiento" });
+  await form.getByRole("radio", { name: "Ingreso" }).click();
+  await form.getByLabel("Monto").fill("2000000");
+  await form.getByRole("radio", { name: "Salario" }).click();
+  await form.getByRole("button", { name: "Agregar" }).click();
+  const movements = page.getByRole("region", { name: "Movimientos" });
+  await expect(movements.getByRole("button", { name: /\+\$\s2\.000\.000/ })).toBeEnabled();
 
   // 4. Daniel sets everything private.
   await page.getByRole("link", { name: "Tu perfil" }).click();
+  await page.getByRole("tab", { name: "Privacidad" }).click();
   for (const label of ["Ingresos", "Gastos", "Ahorros", "Deudas"]) {
-    await page.getByLabel(label).selectOption("private");
+    await page.getByRole("combobox", { name: label, exact: true }).selectOption("private");
   }
   await page.getByRole("button", { name: "Guardar" }).click();
   await expect(page.getByText("Configuración guardada")).toBeVisible();
@@ -65,8 +76,13 @@ test("register, create a household, invite, record, and verify visibility", asyn
   await papaPage.getByRole("button", { name: "Unirme" }).click();
 
   await expect(papaPage.getByRole("heading", { name: "Inicio" })).toBeVisible();
-  // The household total still includes Daniel — disclosed, not suppressed.
-  await expect(papaPage.getByText("$ 2.000.000")).toBeVisible();
-  // But his individual figures are not shown.
+  // The family space has shared money only.
+  const daniel = papaPage.getByRole("link", { name: /Daniel/ });
+  await expect(daniel).toBeVisible();
+  await expect(papaPage.locator("body")).not.toContainText("2.000.000");
+  // And his own page keeps what he decided to keep.
+  await daniel.click();
+  await expect(papaPage).toHaveURL(/\/hogar\/miembros\//);
   await expect(papaPage.getByText("Privado").first()).toBeVisible();
+  await expect(papaPage.locator("body")).not.toContainText("2.000.000");
 });

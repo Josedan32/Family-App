@@ -10,6 +10,7 @@ import { Card } from "@/components/ui/Card";
 import { IconArrowDown, IconArrowUp, IconCircleFilled, IconDiamondFilled } from "@/components/ui/Icons";
 import { ApiError } from "@/lib/api/errors";
 import { pageFetch } from "@/lib/api/server";
+import { currentPeriod } from "@/lib/currentPeriod";
 
 interface Member {
   id: string;
@@ -69,11 +70,6 @@ interface DebtItem {
   installments_total: number | null;
   installments_paid: number | null;
   next_installment_on: string | null;
-}
-
-interface CurrentPeriod {
-  currency: string;
-  members: { member_id: string; contributed_minor: number }[];
 }
 
 async function moduleData<T>(path: string): Promise<T | null> {
@@ -160,7 +156,7 @@ export default async function MemberProfilePage({
     moduleData<MoneyTotal | TransactionList>(`/members/${id}/expenses`),
     moduleData<SavingsSummary | SavingsGoal[]>(`/members/${id}/savings`),
     moduleData<DebtSummary | DebtItem[]>(`/members/${id}/debts`),
-    moduleData<CurrentPeriod>("/contribution-periods/current"),
+    currentPeriod(),
   ]);
 
   const member = household.members.find((candidate) => candidate.id === id);

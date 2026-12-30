@@ -84,9 +84,86 @@ describe("the pot", () => {
 });
 
 describe("the home page", () => {
-  it("opens the contributions and the ledger from their cards", async () => {
+  const cell = { level: "full", total_minor: 7_777 };
+  const member = (member_id: string, display_name: string) => ({
+    member_id, display_name, relationship: null, photo_url: null,
+    income: cell, expenses: cell, savings: cell, debts: cell,
+    expenses_by_category: { level: "full", rows: [{ category_name: "Ropa", amount_minor: 7_777 }] },
+  });
+  const share = (member_id: string, contributed_minor: number, missing_minor: number) => ({
+    member_id, display_name: "", pledged_minor: 1_000, contributed_minor, missing_minor,
+  });
+
+  beforeEach(() => {
+    routes["/dashboard"] = {
+      ...(routes["/dashboard"] as object),
+      members: [member("m1", "Daniel"), member("m2", "Papá"), member("m3", "Invitada")],
+    };
+    routes["/contribution-periods/current"] = {
+      id: "p1", period_month: "2026-11-01", status: "open", goal_amount_minor: 2_000,
+      collected_minor: 1_300, progress: 0.65, currency: "COP",
+      // Not the order of the dashboard's members.
+      members: [share("m2", 1_000, 0), share("m1", 300, 700)],
+    };
+  });
+
+  const before = (a: HTMLElement, b: HTMLElement) =>
+    Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+  it("goes from the draw to the contributions, the pot, the ledger and the members", async () => {
+    routes["/chore-cycles/current"] = { starts_on: "", ends_on: "", seen: false };
     await show(DashboardPage, "/");
-    expect(screen.getByRole("link", { name: /Aporte del hogar/ })).toHaveAttribute("href", "/aportes");
-    expect(screen.getByRole("link", { name: /Pozo/ })).toHaveAttribute("href", "/hogar/gastos");
+    const order = [
+      screen.getByText("Hay un sorteo nuevo"),
+      screen.getByRole("link", { name: /Aporte del hogar/ }),
+      screen.getByRole("link", { name: /Pozo/ }),
+      screen.getByText("Gastos del hogar por categoría"),
+      screen.getByRole("heading", { name: "Miembros" }),
+    ];
+    for (let i = 1; i < order.length; i++) expect(before(order[i - 1], order[i])).toBe(true);
+    expect(order[1]).toHaveAttribute("href", "/aportes");
+    expect(order[2]).toHaveAttribute("href", "/hogar/gastos");
+  });
+
+  it("shows nobody's personal money", async () => {
+    await show(DashboardPage, "/");
+    expect(screen.queryByText("Totales del hogar")).toBeNull();
+    expect(document.body).not.toHaveTextContent(/7\.777|Ingresos|Ahorros|Deudas|Gastos personales/);
+  });
+
+  it("gives each member their own contribution, with the month it belongs to", async () => {
+    await show(DashboardPage, "/");
+    const daniel = screen.getByRole("link", { name: /Daniel/ });
+    expect(daniel).toHaveAttribute("href", "/hogar/miembros/m1");
+    expect(daniel).toHaveTextContent(/Aporte de noviembre 2026.*\$\s300.*Le faltan \$\s700/);
+    expect(screen.getByRole("link", { name: /Papá/ })).toHaveTextContent(/\$\s1\.000.*Completó/);
+    expect(screen.getByRole("link", { name: /Invitada/ })).not.toHaveTextContent("$");
+    expect(screen.getByRole("link", { name: /Aporte del hogar/ })).toHaveTextContent(
+      /Noviembre 2026.*\$\s1\.300.*\$\s2\.000/,
+    );
+  });
+
+  it("leads to the periods when none is open", async () => {
+    delete routes["/contribution-periods/current"];
+    await show(DashboardPage, "/");
+    expect(
+      screen.getByRole("link", { name: /No hay un periodo de aportes abierto/ }),
+    ).toHaveAttribute("href", "/aportes/periodos");
+    expect(screen.queryByText(/Aporte del hogar/)).toBeNull();
+    expect(screen.getByRole("link", { name: /Daniel/ })).not.toHaveTextContent("$");
+  });
+});
+
+describe("who contributed", () => {
+  it("does not call a member without a quota done", async () => {
+    routes["/contribution-periods/current"] = {
+      id: "p1", period_month: "2026-12-01", status: "open", goal_amount_minor: 200,
+      collected_minor: 0, progress: 0, currency: "COP",
+      members: [
+        { member_id: "m1", display_name: "Daniel", pledged_minor: 0, contributed_minor: 0, missing_minor: 0 },
+      ],
+    };
+    await show(AportesPage, "/aportes");
+    expect(screen.getByText("Sin cuota asignada")).toBeInTheDocument();
   });
 });

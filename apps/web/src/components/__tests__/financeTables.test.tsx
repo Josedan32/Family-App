@@ -7,7 +7,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 import type { Debt } from "../finance/DebtCard";
 import type { Goal } from "../finance/GoalCard";
 import type { HouseholdExpense } from "../finance/HouseholdExpenseRow";
-import type { Transaction } from "../finance/TransactionRow";
+import type { Transaction } from "../finance/transaction";
 import {
   DebtsTable,
   GoalsTable,

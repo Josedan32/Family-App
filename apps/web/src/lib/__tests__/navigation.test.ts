@@ -10,8 +10,7 @@ const at = (url: string) => {
 describe("locate", () => {
   it.each([
     ["finances", ["/personal/finanzas", "/personal/finanzas?mes=2026-08", "/finanzas",
-      "/finanzas?tab=income", "/finanzas?tab=expense&mes=2026-08", "/finanzas?tab=otra",
-      "/finanzas/nuevo", "/finanzas/nuevo?kind=income", "/finanzas/movimientos/t1"]],
+      "/finanzas?tab=otra", "/finanzas/movimientos/t1"]],
     ["savings", ["/finanzas?tab=savings", "/finanzas/ahorros", "/finanzas/ahorros/g1"]],
     ["debts", ["/finanzas?tab=debts", "/finanzas/deudas/d1", "/finanzas/deudas/nueva",
       "/finanzas/tarjetas", "/finanzas/tarjetas/c1", "/finanzas/tarjetas/c1/extractos",

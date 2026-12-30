@@ -1,14 +1,13 @@
 import { ContributionProgress } from "@/components/finance/ContributionProgress";
 import { MoneyDisplay } from "@/components/finance/MoneyDisplay";
+import { PledgeStatusLine } from "@/components/finance/PledgeStatusLine";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Card } from "@/components/ui/Card";
-import { IconCheck } from "@/components/ui/Icons";
 import { pageFetch } from "@/lib/api/server";
 
 import { ContributeButton } from "../ContributeButton";
 import { ClosePeriodButton } from "./ClosePeriodButton";
 import { EditPledgesButton } from "./EditPledgesButton";
-import { pledgeStatus } from "./pledgeStatus";
 import { ReopenPeriodButton } from "./ReopenPeriodButton";
 
 interface ContributionMember {
@@ -102,48 +101,29 @@ export default async function PeriodDetailPage({
           ) : null}
         </div>
         <Card className="flex flex-col divide-y divide-border p-0">
-          {period.members.map((member) => {
-            const status = pledgeStatus(member.pledged_minor, member.contributed_minor);
-            return (
-              <div key={member.member_id} className="flex items-center gap-3 p-3.5">
-                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className="font-bold">{member.display_name}</span>
-                  {status === "complete" ? (
-                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-income">
-                      <IconCheck />
-                      Completó su cuota
-                    </span>
-                  ) : status === "pending" ? (
-                    <span className="flex items-center gap-1 text-xs font-semibold text-warning">
-                      Le faltan{" "}
-                      <MoneyDisplay
-                        amountMinor={member.missing_minor}
-                        currency={period.currency}
-                        className="text-xs"
-                      />
-                    </span>
-                  ) : (
-                    <span className="text-xs text-text-muted">Sin cuota asignada</span>
-                  )}
-                </div>
-                <div className="flex flex-col items-end gap-0.5">
-                  <MoneyDisplay
-                    amountMinor={member.contributed_minor}
-                    currency={period.currency}
-                    className="text-base font-bold"
-                  />
-                  <span className="text-xs text-text-muted">
-                    de{" "}
-                    <MoneyDisplay
-                      amountMinor={member.pledged_minor}
-                      currency={period.currency}
-                      className="text-xs"
-                    />
-                  </span>
-                </div>
+          {period.members.map((member) => (
+            <div key={member.member_id} className="flex items-center gap-3 p-3.5">
+              <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span className="font-bold">{member.display_name}</span>
+                <PledgeStatusLine figures={member} currency={period.currency} />
               </div>
-            );
-          })}
+              <div className="flex flex-col items-end gap-0.5">
+                <MoneyDisplay
+                  amountMinor={member.contributed_minor}
+                  currency={period.currency}
+                  className="text-base font-bold"
+                />
+                <span className="text-xs text-text-muted">
+                  de{" "}
+                  <MoneyDisplay
+                    amountMinor={member.pledged_minor}
+                    currency={period.currency}
+                    className="text-xs"
+                  />
+                </span>
+              </div>
+            </div>
+          ))}
         </Card>
       </div>
 

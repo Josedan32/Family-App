@@ -16,7 +16,7 @@ import { pushToast } from "@/lib/toast";
 
 import { MoneyDisplay } from "./MoneyDisplay";
 import { PAYMENT_METHOD_LABEL, TransactionForm } from "./TransactionForm";
-import { transactionTitle, type Transaction } from "./TransactionRow";
+import { transactionTitle, type Transaction } from "./transaction";
 import { derivedSource } from "./transactionSource";
 
 const FREQUENCY_LABEL: Record<string, string> = {
@@ -67,7 +67,6 @@ export function TransactionDetailView({
         queryKey: ["transactions"],
         predicate: ({ queryKey }) => queryKey[2] !== transactionId,
       });
-      await queryClient.invalidateQueries({ queryKey: ["monthly-summary"] });
       await queryClient.invalidateQueries({ queryKey: ["personal-finance"] });
       pushToast({ message: "Movimiento eliminado", type: "info" });
       if (onDeleted) {
@@ -75,9 +74,7 @@ export function TransactionDetailView({
         return;
       }
       if (transaction) {
-        router.push(
-          `/finanzas?tab=${transaction.kind}&mes=${transaction.occurred_on.slice(0, 7)}`,
-        );
+        router.push(`/personal/finanzas?mes=${transaction.occurred_on.slice(0, 7)}`);
       }
     },
   });

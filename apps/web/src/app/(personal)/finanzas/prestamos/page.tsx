@@ -60,9 +60,8 @@ function LoanForm({ onDone }: { onDone: () => void }) {
       }),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["loans"] });
-      // Lending and repaying both land in Ingresos/Gastos and the summary.
+      // Lending and repaying both land in the member's own movements.
       await queryClient.invalidateQueries({ queryKey: ["transactions"] });
-      await queryClient.invalidateQueries({ queryKey: ["monthly-summary"] });
       pushToast({ message: "Préstamo registrado", type: "success" });
       onDone();
     },
@@ -183,9 +182,8 @@ function LoanDetail({ loan }: { loan: Loan }) {
       }),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["loans"] });
-      // Lending and repaying both land in Ingresos/Gastos and the summary.
+      // Lending and repaying both land in the member's own movements.
       await queryClient.invalidateQueries({ queryKey: ["transactions"] });
-      await queryClient.invalidateQueries({ queryKey: ["monthly-summary"] });
       await queryClient.invalidateQueries({ queryKey: ["loan-detail", loan.id] });
       setPayAmount(0);
       pushToast({ message: "Pago registrado", type: "success" });
@@ -196,9 +194,8 @@ function LoanDetail({ loan }: { loan: Loan }) {
     mutationFn: () => clientFetch(`/loans/${loan.id}`, { method: "DELETE" }),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["loans"] });
-      // Lending and repaying both land in Ingresos/Gastos and the summary.
+      // Lending and repaying both land in the member's own movements.
       await queryClient.invalidateQueries({ queryKey: ["transactions"] });
-      await queryClient.invalidateQueries({ queryKey: ["monthly-summary"] });
       pushToast({ message: "Préstamo cancelado", type: "success" });
     },
   });
