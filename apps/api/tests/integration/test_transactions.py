@@ -559,3 +559,22 @@ async def test_a_malformed_cursor_is_rejected(client: AsyncClient, cursor: str) 
     )
 
     assert response.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_any_movement_of_a_busy_day_can_be_edited(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    headers = await _member(client)
+    comida = await _category(client, headers, "Comida", "expense")
+    # Five days, 60 movements each.
+    oldest_of_its_day = (await _fill(db_session, comida, 300))[59]
+
+    response = await client.patch(
+        f"/api/v1/me/transactions/{oldest_of_its_day}", json={"amount_minor": 777}, headers=headers
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert (body["id"], body["amount_minor"]) == (oldest_of_its_day, 777)
+    assert [c["name"] for c in body["categories"]] == ["Comida"]
