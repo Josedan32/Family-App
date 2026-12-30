@@ -50,14 +50,15 @@ async def test_member_can_change_their_own_settings(client: AsyncClient) -> None
 
 
 @pytest.mark.asyncio
-async def test_the_response_carries_both_disclosures(client: AsyncClient) -> None:
+async def test_the_response_says_what_everyone_sees(client: AsyncClient) -> None:
     """FR-M3-08 / §6: copy lives with the rules so it cannot drift in the UI."""
     headers = await _member(client)
     body = (await client.get("/api/v1/me/visibility", headers=headers)).json()
 
-    disclosures = " ".join(body["disclosures"])
-    assert "totales del hogar incluyen a todos" in disclosures
-    assert "aportes al hogar siempre son visibles" in disclosures.lower()
+    assert body["disclosures"] == [
+        "Tus aportes y los gastos que pagas para el hogar los ven todos. Tu configuración "
+        "controla quién ve tus ingresos, gastos, ahorros y deudas."
+    ]
 
 
 @pytest.mark.asyncio

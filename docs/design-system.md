@@ -228,13 +228,11 @@ carries the message alone.
 ### The settings screen
 
 Shows each of the four modules with its level, and beneath them, in plain
-Spanish, exactly what the household currently sees. It must render both
-disclosures verbatim from the API (`/me/visibility`):
+Spanish, exactly what the household currently sees. It must render the
+disclosure verbatim from the API (`/me/visibility`):
 
-> Los totales del hogar incluyen a todos. Tu configuración controla si los demás
-> ven tus números individuales, no si cuentas en el total del hogar.
-
-> Los aportes al hogar siempre son visibles para toda la familia.
+> Tus aportes y los gastos que pagas para el hogar los ven todos. Tu
+> configuración controla quién ve tus ingresos, gastos, ahorros y deudas.
 
 Copy lives with the rules, not in the component, so the two cannot drift apart.
 

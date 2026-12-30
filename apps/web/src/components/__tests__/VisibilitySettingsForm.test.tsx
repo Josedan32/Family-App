@@ -10,8 +10,7 @@ const initial = {
   savings: "summary" as const,
   debts: "private" as const,
   disclosures: [
-    "Los totales del hogar incluyen a todos. Tu configuración controla si los demás ven tus números individuales, no si cuentas en el total del hogar.",
-    "Los aportes al hogar siempre son visibles para toda la familia.",
+    "Tus aportes y los gastos que pagas para el hogar los ven todos. Tu configuración controla quién ve tus ingresos, gastos, ahorros y deudas.",
   ],
 };
 
@@ -37,7 +36,7 @@ describe("VisibilitySettingsForm", () => {
     expect(screen.getByLabelText("Deudas")).toHaveValue("private");
   });
 
-  it("renders BOTH disclosures verbatim from the API", () => {
+  it("renders the disclosure verbatim from the API", () => {
     // FR-M3-08. The copy lives with the rules so the two cannot drift apart.
     renderForm();
     for (const text of initial.disclosures) {

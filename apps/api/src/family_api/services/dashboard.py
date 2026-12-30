@@ -9,7 +9,7 @@ from family_api.schemas.dashboard import (
     CategoryBreakdown,
     ContributionSummary,
     DashboardResponse,
-    HouseholdTotals,
+    HouseholdLedger,
     MemberCard,
     ModuleCell,
     PotSummary,
@@ -79,7 +79,6 @@ async def build_dashboard(
         )
     ).all()
 
-    household_income = household_expenses = household_savings = 0
     cards: list[MemberCard] = []
 
     for owner, user in rows:
@@ -93,12 +92,6 @@ async def build_dashboard(
         expense_rows = await transaction_service.category_breakdown_for(
             session, owner.id, "expense", start, end
         )
-
-        # FR-D1-02: household totals include EVERY member, private ones
-        # included. See spec §8.4 for why suppression was rejected.
-        household_income += income
-        household_expenses += expenses
-        household_savings += savings
 
         cards.append(
             MemberCard(
@@ -132,10 +125,7 @@ async def build_dashboard(
 
     return DashboardResponse(
         period=period_label, currency=household.currency,
-        household=HouseholdTotals(
-            income_minor=household_income,
-            expenses_minor=household_expenses,
-            savings_minor=household_savings,
+        household=HouseholdLedger(
             household_ledger_expenses_by_category=[
                 CategoryAmount(category_name=name, amount_minor=amount)
                 for name, amount in household_expense_rows
