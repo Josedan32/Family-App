@@ -24,6 +24,10 @@ class User(Base, TimestampMixin):
     personal_hub_enabled: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default="true"
     )
+    # Off until the person turns it on. The notices in the app do not depend on it.
+    notice_emails_enabled: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default="false"
+    )
 
 
 class RefreshToken(Base):

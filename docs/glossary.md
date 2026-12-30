@@ -83,6 +83,8 @@ Hermana, Abuelo, Abuela, Tío, Tía, Otro.
 | Cupo disponible | `available_minor` | What is left of the card's limit. Derived. |
 | Capital por cobrar | `deferred_minor` | The part of installment purchases that has not fallen due yet. It takes up credit limit. Derived. |
 | Presupuesto | `budget` (`category_budgets`) | A monthly limit for one expense category, in the personal hub. Card purchases count in full on the purchase date. |
+| Aviso | `notice` | A payment falling due or a budget running out, shown in the app and optionally emailed. Derived, never stored. |
+| Descartar | `dismiss` | Hide a notice in the app. An overdue payment cannot be dismissed. |
 
 ### The `debt` vs `member_loan` distinction
 
@@ -167,7 +169,7 @@ Recorded now so Phase 2 and 3 do not invent competing terms.
 | Inventario | `inventory` | M6 |
 | Disponible / Bajo / Agotado | `available` / `low` / `out` | M6 |
 | Planeación | `shopping_plan` | M7 |
-| Notificación | `notification` | M9 |
+| Notificación | `notification` | M9. Pushed to the phone; not an `Aviso`. |
 
 ---
 
