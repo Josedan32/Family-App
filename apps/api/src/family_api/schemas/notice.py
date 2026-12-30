@@ -30,3 +30,13 @@ class DismissNoticeRequest(BaseModel):
 
 class NoticeSettings(BaseModel):
     emails_enabled: bool
+
+
+class NoticeRunResponse(BaseModel):
+    """Counts only: this answer ends up in another host's log."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    sent: int
+    skipped: int
+    failed: int

@@ -12,6 +12,7 @@ from family_api.routers import (
     health,
     household_expenses,
     households,
+    internal,
     loans,
     me_finance,
     member_finance,
@@ -45,6 +46,7 @@ def create_app() -> FastAPI:
     app.include_router(me_finance.router, prefix=API_PREFIX)
     app.include_router(personal_hub.router, prefix=API_PREFIX)
     app.include_router(notices.router, prefix=API_PREFIX)
+    app.include_router(internal.router, prefix=API_PREFIX)
     app.include_router(loans.router, prefix=API_PREFIX)
     app.include_router(visibility.router, prefix=API_PREFIX)
     app.include_router(member_finance.router, prefix=API_PREFIX)

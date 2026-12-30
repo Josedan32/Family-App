@@ -253,7 +253,8 @@ is never exposed to another member: no summary, no total, no endpoint.
 
 Notices (`/me/hub/notices`) follow the same rule: each member gets only the ones
 about their own cards, debts and budgets. An administrator does not see anyone
-else's, nor whether they have any.
+else's, nor whether they have any. The daily email goes only to the person it is
+about, without amounts, and the job that sends it logs counts, never names.
 
 ---
 

@@ -707,6 +707,8 @@ are derived on every read, so one is gone as soon as the payment is recorded.
 | `created_at` | `TIMESTAMPTZ NOT NULL DEFAULT now()` | |
 
 - Unique: `(member_id, notice_key, stage)`
+- An emailed stage is written only after the email was accepted, with the
+  member's row locked, so two runs at once send one email.
 
 ---
 

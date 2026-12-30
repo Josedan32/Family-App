@@ -66,7 +66,7 @@ async def test_resend_receives_both_versions_and_an_idempotency_key() -> None:
         requests.append(request)
         return httpx.Response(200, json={"id": "1"})
 
-    await resend(httpx.MockTransport(accept)).send(MESSAGE)
+    assert await resend(httpx.MockTransport(accept)).send(MESSAGE) is True
 
     (request,) = requests
     assert (request.method, str(request.url)) == ("POST", "https://api.resend.com/emails")
@@ -89,7 +89,7 @@ async def test_a_rejected_email_logs_the_status_and_nothing_else(
     def reject(_: httpx.Request) -> httpx.Response:
         return httpx.Response(422, json={"message": "persona@example.com is not valid"})
 
-    await resend(httpx.MockTransport(reject)).send(MESSAGE)
+    assert await resend(httpx.MockTransport(reject)).send(MESSAGE) is False
 
     assert "422" in caplog.text
     for private in ("persona", "secreto", "Asunto", "re_test_key"):
@@ -102,7 +102,7 @@ async def test_a_network_failure_is_logged_without_details(
     def fail(_: httpx.Request) -> httpx.Response:
         raise httpx.ConnectError("could not reach persona@example.com")
 
-    await resend(httpx.MockTransport(fail)).send(MESSAGE)
+    assert await resend(httpx.MockTransport(fail)).send(MESSAGE) is False
 
     assert "ConnectError" in caplog.text
     assert "persona" not in caplog.text
