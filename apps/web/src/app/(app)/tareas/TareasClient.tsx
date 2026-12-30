@@ -252,11 +252,13 @@ export function TareasClient({
           <span className="text-xs tabular-nums text-text-muted">
             {pending.length} {pending.length === 1 ? "pendiente" : "pendientes"} · {pendingPoints} pts
           </span>
-          <FilterButton
-            count={activeFilters}
-            expanded={showFilters}
-            onClick={() => setShowFilters((shown) => !shown)}
-          />
+          <div className="md:hidden">
+            <FilterButton
+              count={activeFilters}
+              expanded={showFilters}
+              onClick={() => setShowFilters((shown) => !shown)}
+            />
+          </div>
         </div>
         <div
           className={`flex-wrap items-end gap-2 md:flex ${showFilters ? "flex" : "hidden"}`}
