@@ -261,6 +261,7 @@ caller's perspective — receivable or payable from the same row), `MemberCard`,
 | Route | Screen |
 | ----- | ------ |
 | `/login`, `/registro` | Auth |
+| `/recuperar`, `/restablecer` | Ask for a password reset link, and use it |
 | `/onboarding/hogar` | Create a household or join with a code |
 | `/` | Family home — contribution progress, pot, household expenses by category, each member's contribution to the open period |
 | `/personal/finanzas` | Own income and expenses, with the quick entry (see §9C) |

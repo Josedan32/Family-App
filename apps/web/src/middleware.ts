@@ -41,7 +41,7 @@ export async function middleware(request: NextRequest): Promise<NextResponse> {
 }
 
 export const config = {
-  // Pages only: no API routes, build output or files, and not the two screens
+  // Pages only: no API routes, build output or files, and not the screens
   // that need no session.
-  matcher: ["/((?!api/|_next/|login$|registro$|.*\\.[^/]+$).*)"],
+  matcher: ["/((?!api/|_next/|login$|registro$|recuperar$|restablecer$|.*\\.[^/]+$).*)"],
 };

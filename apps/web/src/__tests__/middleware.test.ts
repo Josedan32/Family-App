@@ -163,6 +163,8 @@ describe("middleware", () => {
       "/sw.js",
       "/login",
       "/registro",
+      "/recuperar",
+      "/restablecer",
     ]) {
       expect(pattern.test(other), other).toBe(false);
     }

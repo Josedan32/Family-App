@@ -78,6 +78,12 @@ function LoginForm() {
             onChange={(e) => setPassword(e.target.value)}
             aria-invalid={error ? true : undefined}
           />
+          <a
+            href="/recuperar"
+            className="inline-flex min-h-11 items-center self-start text-sm font-semibold text-brand"
+          >
+            ¿Olvidaste tu contraseña?
+          </a>
         </div>
         {error ? (
           <div

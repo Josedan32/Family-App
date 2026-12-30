@@ -11,11 +11,7 @@ import { PasswordStrengthMeter } from "@/components/ui/PasswordStrengthMeter";
 import { clientFetch } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import { logout } from "@/lib/auth";
-import {
-  MAX_PASSWORD_LENGTH,
-  MIN_PASSWORD_LENGTH,
-  passwordConfirmationError,
-} from "@/lib/passwordStrength";
+import { passwordConfirmationError, passwordLengthError } from "@/lib/passwordStrength";
 import { pushToast } from "@/lib/toast";
 
 interface Profile {
@@ -79,20 +75,9 @@ export function ProfileForm({ initial }: { initial: Profile }) {
 
   function submitPasswordChange() {
     setPasswordError(null);
-    if (newPassword.length < MIN_PASSWORD_LENGTH) {
-      setNewPasswordError(
-        `La contraseña debe tener al menos ${MIN_PASSWORD_LENGTH} caracteres`,
-      );
-      return;
-    }
-    if (newPassword.length > MAX_PASSWORD_LENGTH) {
-      setNewPasswordError(
-        `La contraseña debe tener máximo ${MAX_PASSWORD_LENGTH} caracteres`,
-      );
-      return;
-    }
-    setNewPasswordError(null);
-    if (confirmError) return;
+    const lengthError = passwordLengthError(newPassword);
+    setNewPasswordError(lengthError);
+    if (lengthError || confirmError) return;
     changePassword.mutate();
   }
 
