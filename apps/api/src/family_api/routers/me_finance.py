@@ -12,16 +12,25 @@ from family_api.db.models.savings import SavingsGoal
 from family_api.db.session import get_session
 from family_api.errors import NotFoundError
 from family_api.periods import parse_period, today_in
-from family_api.routers.credit_card_views import credit_card_response, statement_response
+from family_api.routers.credit_card_views import (
+    credit_card_response,
+    purchase_response,
+    quote_response,
+    statement_response,
+)
 from family_api.routers.debt_views import debt_response
 from family_api.schemas.credit_card import (
+    BankFiguresRequest,
     CreateCreditCardPaymentRequest,
     CreateCreditCardPurchaseRequest,
     CreateCreditCardRequest,
     CreditCardDetailResponse,
     CreditCardPaymentResponse,
     CreditCardPurchaseResponse,
+    CreditCardQuoteResponse,
     CreditCardResponse,
+    QuoteCreditCardPurchaseRequest,
+    UpdateCreditCardRequest,
 )
 from family_api.schemas.debt import (
     CreateDebtPaymentRequest,
@@ -50,6 +59,7 @@ from family_api.services import debts as debt_service
 from family_api.services import finance_summary as finance_summary_service
 from family_api.services import savings as savings_service
 from family_api.services import transactions as transaction_service
+from family_api.services.credit_cards import CardFigures
 from family_api.services.members import CurrentMember
 from family_api.services.transactions import (
     CategoryKindMismatchError,
@@ -401,11 +411,21 @@ async def delete_debt_payment(
     await session.commit()
 
 
+def _rate(value: float | None) -> Decimal | None:
+    return Decimal(str(value)) if value is not None else None
+
+
+async def _card_figures(
+    session: AsyncSession, member: HouseholdMember, card: CreditCard
+) -> CardFigures:
+    today = today_in(await _timezone(session, member.household_id))
+    return await credit_card_service.card_figures(session, card, today)
+
+
 async def _card_response(
     session: AsyncSession, member: HouseholdMember, card: CreditCard
 ) -> CreditCardResponse:
-    today = today_in(await _timezone(session, member.household_id))
-    figures = await credit_card_service.card_figures(session, card, today)
+    figures = await _card_figures(session, member, card)
     return credit_card_response(card, figures, await _currency(session, member.household_id))
 
 
@@ -425,6 +445,46 @@ async def create_credit_card(
         session, member, body.nickname, body.bank_label, body.credit_limit_minor,
         Decimal(str(body.interest_rate_monthly_pct)), Decimal(str(body.minimum_payment_pct)),
         body.minimum_payment_floor_minor, body.statement_cutoff_day, body.payment_due_days,
+        minimum_method=body.minimum_method, interest_from_purchase=body.interest_from_purchase,
+        advance_rate_monthly_pct=_rate(body.advance_rate_monthly_pct),
+        management_fee_minor=body.management_fee_minor,
+    )
+    await session.commit()
+    return await _card_response(session, member, card)
+
+
+@router.post("/credit-cards/quote")
+async def quote_credit_card_purchase(
+    body: QuoteCreditCardPurchaseRequest, member: CurrentMember, session: SessionDep
+) -> CreditCardQuoteResponse:
+    quote = await credit_card_service.quote_purchase(
+        session, member, body.card_id, body.amount_minor, body.kind, body.purchased_on,
+        body.installments_total,
+    )
+    return quote_response(quote, await _currency(session, member.household_id))
+
+
+@router.patch("/credit-cards/{card_id}")
+async def update_credit_card(
+    card_id: UUID, body: UpdateCreditCardRequest, member: CurrentMember, session: SessionDep
+) -> CreditCardResponse:
+    changes = body.model_dump(exclude_unset=True)
+    for name in ("interest_rate_monthly_pct", "minimum_payment_pct", "advance_rate_monthly_pct"):
+        if name in changes:
+            changes[name] = _rate(changes[name])
+    card = await credit_card_service.update_card(session, member, card_id, changes)
+    await session.commit()
+    return await _card_response(session, member, card)
+
+
+@router.put("/credit-cards/{card_id}/statements/{statement_id}/bank-figures")
+async def confirm_credit_card_bank_figures(
+    card_id: UUID, statement_id: UUID, body: BankFiguresRequest, member: CurrentMember,
+    session: SessionDep,
+) -> CreditCardResponse:
+    card = await credit_card_service.confirm_bank_figures(
+        session, member, card_id, statement_id, body.minimum_payment_minor,
+        body.total_payment_minor, body.payment_due_on,
     )
     await session.commit()
     return await _card_response(session, member, card)
@@ -437,19 +497,11 @@ async def get_credit_card(
     card, purchases, payments, statements = await credit_card_service.get_card_detail(
         session, member, card_id
     )
-    base = await _card_response(session, member, card)
+    figures = await _card_figures(session, member, card)
+    base = credit_card_response(card, figures, await _currency(session, member.household_id))
     return CreditCardDetailResponse(
         **base.model_dump(),
-        purchases=[
-            CreditCardPurchaseResponse(
-                id=p.id, description=p.description, category_id=p.category_id,
-                amount_minor=p.amount_minor, purchased_on=p.purchased_on,
-                installments_total=p.installments_total,
-                installment_amount_minor=p.installment_amount_minor,
-                first_installment_on=p.first_installment_on, counts_on=p.counted_on,
-            )
-            for p in purchases
-        ],
+        purchases=[purchase_response(p, figures.purchases[p.id]) for p in purchases],
         payments=[
             CreditCardPaymentResponse(
                 id=p.id, amount_minor=p.amount_minor, paid_on=p.paid_on, note=p.note,
@@ -475,20 +527,16 @@ async def add_credit_card_purchase(
         purchase = await credit_card_service.add_purchase(
             session, member, card_id, body.description, body.category_id, body.amount_minor,
             body.purchased_on, body.installments_total, body.installment_amount_minor,
-            body.first_installment_on,
+            body.first_installment_on, kind=body.kind,
         )
     except CategoryKindMismatchError:
         raise HTTPException(
             status_code=422, detail="A card purchase needs an expense category"
         ) from None
     await session.commit()
-    return CreditCardPurchaseResponse(
-        id=purchase.id, description=purchase.description, category_id=purchase.category_id,
-        amount_minor=purchase.amount_minor, purchased_on=purchase.purchased_on,
-        installments_total=purchase.installments_total,
-        installment_amount_minor=purchase.installment_amount_minor,
-        first_installment_on=purchase.first_installment_on, counts_on=purchase.counted_on,
-    )
+    card, *_ = await credit_card_service.get_card_detail(session, member, card_id)
+    figures = await _card_figures(session, member, card)
+    return purchase_response(purchase, figures.purchases[purchase.id])
 
 
 @router.delete(
@@ -506,7 +554,8 @@ async def add_credit_card_payment(
     card_id: UUID, body: CreateCreditCardPaymentRequest, member: CurrentMember, session: SessionDep
 ) -> CreditCardResponse:
     await credit_card_service.add_payment(
-        session, member, card_id, body.amount_minor, body.paid_on, body.note
+        session, member, card_id, body.amount_minor, body.paid_on, body.note,
+        settles_all=body.settles_all,
     )
     await session.commit()
     card, *_ = await credit_card_service.get_card_detail(session, member, card_id)

@@ -139,12 +139,15 @@ a member always sees their own data in full.
 | `PATCH` / `DELETE` | `/me/debts/{id}` | |
 | `POST` | `/me/debts/{id}/payments` | `{amount_minor, paid_on, note?}`. Flips status to `paid` at zero. |
 | `DELETE` | `/me/debts/{id}/payments/{payment_id}` | Reopens the debt if it was `paid`. |
-| `GET` / `POST` | `/me/credit-cards` | Each with `latest_statement` and the derived `outstanding_minor` and `remaining_minimum_minor` (left to pay today), `current_cycle_balance_minor` (new charges only), `deferred_minor` (installment capital not due yet), `available_minor` and `credit_used_ratio`. Rules in `data-model.md` §8D. |
-| `GET` | `/me/credit-cards/{id}` | Adds `purchases`, `payments`, `statements`. |
+| `GET` / `POST` | `/me/credit-cards` | Each with `latest_statement` and the derived `outstanding_minor` and `remaining_minimum_minor` (left to pay today), `current_cycle_balance_minor` (new charges only), `deferred_minor` (installment capital not due yet), `available_minor`, `credit_used_ratio`, `total_debt_minor`, `next_cutoff_on`, `next_statement_minor` and `payment_due_on` (the bank's when confirmed). `POST` also takes `minimum_method?`, `interest_from_purchase?`, `advance_rate_monthly_pct?`, `management_fee_minor?`. Rules in `data-model.md` §8D. |
+| `POST` | `/me/credit-cards/quote` | `{card_id, amount_minor, kind?, purchased_on, installments_total?}` → `{monthly_rate_pct, installments: [{number, due_on, capital_minor, interest_minor, total_minor}], total_interest_minor, total_minor, currency}`. Writes nothing. |
+| `GET` | `/me/credit-cards/{id}` | Adds `purchases` (each with `kind`, `monthly_rate_pct`, `remaining_minor`, `installments_billed`), `payments`, `statements`. |
+| `PATCH` | `/me/credit-cards/{id}` | Any of the card's terms, and `status`. Applies from the open cycle on. `409 credit_card_has_balance` if cancelled with debt. |
+| `PUT` | `/me/credit-cards/{id}/statements/{statement_id}/bank-figures` | `{minimum_payment_minor, total_payment_minor, payment_due_on}` → the card. The calculated figures stay. `409 statement_not_latest`. |
 | `DELETE` | `/me/credit-cards/{id}` | `409 credit_card_has_activity` if purchases or payments exist. |
-| `POST` | `/me/credit-cards/{id}/purchases` | `{description, amount_minor, purchased_on, category_id?, installments_total?, installment_amount_minor?, first_installment_on?}`. |
+| `POST` | `/me/credit-cards/{id}/purchases` | `{description, amount_minor, purchased_on, category_id?, kind?, installments_total?}`: the server works out the plan with the card's rate. With `installment_amount_minor` and `first_installment_on` as well, it is stored as sent, with no rate. |
 | `DELETE` | `/me/credit-cards/{id}/purchases/{purchase_id}` | `409 purchase_already_billed` if folded into a generated statement. |
-| `POST` | `/me/credit-cards/{id}/payments` | `{amount_minor, paid_on, note?}` → the card with its figures already lowered; `latest_statement` never changes. Feeds `debt_payments_minor`, not `expenses_minor`. |
+| `POST` | `/me/credit-cards/{id}/payments` | `{amount_minor, paid_on, note?, settles_all?}` → the card with its figures already lowered; `latest_statement` never changes. Feeds `debt_payments_minor`, not `expenses_minor`. `settles_all` ends every plan: `409 payoff_amount_too_low` below `total_debt_minor`. |
 | `DELETE` | `/me/credit-cards/{id}/payments/{payment_id}` | `409 payment_already_billed` if folded into a generated statement. |
 
 ### 5.1 Personal hub

@@ -19,6 +19,7 @@ class StatementFigures:
     interest_charged_minor: int
     closing_balance_minor: int
     minimum_payment_minor: int
+    credit_balance_minor: int
 
 
 @dataclass(frozen=True)
@@ -29,16 +30,32 @@ class BalanceFigures:
     deferred_minor: int
     used_minor: int
     available_minor: int
+    total_debt_minor: int
 
 
-def _round_pct(amount_minor: int, pct: Decimal) -> int:
-    exact = Decimal(amount_minor) * pct / Decimal(100)
+def round_pct(amount_minor: int, monthly_pct: Decimal, days: int = 30) -> int:
+    """A month is 30 days, so `days` charges part of a monthly rate."""
+    exact = Decimal(amount_minor * days) * monthly_pct / Decimal(3000)
     return int(exact.to_integral_value(rounding=ROUND_HALF_UP))
 
 
 def _ceil_pct(amount_minor: int, pct: Decimal) -> int:
     exact = Decimal(amount_minor) * pct / Decimal(100)
     return int(exact.to_integral_value(rounding=ROUND_CEILING))
+
+
+def unpaid_on_time(
+    opening_balance_minor: int, previous_interest_minor: int, paid_on_time_minor: int
+) -> int:
+    """What was left of the previous statement at its limit date, without the
+    interest that statement charged. It is what pays interest."""
+    return max(
+        min(
+            opening_balance_minor - previous_interest_minor,
+            opening_balance_minor - paid_on_time_minor,
+        ),
+        0,
+    )
 
 
 def compute_statement(
@@ -52,40 +69,45 @@ def compute_statement(
     minimum_payment_floor_minor: int | None,
     previous_interest_minor: int = 0,
     paid_on_time_minor: int = 0,
+    plan_interest_minor: int = 0,
+    fees_total_minor: int = 0,
+    previous_credit_minor: int = 0,
+    minimum_method: str = "percentage",
 ) -> StatementFigures:
     """FR-M2-28 (interest), FR-M2-29 (minimum payment).
 
-    Interest falls on what was left of the previous statement at its limit
-    date, and never on the interest that statement charged."""
-    interest_base = max(
-        min(
-            opening_balance_minor - previous_interest_minor,
-            opening_balance_minor - paid_on_time_minor,
-        ),
-        0,
+    The interest is the installments' own plus the one on what was not paid
+    on time. What is paid over everything billed becomes a credit balance."""
+    interest_charged = plan_interest_minor + round_pct(
+        unpaid_on_time(opening_balance_minor, previous_interest_minor, paid_on_time_minor),
+        interest_rate_monthly_pct,
     )
-    interest_charged = _round_pct(interest_base, interest_rate_monthly_pct)
-    closing_balance = max(
+    balance = (
         opening_balance_minor
         + purchases_total_minor
         + installments_due_minor
         + interest_charged
-        - payments_total_minor,
-        0,
+        + fees_total_minor
+        - payments_total_minor
+        - previous_credit_minor
     )
+    closing_balance = max(balance, 0)
     revolving_principal = max(closing_balance - installments_due_minor - interest_charged, 0)
     computed_minimum = (
         interest_charged
         + installments_due_minor
         + _ceil_pct(revolving_principal, minimum_payment_pct)
     )
-    minimum_payment = min(
-        closing_balance, max(minimum_payment_floor_minor or 0, computed_minimum)
+    minimum_payment = (
+        closing_balance
+        if minimum_method == "installments"
+        else min(closing_balance, max(minimum_payment_floor_minor or 0, computed_minimum))
     )
     return StatementFigures(
         interest_charged_minor=interest_charged,
         closing_balance_minor=closing_balance,
         minimum_payment_minor=minimum_payment,
+        credit_balance_minor=max(-balance, 0),
     )
 
 
@@ -100,12 +122,14 @@ def compute_balance(
 ) -> BalanceFigures:
     """What is left to pay and what the card has used of its limit.
 
-    `paid_minor` is what was paid since the latest statement. It settles that
-    statement first; only the excess lowers the open cycle's charges."""
+    `paid_minor` is what was paid since the latest statement, plus the credit
+    balance it left. It settles that statement first, then the open cycle's
+    charges; anything over lowers the total debt."""
     outstanding = max(statement_balance_minor - paid_minor, 0)
     paid_over_statement = max(paid_minor - statement_balance_minor, 0)
     current_cycle = max(open_charges_minor - paid_over_statement, 0)
-    used = outstanding + current_cycle + deferred_minor
+    credit = max(paid_over_statement - open_charges_minor, 0)
+    used = max(outstanding + current_cycle + deferred_minor - credit, 0)
     return BalanceFigures(
         outstanding_minor=outstanding,
         remaining_minimum_minor=max(minimum_payment_minor - paid_minor, 0),
@@ -113,6 +137,7 @@ def compute_balance(
         deferred_minor=deferred_minor,
         used_minor=used,
         available_minor=max(credit_limit_minor - used, 0),
+        total_debt_minor=used,
     )
 
 

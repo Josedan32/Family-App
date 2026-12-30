@@ -1,8 +1,10 @@
 from datetime import date, datetime
+from decimal import Decimal
 from uuid import UUID
 
 from sqlalchemy import (
     BigInteger,
+    Boolean,
     CheckConstraint,
     Date,
     DateTime,
@@ -13,6 +15,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    false,
     func,
 )
 from sqlalchemy.dialects.postgresql import ENUM as PgEnum
@@ -22,6 +25,13 @@ from sqlalchemy.orm import Mapped, mapped_column
 from family_api.db.base import Base, TimestampMixin
 
 credit_card_status = PgEnum("active", "cancelled", name="credit_card_status", create_type=False)
+credit_card_minimum_method = PgEnum(
+    "installments", "percentage", name="credit_card_minimum_method", create_type=False
+)
+credit_card_purchase_kind = PgEnum(
+    "purchase", "advance", "charge", "opening",
+    name="credit_card_purchase_kind", create_type=False,
+)
 
 
 class CreditCard(Base, TimestampMixin):
@@ -37,9 +47,17 @@ class CreditCard(Base, TimestampMixin):
             name="ck_credit_card_floor_positive",
         ),
         CheckConstraint(
-            "statement_cutoff_day BETWEEN 1 AND 28", name="ck_credit_card_cutoff_day"
+            "statement_cutoff_day BETWEEN 1 AND 31", name="ck_credit_card_cutoff_day"
         ),
         CheckConstraint("payment_due_days > 0", name="ck_credit_card_due_days_positive"),
+        CheckConstraint(
+            "advance_rate_monthly_pct IS NULL OR advance_rate_monthly_pct >= 0",
+            name="ck_credit_card_advance_rate_nonneg",
+        ),
+        CheckConstraint(
+            "management_fee_minor IS NULL OR management_fee_minor > 0",
+            name="ck_credit_card_fee_positive",
+        ),
     )
 
     id: Mapped[UUID] = mapped_column(PgUUID(as_uuid=True), primary_key=True)
@@ -60,6 +78,15 @@ class CreditCard(Base, TimestampMixin):
     statement_cutoff_day: Mapped[int] = mapped_column(SmallInteger, nullable=False)
     payment_due_days: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default="15")
     status: Mapped[str] = mapped_column(credit_card_status, nullable=False, server_default="active")
+    minimum_method: Mapped[str] = mapped_column(
+        credit_card_minimum_method, nullable=False, server_default="installments"
+    )
+    interest_from_purchase: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=false()
+    )
+    # Empty means advances pay the ordinary rate.
+    advance_rate_monthly_pct: Mapped[Decimal | None] = mapped_column(Numeric(5, 2), nullable=True)
+    management_fee_minor: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
 
 
 class CreditCardPurchase(Base, TimestampMixin):
@@ -81,6 +108,9 @@ class CreditCardPurchase(Base, TimestampMixin):
             "installment_amount_minor IS NULL OR installment_amount_minor > 0",
             name="ck_ccp_installment_amount_positive",
         ),
+        CheckConstraint(
+            "monthly_rate_pct IS NULL OR monthly_rate_pct >= 0", name="ck_ccp_rate_nonneg"
+        ),
         Index("ix_ccp_card_purchased_on", "card_id", "purchased_on"),
     )
 
@@ -100,6 +130,20 @@ class CreditCardPurchase(Base, TimestampMixin):
     first_installment_on: Mapped[date | None] = mapped_column(Date, nullable=True)
     # When it counts toward a cycle. Empty means on its own date.
     counts_on: Mapped[date | None] = mapped_column(Date, nullable=True)
+
+    kind: Mapped[str] = mapped_column(
+        credit_card_purchase_kind, nullable=False, server_default="purchase"
+    )
+    # The card's rate when it was recorded. Empty means the purchase bills
+    # `installment_amount_minor` as it is, with no interest on top.
+    monthly_rate_pct: Mapped[Decimal | None] = mapped_column(Numeric(5, 2), nullable=True)
+    settled_by_payment_id: Mapped[UUID | None] = mapped_column(
+        PgUUID(as_uuid=True),
+        ForeignKey(
+            "credit_card_payments.id", name="fk_ccp_settled_by_payment", ondelete="SET NULL"
+        ),
+        nullable=True,
+    )
 
     @property
     def counted_on(self) -> date:
@@ -130,7 +174,8 @@ class CreditCardPayment(Base, TimestampMixin):
 
 
 class CreditCardStatement(Base):
-    """Frozen at generation. Never updated after insert (FR-M2-27)."""
+    """Calculated once and never again (FR-M2-27). Only the `confirmed_*`
+    columns, the bank's own figures, are written afterwards (INV-D-14)."""
 
     __tablename__ = "credit_card_statements"
     __table_args__ = (
@@ -143,6 +188,17 @@ class CreditCardStatement(Base):
         CheckConstraint("payments_total_minor >= 0", name="ck_ccs_payments_nonneg"),
         CheckConstraint("closing_balance_minor >= 0", name="ck_ccs_closing_nonneg"),
         CheckConstraint("minimum_payment_minor >= 0", name="ck_ccs_minpay_nonneg"),
+        CheckConstraint("fees_total_minor >= 0", name="ck_ccs_fees_nonneg"),
+        CheckConstraint("credit_balance_minor >= 0", name="ck_ccs_credit_nonneg"),
+        CheckConstraint(
+            "confirmed_minimum_minor >= 0 AND confirmed_total_minor >= 0",
+            name="ck_ccs_confirmed_nonneg",
+        ),
+        CheckConstraint(
+            "num_nonnulls(confirmed_minimum_minor, confirmed_total_minor, "
+            "confirmed_due_on, confirmed_at) IN (0, 4)",
+            name="ck_ccs_confirmed_complete",
+        ),
     )
 
     id: Mapped[UUID] = mapped_column(PgUUID(as_uuid=True), primary_key=True)
@@ -163,3 +219,12 @@ class CreditCardStatement(Base):
     closing_balance_minor: Mapped[int] = mapped_column(BigInteger, nullable=False)
     minimum_payment_minor: Mapped[int] = mapped_column(BigInteger, nullable=False)
     payment_due_on: Mapped[date] = mapped_column(Date, nullable=False)
+    fees_total_minor: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default="0")
+    # What was paid over everything billed. It lowers the next statement.
+    credit_balance_minor: Mapped[int] = mapped_column(
+        BigInteger, nullable=False, server_default="0"
+    )
+    confirmed_minimum_minor: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    confirmed_total_minor: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    confirmed_due_on: Mapped[date | None] = mapped_column(Date, nullable=True)
+    confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

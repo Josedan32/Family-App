@@ -173,7 +173,9 @@ async def test_credit_cards_matrix(client: AsyncClient, viewer_role: str, level:
             "minimum_payment_floor_minor", "statement_cutoff_day", "payment_due_days",
             "status", "currency", "outstanding_minor", "remaining_minimum_minor",
             "current_cycle_balance_minor", "deferred_minor", "available_minor",
-            "credit_used_ratio", "latest_statement",
+            "credit_used_ratio", "latest_statement", "minimum_method",
+            "interest_from_purchase", "advance_rate_monthly_pct", "management_fee_minor",
+            "total_debt_minor", "payment_due_on", "next_cutoff_on", "next_statement_minor",
         }
 
 
