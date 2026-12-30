@@ -9,15 +9,14 @@ import { DebtForm } from "@/components/finance/DebtForm";
 import { TransactionForm } from "@/components/finance/TransactionForm";
 import type { CreditCard } from "@/lib/creditCards";
 
-let searchParams = new URLSearchParams();
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
-  useSearchParams: () => searchParams,
+  useSearchParams: () => new URLSearchParams(),
   usePathname: () => "/",
 }));
 
 import { ProfileForm } from "../(app)/ajustes/perfil/ProfileForm";
-import FinanzasPage from "../(personal)/finanzas/page";
+import { FinanceLists } from "../(personal)/finanzas/FinanceLists";
 import { NewExpenseButton } from "../(app)/hogar/gastos/NewExpenseButton";
 import { MemberList } from "../(app)/hogar/MemberList";
 import { ChoreAdminClient } from "../(app)/tareas/admin/ChoreAdminClient";
@@ -63,7 +62,7 @@ const FIELDS: [string, ReactNode, string | RegExp, number, (() => void)?][] = [
   ],
   [
     "goal",
-    <FinanzasPage key="g" />,
+    <FinanceLists key="g" tab="savings" />,
     "Nombre",
     80,
     () => fireEvent.click(screen.getByLabelText("Crear una meta")),
@@ -86,7 +85,6 @@ const FIELDS: [string, ReactNode, string | RegExp, number, (() => void)?][] = [
 
 describe("text fields stop at the API's limit", () => {
   beforeEach(() => {
-    searchParams = new URLSearchParams("tab=savings");
     vi.stubGlobal("fetch", vi.fn(async () => Response.json([])));
   });
   afterEach(() => {

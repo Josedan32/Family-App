@@ -44,11 +44,10 @@ Entra como **Daniel** salvo que una sección diga lo contrario.
 
 ## 1. Textos quitados
 
-1. En el **Dashboard** (inicio), debajo de "Totales del hogar", ya no debe
-   aparecer la frase "Los totales del hogar incluyen a todos los miembros."
-2. En una tarjeta de miembro con "Gastos personales por categoría" (sección
-   3 de esta guía te lleva ahí), tampoco debe aparecer la frase "Un gasto
-   con más de una categoría cuenta completo en cada una...".
+1. En **Inicio** no debe aparecer la tarjeta "Totales del hogar" ni la frase
+   "Los totales del hogar incluyen a todos los miembros."
+2. En la página de un miembro (`/hogar/miembros/[id]`) tampoco debe aparecer
+   la frase "Un gasto con más de una categoría cuenta completo en cada una...".
 
 ---
 
@@ -61,7 +60,7 @@ Entra como **Daniel** salvo que una sección diga lo contrario.
    círculo (foto o iniciales), y **cada miembro debe tener un color
    distinto** de forma consistente (recarga la página y confirma que el
    color de cada quien no cambia).
-3. En el **Dashboard**, cada tarjeta de miembro debe mostrar el mismo
+3. En **Inicio**, cada tarjeta de miembro debe mostrar el mismo
    avatar (antes solo mostraba la inicial sin color).
 4. Ve a **Tareas**. En cada tarea del listado debe verse el avatar de la
    persona asignada junto a su nombre (antes solo se veían los puntos de
@@ -145,7 +144,7 @@ Entra como **Daniel** salvo que una sección diga lo contrario.
 
 ## 7. Categorías: selector compacto
 
-1. Ve a **Finanzas → Nuevo gasto** (o ingreso). El selector de categorías
+1. Ve a **Personal → Finanzas**, al registro rápido. El selector de categorías
    ya no debe ser una grilla rígida de 3 columnas que ocupa media pantalla
    — debe verse como chips que fluyen y se ajustan al ancho.
 2. Si hay más de 8 categorías, debe aparecer un chip **"+N más"** al
@@ -156,31 +155,31 @@ Entra como **Daniel** salvo que una sección diga lo contrario.
 
 ---
 
-## 8. Resumen mensual en tiempo real y colapsable
+## 8. Resumen del mes en tiempo real
 
-1. En **Finanzas**, con la tarjeta "Resumen mensual" **expandida**,
-   registra un ingreso o un gasto nuevo sin recargar la página ni cambiar
-   de pestaña — las cifras del resumen deben actualizarse solas.
-2. Repite abonando a un ahorro y pagando una deuda — ambos movimientos
-   deben reflejarse en el resumen sin refrescar.
-3. Haz clic en el encabezado "Resumen mensual" — debe **colapsarse**,
-   mostrando solo el monto "Restante" a la derecha; vuelve a hacer clic
-   para expandirlo.
-4. Con el resumen expandido, verifica que Ingresos, Gastos, Ahorrado y
-   Pagos de deuda tengan cada uno el color de su módulo (verde, rojo,
-   azul, naranja — los mismos que ya usan el dashboard y las tarjetas).
+1. En **Personal → Finanzas**, registra un ingreso o un gasto nuevo sin
+   recargar la página — "Ingresos", "Gastos" y "Te queda" deben actualizarse
+   solos.
+2. Abona a un ahorro y paga una deuda, y vuelve a **Finanzas** — ambos deben
+   verse en el detalle de "Te queda" sin refrescar.
 
 ---
 
-## 9. Gastos por categoría, por persona: desplegable
+## 9. Familia muestra solo lo del hogar
 
-1. En el **Dashboard**, abre tu propia tarjeta, o la de un miembro con sus
-   gastos en **Público**, que tenga varias categorías de gasto personal. En
-   **Resumen** la sección no aparece: solo se ve el total.
-2. La sección "Gastos personales por categoría" debe verse **colapsada**
-   por defecto (solo el título con una flechita ▸).
-3. Haz clic — debe desplegarse mostrando las categorías; vuelve a hacer
-   clic para ocultarlas de nuevo.
+1. **Inicio** va en este orden: aviso de sorteo (si hay), Aporte del hogar,
+   Pozo, Gastos del hogar por categoría y Miembros.
+2. Cada tarjeta de miembro muestra cuánto aportó en el periodo abierto, su
+   cuota y cuánto le falta, con las mismas cifras de **Aportes**. No muestra
+   ingresos, gastos, ahorros ni deudas.
+3. Registra un gasto en **Personal → Finanzas** — ninguna cifra de Inicio
+   debe cambiar.
+4. Registra otro con la casilla **"Fue mi aporte al hogar"** marcada — debe
+   salir una vez en Movimientos como "Gasto del hogar", una vez en **Gastos
+   del hogar**, y sumar a tu aporte. El saldo del pozo no cambia.
+5. Cierra el periodo y repite el paso 4 — debe pedirte abrir uno en Aportes o
+   desmarcar la casilla, sin borrar lo que escribiste. En Inicio, en lugar de
+   Aporte del hogar, debe salir "No hay un periodo de aportes abierto".
 
 ---
 
@@ -219,12 +218,10 @@ Entra como **Daniel** salvo que una sección diga lo contrario.
 
 ## 12. Modal → página en formularios grandes
 
-1. En **Finanzas**, pestaña "Gastos" o "Ingresos", pulsa el botón **+**
-   (o "Registrar un gasto/ingreso" si la lista está vacía) — debe
-   **navegar a una página nueva** (`/finanzas/nuevo?kind=...`), no abrir
-   un modal/sheet.
-2. Completa el formulario y guarda — debe devolverte a **Finanzas** en la
-   pestaña correspondiente, con el movimiento ya en la lista.
+1. Abre `/finanzas`, `/finanzas/nuevo` y `/finanzas/movimientos` — las tres
+   deben llevarte a **Personal → Finanzas**. Con `?mes=2026-08`, en agosto.
+2. Abre un movimiento en `/finanzas/movimientos/[id]` y elimínalo — debe
+   devolverte a **Personal → Finanzas** en el mes de ese movimiento.
 3. En la pestaña "Deudas", pulsa el botón **+** — debe llevarte a
    `/finanzas/deudas/nueva` como página completa (con el plan de cuotas
    desplegable abajo si lo activas), no a un modal.

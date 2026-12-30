@@ -100,6 +100,39 @@ describe("TransactionForm", () => {
     });
   });
 
+  it("stays open after an invalid save, keeps what was typed and explains in Spanish", async () => {
+    const onDone = vi.fn();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) =>
+        String(url).includes("/categories")
+          ? Response.json([{ id: "c1", name: "Comida", kind: "expense" }])
+          : Response.json(
+              { detail: [{ type: "string_too_long", loc: ["body", "name"] }] },
+              { status: 422 },
+            ),
+      ),
+    );
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <TransactionForm kind="expense" currency="COP" onDone={onDone} />
+      </QueryClientProvider>,
+    );
+    fireEvent.click(await screen.findByText("Comida"));
+    fireEvent.change(screen.getByLabelText("Monto"), { target: { value: "15000" } });
+    fireEvent.change(screen.getByLabelText("Nombre (opcional)"), { target: { value: "Almuerzo" } });
+    fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+
+    await waitFor(() =>
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "Hay un dato que no es válido. Revisa el formulario.",
+      ),
+    );
+    expect(onDone).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("Nombre (opcional)")).toHaveValue("Almuerzo");
+    expect(screen.getByLabelText("Monto")).toHaveValue("15.000");
+  });
+
   describe("editing", () => {
     const existing = {
       id: "t1",

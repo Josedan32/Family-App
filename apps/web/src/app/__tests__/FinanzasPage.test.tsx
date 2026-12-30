@@ -1,36 +1,40 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-let search = "";
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
-  useSearchParams: () => new URLSearchParams(search),
+  redirect: (url: string) => {
+    throw new Error(`redirect ${url}`);
+  },
 }));
 
+import MovementsPage from "../(personal)/finanzas/movimientos/page";
+import NewTransactionPage from "../(personal)/finanzas/nuevo/page";
 import FinanzasPage from "../(personal)/finanzas/page";
 
-let requests: string[];
+/** What Next hands to a page for that query string. */
+const query = (search: string) => ({
+  searchParams: Promise.resolve(
+    Object.fromEntries(
+      [...new Set(new URLSearchParams(search).keys())].map((key) => {
+        const values = new URLSearchParams(search).getAll(key);
+        return [key, values.length > 1 ? values : values[0]];
+      }),
+    ),
+  ),
+});
 
-function show(query: string) {
-  search = query;
+async function show(search: string) {
+  const page = await FinanzasPage(query(search));
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <FinanzasPage />
+      {page}
     </QueryClientProvider>,
   );
 }
 
-beforeEach(() => {
-  requests = [];
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async (url: string) => {
-      requests.push(String(url));
-      return Response.json(String(url).includes("transactions") ? { items: [], next_cursor: null } : []);
-    }),
-  );
-});
+beforeEach(() => vi.stubGlobal("fetch", vi.fn(async () => Response.json([]))));
 afterEach(() => vi.unstubAllGlobals());
 
 describe("FinanzasPage", () => {
@@ -38,29 +42,16 @@ describe("FinanzasPage", () => {
     ["savings", "Ahorros", "Crear una meta"],
     ["debts", "Deudas", "Registrar una deuda"],
   ])("is a page of its own for %s, with nothing that depends on the month", async (tab, title, create) => {
-    show(`tab=${tab}`);
+    await show(`tab=${tab}&mes=2026-08`);
 
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(title);
     expect((await screen.findAllByRole("button", { name: create })).length).toBeGreaterThan(0);
     expect(screen.queryByRole("tablist")).toBeNull();
     expect(screen.queryByRole("button", { name: "Mes anterior" })).toBeNull();
-    expect(requests.some((url) => url.includes("monthly-summary"))).toBe(false);
-  });
-
-  it.each(["tab=income", "tab=expense", ""])("keeps the month and two tabs for %j", (query) => {
-    show(query);
-
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Finanzas");
-    expect(screen.getByRole("button", { name: "Mes anterior" })).toBeInTheDocument();
-    expect(within(screen.getByRole("tablist")).getAllByRole("tab").map((t) => t.textContent)).toEqual([
-      "Ingresos",
-      "Gastos",
-    ]);
-    expect(requests.some((url) => url.includes("monthly-summary"))).toBe(true);
   });
 
   it("offers the loans next to the cards, only among debts", async () => {
-    show("tab=debts");
+    await show("tab=debts");
     expect(await screen.findByRole("link", { name: /Tarjetas de crédito/ })).toHaveAttribute(
       "href", "/finanzas/tarjetas",
     );
@@ -69,8 +60,26 @@ describe("FinanzasPage", () => {
     );
   });
 
-  it.each(["tab=savings", "tab=income", "tab=expense"])("does not offer the loans on %s", (query) => {
-    show(query);
+  it("does not offer the loans among savings", async () => {
+    await show("tab=savings");
     expect(screen.queryByRole("link", { name: /Préstamos/ })).toBeNull();
+  });
+});
+
+describe("the retired screens", () => {
+  it.each([
+    ["/finanzas", FinanzasPage, ["", "tab=income", "tab=expense", "tab=otra", "tab=savings&tab=debts"]],
+    ["/finanzas/nuevo", NewTransactionPage, ["", "kind=income"]],
+    ["/finanzas/movimientos", MovementsPage, [""]],
+  ])("%s leads to the personal finances", async (_, page, searches) => {
+    for (const search of searches) {
+      await expect(page(query(search)), search).rejects.toThrow(/^redirect \/personal\/finanzas$/);
+      await expect(page(query(`${search}&mes=2026-08`)), search).rejects.toThrow(
+        /^redirect \/personal\/finanzas\?mes=2026-08$/,
+      );
+    }
+    for (const mes of ["mes=2026-13", "mes=ayer", "mes=", "mes=2026-08&mes=2026-09"]) {
+      await expect(page(query(mes)), mes).rejects.toThrow(/^redirect \/personal\/finanzas$/);
+    }
   });
 });

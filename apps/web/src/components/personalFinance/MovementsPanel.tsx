@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import { MoneyDisplay } from "@/components/finance/MoneyDisplay";
 import { methodLabel, TransactionsTable } from "@/components/finance/tables";
-import { transactionTitle, type Transaction } from "@/components/finance/TransactionRow";
+import { transactionTitle, type Transaction } from "@/components/finance/transaction";
 import { derivedSource } from "@/components/finance/transactionSource";
 import { Button } from "@/components/ui/Button";
 import {

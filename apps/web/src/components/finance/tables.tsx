@@ -9,7 +9,7 @@ import type { Goal } from "./GoalCard";
 import { HouseholdExpenseRow, type HouseholdExpense } from "./HouseholdExpenseRow";
 import { MoneyDisplay } from "./MoneyDisplay";
 import { PAYMENT_METHOD_LABEL } from "./TransactionForm";
-import { transactionTitle, type Transaction } from "./TransactionRow";
+import { transactionTitle, type Transaction } from "./transaction";
 import { derivedSource } from "./transactionSource";
 
 /**

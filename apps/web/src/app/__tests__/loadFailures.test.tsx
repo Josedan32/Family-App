@@ -15,7 +15,6 @@ import { DebtDetailPage } from "@/components/finance/DebtDetailPage";
 import type { Goal } from "@/components/finance/GoalCard";
 import { GoalDetail } from "@/components/finance/GoalDetail";
 import { GoalDetailPage } from "@/components/finance/GoalDetailPage";
-import { MonthlySummaryCard } from "@/components/finance/MonthlySummaryCard";
 import { TransactionDetailView } from "@/components/finance/TransactionDetailView";
 
 import { MyContributions } from "../(app)/aportes/MyContributions";
@@ -23,7 +22,6 @@ import { DebtsPanel } from "../(personal)/finanzas/DebtsPanel";
 import PrestamosPage from "../(personal)/finanzas/prestamos/page";
 import { SavingsPanel } from "../(personal)/finanzas/SavingsPanel";
 import { CardsPanel } from "../(personal)/finanzas/tarjetas/CardsPanel";
-import { TransactionsPanel } from "../(personal)/finanzas/TransactionsPanel";
 import { InvitesSection } from "../(app)/hogar/InvitesSection";
 
 const noop = () => undefined;
@@ -136,15 +134,6 @@ interface View {
 
 const VIEWS: View[] = [
   {
-    name: "transactions",
-    node: <TransactionsPanel kind="expense" month="2020-01" onCreate={noop} />,
-    path: /\/me\/transactions\?/,
-    data: { items: [movement], next_cursor: null },
-    shown: "Mercado",
-    empty: { items: [], next_cursor: null },
-    emptyText: "No hay gastos en enero 2020.",
-  },
-  {
     name: "savings",
     node: <SavingsPanel onCreate={noop} />,
     path: /\/me\/savings-goals$/,
@@ -191,24 +180,6 @@ const VIEWS: View[] = [
     shown: /Ver extracto y movimientos/,
     empty: [],
     emptyText: "Aún no tienes tarjetas",
-  },
-  {
-    name: "monthly summary",
-    node: <MonthlySummaryCard endpoint="/me/monthly-summary" period="2026-09" />,
-    path: /\/me\/monthly-summary/,
-    data: {
-      period: "2026-09",
-      currency: "COP",
-      income_minor: 1_000_000,
-      expenses_minor: 100_000,
-      saved_minor: 0,
-      debt_payments_minor: 0,
-      remaining_minor: 900_000,
-      status: "healthy",
-    },
-    shown: "Saludable",
-    empty: null,
-    emptyText: "No hay datos para este mes.",
   },
   {
     name: "goal activity",
@@ -420,17 +391,4 @@ it("keeps the credit cards link when the debts cannot load", async () => {
     "href",
     "/finanzas/tarjetas",
   );
-});
-
-it("shows the monthly summary's failure on a phone, where it starts collapsed", async () => {
-  vi.stubGlobal("matchMedia", () => ({
-    matches: false,
-    addEventListener: noop,
-    removeEventListener: noop,
-  }));
-  const summary = VIEWS.find((view) => view.name === "monthly summary")!;
-  serve(summary, failure);
-  show(summary);
-  expect(await screen.findByText(ERROR)).toBeInTheDocument();
-  vi.unstubAllGlobals();
 });

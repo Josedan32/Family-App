@@ -48,7 +48,6 @@ describe("deriveBreadcrumb", () => {
     ["/finanzas/tarjetas/c1/extractos", [["Deudas", "/finanzas?tab=debts"], ["Tarjetas", "/finanzas/tarjetas"], ["Detalle", "/finanzas/tarjetas/c1"], ["Extractos"]]],
     ["/finanzas/prestamos", [["Deudas", "/finanzas?tab=debts"], ["Préstamos"]]],
     ["/finanzas/movimientos/t1", [["Finanzas", "/personal/finanzas"], ["Detalle"]]],
-    ["/finanzas/nuevo", [["Finanzas", "/personal/finanzas"], ["Nuevo"]]],
   ])("leads from %s back to its menu section", (pathname, trail) => {
     // The last crumb is the page itself, so it carries its own address.
     expect(deriveBreadcrumb(pathname)).toEqual(

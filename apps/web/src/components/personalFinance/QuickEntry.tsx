@@ -179,7 +179,7 @@ export function QuickEntry({
     },
     onSettled: () => {
       submitting.current = false;
-      for (const queryKey of [PERSONAL_FINANCE_KEY, ["transactions"], ["monthly-summary"]]) {
+      for (const queryKey of [PERSONAL_FINANCE_KEY, ["transactions"]]) {
         void queryClient.invalidateQueries({ queryKey });
       }
     },

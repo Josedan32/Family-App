@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 
-import type { Transaction } from "@/components/finance/TransactionRow";
+import type { Transaction } from "@/components/finance/transaction";
 import { clientFetch } from "@/lib/api/client";
 
 import { PERSONAL_FINANCE_KEY } from "./useFinanceOverview";

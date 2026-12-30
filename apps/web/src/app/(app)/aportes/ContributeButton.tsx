@@ -63,7 +63,6 @@ export function ContributeButton({
       }),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["transactions"] });
-      await queryClient.invalidateQueries({ queryKey: ["monthly-summary"] });
       setOpen(false);
       setCategoryIds([]);
       pushToast({ message: "Aporte registrado", type: "success" });

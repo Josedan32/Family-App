@@ -64,7 +64,6 @@ export function DebtDetail({ debt, onDeleted }: { debt: Debt; onDeleted: () => v
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["debts"] });
       await queryClient.invalidateQueries({ queryKey: ["debt-detail", debt.id] });
-      await queryClient.invalidateQueries({ queryKey: ["monthly-summary"] });
       setAmount(0);
       setNote("");
       setPaymentMethod("cash");

@@ -1,7 +1,15 @@
-import { STATUS_COPY } from "@/components/finance/MonthlySummaryCard";
 import { formatMoney } from "@/lib/money";
 
 import type { FinanceOverview } from "./useFinanceOverview";
+
+export const STATUS_COPY: Record<
+  FinanceOverview["summary"]["status"],
+  { label: string; className: string }
+> = {
+  healthy: { label: "Saludable", className: "text-success" },
+  tight: { label: "Ajustado", className: "text-warning" },
+  overspent: { label: "En descubierto", className: "text-danger" },
+};
 
 function Kpi({
   label,

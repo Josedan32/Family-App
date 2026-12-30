@@ -50,13 +50,21 @@ are and what iOS users expect.
 
 | Space | Tab | Opens | Stays active on |
 | ----- | --- | ----- | --------------- |
-| Personal | Finanzas | `/personal/finanzas` | `/finanzas` (income and expenses), `/finanzas/nuevo`, `/finanzas/movimientos/*` |
+| Personal | Finanzas | `/personal/finanzas` | `/finanzas/movimientos/*` |
 | Personal | Ahorros | `/finanzas?tab=savings` | `/finanzas/ahorros/*` |
 | Personal | Deudas | `/finanzas?tab=debts` | `/finanzas/deudas/*`, `/finanzas/tarjetas/*`, `/finanzas/prestamos` |
 | Familia | Inicio | `/` | |
 | Familia | Pozo | `/aportes` | `/aportes/*`, `/hogar/gastos` |
 | Familia | Tareas | `/tareas` | `/tareas/*`, `/ajustes/ausencias` |
 | Familia | Hogar | `/hogar` | `/hogar/miembros/*` |
+
+`/finanzas` without one of those tabs, `/finanzas/nuevo` and
+`/finanzas/movimientos` are old addresses: they redirect to
+`/personal/finanzas`, keeping a valid `?mes=`.
+
+**Personal money stays in Personal.** The family space shows shared money only:
+contributions, the pot and the household ledger. The one exception is
+`/hogar/miembros/[id]`, which shows what that member chose to share.
 
 `locate()` in `lib/navigation.ts` decides the active tab for every menu. Never
 compare paths inside a menu.
@@ -240,7 +248,7 @@ iOS's own picker beats anything custom), `Textarea`, `Switch`, `Badge`,
 `Avatar`, `Card`, `Sheet` (full-screen on mobile, modal ≥ md), `Tabs`,
 `EmptyState`, `Skeleton`, `Toast`.
 
-**Domain** — `MoneyDisplay`, `TransactionRow`, `TransactionForm`, `CategoryPill`,
+**Domain** — `MoneyDisplay`, `TransactionForm`, `CategoryPill`,
 `GoalCard` (with progress ring), `DebtCard`, `LoanCard` (renders from the
 caller's perspective — receivable or payable from the same row), `MemberCard`,
 `MemberAvatarGroup`, `ContributionProgress`, `VisibilityBadge`,
@@ -256,9 +264,10 @@ caller's perspective — receivable or payable from the same row), `MemberCard`,
 | ----- | ------ |
 | `/login`, `/registro` | Auth |
 | `/onboarding/hogar` | Create a household or join with a code |
-| `/` | Dashboard — household totals, contribution progress, member cards |
-| `/finanzas` | Own ledger: tabs for Ingresos, Gastos, Ahorros, Deudas |
-| `/finanzas/nuevo` | Create a transaction (sheet) |
+| `/` | Family home — contribution progress, pot, household expenses by category, each member's contribution to the open period |
+| `/personal/finanzas` | Own income and expenses, with the quick entry (see §9C) |
+| `/finanzas?tab=savings`, `/finanzas?tab=debts` | Own savings goals; own debts, cards and loans |
+| `/finanzas/movimientos/[id]` | One movement: detail, edit, delete |
 | `/finanzas/prestamos` | Loans between members, both perspectives |
 | `/aportes` | Current contribution period, per-member progress, record a contribution |
 | `/hogar` | Members, roles, invite codes |
