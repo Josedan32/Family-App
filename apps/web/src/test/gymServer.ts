@@ -3,6 +3,8 @@ import { vi } from "vitest";
 import type { ExerciseList } from "@/lib/gym/exercises";
 import type { Routine } from "@/lib/gym/routineDraft";
 
+import { sessionApi } from "./gymSessionServer";
+
 type Failure = { status: number; type: string; title: string } | "offline" | null;
 
 const entry = (
@@ -32,6 +34,7 @@ export function gymServer(start: { routines?: Routine[]; unit?: "lb" | "kg" } = 
     /** Lets this many changes through; the next one finds no connection. */
     failAfter: null as number | null,
     calls: [] as { method: string; path: string; body: unknown }[],
+    api: sessionApi(),
   };
   const named = (line: { exercise_key: string | null; custom_exercise_id: string | null }) => {
     const known = CATALOG.find((e) => e.key === line.exercise_key)
@@ -44,6 +47,7 @@ export function gymServer(start: { routines?: Routine[]; unit?: "lb" | "kg" } = 
     const path = url.replace("/api/proxy/me/hub/gym", "");
     const body = init?.body ? JSON.parse(String(init.body)) : undefined;
     state.calls.push({ method, path, body });
+    if (path.startsWith("/sessions")) return state.api.answer(method, path, body);
     if (method !== "GET" && state.failAfter !== null) {
       state.failAfter -= 1;
       if (state.failAfter < 0) {

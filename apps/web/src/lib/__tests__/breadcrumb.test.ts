@@ -59,6 +59,8 @@ describe("deriveBreadcrumb", () => {
     ["/personal/gym/ejercicios", "Ejercicios"],
     ["/personal/gym/rutinas/r1", "Rutina"],
     ["/personal/gym/importar", "Importar"],
+    ["/personal/gym/sesion/s1", "Entrenamiento"],
+    ["/personal/gym/historial", "Historial"],
   ])("leads from %s back to the gym", (pathname, label) => {
     expect(deriveBreadcrumb(pathname)).toEqual([
       { href: "/personal/gym", label: "Gym" },

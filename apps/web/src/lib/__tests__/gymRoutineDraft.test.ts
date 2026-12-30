@@ -17,12 +17,12 @@ const saved: Routine = {
     {
       exercise_key: "k1", custom_exercise_id: null, name: "Ejercicio 1", measure: "reps",
       equipment: "dumbbell", sets: 4, target_min: 8, target_max: 12, rir_min: 1, rir_max: 2,
-      failure_sets: 1, rest_seconds: 90, start_weight_g: 7938, note: "Codos quietos",
+      failure_sets: 1, rest_seconds: 90, start_weight_g: 7938, note: "Codos quietos", last_time: null,
     },
     {
       exercise_key: null, custom_exercise_id: "c1", name: "Plancha", measure: "time",
       equipment: "body_only", sets: 3, target_min: 30, target_max: 30, rir_min: null, rir_max: null,
-      failure_sets: 0, rest_seconds: null, start_weight_g: null, note: null,
+      failure_sets: 0, rest_seconds: null, start_weight_g: null, note: null, last_time: null,
     },
   ],
 };
