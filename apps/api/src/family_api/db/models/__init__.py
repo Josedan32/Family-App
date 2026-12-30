@@ -20,13 +20,13 @@ from family_api.db.models.savings import SavingsEntry, SavingsGoal
 from family_api.db.models.seeded import Category, VisibilitySetting
 from family_api.db.models.transaction import Transaction
 from family_api.db.models.transaction_category import TransactionCategory
-from family_api.db.models.user import RefreshToken, User
+from family_api.db.models.user import PasswordResetToken, RefreshToken, User
 
 __all__ = [
     "Category", "CategoryBudget", "Chore", "ChoreAssignment", "ChoreCycle", "ChoreCycleView",
     "Contribution", "ContributionPeriod", "ContributionPledge", "Debt", "DebtPayment",
     "EffortAdjustment", "Household", "HouseholdExpense", "HouseholdMember",
     "InviteCode", "MemberAbsence", "MemberLoan", "MemberLoanPayment",
-    "RefreshToken", "SavingsEntry", "SavingsGoal", "Transaction",
+    "PasswordResetToken", "RefreshToken", "SavingsEntry", "SavingsGoal", "Transaction",
     "TransactionCategory", "User", "VisibilitySetting",
 ]

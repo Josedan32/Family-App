@@ -13,7 +13,7 @@ Related: `docs/visibility-rules.md`, `docs/data-model.md`
 
 | Topic | Rule |
 | ----- | ---- |
-| Auth | `Authorization: Bearer <access_token>` on everything except `/auth/register`, `/auth/login`, `/auth/refresh`. |
+| Auth | `Authorization: Bearer <access_token>` on everything except `/auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout`, `/auth/forgot-password`, `/auth/reset-password`. |
 | Money in JSON | `{"amount_minor": 2000000, "currency": "COP"}`. Integers only. **Never a decimal, never a formatted string.** Formatting is the client's job. |
 | Dates | Financial dates `"2026-09-02"`. Timestamps RFC 3339 UTC `"2026-09-02T14:03:00Z"`. |
 | Periods | `?period=2026-09` (a month) or `?from=&to=` (explicit dates). Boundaries computed in the household timezone. |
@@ -43,6 +43,8 @@ Related: `docs/visibility-rules.md`, `docs/data-model.md`
 | `invalid_credentials` | 401 | Login failed. Identical for bad email and bad password. |
 | `token_expired` | 401 | Access token expired; refresh. |
 | `token_reused` | 401 | A rotated refresh token was used after its grace period. That session is revoked; the member's other devices are not. |
+| `reset_link_invalid` | 400 | The password reset link expired, was used or cancelled, or never existed. Uniform across all of them. |
+| `email_unavailable` | 503 | The API has no email configuration. Same answer for every address. |
 | `not_visible` | 403 | Visibility denial. **Uniform across every denial reason.** |
 | `forbidden_role` | 403 | The action requires a role the member lacks. |
 | `not_found` | 404 | Resource absent, and its absence is not itself sensitive. |
@@ -70,9 +72,15 @@ Related: `docs/visibility-rules.md`, `docs/data-model.md`
 | `POST` | `/auth/login` | `{email, password}` → `200` + token pair. Rate limited, uniform failure. |
 | `POST` | `/auth/refresh` | `{refresh_token}` → new pair. **Rotates**: the old token still renews the same session for 30 s after its first rotation, so simultaneous requests all succeed. After that, using it returns `token_reused` and revokes that session. Any token of a closed session returns `token_expired`. |
 | `POST` | `/auth/logout` | Closes the session: revokes every refresh token of the presented one's session. |
+| `POST` | `/auth/change-password` | `{current_password, new_password}` → `204`. Closes every session, cancels pending reset links and emails a notice. |
+| `POST` | `/auth/forgot-password` | `{email}` → `202` with an empty body, always. The account is looked up after answering, so neither the answer nor its timing says whether it exists. At most 3 links per hour and 5 per day per account; past that, still `202` and nothing is sent. |
+| `POST` | `/auth/reset-password` | `{token, new_password}` → `204`, or `400 reset_link_invalid`. The link works once, for 30 minutes. Same effects as a password change; a `422` does not spend the link. |
 | `GET` | `/auth/me` | The user, their membership, role, household, and their own visibility settings. `personal_hub_enabled` says whether to show the personal hub. |
 
 Access token TTL 15 min, refresh 30 days.
+
+The two recovery routes are limited to 30 requests per minute each, counted
+apart from sign-in so that using them up never blocks it.
 
 ---
 

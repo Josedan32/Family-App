@@ -5,7 +5,7 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from family_api.config import get_settings
-from family_api.db.models.user import RefreshToken, User
+from family_api.db.models.user import PasswordResetToken, RefreshToken, User
 from family_api.errors import (
     AlreadyInHouseholdError,
     IncorrectPasswordError,
@@ -68,6 +68,17 @@ async def login(session: AsyncSession, email: str, password: str) -> TokenPair:
         # Identical for unknown email and wrong password (H-08).
         raise InvalidCredentialsError
     return await _issue_pair(session, user.id, new_id())
+
+
+async def lock_user(session: AsyncSession, user_id: UUID) -> User:
+    """The user as it is now, held until the transaction ends."""
+    result = await session.scalars(
+        select(User)
+        .where(User.id == user_id)
+        .with_for_update(key_share=True)
+        .execution_options(populate_existing=True)
+    )
+    return result.one()
 
 
 async def _lock_token(session: AsyncSession, raw_token: str) -> RefreshToken | None:
@@ -155,17 +166,31 @@ async def rotate_refresh(session: AsyncSession, raw_token: str) -> TokenPair:
 async def change_password(
     session: AsyncSession, user: User, current_password: str, new_password: str
 ) -> None:
+    # Locked before checking: a reset that just finished has made the password
+    # this request was loaded with an old one.
+    user = await lock_user(session, user.id)
     if not verify_password(current_password, user.password_hash):
         raise IncorrectPasswordError
-    # Flushed ahead of the update below, this locks the row `_lock_token` waits
-    # for: a renewal in flight finishes first, and its new token is revoked too.
+    await replace_password(session, user, new_password)
+
+
+async def replace_password(session: AsyncSession, user: User, new_password: str) -> None:
+    """Set the password and cancel every session and pending reset link.
+
+    The caller holds `lock_user`, the row `_lock_token` waits for: a renewal in
+    flight has finished, and its new token is revoked here too.
+    """
+    now = datetime.now(UTC)
     user.password_hash = hash_password(new_password)
-    await session.flush()
-    # A password change must end every existing session, not just future ones.
     await session.execute(
         update(RefreshToken)
         .where(RefreshToken.user_id == user.id, RefreshToken.revoked_at.is_(None))
-        .values(revoked_at=datetime.now(UTC))
+        .values(revoked_at=now)
+    )
+    await session.execute(
+        update(PasswordResetToken)
+        .where(PasswordResetToken.user_id == user.id, PasswordResetToken.used_at.is_(None))
+        .values(used_at=now)
     )
 
 

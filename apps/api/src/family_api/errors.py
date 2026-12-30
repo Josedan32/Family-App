@@ -104,6 +104,20 @@ class IncorrectPasswordError(DomainError):
     title = "La contraseña actual no es correcta"
 
 
+class ResetLinkInvalidError(DomainError):
+    """Uniform on purpose: expired, used and invented links look the same."""
+
+    type_slug = "reset_link_invalid"
+    status = 400
+    title = "Este enlace ya no sirve"
+
+
+class EmailUnavailableError(DomainError):
+    type_slug = "email_unavailable"
+    status = 503
+    title = "Ahora no podemos enviar correos"
+
+
 class PhotoTooLargeError(DomainError):
     type_slug = "photo_too_large"
     status = 400
