@@ -3,8 +3,9 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+const push = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), back: vi.fn() }),
+  useRouter: () => ({ push, refresh: vi.fn(), back: vi.fn() }),
   usePathname: () => "/finanzas/tarjetas/c1",
 }));
 
@@ -104,6 +105,7 @@ function Wrapped({ children }: { children: ReactNode }) {
 afterEach(() => {
   cleanup();
   clientFetch.mockReset();
+  push.mockReset();
 });
 
 /** Presses delete and accepts the question. */
@@ -137,6 +139,114 @@ describe("CardDetailPage", () => {
     await deleteAndConfirm(button);
     await waitFor(() => expect(deletes()).toHaveLength(1));
     expect(deletes()[0][0]).toBe(`/me/credit-cards/c1${path}`);
+  });
+
+  it("leads with what is left to pay, and repeats neither the way back nor the buttons", async () => {
+    respondWith(detail);
+    render(<Wrapped><CardDetailPage id="c1" /></Wrapped>);
+    expect(await screen.findByTestId("card-to-pay")).toHaveTextContent("184.230");
+    expect(screen.queryByRole("link", { name: /Tarjetas/ })).not.toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Registrar pago" })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "Agregar compra" })).toHaveLength(1);
+  });
+
+  it("says what is left of a plan, since its installments are not all equal", async () => {
+    respondWith(detail);
+    render(<Wrapped><CardDetailPage id="c1" /></Wrapped>);
+    expect(await screen.findByText(/^Cuota 3 de 6/)).toHaveTextContent("Cuota 3 de 6 · faltan $ 540.000");
+  });
+
+  it("calls a settled plan paid instead of counting zero left", async () => {
+    respondWith({ ...detail, purchases: [{ ...detail.purchases[2], remaining_minor: 0 }] });
+    render(<Wrapped><CardDetailPage id="c1" /></Wrapped>);
+    expect(await screen.findByText(/^Cuota 3 de 6/)).toHaveTextContent(/^Cuota 3 de 6 · ya pagada$/);
+  });
+
+  it("draws no progress for something paid in one go", async () => {
+    respondWith({
+      ...detail,
+      purchases: [makePurchase({ id: "p1", description: "Mercado", installments_total: 1 })],
+    });
+    render(<Wrapped><CardDetailPage id="c1" /></Wrapped>);
+    await screen.findByText("Mercado");
+    expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
+    expect(screen.queryByText(/a 1 cuotas/)).not.toBeInTheDocument();
+  });
+
+  it("compares the statement with the bank's from here too", async () => {
+    respondWith(detail);
+    render(<Wrapped><CardDetailPage id="c1" /></Wrapped>);
+    fireEvent.click(await screen.findByRole("button", { name: "Comparar" }));
+    expect(screen.getByRole("dialog", { name: "Comparar con tu extracto" })).toBeInTheDocument();
+  });
+
+  it("edits the card with its current terms", async () => {
+    respondWith(detail);
+    render(<Wrapped><CardDetailPage id="c1" /></Wrapped>);
+    fireEvent.click(await screen.findByRole("button", { name: "Editar" }));
+    const dialog = screen.getByRole("dialog", { name: "Editar tarjeta" });
+    expect(within(dialog).getByLabelText("Nombre")).toHaveValue("Visa del día a día");
+  });
+
+  const patches = () => clientFetch.mock.calls.filter(([, init]) => init?.method === "PATCH");
+  const paidOff = { ...detail, total_debt_minor: 0, outstanding_minor: 0, remaining_minimum_minor: 0 };
+
+  it("cancels a card without debt, after asking, and goes back to the list", async () => {
+    respondWith(paidOff);
+    render(<Wrapped><CardDetailPage id="c1" /></Wrapped>);
+    fireEvent.click(await screen.findByRole("button", { name: "Cancelar tarjeta" }));
+    const dialog = screen.getByRole("dialog", { name: "¿Cancelar esta tarjeta?" });
+    expect(dialog).toHaveTextContent("Visa del día a día");
+    expect(patches()).toEqual([]);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Sí, cancelar" }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/finanzas/tarjetas"));
+    expect(patches()[0][0]).toBe("/me/credit-cards/c1");
+    expect(JSON.parse(patches()[0][1].body)).toEqual({ status: "cancelled" });
+  });
+
+  it("does not offer to cancel a card with debt, only to pay it", async () => {
+    respondWith(detail);
+    render(<Wrapped><CardDetailPage id="c1" /></Wrapped>);
+    fireEvent.click(await screen.findByRole("button", { name: "Cancelar tarjeta" }));
+    const dialog = screen.getByRole("dialog", { name: "Primero paga la deuda" });
+    expect(dialog).toHaveTextContent("2.467.200");
+    expect(screen.queryByRole("button", { name: "Sí, cancelar" })).not.toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Registrar pago" }));
+    expect(screen.getByRole("dialog", { name: "Registrar pago" })).toBeInTheDocument();
+    expect(patches()).toEqual([]);
+  });
+
+  it("stays and says why when the API refuses to cancel", async () => {
+    respondWith(paidOff, (_path, init) =>
+      init?.method === "PATCH"
+        ? Promise.reject(new ApiError({ type: "credit_card_has_balance", title: "x", status: 409 }))
+        : undefined,
+    );
+    render(<Wrapped><CardDetailPage id="c1" /></Wrapped>);
+    fireEvent.click(await screen.findByRole("button", { name: "Cancelar tarjeta" }));
+    fireEvent.click(screen.getByRole("button", { name: "Sí, cancelar" }));
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("shows a past statement with its charges and the bank's own figures", async () => {
+    respondWith({
+      ...detail,
+      statements: [
+        {
+          ...statementAug,
+          fees_total_minor: 25_000,
+          confirmed_minimum_minor: 118_000,
+          confirmed_total_minor: 1_150_000,
+          confirmed_due_on: "2026-09-03",
+        },
+      ],
+    });
+    render(<Wrapped><CardDetailPage id="c1" /></Wrapped>);
+    fireEvent.click(await screen.findByRole("tab", { name: "Extractos" }));
+    const panel = screen.getByRole("tabpanel");
+    for (const text of ["Manejo y cargos", "25.000", "118.000", "1.150.000", "3 sep 2026", "Con las cifras de tu banco"])
+      expect(panel).toHaveTextContent(text);
   });
 
   it("lists open-cycle purchases as deletable and billed ones as locked", async () => {
@@ -309,9 +419,9 @@ describe("CardDetailPage", () => {
     respondWith({ ...detail, status: "cancelled", outstanding_minor: 0, remaining_minimum_minor: 0 });
     render(<Wrapped><CardDetailPage id="c1" /></Wrapped>);
     await screen.findByText(/Cancelada/);
-    expect(screen.queryByRole("button", { name: "Registrar compra" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Agregar compra" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Registrar pago" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Borrar compra/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Borrar compra|Editar|Cancelar/ })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("tab", { name: "Extractos" }));
     expect(screen.getAllByText(/Pago mínimo/).length).toBeGreaterThan(0);
   });
@@ -320,13 +430,13 @@ describe("CardDetailPage", () => {
     respondWith({ ...detail, latest_statement: null, statements: [], outstanding_minor: 0, remaining_minimum_minor: 0 });
     render(<Wrapped><CardDetailPage id="c1" /></Wrapped>);
     expect(await screen.findByText("Visa del día a día")).toBeInTheDocument();
-    expect(screen.queryByText("Extracto más reciente")).not.toBeInTheDocument();
+    expect(screen.getByText(/Tu primer extracto cierra el/)).toBeInTheDocument();
   });
 
   it("opens the purchase form from the sticky action", async () => {
     respondWith(detail);
     render(<Wrapped><CardDetailPage id="c1" /></Wrapped>);
-    fireEvent.click(await screen.findByRole("button", { name: "Registrar compra" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Agregar compra" }));
     expect(await screen.findByRole("dialog", { name: "Agregar a la tarjeta" })).toBeInTheDocument();
   });
 

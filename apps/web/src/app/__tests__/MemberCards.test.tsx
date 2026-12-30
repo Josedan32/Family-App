@@ -18,15 +18,18 @@ const card = makeCard();
 afterEach(cleanup);
 
 describe("MemberCards", () => {
-  it("public: shows tiles and the latest statement, with no write actions", () => {
+  it("public: shows what they owe and until when, with no write actions", () => {
     render(
       <MemberCards state="detail" memberId="m1" memberName="Mamá" cards={[card]} today="2026-09-30" />,
     );
     expect(screen.getByText("Público")).toBeInTheDocument();
     expect(screen.getByRole("group", { name: "Visa del día a día" })).toBeInTheDocument();
-    expect(screen.getByRole("group", { name: /Extracto 16 ago – 15 sep 2026/ })).toBeInTheDocument();
+    expect(screen.getByTestId("card-to-pay")).toHaveTextContent("184.230");
+    expect(screen.getByText(/^Paga antes del/)).toBeInTheDocument();
+    for (const title of ["Cupo disponible", "Toda la deuda", "Próximo extracto"])
+      expect(screen.getByText(title)).toBeInTheDocument();
     expect(screen.getByText(/Solo lectura. Mamá comparte esta sección./)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Registrar|Nueva|Borrar/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Registrar|Agregar|Nueva|Borrar|Editar|Cancelar|Comparar/ })).not.toBeInTheDocument();
   });
 
   it("public: links only back to the member profile, never to the owner's card page", () => {

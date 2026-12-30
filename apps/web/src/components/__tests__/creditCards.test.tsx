@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { makeCard, makeStatement } from "@/test/creditCards";
@@ -7,9 +7,7 @@ import { CardTile } from "../creditCards/CardTile";
 import { CreditPanel } from "../creditCards/CreditPanel";
 import { NextStatementPanel } from "../creditCards/NextStatementPanel";
 import { PaymentPanel } from "../creditCards/PaymentPanel";
-import { StatementSummary } from "../creditCards/StatementSummary";
 
-const statement = makeStatement();
 const card = makeCard();
 const covered = makeCard({ remaining_minimum_minor: 0 });
 
@@ -245,17 +243,5 @@ describe("NextStatementPanel", () => {
     expect(panel).toHaveTextContent(
       "Va sumando hasta el corte del 15 de octubre. Lo que compres desde el 16 de octubre pasa al siguiente.",
     );
-  });
-});
-
-describe("StatementSummary", () => {
-  it("shows the whole account as a receipt", () => {
-    render(<StatementSummary statement={statement} currency="COP" />);
-    const box = screen.getByRole("group", { name: /Extracto/ });
-    expect(within(box).getByText("16 ago – 15 sep 2026")).toBeInTheDocument();
-    for (const label of ["Saldo anterior", "Compras", "Cuotas del mes", "Interés cobrado", "Pagos"]) {
-      expect(within(box).getByText(label)).toBeInTheDocument();
-    }
-    expect(within(box).getByText("Saldo del extracto")).toBeInTheDocument();
   });
 });

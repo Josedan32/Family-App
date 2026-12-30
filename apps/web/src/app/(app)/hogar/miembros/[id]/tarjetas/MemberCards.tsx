@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { CardCarousel } from "@/components/creditCards/CardCarousel";
-import { StatementSummary } from "@/components/creditCards/StatementSummary";
+import { CreditPanel } from "@/components/creditCards/CreditPanel";
+import { NextStatementPanel } from "@/components/creditCards/NextStatementPanel";
+import { PaymentPanel } from "@/components/creditCards/PaymentPanel";
 import { MoneyDisplay } from "@/components/finance/MoneyDisplay";
 import { VisibilityBadge } from "@/components/privacy/VisibilityBadge";
 import { Card } from "@/components/ui/Card";
@@ -36,13 +38,9 @@ function ReadOnlyCards({
   return (
     <div className="flex flex-col gap-3.5">
       <CardCarousel cards={cards} today={today} selectedId={selected.id} onSelect={setSelectedId} />
-      {selected.latest_statement ? (
-        <StatementSummary
-          statement={selected.latest_statement}
-          currency={selected.currency}
-          today={today}
-        />
-      ) : null}
+      <PaymentPanel card={selected} today={today} />
+      <CreditPanel card={selected} />
+      <NextStatementPanel card={selected} />
       <p className="text-[0.8125rem] text-text-muted">
         Solo lectura. {memberName} comparte esta sección.
       </p>
@@ -98,7 +96,7 @@ export function MemberCards(props: MemberCardsProps) {
     <div className="flex flex-col gap-5">
       <div className="flex items-end gap-2">
         <div className="flex flex-1 flex-col">
-          <Link href={`/hogar/miembros/${memberId}`} className="text-[0.8125rem] text-text-muted">
+          <Link href={`/hogar/miembros/${memberId}`} className="flex min-h-11 items-center self-start text-[0.8125rem] text-text-muted">
             ‹ {memberName}
           </Link>
           <h1 className="text-2xl font-bold tracking-tight">Tarjetas de crédito</h1>

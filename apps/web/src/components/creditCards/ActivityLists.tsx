@@ -14,7 +14,7 @@ import {
 } from "@/lib/creditCards";
 import { formatDateRange, formatDayMonth, formatDayMonthYear } from "@/lib/dates";
 
-import { StatementListItem } from "./StatementSummary";
+import { StatementListItem } from "./StatementListItem";
 
 interface ListProps {
   card: CreditCardDetail;
@@ -124,8 +124,14 @@ function PlanProgress({
       </div>
       <span className="tabular text-xs text-text-muted">
         {billed > 0 ? label : `Sin cuotas facturadas de ${total}`} ·{" "}
-        <MoneyDisplay amountMinor={purchase.installment_amount_minor ?? 0} currency={currency} />{" "}
-        cada una
+        {purchase.remaining_minor === 0 ? (
+          "ya pagada"
+        ) : (
+          <>
+            faltan{" "}
+            <MoneyDisplay amountMinor={purchase.remaining_minor ?? 0} currency={currency} />
+          </>
+        )}
       </span>
     </div>
   );
@@ -139,10 +145,11 @@ export function PurchasesTab({ card, editable, onDelete }: ListProps) {
 
   const row = (purchase: CreditCardPurchase, locked: boolean) => {
     const category = purchase.category_id ? categoryNames.get(purchase.category_id) : undefined;
+    const inInstallments = (purchase.installments_total ?? 1) > 1;
     const parts = [
       formatDayMonth(purchase.purchased_on),
       category,
-      purchase.installments_total ? `a ${purchase.installments_total} cuotas` : undefined,
+      inInstallments ? `a ${purchase.installments_total} cuotas` : undefined,
     ].filter(Boolean);
     return (
       <EntryRow
@@ -161,7 +168,7 @@ export function PurchasesTab({ card, editable, onDelete }: ListProps) {
         deleteLabel={`Borrar compra ${purchase.description}`}
         onDelete={editable && onDelete ? () => onDelete(purchase.id) : undefined}
         footer={
-          purchase.installments_total ? (
+          inInstallments ? (
             <PlanProgress
               purchase={purchase}
               billed={purchase.installments_billed}
