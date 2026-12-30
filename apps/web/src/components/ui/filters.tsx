@@ -40,11 +40,21 @@ export function SearchField({
   );
 }
 
-export function FilterButton({ count, onClick }: { count: number; onClick: () => void }) {
+export function FilterButton({
+  count,
+  onClick,
+  expanded,
+}: {
+  count: number;
+  onClick: () => void;
+  /** Only when it unfolds the filters in place, instead of opening a sheet. */
+  expanded?: boolean;
+}) {
   return (
     <button
       type="button"
       onClick={onClick}
+      aria-expanded={expanded}
       aria-label={count ? `Filtros, ${count} activos` : "Filtros"}
       className={`relative flex min-h-11 flex-none items-center gap-1 rounded-xl border px-3 max-sm:w-11 max-sm:justify-center max-sm:px-0 text-sm font-semibold ${
         count ? "border-brand bg-brand-tint text-brand" : "border-border bg-surface text-text"

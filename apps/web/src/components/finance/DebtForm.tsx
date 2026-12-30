@@ -69,7 +69,7 @@ export function DebtForm({ onDone }: { onDone: () => void }) {
 
   return (
     <form
-      className="flex flex-col gap-5"
+      className="flex flex-col gap-4"
       onSubmit={(event) => {
         event.preventDefault();
         setNameTouched(true);
@@ -117,7 +117,7 @@ export function DebtForm({ onDone }: { onDone: () => void }) {
         onChange={(e) => setInterestRate(e.target.value)}
       />
       <Input
-        label="Día de corte (opcional)"
+        label="Día de pago (opcional)"
         type="number"
         min={1}
         max={31}
@@ -132,7 +132,7 @@ export function DebtForm({ onDone }: { onDone: () => void }) {
         kind="debt"
       />
 
-      <label className="flex items-center gap-2.5 text-sm font-medium">
+      <label className="flex items-center gap-2 text-sm font-medium">
         <input
           type="checkbox"
           checked={hasPlan}
@@ -143,7 +143,7 @@ export function DebtForm({ onDone }: { onDone: () => void }) {
       </label>
 
       {hasPlan ? (
-        <div className="flex flex-col gap-5 rounded-xl border border-border p-3.5">
+        <div className="flex flex-col gap-4 rounded-xl border border-border p-4">
           <Input
             label="Número de cuotas"
             type="number"

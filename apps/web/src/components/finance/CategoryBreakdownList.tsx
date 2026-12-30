@@ -14,7 +14,7 @@ export function CategoryBreakdownList({
   currency: string;
 }) {
   if (rows.length === 0) {
-    return <p className="text-xs text-text-muted">Sin gastos en este periodo.</p>;
+    return <p className="text-xs text-text-muted">Sin gastos este mes.</p>;
   }
   const max = Math.max(...rows.map((row) => row.amount_minor));
 

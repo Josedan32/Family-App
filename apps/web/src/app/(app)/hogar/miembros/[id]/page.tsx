@@ -8,6 +8,7 @@ import { VisibilityBadge, type Level } from "@/components/privacy/VisibilityBadg
 import { Avatar } from "@/components/ui/Avatar";
 import { Card } from "@/components/ui/Card";
 import {
+  IconChevronRight,
   IconArrowDownLeft,
   IconArrowUpRight,
   IconCreditCard,
@@ -89,6 +90,54 @@ async function moduleData<T>(path: string): Promise<T | null> {
   }
 }
 
+/** How many movements `/members/{id}/income` and `/expenses` send at most. They
+ *  do not say whether there were more. */
+const MOVEMENTS_LIMIT = 50;
+
+function Figure({
+  label,
+  amountMinor,
+  currency,
+}: {
+  label: string;
+  amountMinor: number;
+  currency: string;
+}) {
+  return (
+    <div className="flex flex-col gap-1">
+      <span className="text-xs text-text-muted">{label}</span>
+      <MoneyDisplay
+        amountMinor={amountMinor}
+        currency={currency}
+        className="text-[min(2.5rem,11.5vw)] font-bold"
+      />
+    </div>
+  );
+}
+
+function Nothing({ children }: { children: React.ReactNode }) {
+  return <p className="text-sm text-text-muted">{children}</p>;
+}
+
+/** At the public level the API sends movements and no total. A sum of the first
+ *  page would pass for the month's, so past the limit there is no figure. */
+function MonthTotal({ list }: { list: TransactionList }) {
+  if (list.items.length >= MOVEMENTS_LIMIT) {
+    return (
+      <p className="text-sm text-text-muted">
+        Este mes tiene {MOVEMENTS_LIMIT} movimientos o más. Aún no podemos mostrar el total aquí.
+      </p>
+    );
+  }
+  return (
+    <Figure
+      label="Total del mes"
+      amountMinor={list.items.reduce((sum, item) => sum + item.amount_minor, 0)}
+      currency="COP"
+    />
+  );
+}
+
 const GLYPH: Record<string, IconComponent> = {
   Ingresos: IconArrowDownLeft,
   Gastos: IconArrowUpRight,
@@ -117,8 +166,8 @@ function SummaryOrDetail({
   const Glyph = GLYPH[label];
 
   return (
-    <Card className="flex flex-col gap-3.5">
-      <div className="flex items-center gap-3">
+    <Card className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center gap-2">
         <h2 className="flex flex-1 items-center gap-2 text-lg font-semibold">
           <span className={color}>
             <Glyph />
@@ -170,9 +219,9 @@ export default async function MemberProfilePage({
   const contribution = period?.members.find((row) => row.member_id === id);
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-4">
       <PageHeader />
-      <div className="flex items-center gap-3.5">
+      <div className="flex items-center gap-2">
         <Avatar
           displayName={member?.display_name ?? "—"}
           photoUrl={member?.photo_url}
@@ -180,7 +229,7 @@ export default async function MemberProfilePage({
           size="lg"
         />
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">{member?.display_name ?? "—"}</h1>
+          <h1 className="text-[1.75rem] font-bold tracking-tight">{member?.display_name ?? "—"}</h1>
           <p className="text-sm text-text-muted">
             {member?.relationship}
             {member?.age !== null && member?.age !== undefined ? ` · ${member.age} años` : ""}
@@ -195,30 +244,9 @@ export default async function MemberProfilePage({
         state={moduleState(income, isMoneyTotal)}
         renderSummary={() => {
           const total = income as MoneyTotal;
-          return (
-            <div className="flex flex-col gap-1">
-              <span className="text-xs text-text-muted">Total del mes</span>
-              <MoneyDisplay
-                amountMinor={total.total_minor}
-                currency={total.currency}
-                className="text-[2.5rem] font-bold"
-              />
-            </div>
-          );
+          return <Figure label="Total del mes" amountMinor={total.total_minor} currency={total.currency} />;
         }}
-        renderDetail={() => {
-          const list = income as TransactionList;
-          return (
-            <div className="flex flex-col gap-1">
-              <span className="text-xs text-text-muted">Total del mes</span>
-              <MoneyDisplay
-                amountMinor={list.items.reduce((sum, t) => sum + t.amount_minor, 0)}
-                currency="COP"
-                className="text-[2.5rem] font-bold"
-              />
-            </div>
-          );
-        }}
+        renderDetail={() => <MonthTotal list={income as TransactionList} />}
       />
 
       <SummaryOrDetail
@@ -228,30 +256,9 @@ export default async function MemberProfilePage({
         state={moduleState(expenses, isMoneyTotal)}
         renderSummary={() => {
           const total = expenses as MoneyTotal;
-          return (
-            <div className="flex flex-col gap-1">
-              <span className="text-xs text-text-muted">Total del mes</span>
-              <MoneyDisplay
-                amountMinor={total.total_minor}
-                currency={total.currency}
-                className="text-[2.5rem] font-bold"
-              />
-            </div>
-          );
+          return <Figure label="Total del mes" amountMinor={total.total_minor} currency={total.currency} />;
         }}
-        renderDetail={() => {
-          const list = expenses as TransactionList;
-          return (
-            <div className="flex flex-col gap-1">
-              <span className="text-xs text-text-muted">Total del mes</span>
-              <MoneyDisplay
-                amountMinor={list.items.reduce((sum, t) => sum + t.amount_minor, 0)}
-                currency="COP"
-                className="text-[2.5rem] font-bold"
-              />
-            </div>
-          );
-        }}
+        renderDetail={() => <MonthTotal list={expenses as TransactionList} />}
       />
 
       <SummaryOrDetail
@@ -261,23 +268,15 @@ export default async function MemberProfilePage({
         state={moduleState(savings, isSavingsSummary)}
         renderSummary={() => {
           const total = savings as SavingsSummary;
-          return (
-            <div className="flex flex-col gap-1">
-              <span className="text-xs text-text-muted">Total del mes</span>
-              <MoneyDisplay
-                amountMinor={total.total_balance_minor}
-                currency={total.currency}
-                className="text-[2.5rem] font-bold"
-              />
-            </div>
-          );
+          return <Figure label="Total ahorrado" amountMinor={total.total_balance_minor} currency={total.currency} />;
         }}
         renderDetail={() => {
           const goals = savings as SavingsGoal[];
+          if (!goals.length) return <Nothing>Aún no tiene metas de ahorro.</Nothing>;
           return (
             <ul className="flex flex-col divide-y divide-border">
               {goals.map((goal) => (
-                <li key={goal.id} className="flex items-center justify-between gap-3 py-2.5">
+                <li key={goal.id} className="flex flex-wrap items-center justify-between gap-x-2 py-2">
                   <span className="font-semibold">{goal.name}</span>
                   <MoneyDisplay
                     amountMinor={goal.balance_minor}
@@ -298,24 +297,16 @@ export default async function MemberProfilePage({
         state={moduleState(debts, isDebtSummary)}
         renderSummary={() => {
           const total = debts as DebtSummary;
-          return (
-            <div className="flex flex-col gap-1">
-              <span className="text-xs text-text-muted">Total del mes</span>
-              <MoneyDisplay
-                amountMinor={total.total_outstanding_minor}
-                currency={total.currency}
-                className="text-[2.5rem] font-bold"
-              />
-            </div>
-          );
+          return <Figure label="Saldo pendiente" amountMinor={total.total_outstanding_minor} currency={total.currency} />;
         }}
         renderDetail={() => {
           const rows = debts as DebtItem[];
+          if (!rows.length) return <Nothing>No tiene deudas registradas.</Nothing>;
           return (
             <ul className="flex flex-col divide-y divide-border">
               {rows.map((debt) => (
-                <li key={debt.id} className="flex flex-col gap-0.5 py-2.5">
-                  <div className="flex items-center justify-between gap-3">
+                <li key={debt.id} className="flex flex-col gap-0.5 py-2">
+                  <div className="flex flex-wrap items-center justify-between gap-x-2">
                     <span className="font-semibold">{debt.creditor_label}</span>
                     <MoneyDisplay
                       amountMinor={debt.outstanding_minor}
@@ -337,16 +328,16 @@ export default async function MemberProfilePage({
 
       <Link
         href={`/hogar/miembros/${id}/tarjetas`}
-        className="flex items-center gap-3 rounded-2xl border border-border bg-surface px-4 py-3.5 text-[0.9375rem] font-medium active:bg-surface-sunken"
+        className="hub-card flex items-center gap-2 px-4 py-4 text-base font-medium active:bg-surface-sunken"
       >
         <IconCreditCard className="flex-none text-[1.375rem] text-debt" />
         <span className="min-w-0 flex-1">Tarjetas de crédito</span>
-        <span aria-hidden="true" className="text-text-muted">›</span>
+        <IconChevronRight className="flex-none text-text-muted" />
       </Link>
 
       {contribution ? (
-        <div className="flex items-baseline justify-between gap-3 rounded-2xl border border-border bg-surface-sunken px-4 py-3.5">
-          <span className="text-[0.9375rem] font-medium">Aporte al hogar</span>
+        <div className="flex flex-wrap items-baseline justify-between gap-x-2 rounded-2xl border border-border bg-surface-sunken px-4 py-4">
+          <span className="text-base font-medium">Aporte al hogar</span>
           <MoneyDisplay
             amountMinor={contribution.contributed_minor}
             currency={period!.currency}

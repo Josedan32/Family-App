@@ -47,4 +47,13 @@ describe("LoanCard", () => {
     );
     expect(screen.getByText("Pagado")).toBeInTheDocument();
   });
+
+  it("does not paint a settled loan as money still owed", () => {
+    render(
+      <LoanCard
+        loan={{ ...loan, status: "paid", outstanding_minor: 0, perspective: "borrower" }}
+      />,
+    );
+    expect(screen.getByText(/\$/)).not.toHaveClass("text-debt");
+  });
 });

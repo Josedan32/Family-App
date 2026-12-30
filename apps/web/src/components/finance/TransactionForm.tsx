@@ -175,7 +175,7 @@ export function TransactionForm({
 
   return (
     <form
-      className="flex flex-col gap-5"
+      className="flex flex-col gap-4"
       onSubmit={(event) => {
         event.preventDefault();
         setAmountTouched(true);
@@ -195,7 +195,7 @@ export function TransactionForm({
       />
 
       {canBeContribution ? (
-        <label className="flex items-start gap-3 rounded-xl border border-border bg-surface p-3.5">
+        <label className="flex items-start gap-2 rounded-xl border border-border bg-surface p-4">
           <input
             type="checkbox"
             checked={asContribution}
@@ -229,7 +229,7 @@ export function TransactionForm({
         />
       )}
       {categoryError ? (
-        <p role="alert" className="-mt-3 text-xs font-medium text-danger">
+        <p role="alert" className="-mt-2 text-xs font-medium text-danger">
           {categoryError}
         </p>
       ) : null}
@@ -283,7 +283,7 @@ export function TransactionForm({
 
       {asContribution ? null : (
         <>
-          <label className="flex items-start gap-3 rounded-xl border border-border bg-surface p-3.5">
+          <label className="flex items-start gap-2 rounded-xl border border-border bg-surface p-4">
             <input
               type="checkbox"
               checked={isRecurring}

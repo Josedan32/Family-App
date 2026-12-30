@@ -61,7 +61,7 @@ export function EditPledgesButton({
 
       <Sheet open={open} onClose={() => setOpen(false)} title="Cuotas del periodo">
         <form
-          className="flex flex-col gap-5"
+          className="flex flex-col gap-4"
           onSubmit={(event) => {
             event.preventDefault();
             save.mutate();

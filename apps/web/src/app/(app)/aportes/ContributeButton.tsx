@@ -72,15 +72,13 @@ export function ContributeButton({
 
   return (
     <>
-      <div className="fixed inset-x-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-10 md:static md:inset-x-auto">
-        <Button className="w-full" onClick={() => setOpen(true)}>
-          Registrar mi aporte
-        </Button>
-      </div>
+      <Button className="w-full" onClick={() => setOpen(true)}>
+        Registrar mi aporte
+      </Button>
 
       <Sheet open={open} onClose={() => setOpen(false)} title="Registrar mi aporte">
         <form
-          className="flex flex-col gap-5"
+          className="flex flex-col gap-4"
           onSubmit={(event) => {
             event.preventDefault();
             setAmountTouched(true);

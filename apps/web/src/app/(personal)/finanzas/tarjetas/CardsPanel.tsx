@@ -137,7 +137,7 @@ export function CardsPanel() {
                   sort: event.target.value as CardSort,
                 })
               }
-              className="min-w-0 flex-1 bg-transparent font-semibold outline-none"
+              className="field-bare min-h-11 min-w-0 flex-1 bg-transparent font-semibold outline-none"
             >
               {Object.entries(SORT_LABEL).map(([value, label]) => (
                 <option key={value} value={value}>

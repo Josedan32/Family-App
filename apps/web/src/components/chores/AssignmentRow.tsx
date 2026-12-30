@@ -113,15 +113,15 @@ export function AssignmentRow({
   }
 
   return (
-    <li className="flex flex-col gap-2.5 rounded-2xl border border-border bg-surface p-3.5">
-      <div className="flex items-center gap-3">
+    <li className="flex flex-col gap-2 p-4">
+      <div className="flex flex-wrap items-center gap-2">
         <Avatar
           displayName={assignment.member_name}
           photoUrl={assignment.member_photo_url}
           seed={assignment.member_id}
           size="sm"
         />
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <div className="flex min-w-20 flex-1 flex-col gap-0.5">
           <span className={`font-bold ${done ? "text-text-muted line-through" : ""}`}>
             {assignment.chore_name}
           </span>
@@ -147,7 +147,7 @@ export function AssignmentRow({
           <button
             onClick={() => onComplete(assignment.id)}
             aria-label={`Marcar ${assignment.chore_name} como hecha`}
-            className="min-h-11 flex-none rounded-xl bg-brand px-3.5 text-sm font-semibold text-brand-contrast active:bg-brand-pressed"
+            className="min-h-11 flex-none rounded-xl bg-brand px-4 text-sm font-semibold text-brand-contrast active:bg-brand-pressed"
           >
             Hecha
           </button>
@@ -158,14 +158,14 @@ export function AssignmentRow({
         <button
           onClick={toggleDetail}
           aria-expanded={open}
-          className="self-start text-xs font-semibold text-brand"
+          className="-my-2 self-start text-xs font-semibold text-brand"
         >
           {open ? "Ocultar detalle" : "Ver detalle"}
         </button>
       ) : null}
 
       {open ? (
-        <div className="flex flex-col gap-3 rounded-xl border border-border bg-surface-sunken p-3">
+        <div className="flex flex-col gap-4 rounded-xl border border-border bg-surface-sunken p-4">
           {assignment.chore_requirements.length > 0 ? (
             <div className="flex flex-col gap-1">
               <span className="text-xs font-semibold text-text-muted">
@@ -178,12 +178,12 @@ export function AssignmentRow({
           ) : null}
 
           {assignment.chore_activities.length > 0 ? (
-            <div className="flex flex-col gap-1.5">
+            <div className="flex flex-col gap-2">
               <span className="text-xs font-semibold text-text-muted">Pasos</span>
-              <ul className="flex flex-col gap-1.5 rounded-xl border border-border bg-surface p-2">
+              <ul className="flex flex-col gap-2 rounded-xl border border-border bg-surface p-2">
                 {assignment.chore_activities.map((step) => (
                   <li key={step}>
-                    <label className="flex items-start gap-2.5 text-sm">
+                    <label className="flex items-start gap-2 text-sm">
                       <input
                         type="checkbox"
                         checked={checked.includes(step)}
@@ -214,7 +214,7 @@ export function AssignmentRow({
       {canReassign && !reassigning ? (
         <button
           onClick={() => setReassigning(true)}
-          className="self-start text-xs font-semibold text-brand"
+          className="-my-2 self-start text-xs font-semibold text-brand"
         >
           Reasignar
         </button>
@@ -242,7 +242,7 @@ export function AssignmentRow({
               setReassigning(false);
               if (target !== assignment.member_id) onReassign?.(assignment.id, target);
             }}
-            className="min-h-11 flex-none rounded-xl bg-brand px-3.5 text-sm font-semibold text-brand-contrast active:bg-brand-pressed"
+            className="min-h-11 flex-none rounded-xl bg-brand px-4 text-sm font-semibold text-brand-contrast active:bg-brand-pressed"
           >
             Confirmar
           </button>

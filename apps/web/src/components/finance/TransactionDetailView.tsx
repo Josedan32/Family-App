@@ -7,6 +7,7 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { IconChevronRight } from "@/components/ui/Icons";
 import { LoadError } from "@/components/ui/LoadError";
 import { Sheet } from "@/components/ui/Sheet";
 import { clientFetch } from "@/lib/api/client";
@@ -29,7 +30,7 @@ function DetailRow({ label, children }: { label: string; children: React.ReactNo
   return (
     <div className="flex items-start justify-between gap-4 py-3 first:pt-0 last:pb-0">
       <span className="text-sm text-text-muted">{label}</span>
-      <div className="flex min-w-0 flex-wrap justify-end gap-1.5 text-right text-sm font-medium">
+      <div className="flex min-w-0 flex-wrap justify-end gap-2 text-right text-sm font-medium">
         {children}
       </div>
     </div>
@@ -80,7 +81,7 @@ export function TransactionDetailView({
   });
 
   if (query.isLoading) {
-    return <div className="h-40 animate-pulse rounded-2xl bg-surface-sunken" />;
+    return <div className="h-40 animate-pulse rounded-[20px] bg-surface-sunken" />;
   }
   if (!query.data) {
     return query.error instanceof ApiError && query.error.status === 404 ? (
@@ -107,7 +108,7 @@ export function TransactionDetailView({
   return (
     <div className="flex flex-col gap-4">
       <Card className="flex flex-col items-center gap-2 py-6 text-center">
-        <div className="flex flex-wrap justify-center gap-1.5">
+        <div className="flex flex-wrap justify-center gap-2">
           <span
             className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
               isIncome ? "bg-income/15 text-income" : "bg-expense/15 text-expense"
@@ -125,7 +126,7 @@ export function TransactionDetailView({
           amountMinor={transaction.amount_minor}
           currency={transaction.currency}
           kind={transaction.kind}
-          className="text-[2.25rem] font-bold leading-tight"
+          className="text-[min(2.5rem,11.5vw)] font-bold leading-tight"
         />
         <h1 className="text-lg font-semibold">{transactionTitle(transaction)}</h1>
         <span className="text-sm text-text-muted">
@@ -161,14 +162,18 @@ export function TransactionDetailView({
       </Card>
 
       {derived ? (
-        <Card className="flex flex-col gap-3">
+        <Card className="flex flex-col gap-4">
           <p className="text-sm text-text-muted">{derived.explanation}</p>
-          <Link href={derived.href} className="text-sm font-semibold text-brand">
+          <Link
+            href={derived.href}
+            className="flex min-h-11 items-center gap-1 text-sm font-semibold text-brand"
+          >
             {derived.linkLabel}
+            <IconChevronRight />
           </Link>
         </Card>
       ) : confirmingDelete ? (
-        <Card className="flex flex-col gap-3">
+        <Card className="flex flex-col gap-4">
           <p className="text-sm font-medium">¿Eliminar este movimiento? No se puede deshacer.</p>
           <div className="grid grid-cols-2 gap-2">
             <Button type="button" variant="secondary" onClick={() => setConfirmingDelete(false)}>

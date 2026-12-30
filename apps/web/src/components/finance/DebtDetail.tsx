@@ -7,9 +7,10 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { LoadError } from "@/components/ui/LoadError";
 import { MoneyInput } from "@/components/ui/MoneyInput";
+import { Segmented } from "@/components/ui/Segmented";
 import { ApiError } from "@/lib/api/errors";
 import { clientFetch } from "@/lib/api/client";
-import { todayLocal } from "@/lib/dates";
+import { formatDayMonthYear, todayLocal } from "@/lib/dates";
 import { pushToast } from "@/lib/toast";
 
 import type { Debt } from "./DebtCard";
@@ -91,52 +92,52 @@ export function DebtDetail({ debt, onDeleted }: { debt: Debt; onDeleted: () => v
   const canPay = debt.status !== "paid";
 
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-border bg-surface-sunken p-3.5">
+    <div className="hub-card flex flex-col gap-4 p-4">
       <div className="flex flex-col gap-1 text-sm">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-2">
           <span className="text-text-muted">Deuda original</span>
           <MoneyDisplay amountMinor={debt.principal_minor} currency={debt.currency} />
         </div>
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-2">
           <span className="text-text-muted">Saldo pendiente</span>
           <MoneyDisplay amountMinor={debt.outstanding_minor} currency={debt.currency} kind="debt" />
         </div>
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-2">
           <span className="text-text-muted">Total abonado</span>
           <MoneyDisplay amountMinor={debt.paid_total_minor} currency={debt.currency} />
         </div>
         {debt.annual_interest_rate !== null ? (
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-x-2">
             <span className="text-text-muted">Tasa de interés anual</span>
             <span>{debt.annual_interest_rate}%</span>
           </div>
         ) : null}
         {debt.minimum_payment_minor ? (
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-x-2">
             <span className="text-text-muted">Pago mínimo mensual</span>
             <MoneyDisplay amountMinor={debt.minimum_payment_minor} currency={debt.currency} />
           </div>
         ) : null}
         {debt.due_day ? (
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-text-muted">Día de corte</span>
+          <div className="flex flex-wrap items-center justify-between gap-x-2">
+            <span className="text-text-muted">Día de pago</span>
             <span>{debt.due_day}</span>
           </div>
         ) : null}
       </div>
 
-      <div className="flex flex-col gap-2 border-t border-border pt-3">
+      <div className="flex flex-col gap-2 border-t border-border pt-4">
         <span className="text-xs font-semibold uppercase tracking-wide text-text-muted">
           Pagos registrados
         </span>
         {detail.isLoading ? null : !detail.data ? (
           <LoadError onRetry={() => void detail.refetch()} />
         ) : detail.data.payments.length ? (
-          <ul className="flex flex-col gap-1.5">
+          <ul className="flex flex-col gap-2">
             {detail.data.payments.map((payment) => (
-              <li key={payment.id} className="flex items-center justify-between text-sm">
+              <li key={payment.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
                 <span className="text-text-muted">
-                  {payment.paid_on} · {PAYMENT_METHOD_LABEL[payment.payment_method]}
+                  {formatDayMonthYear(payment.paid_on)} · {PAYMENT_METHOD_LABEL[payment.payment_method]}
                   {payment.note ? ` · ${payment.note}` : ""}
                 </span>
                 <MoneyDisplay amountMinor={payment.amount_minor} currency={debt.currency} />
@@ -150,7 +151,7 @@ export function DebtDetail({ debt, onDeleted }: { debt: Debt; onDeleted: () => v
 
       {canPay ? (
         <form
-          className="flex flex-col gap-3 border-t border-border pt-3"
+          className="flex flex-col gap-4 border-t border-border pt-4"
           onSubmit={(event) => {
             event.preventDefault();
             pay.mutate();
@@ -172,27 +173,15 @@ export function DebtDetail({ debt, onDeleted }: { debt: Debt; onDeleted: () => v
             <span className="text-xs font-semibold uppercase tracking-wide text-text-muted">
               Método de pago
             </span>
-            <div role="radiogroup" aria-label="Método de pago" className="grid grid-cols-3 gap-2">
-              {PAYMENT_METHODS.map((value) => {
-                const selected = paymentMethod === value;
-                return (
-                  <button
-                    key={value}
-                    type="button"
-                    role="radio"
-                    aria-checked={selected}
-                    onClick={() => setPaymentMethod(value)}
-                    className={`min-h-[48px] rounded-xl border px-1 text-sm font-medium ${
-                      selected
-                        ? "border-brand bg-brand font-bold text-brand-contrast"
-                        : "border-border bg-surface text-text active:bg-surface-sunken"
-                    }`}
-                  >
-                    {PAYMENT_METHOD_LABEL[value]}
-                  </button>
-                );
-              })}
-            </div>
+            <Segmented
+              label="Método de pago"
+              options={PAYMENT_METHODS.map((value) => ({
+                value,
+                label: PAYMENT_METHOD_LABEL[value],
+              }))}
+              value={paymentMethod}
+              onChange={setPaymentMethod}
+            />
           </div>
           {pay.isError ? (
             <p role="alert" className="text-sm text-danger">
@@ -205,7 +194,7 @@ export function DebtDetail({ debt, onDeleted }: { debt: Debt; onDeleted: () => v
         </form>
       ) : null}
 
-      <div className="flex flex-col gap-2 border-t border-border pt-3">
+      <div className="flex flex-col gap-2 border-t border-border pt-4">
         {deleteError ? (
           <p role="alert" className="text-sm text-danger">
             {deleteError}

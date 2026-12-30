@@ -94,7 +94,14 @@ describe("AbsenceForm", () => {
 
     renderForm();
     fireEvent.click(screen.getByRole("button", { name: "Quitar" }));
+    expect(fetchMock).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Sí, quitar" }));
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+  });
+
+  it("shows an absence as a list item, with readable dates", () => {
+    renderForm();
+    expect(screen.getByRole("listitem")).toHaveTextContent("1 sep 2026 – 14 sep 2026");
   });
 });

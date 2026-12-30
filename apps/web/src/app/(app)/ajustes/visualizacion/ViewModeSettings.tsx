@@ -1,5 +1,6 @@
 "use client";
 
+import { Segmented } from "@/components/ui/Segmented";
 import { setViewMode, useViewMode, type ViewMode } from "@/lib/viewMode";
 
 const OPTIONS: { value: ViewMode; label: string; description: string }[] = [
@@ -19,27 +20,11 @@ export function ViewModeSettings() {
   const mode = useViewMode();
 
   return (
-    <div role="radiogroup" aria-label="Cómo ver las listas" className="flex flex-col gap-2">
-      {OPTIONS.map((option) => {
-        const selected = mode === option.value;
-        return (
-          <button
-            key={option.value}
-            type="button"
-            role="radio"
-            aria-checked={selected}
-            onClick={() => setViewMode(option.value)}
-            className={`flex flex-col gap-0.5 rounded-xl border p-3.5 text-left ${
-              selected ? "border-brand bg-brand-tint" : "border-border bg-surface"
-            }`}
-          >
-            <span className={`font-semibold ${selected ? "text-brand" : ""}`}>{option.label}</span>
-            <span className={`text-sm ${selected ? "text-text" : "text-text-muted"}`}>
-              {option.description}
-            </span>
-          </button>
-        );
-      })}
+    <div className="flex flex-col gap-2">
+      <Segmented label="Cómo ver las listas" options={OPTIONS} value={mode} onChange={setViewMode} />
+      <p className="text-sm text-text-muted">
+        {OPTIONS.find((option) => option.value === mode)?.description}
+      </p>
     </div>
   );
 }

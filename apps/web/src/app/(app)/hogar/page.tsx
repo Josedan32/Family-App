@@ -21,7 +21,7 @@ export default async function HogarPage() {
     <div className="flex flex-col gap-6">
       <h1 className="text-[1.75rem] font-bold tracking-tight">{household.name}</h1>
 
-      <div className="flex flex-col gap-2.5">
+      <div className="flex flex-col gap-2">
         <h2 className="text-xs font-semibold uppercase tracking-wide text-text-muted">
           Miembros
         </h2>

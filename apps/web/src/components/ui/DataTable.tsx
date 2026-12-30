@@ -57,7 +57,7 @@ export function DataTable<Row>({
   const span = columns.length + (opens ? 1 : 0);
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-border bg-surface md:overflow-x-auto">
+    <div className="hub-card overflow-hidden md:overflow-x-auto">
       <table className="w-full border-collapse text-sm md:min-w-[36rem]">
         <caption className="sr-only">{caption}</caption>
         <thead>

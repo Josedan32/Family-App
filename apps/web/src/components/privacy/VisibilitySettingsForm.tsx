@@ -50,7 +50,7 @@ export function VisibilitySettingsForm({ initial }: { initial: VisibilitySetting
   return (
     <div className="flex flex-col gap-4">
       {MODULES.map(({ key, label }) => (
-        <div key={key} className="flex flex-col gap-1.5 rounded-2xl border border-border bg-surface p-3.5">
+        <div key={key} className="hub-card flex flex-col gap-2 p-4">
           <div className="flex items-center justify-between">
             <label htmlFor={key} className="font-medium">
               {label}
@@ -79,7 +79,7 @@ export function VisibilitySettingsForm({ initial }: { initial: VisibilitySetting
 
       {/* Verbatim from the API so this copy cannot drift from the rules
           it describes (FR-M3-08). */}
-      <section className="flex flex-col gap-2 rounded-2xl bg-surface-sunken p-3.5">
+      <section className="flex flex-col gap-2 rounded-2xl bg-surface-sunken p-4">
         {initial.disclosures.map((text) => (
           <p key={text} className="text-sm text-text-muted">
             {text}

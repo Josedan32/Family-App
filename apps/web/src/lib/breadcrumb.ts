@@ -58,6 +58,21 @@ function financeTrail([section, id, page]: string[], pathname: string): Crumb[] 
 export function deriveBreadcrumb(pathname: string): Crumb[] {
   const segments = pathname.split("/").filter(Boolean);
   if (segments[0] === "finanzas") return financeTrail(segments.slice(1), pathname);
+  // Reached from Tareas, although its address hangs from the settings.
+  if (segments[0] === "ajustes" && segments[1] === "ausencias") {
+    return [
+      { href: "/tareas", label: "Tareas" },
+      { href: "/ajustes/ausencias", label: "Ausencias" },
+    ];
+  }
+  if (segments[1] === "miembros" && segments[3] === "tarjetas") {
+    const member = `/hogar/miembros/${segments[2]}`;
+    return [
+      { href: "/hogar", label: "Hogar" },
+      { href: member, label: "Perfil" },
+      { href: `${member}/tarjetas`, label: "Tarjetas" },
+    ];
+  }
   const crumbs: Crumb[] = [];
   let href = "";
   for (const segment of segments) {

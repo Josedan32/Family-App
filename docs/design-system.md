@@ -36,7 +36,16 @@ Mobile-first. Breakpoints are Tailwind defaults; only two matter in Phase 1.
 
 Content gutter `1rem` on mobile, `1.5rem` from `md` up. Space goes in multiples
 of 8px. 4px is only for what reads as one thing: an icon and its text, or two
-lines of the same item.
+lines of the same item. The padding inside a control is its own business.
+
+**What a page is about comes first.** On a phone, settings, links and summaries
+that are not for today go after it, folded if they are long. Filters fold behind
+`FilterButton`.
+
+**Text at 200 % must fit at 390px.** A row with a name and an amount uses
+`flex-wrap`: the amount goes down a line, and is never cut. A long name takes two
+lines (`line-clamp-2`), not an ellipsis on the first. A button in a row that wraps
+needs `!min-w-fit`, or the global 44px minimum lets it shrink under its own text.
 
 ---
 
@@ -86,8 +95,13 @@ labels always visible; the personal space has its tabs in the header.
 **Nothing floats over the content**: a button above the tab bar covers whatever
 amount is under it. In the personal space, recording a movement is the fourth
 item of the bottom bar, `Registrar movimiento`; it is an action, so it never
-marks a tab. It opens `?registrar=1` on `/personal/finanzas`. Creating a goal or
-a debt is a button next to the page's title.
+marks a tab. It opens `?registrar=1` on `/personal/finanzas`. Creating anything
+else (a goal, a debt, a household expense, a chore) is an `AddButton` by the
+page's title, in both spaces.
+
+**One way back**: `PageHeader`, an arrow and the trail from `lib/breadcrumb.ts`.
+A page reached from somewhere its address does not say, such as
+`/ajustes/ausencias`, gets its trail there. No page writes its own back link.
 
 **A panel worth coming back to lives in the address** (`useUrlPanel` in
 `lib/urlPanel.ts`): `?ver=movimientos` and `?registrar=1`. Back closes it instead
@@ -128,7 +142,7 @@ Semantic names only — no component may reference a raw hex value.
 | `--success` | `#137333` | `#4ADE80` | Done, healthy, paid |
 | `--chart-neutral` | `#C9C9CF` | `#48484C` | Expenses in the split bar of the month |
 | `--glass` | `rgb(255 255 255 / 0.72)` | `rgb(28 28 30 / 0.72)` | Header, tab bar and sheets of the personal space |
-| `--card-shadow` | two soft layers | `none` | Cards of the personal space |
+| `--card-shadow` | two soft layers | `none` | Every card, through `hub-card` |
 
 Each block also sets `color-scheme`, so native date pickers and selects follow
 the theme.
@@ -183,9 +197,11 @@ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
 | `label` | 14px, 500 | Rows of a list, buttons, form labels |
 | `caption` | 12px, 400 | Dates, helper text, tab labels |
 
-No other size, and nothing below 12px. The personal finances page follows this;
-older screens move to it as they are touched. A long amount goes down a size:
-it is never cut.
+No other size, and nothing below 12px; `typeScale.test.ts` checks it. Tailwind
+has no class for 22, 28 and 40px: write `text-[1.375rem]`, `text-[1.75rem]` and
+`text-[2.5rem]`, the only sizes written out. A long amount goes down a size, or
+follows the screen with `min(2.5rem, 11.5vw)`: it is never cut. The credit card
+pages (`/finanzas/tarjetas`) have not moved to this scale yet.
 
 **Monetary figures use tabular numerals** (`font-variant-numeric: tabular-nums`).
 Without it, columns of amounts visibly jitter and comparison gets harder.
@@ -268,6 +284,21 @@ caller's perspective — receivable or payable from the same row), `MemberCard`,
 
 **Layout** — `AppShell`, `BottomTabBar`, `Sidebar`, `PageHeader`.
 
+### One of each
+
+| Thing | Rule |
+| ----- | ---- |
+| Card | `Card`, or the `hub-card` class: 20px corners, `--card-shadow`, `p-4`. `flush` when it holds a list. Rows inside a card are divided by a line; they are not cards. |
+| Field | Sunken background, 12px corners, `--outline`. `globals.css` does it for every field; `field-bare` is for one inside a box that already is the field. |
+| One choice out of a few | `Segmented`. The chosen one is lifted and in `--brand`. |
+| Views of a page | `Tabs`, or `LinkTabs` when each has its address. Same look. |
+| Filters | Chips; the chosen one is filled with `--brand`. |
+| Quiet action | `--brand-tint` behind `--brand` text. Never to say that something is chosen. |
+| Closing, removing, revoking | `ConfirmButton`: it asks in place and the focus goes to "No". |
+| Date | "30 dic 2026", from `lib/dates.ts`. Never `2026-12-30`. |
+
+`surfaces.test.ts` checks cards and fields.
+
 ### Icons
 
 One set: [Phosphor](https://phosphoricons.com) 2.1.1 (MIT), copied as paths into
@@ -276,6 +307,7 @@ One set: [Phosphor](https://phosphoricons.com) 2.1.1 (MIT), copied as paths into
 
 - An icon says what a thing is. A circle, square or diamond says nothing, so
   none stands for a menu or a section. A small color dot in a legend is fine.
+- Arrows are icons too, never the characters `›`, `‹` or `▾`.
 - No two tabs share an icon: Finanzas wallet, Ahorros piggy bank, Deudas hand
   with coins, Inicio house, Pozo coins, Tareas checklist, Hogar people.
 - `CategoryIcon` picks by the category's **name**, ignoring case and accents,
@@ -337,8 +369,8 @@ Use this copy on the settings screen and the badges:
 
 `/personal/*` has its own look, defined in `apps/web/src/app/personal.css` and
 scoped to `[data-space="personal"]`. It overrides the tokens of §4, so shared
-components restyle themselves there and the family space never changes. Three
-rules of this document are relaxed, **only inside the hub**:
+components restyle themselves there and the family space never changes. Cards,
+fields and sizes are the same in both (§5, §8). Three rules of this document are relaxed, **only inside the hub**:
 
 - **A third column** from 1280px, capped at `96rem`: quick entry, dashboard,
   movements. There is content for it, which §2 found the family space lacked.
@@ -400,6 +432,8 @@ on a spinner per transaction is how an app stops being used.
 - Every input has a real `<label>`. Placeholders are never labels.
 - Focus is always visible: `:focus-visible` with a 2 px `--brand` ring.
 - Sheets and modals trap focus and close on `Escape`.
+- Every page has one `h1`. On a detail page it is the name of the thing
+  (`titleAs="h1"` on its card).
 - Live regions announce toasts.
 - `prefers-reduced-motion` disables transitions.
 - Icon-only buttons carry `aria-label` in Spanish.

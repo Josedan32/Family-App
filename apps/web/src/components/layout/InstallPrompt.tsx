@@ -42,7 +42,7 @@ export function InstallPrompt() {
   return (
     <aside
       aria-label="Instalar la aplicación"
-      className="fixed inset-x-2 bottom-[calc(9.5rem+env(safe-area-inset-bottom,0px))] z-20 flex items-center justify-between gap-2 rounded-xl border border-border bg-surface p-3 shadow-lg md:hidden"
+      className="fixed inset-x-2 bottom-[calc(9.5rem+env(safe-area-inset-bottom,0px))] z-20 flex items-center justify-between gap-2 rounded-xl border border-border bg-surface p-4 shadow-lg md:hidden"
     >
       <p className="text-sm">Añade Family Hub a tu pantalla de inicio.</p>
       <button

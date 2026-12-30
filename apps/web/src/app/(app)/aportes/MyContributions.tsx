@@ -13,6 +13,7 @@ import { LoadError } from "@/components/ui/LoadError";
 import { MoneyInput } from "@/components/ui/MoneyInput";
 import { Sheet } from "@/components/ui/Sheet";
 import { clientFetch } from "@/lib/api/client";
+import { formatDayMonthYear } from "@/lib/dates";
 import { pushToast } from "@/lib/toast";
 
 interface OwnContribution {
@@ -72,7 +73,7 @@ function EditContributionSheet({
   return (
     <Sheet open onClose={onClose} title="Editar aporte">
       <form
-        className="flex flex-col gap-5"
+        className="flex flex-col gap-4"
         onSubmit={(event) => {
           event.preventDefault();
           update.mutate();
@@ -134,9 +135,9 @@ function ContributionRow({ contribution }: { contribution: OwnContribution }) {
   });
 
   return (
-    <div className="flex items-center gap-3 p-3.5">
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="text-xs tracking-wide text-text-muted">{contribution.paid_on}</span>
+    <div className="flex flex-wrap items-center gap-2 p-4">
+      <div className="flex min-w-24 flex-1 flex-col gap-0.5">
+        <span className="text-xs tracking-wide text-text-muted">{formatDayMonthYear(contribution.paid_on)}</span>
         {contribution.note ? (
           <span className="text-sm text-text-muted">{contribution.note}</span>
         ) : null}
@@ -147,7 +148,7 @@ function ContributionRow({ contribution }: { contribution: OwnContribution }) {
         className="font-bold"
       />
       {confirmingDelete ? (
-        <div className="flex flex-none items-center gap-1.5">
+        <div className="flex flex-none items-center gap-2">
           <Button type="button" variant="secondary" onClick={() => setConfirmingDelete(false)}>
             No
           </Button>
@@ -161,7 +162,7 @@ function ContributionRow({ contribution }: { contribution: OwnContribution }) {
           </Button>
         </div>
       ) : (
-        <div className="flex flex-none items-center gap-3">
+        <div className="flex flex-none items-center gap-2">
           <button
             type="button"
             onClick={() => setEditing(true)}
@@ -195,12 +196,12 @@ export function MyContributions({ periodId }: { periodId: string }) {
   if (contributions.isLoading || contributions.data?.length === 0) return null;
 
   return (
-    <div className="flex flex-col gap-2.5">
+    <div className="flex flex-col gap-2">
       <h2 className="text-sm font-semibold">Mis aportes</h2>
       {!contributions.data ? (
         <LoadError onRetry={() => void contributions.refetch()} />
       ) : (
-        <Card className="flex flex-col divide-y divide-border p-0">
+        <Card flush className="flex flex-col divide-y divide-border">
           {contributions.data.map((contribution) => (
             <ContributionRow key={contribution.id} contribution={contribution} />
           ))}

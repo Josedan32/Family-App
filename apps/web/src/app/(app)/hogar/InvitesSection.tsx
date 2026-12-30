@@ -5,7 +5,9 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { ConfirmButton } from "@/components/ui/ConfirmButton";
 import { LoadError } from "@/components/ui/LoadError";
+import { Segmented } from "@/components/ui/Segmented";
 import { clientFetch } from "@/lib/api/client";
 import { pushToast } from "@/lib/toast";
 
@@ -97,9 +99,11 @@ export async function handleShare(code: string, origin: string) {
   }
 }
 
+const GRANTABLE_ROLES = ["adult", "teen", "guest"] as const;
+
 export function InvitesSection() {
   const queryClient = useQueryClient();
-  const [role, setRole] = useState<"adult" | "teen" | "guest">("teen");
+  const [role, setRole] = useState<(typeof GRANTABLE_ROLES)[number]>("teen");
   const [days, setDays] = useState(7);
 
   const invites = useQuery({
@@ -129,61 +133,41 @@ export function InvitesSection() {
   });
 
   return (
-    <div className="flex flex-col gap-2.5">
+    <div className="flex flex-col gap-2">
       <h2 className="text-xs font-semibold uppercase tracking-wide text-text-muted">
         Invitaciones
       </h2>
 
-      <div className="flex flex-col gap-2 rounded-2xl border border-border bg-surface p-3.5">
+      <div className="hub-card flex flex-col gap-2 p-4">
         <div className="flex flex-col gap-1">
           <span className="text-sm font-medium text-text-muted">Rol que otorga</span>
-          <div className="grid grid-cols-3 gap-1.5">
-            {(["adult", "teen", "guest"] as const).map((value) => (
-              <button
-                key={value}
-                type="button"
-                onClick={() => setRole(value)}
-                className={`min-h-[44px] rounded-lg border px-1 text-sm font-medium ${
-                  role === value
-                    ? "border-brand bg-brand-contrast font-bold text-brand"
-                    : "border-border bg-surface text-text"
-                }`}
-              >
-                {ROLE_LABEL[value]}
-              </button>
-            ))}
-          </div>
+          <Segmented
+            label="Rol que otorga"
+            options={GRANTABLE_ROLES.map((value) => ({ value, label: ROLE_LABEL[value] }))}
+            value={role}
+            onChange={setRole}
+          />
         </div>
         <div className="flex flex-col gap-1">
           <span className="text-sm font-medium text-text-muted">Vigencia</span>
-          <div className="flex gap-1.5">
-            {DURATIONS.map((duration) => (
-              <button
-                key={duration.days}
-                type="button"
-                onClick={() => setDays(duration.days)}
-                className={`min-h-[44px] flex-1 rounded-lg border px-1 text-sm font-medium ${
-                  days === duration.days
-                    ? "border-brand bg-brand-contrast font-bold text-brand"
-                    : "border-border bg-surface text-text"
-                }`}
-              >
-                {duration.label}
-              </button>
-            ))}
-          </div>
+          <Segmented
+            label="Vigencia"
+            options={DURATIONS.map(({ days: value, label }) => ({ value: String(value), label }))}
+            value={String(days)}
+            onChange={(value) => setDays(Number(value))}
+          />
         </div>
         <Button onClick={() => create.mutate()} disabled={create.isPending}>
           {create.isPending ? "Generando…" : "Crear invitación"}
         </Button>
         {create.isSuccess ? (
           <div className="flex gap-2">
-            <div className="flex-1 rounded-xl border border-brand bg-surface-sunken p-3 text-center">
-              <p data-testid="invite-code" className="tabular text-2xl font-bold tracking-[0.14em]">
+            <div className="flex-1 rounded-xl border border-brand bg-surface-sunken p-4 text-center">
+              <p data-testid="invite-code" className="tabular text-[1.375rem] font-bold tracking-[0.14em]">
                 {(create.data as Invite).code}
               </p>
             </div>
-            <div className="flex flex-col gap-1.5">
+            <div className="flex flex-col gap-2">
               <Button
                 onClick={() => handleShare((create.data as Invite).code, window.location.origin)}
                 className="whitespace-nowrap"
@@ -207,11 +191,11 @@ export function InvitesSection() {
       ) : null}
 
       {invites.data?.length ? (
-        <Card className="flex flex-col divide-y divide-border p-0">
+        <Card flush className="flex flex-col divide-y divide-border">
           {invites.data.map((invite) => (
             <div
               key={invite.id}
-              className={`flex items-center gap-3 p-3.5 ${invite.revoked_at ? "bg-surface-sunken" : ""}`}
+              className={`flex flex-wrap items-center gap-2 p-4 ${invite.revoked_at ? "bg-surface-sunken" : ""}`}
             >
               <div className="min-w-0 flex-1">
                 <p
@@ -224,14 +208,13 @@ export function InvitesSection() {
                 <p className="text-xs text-text-muted">{expiryLabel(invite)}</p>
               </div>
               {invite.revoked_at ? null : (
-                <Button
-                  variant="secondary"
-                  onClick={() => revoke.mutate(invite.id)}
-                  disabled={revoke.isPending}
-                  className="!text-danger"
-                >
-                  Revocar
-                </Button>
+                <ConfirmButton
+                  label="Revocar"
+                  question="¿Revocar esta invitación? El código dejará de servir."
+                  confirmLabel="Sí, revocar"
+                  pending={revoke.isPending}
+                  onConfirm={() => revoke.mutate(invite.id)}
+                />
               )}
             </div>
           ))}

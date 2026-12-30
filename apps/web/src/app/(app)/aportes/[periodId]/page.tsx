@@ -59,7 +59,7 @@ export default async function PeriodDetailPage({
   return (
     <div className="flex flex-col gap-4">
       <PageHeader />
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-[1.75rem] font-bold tracking-tight">
           {monthLabel(period.period_month)}
         </h1>
@@ -79,8 +79,12 @@ export default async function PeriodDetailPage({
         currency={period.currency}
       />
 
-      <div className="flex flex-col gap-2.5">
-        <div className="flex items-center justify-between gap-4">
+      {period.status === "open" ? (
+        <ContributeButton periodId={period.id} currency={period.currency} />
+      ) : null}
+
+      <div className="flex flex-col gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-col gap-0.5">
             <h2 className="text-sm font-semibold">Quién aportó</h2>
             <span className="text-xs text-text-muted">
@@ -100,14 +104,14 @@ export default async function PeriodDetailPage({
             />
           ) : null}
         </div>
-        <Card className="flex flex-col divide-y divide-border p-0">
+        <Card flush className="flex flex-col divide-y divide-border">
           {period.members.map((member) => (
-            <div key={member.member_id} className="flex items-center gap-3 p-3.5">
-              <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <div key={member.member_id} className="flex flex-wrap items-center gap-2 p-4">
+              <div className="flex min-w-32 flex-1 flex-col gap-0.5">
                 <span className="font-bold">{member.display_name}</span>
                 <PledgeStatusLine figures={member} currency={period.currency} />
               </div>
-              <div className="flex flex-col items-end gap-0.5">
+              <div className="ml-auto flex flex-col items-end gap-0.5">
                 <MoneyDisplay
                   amountMinor={member.contributed_minor}
                   currency={period.currency}
@@ -126,10 +130,6 @@ export default async function PeriodDetailPage({
           ))}
         </Card>
       </div>
-
-      {period.status === "open" ? (
-        <ContributeButton periodId={period.id} currency={period.currency} />
-      ) : null}
 
       {period.status === "open" ? (
         <ClosePeriodButton periodId={period.id} isAdmin={isAdmin} status={period.status} />

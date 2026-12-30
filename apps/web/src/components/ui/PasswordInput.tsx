@@ -19,7 +19,7 @@ export function PasswordInput(props: Omit<ComponentProps<typeof Input>, "type" |
         <button
           type="button"
           onClick={() => setVisible(!visible)}
-          className="absolute inset-y-0 right-0 flex w-12 items-center justify-center rounded-xl text-xl text-text-muted active:text-text"
+          className="absolute inset-y-0 right-0 flex w-12 items-center justify-center rounded-xl text-lg text-text-muted active:text-text"
         >
           <Icon />
           {/* Text, not aria-label: a second label would compete with the field's. */}

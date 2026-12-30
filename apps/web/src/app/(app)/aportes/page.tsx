@@ -7,21 +7,45 @@ import { PotTabs } from "@/components/layout/PotTabs";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { IconCoins } from "@/components/ui/Icons";
+import { pageFetch } from "@/lib/api/server";
 import { currentPeriod } from "@/lib/currentPeriod";
 
 import { ContributeButton } from "./ContributeButton";
 import { MyContributions } from "./MyContributions";
+import { CreatePeriodButton } from "./periodos/CreatePeriodButton";
+
+interface HouseholdDetail {
+  my_role: string;
+  currency: string;
+  members: { id: string; display_name: string; role: string }[];
+}
 
 export default async function AportesPage() {
   const period = await currentPeriod();
 
   if (!period) {
+    const household = await pageFetch<HouseholdDetail>("/households/current");
     return (
       <div className="flex flex-col gap-4">
         <PotTabs />
         <h1 className="text-[1.75rem] font-bold tracking-tight">Aportes</h1>
-        <EmptyState icon={<IconCoins />} message="No hay un periodo abierto" />
-        <Link href="/aportes/periodos" className="self-center text-sm font-semibold text-brand">
+        <EmptyState
+          icon={<IconCoins />}
+          message={
+            household.my_role === "admin"
+              ? "No hay un periodo abierto. Crea uno para recibir los aportes del mes."
+              : "No hay un periodo abierto. Lo crea un administrador del hogar."
+          }
+          action={
+            household.my_role === "admin" ? (
+              <CreatePeriodButton
+                currency={household.currency}
+                members={household.members.filter((member) => member.role !== "guest")}
+              />
+            ) : null
+          }
+        />
+        <Link href="/aportes/periodos" className="flex min-h-11 items-center self-center text-sm font-semibold text-brand">
           Ver periodos anteriores
         </Link>
       </div>
@@ -31,7 +55,7 @@ export default async function AportesPage() {
   return (
     <div className="flex flex-col gap-4">
       <PotTabs />
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-[1.75rem] font-bold tracking-tight">Aportes</h1>
         <span className="rounded-full border border-brand px-2 py-1 text-xs font-bold uppercase tracking-wide text-brand">
           Visible para todos
@@ -45,19 +69,21 @@ export default async function AportesPage() {
         currency={period.currency}
       />
 
-      <div className="flex flex-col gap-2.5">
+      <ContributeButton periodId={period.id} currency={period.currency} />
+
+      <div className="flex flex-col gap-2">
         <div className="flex items-baseline justify-between gap-4">
           <h2 className="text-sm font-semibold">Quién aportó</h2>
-          <span className="text-xs text-text-muted">{period.members.length} miembros</span>
+          <span className="text-xs text-text-muted">{period.members.length} {period.members.length === 1 ? "miembro" : "miembros"}</span>
         </div>
-        <Card className="flex flex-col divide-y divide-border p-0">
+        <Card flush className="flex flex-col divide-y divide-border">
           {period.members.map((member) => (
-            <div key={member.member_id} className="flex items-center gap-3 p-3.5">
-              <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <div key={member.member_id} className="flex flex-wrap items-center gap-2 p-4">
+              <div className="flex min-w-32 flex-1 flex-col gap-0.5">
                 <span className="font-bold">{member.display_name}</span>
                 <PledgeStatusLine figures={member} currency={period.currency} />
               </div>
-              <div className="flex flex-col items-end gap-0.5">
+              <div className="ml-auto flex flex-col items-end gap-0.5">
                 <MoneyDisplay
                   amountMinor={member.contributed_minor}
                   currency={period.currency}
@@ -79,11 +105,9 @@ export default async function AportesPage() {
 
       <MyContributions periodId={period.id} />
 
-      <Link href="/aportes/periodos" className="self-center text-sm font-semibold text-brand">
+      <Link href="/aportes/periodos" className="flex min-h-11 items-center self-center text-sm font-semibold text-brand">
         Ver periodos anteriores
       </Link>
-
-      <ContributeButton periodId={period.id} currency={period.currency} />
     </div>
   );
 }

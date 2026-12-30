@@ -7,7 +7,7 @@ import { Button } from "./Button";
  */
 export function LoadError({ onRetry }: { onRetry: () => void }) {
   return (
-    <div className="flex flex-col items-center gap-3 py-12 text-center">
+    <div className="flex flex-col items-center gap-4 py-12 text-center">
       <p className="text-text-muted">No se pudo cargar</p>
       <Button type="button" variant="secondary" onClick={onRetry}>
         Reintentar

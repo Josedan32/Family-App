@@ -27,7 +27,7 @@ export function MonthStepper({
         type="button"
         aria-label="Mes anterior"
         onClick={() => onChange(shiftMonth(value, -1))}
-        className="flex h-11 w-11 flex-none items-center justify-center rounded-xl text-xl text-text-muted active:bg-surface-sunken"
+        className="flex h-11 w-11 flex-none items-center justify-center rounded-xl text-lg text-text-muted active:bg-surface-sunken"
       >
         <IconChevronLeft />
       </button>
@@ -73,7 +73,7 @@ export function MonthStepper({
         type="button"
         aria-label="Mes siguiente"
         onClick={() => onChange(shiftMonth(value, 1))}
-        className="flex h-11 w-11 flex-none items-center justify-center rounded-xl text-xl text-text-muted active:bg-surface-sunken"
+        className="flex h-11 w-11 flex-none items-center justify-center rounded-xl text-lg text-text-muted active:bg-surface-sunken"
       >
         <IconChevronRight />
       </button>

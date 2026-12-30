@@ -86,7 +86,7 @@ export function TransactionsTable({
           cell: (t) => {
             const derived = derivedSource(t.source);
             return (
-              <span className="flex flex-wrap items-center gap-1.5">
+              <span className="flex flex-wrap items-center gap-2">
                 {categoryNames(t)}
                 {derived && derived.pill !== t.categories[0]?.name ? (
                   <span className="whitespace-nowrap rounded-full border border-brand px-1.5 py-0.5 text-xs font-bold uppercase tracking-wide text-brand">

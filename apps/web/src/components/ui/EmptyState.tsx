@@ -9,8 +9,8 @@ export function EmptyState({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center gap-3 py-12 text-center">
-      <span className="text-4xl text-text-muted" aria-hidden="true">
+    <div className="flex flex-col items-center gap-4 py-12 text-center">
+      <span className="text-[2.5rem] text-text-muted" aria-hidden="true">
         {icon}
       </span>
       <p className="text-text-muted">{message}</p>

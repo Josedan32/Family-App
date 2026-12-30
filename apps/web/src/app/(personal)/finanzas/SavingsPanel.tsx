@@ -24,7 +24,7 @@ export function SavingsPanel({ onCreate }: { onCreate: () => void }) {
   });
 
   if (goals.isLoading) {
-    return <div className="h-40 animate-pulse rounded-2xl bg-surface-sunken" />;
+    return <div className="h-40 animate-pulse rounded-[20px] bg-surface-sunken" />;
   }
 
   if (!goals.data) return <LoadError onRetry={() => void goals.refetch()} />;
@@ -44,7 +44,7 @@ export function SavingsPanel({ onCreate }: { onCreate: () => void }) {
   const visible = filterGoals(all, state);
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-4">
       <ChipChoice
         label="Estado de la meta"
         value={state}
@@ -64,7 +64,7 @@ export function SavingsPanel({ onCreate }: { onCreate: () => void }) {
       ) : asTable ? (
         <GoalsTable goals={visible} />
       ) : (
-        <div className="flex flex-col gap-2.5">
+        <div className="flex flex-col gap-2">
           {visible.map((goal) => (
             <Link key={goal.id} href={`/finanzas/ahorros/${goal.id}`} className="block">
               <GoalCard goal={goal} />

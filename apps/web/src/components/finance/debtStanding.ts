@@ -31,7 +31,7 @@ export const STANDING_LOOK: Record<Standing, StandingLook> = {
     label: "Al día",
     pill: "bg-surface-sunken text-text-muted",
     tint: "var(--surface)",
-    edge: "var(--border)",
+    edge: "transparent",
   },
   paid: {
     label: "Pagada",
@@ -43,7 +43,7 @@ export const STANDING_LOOK: Record<Standing, StandingLook> = {
     label: "Cancelada",
     pill: "bg-surface-sunken text-text-muted",
     tint: "var(--surface-sunken)",
-    edge: "var(--border)",
+    edge: "transparent",
   },
 };
 
