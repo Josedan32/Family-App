@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { ConfirmButton } from "@/components/ui/ConfirmButton";
 import { LoadError } from "@/components/ui/LoadError";
 import { clientFetch } from "@/lib/api/client";
 import { pushToast } from "@/lib/toast";
@@ -211,7 +212,7 @@ export function InvitesSection() {
           {invites.data.map((invite) => (
             <div
               key={invite.id}
-              className={`flex items-center gap-3 p-3.5 ${invite.revoked_at ? "bg-surface-sunken" : ""}`}
+              className={`flex flex-wrap items-center gap-3 p-3.5 ${invite.revoked_at ? "bg-surface-sunken" : ""}`}
             >
               <div className="min-w-0 flex-1">
                 <p
@@ -224,14 +225,13 @@ export function InvitesSection() {
                 <p className="text-xs text-text-muted">{expiryLabel(invite)}</p>
               </div>
               {invite.revoked_at ? null : (
-                <Button
-                  variant="secondary"
-                  onClick={() => revoke.mutate(invite.id)}
-                  disabled={revoke.isPending}
-                  className="!text-danger"
-                >
-                  Revocar
-                </Button>
+                <ConfirmButton
+                  label="Revocar"
+                  question="¿Revocar esta invitación? El código dejará de servir."
+                  confirmLabel="Sí, revocar"
+                  pending={revoke.isPending}
+                  onConfirm={() => revoke.mutate(invite.id)}
+                />
               )}
             </div>
           ))}

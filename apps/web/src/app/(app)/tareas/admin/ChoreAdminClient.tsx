@@ -7,6 +7,7 @@ import { useState } from "react";
 import { CatalogueEditor } from "@/components/chores/CatalogueEditor";
 import { EffortSlider } from "@/components/chores/EffortSlider";
 import { Button } from "@/components/ui/Button";
+import { ConfirmButton } from "@/components/ui/ConfirmButton";
 import { IconLock, IconPlus } from "@/components/ui/Icons";
 import { Input } from "@/components/ui/Input";
 import { Sheet } from "@/components/ui/Sheet";
@@ -228,15 +229,14 @@ function ChoreForm({
       </Button>
 
       {choreId ? (
-        <Button
-          type="button"
-          variant="secondary"
-          className="!text-danger"
-          disabled={remove.isPending}
-          onClick={() => remove.mutate()}
-        >
-          {remove.isPending ? "Eliminando…" : "Eliminar tarea"}
-        </Button>
+        <ConfirmButton
+          label="Eliminar tarea"
+          pendingLabel="Eliminando…"
+          question="¿Eliminar esta tarea del catálogo?"
+          confirmLabel="Sí, eliminar"
+          pending={remove.isPending}
+          onConfirm={() => remove.mutate()}
+        />
       ) : null}
     </form>
   );

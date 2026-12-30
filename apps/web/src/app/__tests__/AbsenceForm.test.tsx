@@ -94,6 +94,8 @@ describe("AbsenceForm", () => {
 
     renderForm();
     fireEvent.click(screen.getByRole("button", { name: "Quitar" }));
+    expect(fetchMock).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Sí, quitar" }));
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
   });

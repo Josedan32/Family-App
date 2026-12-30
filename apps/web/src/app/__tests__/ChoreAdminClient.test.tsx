@@ -183,6 +183,8 @@ describe("ChoreAdminClient", () => {
     renderClient(true);
     fireEvent.click(screen.getByRole("button", { name: /Limpiar baño/ }));
     fireEvent.click(screen.getByRole("button", { name: "Eliminar tarea" }));
+    expect(fetchMock).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Sí, eliminar" }));
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
   });
