@@ -1,9 +1,17 @@
+import base64
+from datetime import date
+from uuid import UUID
+
 import pytest
 from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from family_api.db.models.household import HouseholdMember
+from family_api.db.models.transaction import Transaction
 from family_api.db.models.transaction_category import TransactionCategory
+from family_api.db.models.user import User
+from family_api.ids import new_id
 
 
 async def _member(client: AsyncClient, email: str = "daniel@example.com") -> dict[str, str]:
@@ -389,3 +397,165 @@ async def test_a_member_cannot_touch_another_members_transaction(
     )
 
     assert response.status_code == 404
+
+
+async def _fill(
+    session: AsyncSession,
+    category_id: str,
+    count: int,
+    *,
+    kind: str = "expense",
+    month: int = 9,
+    email: str = "daniel@example.com",
+) -> list[str]:
+    """`count` movements over five days, so most of them share their date."""
+    member = await session.scalar(
+        select(HouseholdMember)
+        .join(User, User.id == HouseholdMember.user_id)
+        .where(User.email == email)
+    )
+    assert member is not None
+    rows = [
+        Transaction(
+            id=new_id(), household_id=member.household_id, member_id=member.id, kind=kind,
+            category_id=UUID(category_id), amount_minor=1_000 + i,
+            occurred_on=date(2026, month, 1 + i % 5), source="manual",
+            is_recurring=False, payment_method="cash",
+        )
+        for i in range(count)
+    ]
+    session.add_all(rows)
+    await session.flush()
+    session.add_all(
+        TransactionCategory(
+            id=new_id(), household_id=member.household_id,
+            transaction_id=row.id, category_id=row.category_id,
+        )
+        for row in rows
+    )
+    await session.flush()
+    newest_first = sorted(rows, key=lambda r: (r.occurred_on, r.id), reverse=True)
+    return [str(row.id) for row in newest_first]
+
+
+async def _page(
+    client: AsyncClient, headers: dict[str, str], cursor: str | None = None, **params: object
+) -> tuple[list[str], str | None]:
+    query = {"period": "2026-09", "limit": 200, **params}
+    if cursor is not None:
+        query["cursor"] = cursor
+    response = await client.get("/api/v1/me/transactions", params=query, headers=headers)
+    assert response.status_code == 200
+    body = response.json()
+    return [item["id"] for item in body["items"]], body["next_cursor"]
+
+
+async def _pages(
+    client: AsyncClient, headers: dict[str, str], **params: object
+) -> list[list[str]]:
+    ids, cursor = await _page(client, headers, **params)
+    pages = [ids]
+    while cursor is not None:
+        ids, cursor = await _page(client, headers, cursor, **params)
+        pages.append(ids)
+    return pages
+
+
+@pytest.mark.asyncio
+async def test_a_long_month_arrives_in_pages(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    headers = await _member(client)
+    expected = await _fill(db_session, await _category(client, headers, "Comida", "expense"), 450)
+
+    pages = await _pages(client, headers)
+
+    assert [len(page) for page in pages] == [200, 200, 50]
+    assert [movement for page in pages for movement in page] == expected
+
+
+@pytest.mark.asyncio
+async def test_a_page_that_is_exactly_full_is_the_last(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    headers = await _member(client)
+    await _fill(db_session, await _category(client, headers, "Comida", "expense"), 200)
+
+    ids, cursor = await _page(client, headers)
+
+    assert (len(ids), cursor) == (200, None)
+
+
+@pytest.mark.asyncio
+async def test_filters_apply_to_every_page(client: AsyncClient, db_session: AsyncSession) -> None:
+    headers = await _member(client)
+    comida = await _category(client, headers, "Comida", "expense")
+    salud = await _category(client, headers, "Salud", "expense")
+    salario = await _category(client, headers, "Salario", "income")
+    food = await _fill(db_session, comida, 25)
+    await _fill(db_session, salud, 25)
+    earned = await _fill(db_session, salario, 25, kind="income")
+    august = await _fill(db_session, comida, 25, month=8)
+
+    by_category = await _pages(client, headers, kind="expense", category_id=comida, limit=10)
+    by_kind = await _pages(client, headers, kind="income", limit=10)
+    by_period = await _pages(client, headers, period="2026-08", limit=10)
+
+    assert [len(page) for page in by_category] == [10, 10, 5]
+    assert sum(by_category, []) == food
+    assert sum(by_kind, []) == earned
+    assert sum(by_period, []) == august
+
+
+@pytest.mark.asyncio
+async def test_deleting_the_last_of_a_page_does_not_break_the_next(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    headers = await _member(client)
+    expected = await _fill(db_session, await _category(client, headers, "Comida", "expense"), 30)
+    first, cursor = await _page(client, headers, limit=10)
+
+    deleted = await client.delete(f"/api/v1/me/transactions/{first[-1]}", headers=headers)
+    second, _ = await _page(client, headers, cursor, limit=10)
+
+    assert deleted.status_code == 204
+    assert second == expected[10:20]
+
+
+@pytest.mark.asyncio
+async def test_another_persons_cursor_only_reaches_your_own(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    daniel = await _member(client)
+    ana = await _member(client, "ana@example.com")
+    await _fill(db_session, await _category(client, daniel, "Comida", "expense"), 30)
+    own = await _fill(
+        db_session, await _category(client, ana, "Comida", "expense"), 30, email="ana@example.com"
+    )
+    _, cursor = await _page(client, daniel, limit=10)
+
+    ids, _ = await _page(client, ana, cursor)
+
+    assert ids
+    assert set(ids) < set(own)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "cursor",
+    [
+        "",
+        "no-es-un-cursor",
+        "ñ",
+        base64.urlsafe_b64encode(b"2026-09-31|" + b"0" * 36).decode(),
+        base64.urlsafe_b64encode(b"2026-09-05").decode(),
+    ],
+)
+async def test_a_malformed_cursor_is_rejected(client: AsyncClient, cursor: str) -> None:
+    headers = await _member(client)
+
+    response = await client.get(
+        "/api/v1/me/transactions", params={"cursor": cursor}, headers=headers
+    )
+
+    assert response.status_code == 422
