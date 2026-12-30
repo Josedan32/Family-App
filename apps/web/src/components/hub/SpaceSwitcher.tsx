@@ -23,7 +23,7 @@ export function SpaceSwitcher() {
           key={space.id}
           href={space.href}
           aria-current={active === space.id ? "true" : undefined}
-          className={`hub-press flex min-h-[44px] items-center rounded-full px-4 text-sm font-semibold ${
+          className={`hub-press flex min-h-[44px] items-center rounded-full px-[min(1rem,4.5vw)] text-sm font-semibold ${
             active === space.id ? "bg-surface text-text shadow-sm" : "text-text-muted"
           }`}
         >

@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 
-import { IconClock, IconHandshake, IconHome, IconUsers } from "@/components/ui/Icons";
+import { IconCoins, IconHome, IconListChecks, IconUsers } from "@/components/ui/Icons";
 import { useLocate } from "@/lib/useLocate";
 
 export const TABS = [
   { id: "home", href: "/", label: "Inicio", Icon: IconHome },
-  { id: "pot", href: "/aportes", label: "Pozo", Icon: IconHandshake },
-  { id: "chores", href: "/tareas", label: "Tareas", Icon: IconClock },
+  { id: "pot", href: "/aportes", label: "Pozo", Icon: IconCoins },
+  { id: "chores", href: "/tareas", label: "Tareas", Icon: IconListChecks },
   { id: "household", href: "/hogar", label: "Hogar", Icon: IconUsers },
 ] as const;
 
@@ -32,7 +32,7 @@ export function BottomTabBar() {
                   active ? "text-brand" : "text-text-muted"
                 }`}
               >
-                <tab.Icon className="text-lg" />
+                <tab.Icon filled={active} className="text-[1.375rem]" />
                 <span className="whitespace-nowrap" style={{ letterSpacing: "-0.01em" }}>
                   {tab.label}
                 </span>

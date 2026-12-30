@@ -1,98 +1,204 @@
-import { formatMoney } from "@/lib/money";
+"use client";
+
+import { useId, useState } from "react";
+
+import {
+  IconAlertCircle,
+  IconAlertTriangle,
+  IconCheckCircle,
+  type IconComponent,
+} from "@/components/ui/Icons";
+import { Sheet } from "@/components/ui/Sheet";
+import { formatMoney, formatSigned } from "@/lib/money";
 
 import type { FinanceOverview } from "./useFinanceOverview";
 
+type Summary = FinanceOverview["summary"];
+
 export const STATUS_COPY: Record<
-  FinanceOverview["summary"]["status"],
-  { label: string; className: string }
+  Summary["status"],
+  { label: string; className: string; Icon: IconComponent }
 > = {
-  healthy: { label: "Saludable", className: "text-success" },
-  tight: { label: "Ajustado", className: "text-warning" },
-  overspent: { label: "En descubierto", className: "text-danger" },
+  healthy: { label: "Saludable", className: "text-success", Icon: IconCheckCircle },
+  tight: { label: "Ajustado", className: "text-warning", Icon: IconAlertTriangle },
+  overspent: { label: "En descubierto", className: "text-danger", Icon: IconAlertCircle },
 };
 
-function Kpi({
-  label,
-  amount,
-  detail,
-  status,
-  problem = false,
-  className = "",
-}: {
-  label: string;
-  amount: string | undefined;
-  detail?: string[];
-  status?: { label: string; className: string };
-  problem?: boolean;
-  className?: string;
-}) {
+/** What left the account. Its color ties each row to its part of the bar. */
+const SPENT = [
+  { part: "expenses", label: "Gastos", key: "expenses_minor", color: "bg-[var(--chart-neutral)]" },
+  { part: "saved", label: "Ahorro", key: "saved_minor", color: "bg-savings" },
+  { part: "debts", label: "Deudas y tarjetas", key: "debt_payments_minor", color: "bg-debt" },
+] as const;
+
+/** Beyond this many characters 40px no longer fit a 360px phone. The `cqi` cap
+    below is for enlarged text, which would break the figure in two. */
+const LONGEST_AT_FULL_SIZE = 12;
+
+/** Each amount is its own share: the browser divides the width, not the money. */
+function SplitBar({ summary }: { summary: Summary }) {
+  const parts = [
+    ...SPENT.map(({ part, key, color }) => ({ part, color, amount: summary[key] })),
+    { part: "left", color: "bg-brand", amount: summary.remaining_minor },
+  ].filter(({ amount }) => amount > 0);
   return (
     <div
-      role="group"
-      aria-label={label}
-      aria-busy={amount === undefined || undefined}
-      className={`hub-card min-h-[5.75rem] min-w-0 px-4 py-3 ${className}`}
+      aria-hidden="true"
+      className="flex h-2 gap-0.5 overflow-hidden rounded-full bg-surface-sunken"
     >
-      <div className="flex items-baseline justify-between gap-2 text-[0.8125rem]">
-        <p className="font-medium text-text-muted">{label}</p>
-        {status ? (
-          <p className={`whitespace-nowrap font-semibold ${status.className}`}>{status.label}</p>
-        ) : null}
-      </div>
-      {amount === undefined ? (
-        <div aria-hidden="true" className="mt-1.5 h-7 w-32 animate-pulse rounded-lg bg-surface-sunken" />
-      ) : (
-        <p
-          data-testid="kpi-amount"
-          className={`tabular text-xl font-semibold @min-[24rem]:text-[1.375rem] leading-8 tracking-tight ${
-            problem ? "text-danger" : "text-text"
-          }`}
-        >
-          {amount}
-        </p>
-      )}
-      {detail ? (
-        <p className="tabular text-xs text-text-muted">
-          {detail.map((part, i) => (
-            <span key={part}>
-              {i > 0 ? " · " : null}
-              <span className="whitespace-nowrap">{part}</span>
-            </span>
-          ))}
-        </p>
-      ) : null}
+      {parts.map(({ part, color, amount }) => (
+        <span key={part} data-part={part} className={color} style={{ flexGrow: amount }} />
+      ))}
     </div>
   );
 }
 
+function Row({ label, amount, color }: { label: string; amount: string; color?: string }) {
+  return (
+    <div className="flex items-center justify-between gap-2 text-sm">
+      <dt className="flex min-w-0 items-center gap-2 text-text-muted">
+        <span aria-hidden="true" className={`h-2 w-2 flex-none rounded-full ${color ?? ""}`} />
+        {label}
+      </dt>
+      <dd data-testid="kpi-amount" className="tabular whitespace-nowrap font-semibold">
+        {amount}
+      </dd>
+    </div>
+  );
+}
+
+function Figures({ summary }: { summary: Summary }) {
+  const { currency, remaining_minor: left } = summary;
+  const status = STATUS_COPY[summary.status];
+  const headline = formatMoney(left, currency).replace("-", "−");
+  return (
+    <>
+      <div className="flex min-w-0 flex-col gap-2">
+        <p
+          data-testid="kpi-amount"
+          className={`tabular font-bold leading-10 tracking-tight [overflow-wrap:anywhere] ${
+            headline.length > LONGEST_AT_FULL_SIZE
+              ? "text-[min(1.75rem,14cqi)]"
+              : "text-[min(2.5rem,17cqi)]"
+          } ${left < 0 ? "text-danger" : "text-text"}`}
+        >
+          {headline}
+        </p>
+        <p className={`flex items-center gap-1 text-sm font-semibold ${status.className}`}>
+          <status.Icon className="flex-none text-base" />
+          {status.label}
+        </p>
+      </div>
+      <div className="flex min-w-0 flex-col gap-4 @min-[35rem]:row-span-2">
+        <SplitBar summary={summary} />
+        <dl className="flex flex-col gap-2">
+          <Row label="Entró" amount={formatMoney(summary.income_minor, currency)} />
+          {SPENT.map(({ part, label, key, color }) => (
+            <Row
+              key={part}
+              label={label}
+              color={color}
+              amount={
+                summary[key] === 0
+                  ? formatMoney(0, currency)
+                  : formatSigned(summary[key], currency, "expense")
+              }
+            />
+          ))}
+        </dl>
+      </div>
+    </>
+  );
+}
+
+/** Says what services/finance_summary.py and services/budgets.py do. */
+function HowItIsCalculated() {
+  return (
+    <div className="flex flex-col gap-4 pb-4 text-base">
+      <p className="font-semibold">
+        Lo que entró, menos gastos, ahorro y pagos de deudas, es lo que te queda.
+      </p>
+      <ul className="flex flex-col gap-2">
+        <li>
+          <strong className="font-semibold">Gastos:</strong> Lo que registraste este mes y tus
+          aportes al hogar.
+        </li>
+        <li>
+          <strong className="font-semibold">Ahorro:</strong> Lo que pasaste a tus metas.
+        </li>
+        <li>
+          <strong className="font-semibold">Deudas y tarjetas:</strong> Los abonos a deudas y los
+          pagos de tu tarjeta.
+        </li>
+      </ul>
+      <div className="flex flex-col gap-2">
+        <h3 className="font-semibold">¿Y lo que compro con tarjeta?</h3>
+        <p>
+          No resta al comprar, sino cuando pagas la tarjeta. En los presupuestos sí cuenta desde el
+          día de la compra. Por eso esas cifras pueden no coincidir.
+        </p>
+      </div>
+      <ul className="flex flex-col gap-2">
+        <li>
+          <strong className="font-semibold">Saludable:</strong> te queda al menos el 10&nbsp;% de lo
+          que entró.
+        </li>
+        <li>
+          <strong className="font-semibold">Ajustado:</strong> te queda menos del 10&nbsp;%.
+        </li>
+        <li>
+          <strong className="font-semibold">En descubierto:</strong> salió más de lo que entró.
+        </li>
+      </ul>
+    </div>
+  );
+}
+
+/** The month in one card: what is left first, then where the rest went. */
 export function KpiRow({ overview }: { overview: FinanceOverview | undefined }) {
+  const titleId = useId();
+  const [explaining, setExplaining] = useState(false);
   const summary = overview?.summary;
-  const money = (amount: number | undefined) =>
-    summary && amount !== undefined ? formatMoney(amount, summary.currency) : undefined;
 
   return (
-    // The column's own width decides: beside the entry form, a tablet leaves
-    // less room for three amounts than a phone in landscape does.
-    <div className="@container">
-      <div className="grid grid-cols-2 gap-3 @min-[35rem]:grid-cols-3">
-        <Kpi label="Ingresos" amount={money(summary?.income_minor)} />
-        <Kpi label="Gastos" amount={money(summary?.expenses_minor)} />
-        <Kpi
-          label="Te queda"
-          className="col-span-2 @min-[35rem]:col-span-1"
-          amount={money(summary?.remaining_minor)}
-          status={summary && STATUS_COPY[summary.status]}
-          problem={summary !== undefined && summary.remaining_minor < 0}
-          detail={
-            summary
-              ? [
-                  `Ahorro ${money(summary.saved_minor)}`,
-                  `Deudas ${money(summary.debt_payments_minor)}`,
-                ]
-              : undefined
-          }
-        />
-      </div>
-    </div>
+    <>
+      {/* The column's own width decides: beside the entry form, a tablet leaves
+          less room than a phone in landscape does. */}
+      <section
+        aria-labelledby={titleId}
+        aria-busy={summary === undefined || undefined}
+        className="hub-card @container min-w-0 p-4"
+      >
+        <h2 id={titleId} className="text-sm font-medium text-text-muted">
+          Te queda este mes
+        </h2>
+        {summary ? (
+          <div className="mt-2 grid gap-x-8 gap-y-4 @min-[35rem]:grid-cols-2">
+            <Figures summary={summary} />
+            <button
+              type="button"
+              onClick={() => setExplaining(true)}
+              className="hub-press -my-2 min-h-[44px] justify-self-start text-sm font-semibold text-brand"
+            >
+              Cómo se calcula
+            </button>
+          </div>
+        ) : (
+          <div
+            aria-hidden="true"
+            className="mt-2 h-[17rem] animate-pulse rounded-xl bg-surface-sunken @min-[35rem]:h-40"
+          />
+        )}
+      </section>
+      {/* Outside the container: it would hold a fixed child inside itself. */}
+      <Sheet
+        animated
+        open={explaining}
+        onClose={() => setExplaining(false)}
+        title="Cómo se calcula"
+      >
+        <HowItIsCalculated />
+      </Sheet>
+    </>
   );
 }

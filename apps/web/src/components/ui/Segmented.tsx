@@ -31,7 +31,7 @@ export function Segmented<Value extends string>({
     <div
       role="radiogroup"
       aria-label={label}
-      className="flex rounded-xl border border-border bg-surface-sunken p-0.5"
+      className="flex max-w-full flex-wrap rounded-xl border border-border bg-surface-sunken p-0.5"
     >
       {options.map((option, index) => {
         const selected = option.value === value;

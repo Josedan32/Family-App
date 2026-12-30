@@ -1,16 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { barHeights, donutArcs, linePoints } from "../chartGeometry";
-
-describe("donutArcs", () => {
-  it("lays the shares end to end", () => {
-    expect(donutArcs([5000, 3000, 2000])).toEqual([
-      { offset: 0, length: 5000 },
-      { offset: 5000, length: 3000 },
-      { offset: 8000, length: 2000 },
-    ]);
-  });
-});
+import { barHeights, linePoints } from "../chartGeometry";
 
 describe("barHeights", () => {
   it("scales to the tallest", () => {

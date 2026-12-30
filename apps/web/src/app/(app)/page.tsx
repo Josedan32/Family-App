@@ -6,7 +6,7 @@ import { ContributionProgress } from "@/components/finance/ContributionProgress"
 import { MemberCard, type HouseholdMember } from "@/components/finance/MemberCard";
 import { MoneyDisplay } from "@/components/finance/MoneyDisplay";
 import { Card } from "@/components/ui/Card";
-import { IconClock } from "@/components/ui/Icons";
+import { IconListChecks } from "@/components/ui/Icons";
 import { ApiError } from "@/lib/api/errors";
 import { pageFetch } from "@/lib/api/server";
 import { currentPeriod } from "@/lib/currentPeriod";
@@ -57,7 +57,7 @@ export default async function DashboardPage() {
         <Link href="/tareas">
           <Card className="flex items-center gap-3">
             <span aria-hidden="true" className="flex-none text-brand">
-              <IconClock />
+              <IconListChecks />
             </span>
             <div className="min-w-0 flex-1">
               <p className="font-semibold">Hay un sorteo nuevo</p>

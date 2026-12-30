@@ -214,7 +214,7 @@ export function QuickEntry({
       <form
         noValidate
         aria-label="Registrar movimiento"
-        className="flex flex-col gap-3 xl:gap-2"
+        className="flex flex-col gap-4 xl:gap-2"
         onSubmit={(event) => {
           event.preventDefault();
           if (submitting.current) return;
@@ -268,7 +268,7 @@ export function QuickEntry({
           onChange={setCategoryId}
         />
         {checked && !categoryId ? (
-          <p role="alert" className="-mt-1 text-xs font-medium text-danger">
+          <p role="alert" className="-mt-2 text-xs font-medium text-danger">
             Elige una categoría
           </p>
         ) : null}
@@ -302,14 +302,14 @@ export function QuickEntry({
           </select>
         </div>
         {kind === "expense" ? (
-          <label className="flex items-start gap-3 rounded-xl border border-border bg-surface p-3.5">
+          <label className="flex items-start gap-2 rounded-xl border border-border bg-surface p-4">
             <input
               type="checkbox"
               checked={asContribution}
               onChange={(event) => setAsContribution(event.target.checked)}
               className="mt-0.5 h-5 w-5 flex-none"
             />
-            <span className="flex flex-col gap-0.5">
+            <span className="flex flex-col gap-1">
               <span className="text-sm font-semibold">Fue mi aporte al hogar</span>
               <span className="text-xs text-text-muted">
                 Cuenta para tu cuota y lo ve tu familia

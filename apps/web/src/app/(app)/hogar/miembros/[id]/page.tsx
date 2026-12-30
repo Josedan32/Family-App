@@ -7,7 +7,14 @@ import { PrivateBlock } from "@/components/privacy/PrivateBlock";
 import { VisibilityBadge, type Level } from "@/components/privacy/VisibilityBadge";
 import { Avatar } from "@/components/ui/Avatar";
 import { Card } from "@/components/ui/Card";
-import { IconArrowDown, IconArrowUp, IconCircleFilled, IconDiamondFilled } from "@/components/ui/Icons";
+import {
+  IconArrowDownLeft,
+  IconArrowUpRight,
+  IconCreditCard,
+  IconHandCoins,
+  IconPiggyBank,
+  type IconComponent,
+} from "@/components/ui/Icons";
 import { ApiError } from "@/lib/api/errors";
 import { pageFetch } from "@/lib/api/server";
 import { currentPeriod } from "@/lib/currentPeriod";
@@ -82,11 +89,11 @@ async function moduleData<T>(path: string): Promise<T | null> {
   }
 }
 
-const GLYPH: Record<string, typeof IconArrowUp> = {
-  Ingresos: IconArrowUp,
-  Gastos: IconArrowDown,
-  Ahorros: IconDiamondFilled,
-  Deudas: IconCircleFilled,
+const GLYPH: Record<string, IconComponent> = {
+  Ingresos: IconArrowDownLeft,
+  Gastos: IconArrowUpRight,
+  Ahorros: IconPiggyBank,
+  Deudas: IconHandCoins,
 };
 
 type ModuleState = "private" | "summary" | "detail";
@@ -330,9 +337,10 @@ export default async function MemberProfilePage({
 
       <Link
         href={`/hogar/miembros/${id}/tarjetas`}
-        className="flex items-center justify-between rounded-2xl border border-border bg-surface px-4 py-3.5 text-[0.9375rem] font-medium active:bg-surface-sunken"
+        className="flex items-center gap-3 rounded-2xl border border-border bg-surface px-4 py-3.5 text-[0.9375rem] font-medium active:bg-surface-sunken"
       >
-        Tarjetas de crédito
+        <IconCreditCard className="flex-none text-[1.375rem] text-debt" />
+        <span className="min-w-0 flex-1">Tarjetas de crédito</span>
         <span aria-hidden="true" className="text-text-muted">›</span>
       </Link>
 

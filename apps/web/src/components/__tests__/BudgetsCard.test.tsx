@@ -67,19 +67,92 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("BudgetsCard", () => {
+  const names = () => screen.getAllByRole("listitem").map((item) => item.getAttribute("aria-label"));
+  const onPhone = () =>
+    vi.stubGlobal("matchMedia", () => ({
+      matches: false, addEventListener: () => undefined, removeEventListener: () => undefined,
+    }));
+  const FIVE = [
+    line({ category_id: "a", name: "Salud", used_bp: 6_300 }),
+    line({ category_id: "b", name: "Comida", used_bp: 10_800, exceeded: true, over_minor: 1 }),
+    line({ category_id: "c", name: "Bus", used_bp: 9_500 }),
+    line({ category_id: "d", name: "Ropa", used_bp: 7_700 }),
+    line({ category_id: "e", name: "Cine", used_bp: 10_000 }),
+  ];
+
+  it("says at a glance how many need attention", () => {
+    show(FIVE);
+    expect(screen.getByRole("region", { name: "Presupuestos" })).toHaveTextContent(
+      "1 superado · 2 cerca",
+    );
+  });
+
+  it("does not count what is fine", () => {
+    show([line({ used_bp: 8_999 })]);
+    expect(screen.getByRole("region")).not.toHaveTextContent(/superado|cerca/);
+  });
+
+  it("puts the most used first, and what has no limit last", () => {
+    show([line({ category_id: "z", name: "Otros", limit_minor: null, used_bp: null }), ...FIVE]);
+    expect(names()).toEqual(["Comida", "Cine", "Bus", "Ropa", "Salud", "Otros"]);
+    expect(screen.queryByRole("button", { name: /Ver los/ })).toBeNull();
+  });
+
+  it("shows three on a phone, and the rest right there", () => {
+    onPhone();
+    show(FIVE);
+    expect(names()).toEqual(["Comida", "Cine", "Bus"]);
+    const more = screen.getByRole("button", { name: "Ver los 5 presupuestos" });
+    expect(more).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(more);
+    expect(names()).toHaveLength(5);
+    const less = screen.getByRole("button", { name: "Ver menos" });
+    expect(less).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(less);
+    expect(names()).toHaveLength(3);
+  });
+
+  it("keeps a budget just added in sight on a phone", async () => {
+    onPhone();
+    show([
+      ...FIVE,
+      line({ category_id: "n", name: "Lujo", limit_minor: null, used_bp: null, spent_minor: 0 }),
+    ]);
+    fireEvent.click(screen.getByRole("button", { name: "Agregar presupuesto" }));
+    fireEvent.click(screen.getByRole("button", { name: "Lujo" }));
+    const field = screen.getByRole("textbox", { name: "Límite mensual de Lujo" });
+    fireEvent.change(field, { target: { value: "80000" } });
+    fireEvent.submit(field);
+    await waitFor(() => expect(content("Lujo")).toContain(cop(80_000)));
+  });
+
+  it.each([
+    [8_999, /89 % usado/, "text-text-muted"],
+    [9_000, /90 % · cerca del límite/, "text-warning"],
+    [10_000, /100 % · cerca del límite/, "text-warning"],
+  ])("words how much is used (%i)", (used_bp, words, color) => {
+    show([line({ used_bp })]);
+    const status = within(row()).getByText(words);
+    expect(status).toHaveClass(color);
+    expect(status.querySelectorAll("svg")).toHaveLength(color === "text-warning" ? 1 : 0);
+    expect(within(row()).getByRole("progressbar").firstElementChild).toHaveClass("bg-brand");
+  });
+
   it("shows an exceeded budget as a problem", () => {
     show([line({ spent_minor: 150_000, used_bp: 15_000, exceeded: true, over_minor: 50_000 })]);
-    expect(content()).toContain(`Superaste por ${cop(50_000)}`);
+    expect(content()).toContain(`Superado por ${cop(50_000)}`);
     const bar = within(row()).getByRole("progressbar");
     expect(bar).toHaveAttribute("aria-valuenow", "100");
     expect(bar.firstElementChild).toHaveClass("bg-danger");
-    expect(within(row()).getByText(/Superaste/)).toHaveClass("text-danger");
+    const status = within(row()).getByText(/Superado/);
+    expect(status).toHaveClass("text-danger");
+    expect(status.querySelector("svg")).toBeInTheDocument();
     expect(bar.firstElementChild).toHaveStyle({ width: "100%" });
   });
 
   it("does not treat exactly the limit as exceeded", () => {
     show([line({ spent_minor: 100_000, used_bp: 10_000 })]);
-    expect(content()).not.toContain("Superaste");
+    expect(content()).not.toContain("Superado");
     expect(within(row()).getByRole("progressbar").firstElementChild).toHaveClass("bg-brand");
   });
 
@@ -121,7 +194,8 @@ describe("BudgetsCard", () => {
       url: "/api/proxy/me/hub/budgets/c1", method: "PUT", body: { amount_minor: 200_000 },
     });
     // Only the limit is ours to change: the rest waits for the server.
-    expect(content()).toContain(`${cop(50_000)} de ${cop(200_000)}`);
+    expect(content()).toContain(cop(50_000));
+    expect(content()).toContain(`de ${cop(200_000)}`);
   });
 
   it("saves on blur, and only if something changed", async () => {

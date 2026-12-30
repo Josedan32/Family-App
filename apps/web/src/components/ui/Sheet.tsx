@@ -6,6 +6,9 @@ import { IconClose } from "@/components/ui/Icons";
 
 const EXIT_MS = 300;
 
+/** The sheets on screen, the top one last: Escape is for that one alone. */
+const openSheets: object[] = [];
+
 function prefersReducedMotion(): boolean {
   return (
     typeof window.matchMedia === "function" &&
@@ -20,6 +23,8 @@ export function Sheet({
   title,
   children,
   animated = false,
+  stacked = false,
+  tall = false,
 }: {
   open: boolean;
   onClose: () => void;
@@ -27,6 +32,10 @@ export function Sheet({
   children: React.ReactNode;
   /** Slides in and out. Its styles exist only in the personal hub. */
   animated?: boolean;
+  /** Opens over another sheet: solid, because glass never lies on glass. */
+  stacked?: boolean;
+  /** As high as a phone's screen whatever it holds, for a list being filtered. */
+  tall?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   // Callers pass an inline onClose, so it is a new function on every render.
@@ -40,12 +49,19 @@ export function Sheet({
 
   useEffect(() => {
     if (!open) return;
+    const sheet = {};
+    const opener = document.activeElement;
     function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") onCloseRef.current();
+      if (event.key === "Escape" && openSheets.at(-1) === sheet) onCloseRef.current();
     }
+    openSheets.push(sheet);
     document.addEventListener("keydown", onKey);
     ref.current?.focus();
-    return () => document.removeEventListener("keydown", onKey);
+    return () => {
+      openSheets.splice(openSheets.indexOf(sheet), 1);
+      document.removeEventListener("keydown", onKey);
+      if (opener instanceof HTMLElement) opener.focus({ preventScroll: true });
+    };
   }, [open]);
 
   // Stays on screen after `open` goes false for as long as the exit lasts. A
@@ -74,13 +90,20 @@ export function Sheet({
         aria-modal="true"
         aria-label={title}
         tabIndex={-1}
-        className={`flex max-h-[100dvh] w-full flex-col overflow-hidden rounded-t-2xl md:max-h-[90dvh] md:max-w-lg md:rounded-2xl ${
-          animated ? "hub-sheet hub-glass" : "bg-bg"
+        className={`flex max-h-[100dvh] w-full outline-none flex-col overflow-hidden rounded-t-2xl md:max-h-[90dvh] md:max-w-lg md:rounded-2xl ${
+          animated ? "hub-sheet" : ""
+        } ${animated && !stacked ? "hub-glass" : "bg-bg"} ${
+          tall ? "h-[calc(100dvh-1rem-env(safe-area-inset-top,0px))] md:h-[90dvh]" : ""
         }`}
       >
         <div className="flex items-center justify-between px-5 pb-2 pt-4">
-          <h2 className="text-[2rem] font-bold tracking-tight">{title}</h2>
-          <button onClick={onClose} aria-label="Cerrar" className="text-text-muted">
+          <h2 className="text-[1.75rem] font-bold tracking-tight">{title}</h2>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Cerrar"
+            className="-mr-3 flex h-11 w-11 flex-none items-center justify-center text-text-muted"
+          >
             <IconClose />
           </button>
         </div>

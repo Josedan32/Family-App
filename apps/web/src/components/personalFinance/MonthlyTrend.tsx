@@ -10,7 +10,7 @@ import { monthLabel } from "@/lib/months";
 import { Panel } from "./Panel";
 import type { FinanceOverview } from "./useFinanceOverview";
 
-type View = "expenses" | "compare" | "savings";
+export type TrendView = "expenses" | "compare" | "savings";
 type Month = FinanceOverview["months"][number];
 
 const VIEWS = [
@@ -60,7 +60,17 @@ function SavingsLine({ months, selected }: { months: Month[]; selected: string }
   );
 }
 
-function Chart({ overview, view }: { overview: FinanceOverview; view: View }) {
+export function TrendViews({
+  view,
+  onChange,
+}: {
+  view: TrendView;
+  onChange: (view: TrendView) => void;
+}) {
+  return <Segmented label="Qué mostrar" options={VIEWS} value={view} onChange={onChange} />;
+}
+
+export function TrendChart({ overview, view }: { overview: FinanceOverview; view: TrendView }) {
   const { months, period, currency } = overview;
   // Tied to the period it was made in, so opening another month starts afresh.
   const [choice, setChoice] = useState({ period, month: period });
@@ -72,11 +82,11 @@ function Chart({ overview, view }: { overview: FinanceOverview; view: View }) {
 
   return (
     <>
-      <div data-testid="trend-figure" aria-live="polite" className="min-h-[2.75rem] text-[0.8125rem]">
+      <div data-testid="trend-figure" aria-live="polite" className="min-h-[2.75rem] text-sm">
         <p className="text-text-muted">{monthLabel(current.period)}</p>
         <p className="flex flex-wrap gap-x-4">
           {series.map((s) => (
-            <span key={s.key} className="flex items-center gap-1.5">
+            <span key={s.key} className="flex items-center gap-2">
               <span aria-hidden="true" className={`h-2.5 w-2.5 rounded-full ${s.color}`} />
               {s.label}
               <span className="tabular font-semibold">{formatMoney(current[s.key], currency)}</span>
@@ -95,9 +105,9 @@ function Chart({ overview, view }: { overview: FinanceOverview; view: View }) {
               aria-pressed={active}
               aria-label={monthLabel(month.period)}
               onClick={() => setChoice({ period, month: month.period })}
-              className="hub-row flex min-w-0 flex-1 flex-col items-center gap-1.5 rounded-xl pb-1.5 pt-2"
+              className="hub-row flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl py-2"
             >
-              <span className="flex w-full items-end justify-center gap-0.5" style={{ height: PLOT_HEIGHT }}>
+              <span className="flex w-full items-end justify-center gap-1" style={{ height: PLOT_HEIGHT }}>
                 {view === "savings"
                   ? null
                   : series.map((s, j) => (
@@ -154,7 +164,7 @@ export function MonthlyTrend({
   error?: boolean;
   onRetry?: () => void;
 }) {
-  const [view, setView] = useState<View>("expenses");
+  const [view, setView] = useState<TrendView>("expenses");
   return (
     <Panel
       title="Últimos 6 meses"
@@ -162,9 +172,9 @@ export function MonthlyTrend({
       error={error && !overview}
       onRetry={onRetry}
       minHeight="17rem"
-      action={<Segmented label="Qué mostrar" options={VIEWS} value={view} onChange={setView} />}
+      action={<TrendViews view={view} onChange={setView} />}
     >
-      {overview ? <Chart overview={overview} view={view} /> : null}
+      {overview ? <TrendChart overview={overview} view={view} /> : null}
     </Panel>
   );
 }

@@ -31,7 +31,7 @@ export function SearchField({
           type="button"
           aria-label="Borrar búsqueda"
           onClick={() => onChange("")}
-          className="absolute right-1.5 flex h-8 w-8 items-center justify-center rounded-full text-text-muted active:bg-surface-sunken"
+          className="absolute right-0 flex h-11 w-11 items-center justify-center rounded-full text-text-muted active:bg-surface-sunken"
         >
           <IconClose />
         </button>
@@ -46,14 +46,14 @@ export function FilterButton({ count, onClick }: { count: number; onClick: () =>
       type="button"
       onClick={onClick}
       aria-label={count ? `Filtros, ${count} activos` : "Filtros"}
-      className={`relative flex min-h-11 flex-none items-center gap-1.5 rounded-xl border px-3 text-sm font-semibold ${
+      className={`relative flex min-h-11 flex-none items-center gap-1 rounded-xl border px-3 max-sm:w-11 max-sm:justify-center max-sm:px-0 text-sm font-semibold ${
         count ? "border-brand bg-brand-tint text-brand" : "border-border bg-surface text-text"
       }`}
     >
       <IconSliders />
       <span className="hidden sm:inline">Filtros</span>
       {count ? (
-        <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1 text-[0.6875rem] font-bold text-brand-contrast">
+        <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1 text-xs font-bold text-brand-contrast">
           {count}
         </span>
       ) : null}
@@ -77,7 +77,7 @@ export function FilterChip({
       type="button"
       aria-pressed={selected}
       onClick={onClick}
-      className={`flex min-h-9 flex-none items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-sm font-medium transition-colors ${
+      className={`flex min-h-11 flex-none md:min-h-9 items-center gap-1 whitespace-nowrap rounded-full border px-4 text-sm font-medium transition-colors ${
         selected
           ? "border-brand bg-brand font-semibold text-brand-contrast"
           : "border-border bg-surface text-text active:bg-surface-sunken"
@@ -120,7 +120,7 @@ export function ChipChoice<Value extends string>({
           role="radio"
           aria-checked={value === option.value}
           onClick={() => onChange(option.value)}
-          className={`flex min-h-9 flex-none items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-sm font-medium ${
+          className={`flex min-h-11 flex-none md:min-h-9 items-center gap-1 whitespace-nowrap rounded-full border px-4 text-sm font-medium ${
             value === option.value
               ? "border-brand bg-brand font-semibold text-brand-contrast"
               : "border-border bg-surface text-text active:bg-surface-sunken"
@@ -152,14 +152,14 @@ export function ActiveFilters({
 }) {
   if (!items.length) return null;
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
+    <div className="flex flex-wrap items-center gap-2">
       {items.map((item) => (
         <button
           key={item.key}
           type="button"
           onClick={item.onRemove}
           aria-label={`Quitar filtro ${item.label}`}
-          className="flex min-h-8 items-center gap-1 rounded-full bg-brand-tint pl-3 pr-1.5 text-xs font-semibold text-brand"
+          className="flex min-h-11 items-center gap-1 rounded-full bg-brand-tint pl-4 pr-2 md:min-h-8 text-xs font-semibold text-brand"
         >
           {item.label}
           <IconClose />
@@ -168,7 +168,7 @@ export function ActiveFilters({
       <button
         type="button"
         onClick={onClear}
-        className="min-h-8 px-2 text-xs font-semibold text-text-muted underline-offset-2 active:underline"
+        className="min-h-11 px-2 md:min-h-8 text-xs font-semibold text-text-muted underline-offset-2 active:underline"
       >
         Limpiar
       </button>
@@ -178,7 +178,7 @@ export function ActiveFilters({
 
 export function FilterSection({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="flex flex-col gap-2.5">
+    <section className="flex flex-col gap-2">
       <h3 className="text-xs font-semibold uppercase tracking-wide text-text-muted">{title}</h3>
       <div className="flex flex-wrap gap-2">{children}</div>
     </section>

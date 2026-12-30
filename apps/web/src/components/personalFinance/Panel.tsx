@@ -5,6 +5,7 @@ import { useId } from "react";
 /** A titled card that loads and fails on its own. */
 export function Panel({
   title,
+  note,
   action,
   loading = false,
   error = false,
@@ -14,6 +15,8 @@ export function Panel({
   children,
 }: {
   title: string;
+  /** What matters about it, next to the title. */
+  note?: string;
   action?: React.ReactNode;
   loading?: boolean;
   error?: boolean;
@@ -29,12 +32,15 @@ export function Panel({
       aria-labelledby={titleId}
       aria-busy={loading || undefined}
       style={{ minHeight }}
-      className={`hub-card flex min-w-0 flex-col gap-3 p-4 xl:gap-2 xl:py-3 ${className}`}
+      className={`hub-card flex min-w-0 flex-col gap-4 p-4 xl:gap-2 ${className}`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id={titleId} className="text-[0.9375rem] font-semibold">
-          {title}
-        </h2>
+        <div className="flex min-w-0 flex-auto flex-wrap items-baseline gap-x-2">
+          <h2 id={titleId} className="text-base font-semibold">
+            {title}
+          </h2>
+          {note ? <p className="text-xs text-text-muted">{note}</p> : null}
+        </div>
         {loading || error ? null : action}
       </div>
       {error ? (

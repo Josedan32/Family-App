@@ -3,12 +3,15 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const push = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+vi.mock("next/navigation", async () => ({
+  useRouter: () => ({ push }),
+  useSearchParams: (await import("@/test/browserSearch")).useBrowserSearch,
+}));
 
 import { VIEW_MODE_STORAGE_KEY } from "@/lib/viewMode";
 
 import type { Transaction } from "../finance/transaction";
-import { MovementsPanel } from "../personalFinance/MovementsPanel";
+import { MovementsPanel, RecentMovements } from "../personalFinance/MovementsPanel";
 
 const movement = (over: Partial<Transaction>): Transaction => ({
   id: "t1", kind: "expense", categories: [{ id: "c1", name: "Comida" }], amount_minor: 1000,
@@ -239,7 +242,7 @@ describe("MovementsPanel", () => {
       "GET /me/transactions?period=2026-09&limit=200&cursor=200",
       "GET /me/transactions?period=2026-09&limit=200&cursor=400",
     ]);
-    expect(titles()).toHaveLength(450);
+    expect(screen.getByRole("list", { name: "Movimientos" }).children).toHaveLength(450);
 
     search("M449.");
     expect(titles()).toEqual([expect.stringContaining("M449.")]);
@@ -296,5 +299,121 @@ describe("MovementsPanel", () => {
     broken = false;
     fireEvent.click(retry);
     expect(await screen.findByText("Mercado")).toBeInTheDocument();
+  });
+});
+
+describe("RecentMovements", () => {
+  const today = new Date(2026, 11, 27, 12);
+  const start = window.history.length;
+
+  function showRecent(address = "/personal/finanzas?mes=2026-12") {
+    window.history.pushState(null, "", address);
+    render(
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      >
+        <RecentMovements month="2026-12" />
+      </QueryClientProvider>,
+    );
+  }
+  const sheet = () => screen.findByRole("dialog", { name: "Movimientos" });
+  const openAll = async () => {
+    fireEvent.click(await screen.findByRole("button", { name: /^Ver los \d+ movimientos$/ }));
+    return sheet();
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"], now: today });
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query.includes("reduced-motion"),
+      addEventListener: () => undefined, removeEventListener: () => undefined,
+    }));
+    items = [
+      movement({ id: "a", name: "Tinto", occurred_on: "2026-12-27" }),
+      movement({ id: "b", name: "Bolos", occurred_on: "2026-12-27", payment_method: "nequi" }),
+      movement({ id: "c", name: "Taxi", occurred_on: "2026-12-26" }),
+      movement({ id: "d", name: "Libro", occurred_on: "2026-12-19" }),
+      movement({ id: "e", name: "Cine", occurred_on: "2026-12-06" }),
+      movement({ id: "f", name: "Nómina", kind: "income", occurred_on: "2026-12-01" }),
+    ];
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it("shows only the five latest", async () => {
+    showRecent();
+    const panel = await screen.findByRole("region", { name: "Últimos movimientos" });
+    await within(panel).findByText("Tinto");
+    expect(within(panel).getAllByRole("listitem")).toHaveLength(5);
+    expect(within(panel).queryByText("Nómina")).toBeNull();
+    expect(within(panel).queryByRole("searchbox")).toBeNull();
+  });
+
+  it("opens the whole month by day, in the address and on the same month", async () => {
+    showRecent();
+    const all = within(await openAll());
+    expect(window.location.search).toBe("?mes=2026-12&ver=movimientos");
+    expect(all.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual([
+      "Hoy", "Ayer", "Sábado 19 dic", "Domingo 6 dic", "Martes 1 dic",
+    ]);
+    expect(within(all.getByRole("list", { name: "Hoy" })).getAllByRole("listitem")).toHaveLength(2);
+    expect(all.getByRole("searchbox")).toBeInTheDocument();
+    expect(all.getByRole("radio", { name: "Ingresos" })).toBeInTheDocument();
+  });
+
+  it("closes with Back, without leaving the page", async () => {
+    showRecent();
+    await openAll();
+    window.history.back();
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(window.location.pathname + window.location.search).toBe("/personal/finanzas?mes=2026-12");
+  });
+
+  it("leaves nothing behind for Back when closed by hand, even with two taps", async () => {
+    showRecent();
+    const close = within(await openAll()).getByRole("button", { name: "Cerrar" });
+    fireEvent.click(close);
+    fireEvent.click(close);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(window.location.search).toBe("?mes=2026-12");
+    expect(window.location.pathname).toBe("/personal/finanzas");
+    expect(window.history.length).toBeGreaterThan(start);
+  });
+
+  it("opens straight from the address, and then closes in place", async () => {
+    showRecent("/personal/finanzas?mes=2026-12&ver=movimientos");
+    fireEvent.click(within(await sheet()).getByRole("button", { name: "Cerrar" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(window.location.search).toBe("?mes=2026-12");
+  });
+
+  it("closes only the panel on top with Escape", async () => {
+    showRecent();
+    const all = within(await openAll());
+
+    fireEvent.click(all.getByRole("button", { name: "Filtros" }));
+    expect(screen.getAllByRole("dialog")).toHaveLength(2);
+    fireEvent.keyDown(document, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Filtros" })).toBeNull());
+    expect(await sheet()).toBeInTheDocument();
+
+    fireEvent.click(all.getByRole("button", { name: /^Tinto/ }));
+    expect(screen.getByRole("dialog", { name: "Movimiento" })).toBeInTheDocument();
+    fireEvent.keyDown(document, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Movimiento" })).toBeNull());
+    expect(await sheet()).toBeInTheDocument();
+  });
+
+  it("keeps the table for who prefers it", async () => {
+    window.localStorage.setItem(VIEW_MODE_STORAGE_KEY, "table");
+    showRecent();
+    const all = within(await openAll());
+    expect(within(all.getByRole("table")).getAllByRole("row")).toHaveLength(7);
+  });
+
+  it("invites to record the first movement of an empty month", async () => {
+    items = [];
+    showRecent();
+    expect(await screen.findByRole("button", { name: "Registrar el primero" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Ver/ })).toBeNull();
   });
 });

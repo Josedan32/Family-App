@@ -142,24 +142,24 @@ export function FinanceLists({ tab }: { tab: TabId }) {
   }
 
   return (
-    // The extra space keeps the last row clear of the floating button.
-    <div className="relative flex flex-col gap-4 pb-8 md:pb-0">
-      <h1 className="text-[1.75rem] font-bold tracking-tight">{TITLE[tab]}</h1>
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-[1.75rem] font-bold leading-9 tracking-tight">{TITLE[tab]}</h1>
+        <button
+          type="button"
+          onClick={openCreateFlow}
+          className="hub-press flex min-h-[44px] items-center gap-1 rounded-full bg-brand-tint px-4 text-sm font-semibold text-brand"
+        >
+          <IconPlus className="text-base" />
+          {CREATE_LABEL[tab]}
+        </button>
+      </div>
 
       {tab === "savings" ? (
         <SavingsPanel onCreate={openCreateFlow} />
       ) : (
         <DebtsPanel onCreate={openCreateFlow} />
       )}
-
-      {/* Floating above the tab bar; safe-area handled by the shell, not here. */}
-      <button
-        aria-label={CREATE_LABEL[tab]}
-        onClick={() => openCreateFlow()}
-        className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-4 z-10 flex h-14 w-14 items-center justify-center rounded-full bg-brand text-2xl text-brand-contrast shadow-lg active:bg-brand-pressed md:bottom-6"
-      >
-        <IconPlus />
-      </button>
 
       <Sheet open={goalSheetOpen} onClose={() => setGoalSheetOpen(false)} title="Nueva meta de ahorro">
         <SavingsGoalForm onDone={() => setGoalSheetOpen(false)} />
