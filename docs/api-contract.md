@@ -176,6 +176,9 @@ The web calls it from `/api/cron/notices`, which Vercel starts at 12:00 and
 14:00 UTC with `CRON_SECRET`; the second run covers a failure of the first.
 
 - At most one email a day per person, with everything pending. No amounts.
+- The subject is "Tienes un pago por vencer" only when a payment is still
+  coming; with just overdue payments or budgets it is "Tienes avisos pendientes
+  en Family Hub".
 - Payments: 5 days before, 1 day before and once overdue. Budgets: only when
   exceeded, once a month per category. A stage missed one day is not made up:
   the next email carries the stage in force.

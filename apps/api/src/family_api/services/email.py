@@ -158,15 +158,20 @@ def password_changed_email(
 
 
 def notices_email(
-    *, to: str, lines: list[str], web_base_url: str, idempotency_key: str
+    *, to: str, lines: list[str], payment_is_coming: bool, web_base_url: str,
+    idempotency_key: str,
 ) -> EmailMessage:
-    """The subject is the same whatever is inside: it shows on a locked phone."""
+    """The subject never names what is inside: it shows on a locked phone."""
     link = f"{web_base_url.rstrip('/')}/ajustes/avisos"
     link_text = "Dejar de recibir estos correos"
     paragraphs = ["Esto es lo que tienes pendiente en Family Hub:", *lines]
     return EmailMessage(
         to=to,
-        subject="Tienes un pago por vencer",
+        subject=(
+            "Tienes un pago por vencer"
+            if payment_is_coming
+            else "Tienes avisos pendientes en Family Hub"
+        ),
         text="\n\n".join([*paragraphs, f"{link_text}: {link}"]),
         html=_html(paragraphs, link, link_text),
         idempotency_key=idempotency_key,

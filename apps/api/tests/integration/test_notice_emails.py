@@ -243,6 +243,43 @@ async def test_one_email_gathers_everything_and_no_amount(
     ]
 
 
+@pytest.mark.parametrize(
+    ("day", "has_debt", "over_budget", "subject"),
+    [
+        (15, True, False, "Tienes un pago por vencer"),
+        (19, True, False, "Tienes un pago por vencer"),
+        (20, True, False, "Tienes un pago por vencer"),
+        (15, True, True, "Tienes un pago por vencer"),
+        (21, True, False, "Tienes avisos pendientes en Family Hub"),
+        (15, False, True, "Tienes avisos pendientes en Family Hub"),
+        (21, True, True, "Tienes avisos pendientes en Family Hub"),
+    ],
+    ids=[
+        "soon", "tomorrow", "today", "soon and budget",
+        "overdue", "budget", "overdue and budget",
+    ],
+)
+async def test_the_subject_announces_a_payment_only_if_one_is_coming(
+    factory: Factory, api: AsyncClient, sender: FlakySender, only_ana: None,
+    monkeypatch: pytest.MonkeyPatch,
+    day: int, has_debt: bool, over_budget: bool, subject: str,
+) -> None:
+    _at(monkeypatch, date(2025, 12, day))
+    async with factory() as session:
+        ana = await _member(session)
+        if not has_debt:
+            await session.execute(delete(Debt).where(Debt.member_id == ana.id))
+        if over_budget:
+            category = await _category(session, ana, "Comida")
+            await budget_service.set_budget(session, ana, category, 100_000)
+            await _spend(session, ana, [category], 150_000, date(2025, 12, 3))
+        await session.commit()
+
+    assert await _counts(api) == (1, 0, 0)
+
+    assert sender.sent[0].subject == subject
+
+
 async def test_each_stage_is_sent_once(
     api: AsyncClient, sender: FlakySender, only_ana: None, monkeypatch: pytest.MonkeyPatch
 ) -> None:

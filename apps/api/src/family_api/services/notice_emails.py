@@ -89,6 +89,7 @@ def _message(
     digest = sha256(f"{member_id}\n{today.isoformat()}\n{included}".encode()).hexdigest()
     return notices_email(
         to=to, lines=[_line(notice) for notice, _ in pending],
+        payment_is_coming=any(stage in ("soon", "tomorrow") for _, stage in pending),
         web_base_url=get_settings().web_base_url, idempotency_key=f"notices/{digest}",
     )
 
