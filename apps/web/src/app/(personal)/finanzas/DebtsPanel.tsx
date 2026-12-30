@@ -36,16 +36,26 @@ const SORT_LABEL: Record<DebtSort, string> = {
   name: "Nombre",
 };
 
-function CardsLink() {
+const ELSEWHERE = [
+  { href: "/finanzas/tarjetas", label: "Tarjetas de crédito" },
+  { href: "/finanzas/prestamos", label: "Préstamos" },
+];
+
+/** What a member also owes, or is owed, but keeps on pages of its own. */
+function OtherDebts() {
   return (
-    <Link href="/finanzas/tarjetas" className="block">
-      <Card className="flex min-h-11 items-center gap-3 active:bg-surface-sunken">
-        <p className="min-w-0 flex-1 font-semibold">Tarjetas de crédito</p>
-        <span aria-hidden="true" className="text-text-muted">
-          <IconChevronRight />
-        </span>
-      </Card>
-    </Link>
+    <div className="grid gap-3 sm:grid-cols-2">
+      {ELSEWHERE.map(({ href, label }) => (
+        <Link key={href} href={href} className="block">
+          <Card className="flex min-h-11 items-center gap-3 active:bg-surface-sunken">
+            <p className="min-w-0 flex-1 font-semibold">{label}</p>
+            <span aria-hidden="true" className="text-text-muted">
+              <IconChevronRight />
+            </span>
+          </Card>
+        </Link>
+      ))}
+    </div>
   );
 }
 
@@ -65,7 +75,7 @@ export function DebtsPanel({ onCreate }: { onCreate: () => void }) {
   if (!debts.data) {
     return (
       <div className="flex flex-col gap-3">
-        <CardsLink />
+        <OtherDebts />
         <LoadError onRetry={() => void debts.refetch()} />
       </div>
     );
@@ -75,7 +85,7 @@ export function DebtsPanel({ onCreate }: { onCreate: () => void }) {
   if (!all.length) {
     return (
       <div className="flex flex-col gap-3">
-        <CardsLink />
+        <OtherDebts />
         <EmptyState
           icon={<IconCircleFilled />}
           message="Registra lo que debes para llevar el saldo pendiente."
@@ -98,7 +108,7 @@ export function DebtsPanel({ onCreate }: { onCreate: () => void }) {
 
   return (
     <div className="flex flex-col gap-3">
-      <CardsLink />
+      <OtherDebts />
 
       <ChipChoice
         label="Estado de la deuda"

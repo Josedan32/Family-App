@@ -25,7 +25,10 @@ function send(path: string, token: string | undefined, init?: RequestInit): Prom
 }
 
 async function request<T>(path: string, token: string | undefined, init?: RequestInit): Promise<T> {
-  const response = await send(path, token, init);
+  const response = await send(path, token, init).catch((error: unknown) => {
+    // How fetch reports that nobody answered; the error screen then retries.
+    throw error instanceof TypeError ? new ApiError(UNAVAILABLE) : error;
+  });
   if (response.status === 204) return undefined as T;
 
   const body = await response.json().catch(() => null);

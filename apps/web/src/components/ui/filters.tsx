@@ -86,7 +86,7 @@ export function FilterChip({
       {children}
       {count !== undefined ? (
         <span
-          className={`tabular text-xs ${selected ? "text-brand-contrast/80" : "text-text-muted"}`}
+          className={`tabular text-xs ${selected ? "text-brand-contrast" : "text-text-muted"}`}
         >
           {count}
         </span>
@@ -130,7 +130,7 @@ export function ChipChoice<Value extends string>({
           {option.count !== undefined ? (
             <span
               className={`tabular text-xs ${
-                value === option.value ? "text-brand-contrast/80" : "text-text-muted"
+                value === option.value ? "text-brand-contrast" : "text-text-muted"
               }`}
             >
               {option.count}

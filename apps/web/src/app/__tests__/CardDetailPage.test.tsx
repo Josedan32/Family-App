@@ -13,7 +13,7 @@ vi.mock("@/lib/api/client", () => ({
   clientFetch: (...args: unknown[]) => clientFetch(...args),
 }));
 
-import { CardDetailPage } from "@/app/(app)/finanzas/tarjetas/CardDetailPage";
+import { CardDetailPage } from "@/app/(personal)/finanzas/tarjetas/CardDetailPage";
 import { ApiError } from "@/lib/api/errors";
 import type { CreditCardDetail, CreditCardStatement } from "@/lib/creditCards";
 import { subscribeToast, type ToastEvent } from "@/lib/toast";

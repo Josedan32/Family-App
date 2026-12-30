@@ -15,18 +15,43 @@ const SEGMENT_LABELS: Record<string, string> = {
   admin: "Administrar",
   aportes: "Aportes",
   periodos: "Periodos",
-  finanzas: "Finanzas",
-  prestamos: "Préstamos",
-  deudas: "Deudas",
-  ahorros: "Ahorros",
-  movimientos: "Movimientos",
-  nueva: "Nueva",
-  nuevo: "Nuevo",
   ajustes: "Ajustes",
   privacidad: "Privacidad",
   perfil: "Perfil",
   ausencias: "Ausencias",
 };
+
+const FINANCES: Crumb = { href: "/personal/finanzas", label: "Finanzas" };
+const SAVINGS: Crumb = { href: "/finanzas?tab=savings", label: "Ahorros" };
+const DEBTS: Crumb = { href: "/finanzas?tab=debts", label: "Deudas" };
+
+/**
+ * A member's own finances: their trail starts at the menu tab they belong to,
+ * which is not what their path says.
+ */
+function financeTrail([section, id, page]: string[], pathname: string): Crumb[] {
+  const here = (label: string): Crumb => ({ href: pathname, label });
+  switch (section) {
+    case "ahorros":
+      return [SAVINGS, here("Detalle")];
+    case "deudas":
+      return [DEBTS, here(id === "nueva" ? "Nueva" : "Detalle")];
+    case "prestamos":
+      return [DEBTS, here("Préstamos")];
+    case "tarjetas": {
+      const cards = { href: "/finanzas/tarjetas", label: "Tarjetas" };
+      if (!id) return [DEBTS, cards];
+      const card = { href: `/finanzas/tarjetas/${id}`, label: "Detalle" };
+      return page ? [DEBTS, cards, card, here("Extractos")] : [DEBTS, cards, card];
+    }
+    case "movimientos":
+      return [FINANCES, here("Detalle")];
+    case "nuevo":
+      return [FINANCES, here("Nuevo")];
+    default:
+      return [FINANCES];
+  }
+}
 
 /**
  * Derives a breadcrumb trail from a pathname, e.g. "/hogar/gastos" ->
@@ -34,6 +59,7 @@ const SEGMENT_LABELS: Record<string, string> = {
  */
 export function deriveBreadcrumb(pathname: string): Crumb[] {
   const segments = pathname.split("/").filter(Boolean);
+  if (segments[0] === "finanzas") return financeTrail(segments.slice(1), pathname);
   const crumbs: Crumb[] = [];
   let href = "";
   for (const segment of segments) {

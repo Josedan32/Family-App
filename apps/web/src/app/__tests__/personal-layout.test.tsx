@@ -1,3 +1,6 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -13,6 +16,8 @@ vi.stubGlobal("fetch", async (url: string) => {
     return Response.json({ type: error.type, title: error.message }, { status: error.status });
   }
 });
+let pathname = "/personal/finanzas";
+let search = "";
 vi.mock("next/navigation", () => ({
   redirect: (url: string) => {
     throw new Error(`REDIRECT ${url}`);
@@ -20,11 +25,12 @@ vi.mock("next/navigation", () => ({
   notFound: () => {
     throw new Error("NOT_FOUND");
   },
-  usePathname: () => "/personal/finanzas",
+  usePathname: () => pathname,
+  useSearchParams: () => new URLSearchParams(search),
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
 }));
 
-import PersonalLayout from "../(personal)/personal/layout";
+import PersonalLayout from "../(personal)/layout";
 
 const member = (enabled: boolean) => ({
   id: "u1",
@@ -41,8 +47,12 @@ function respond(me: unknown) {
   });
 }
 
-describe("personal hub layout", () => {
-  beforeEach(() => apiFetch.mockReset());
+describe("personal space layout", () => {
+  beforeEach(() => {
+    apiFetch.mockReset();
+    pathname = "/personal/finanzas";
+    search = "";
+  });
 
   it("does not exist for a member without access", async () => {
     respond(member(false));
@@ -62,17 +72,42 @@ describe("personal hub layout", () => {
     expect(container.querySelector('[data-space="personal"]')).not.toBeNull();
   });
 
-  it("marks the module being viewed", async () => {
+  it("holds both the hub and a member's own finances", () => {
+    // One layout above both: closing the space closes /finanzas/* with it.
+    for (const page of ["personal/finanzas/page.tsx", "finanzas/page.tsx"]) {
+      expect(existsSync(join(process.cwd(), "src/app/(personal)", page)), page).toBe(true);
+    }
+    expect(existsSync(join(process.cwd(), "src/app/(app)/finanzas"))).toBe(false);
+  });
+
+  it("sends an account with no household to onboarding", async () => {
+    apiFetch.mockImplementation(async (path: string) => {
+      if (path === "/auth/me") return member(true);
+      throw new ApiError({ type: "not_found", title: "x", status: 404 });
+    });
+    await expect(PersonalLayout({ children: null })).rejects.toThrow("REDIRECT /onboarding/hogar");
+  });
+
+  it.each([
+    ["/personal/finanzas", "", "Finanzas"],
+    ["/finanzas", "tab=savings", "Ahorros"],
+    ["/finanzas/tarjetas/c1", "", "Deudas"],
+  ])("marks only its section on %s?%s", async (path, query, current) => {
+    pathname = path;
+    search = query;
     respond(member(true));
     render(await PersonalLayout({ children: null }));
 
-    for (const link of screen.getAllByRole("link", { name: "Finanzas" })) {
-      expect(link).toHaveAttribute("aria-current", "page");
-    }
-    for (const label of ["Gym", "Viajes"]) {
-      for (const link of screen.getAllByRole("link", { name: label })) {
-        expect(link).not.toHaveAttribute("aria-current");
+    // Once in the header, once in the bottom bar.
+    for (const label of ["Finanzas", "Ahorros", "Deudas"]) {
+      const links = screen.getAllByRole("link", { name: label });
+      expect(links).toHaveLength(2);
+      for (const link of links) {
+        if (label === current) expect(link).toHaveAttribute("aria-current", "page");
+        else expect(link).not.toHaveAttribute("aria-current");
       }
     }
+    expect(screen.queryByRole("link", { name: "Gym" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Viajes" })).toBeNull();
   });
 });

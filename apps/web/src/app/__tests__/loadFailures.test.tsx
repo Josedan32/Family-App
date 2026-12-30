@@ -19,11 +19,11 @@ import { MonthlySummaryCard } from "@/components/finance/MonthlySummaryCard";
 import { TransactionDetailView } from "@/components/finance/TransactionDetailView";
 
 import { MyContributions } from "../(app)/aportes/MyContributions";
-import { DebtsPanel } from "../(app)/finanzas/DebtsPanel";
-import PrestamosPage from "../(app)/finanzas/prestamos/page";
-import { SavingsPanel } from "../(app)/finanzas/SavingsPanel";
-import { CardsPanel } from "../(app)/finanzas/tarjetas/CardsPanel";
-import { TransactionsPanel } from "../(app)/finanzas/TransactionsPanel";
+import { DebtsPanel } from "../(personal)/finanzas/DebtsPanel";
+import PrestamosPage from "../(personal)/finanzas/prestamos/page";
+import { SavingsPanel } from "../(personal)/finanzas/SavingsPanel";
+import { CardsPanel } from "../(personal)/finanzas/tarjetas/CardsPanel";
+import { TransactionsPanel } from "../(personal)/finanzas/TransactionsPanel";
 import { InvitesSection } from "../(app)/hogar/InvitesSection";
 
 const noop = () => undefined;

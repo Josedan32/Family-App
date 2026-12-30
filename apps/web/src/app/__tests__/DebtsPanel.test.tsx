@@ -12,7 +12,7 @@ vi.mock("@/lib/api/client", () => ({
   clientFetch: (...args: unknown[]) => clientFetch(...args),
 }));
 
-import { DebtsPanel } from "@/app/(app)/finanzas/DebtsPanel";
+import { DebtsPanel } from "@/app/(personal)/finanzas/DebtsPanel";
 
 const debt = {
   id: "d1",

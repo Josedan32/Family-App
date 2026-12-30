@@ -205,7 +205,8 @@ export function CardDetailPage({ id }: { id: string }) {
       </div>
 
       {editable ? (
-        <div className="sticky bottom-0 -mx-1 grid grid-cols-2 gap-2 bg-bg px-1 py-3">
+        // Above the bottom menu on a phone: here the page scrolls, not a panel.
+        <div className="sticky bottom-[calc(3.75rem+env(safe-area-inset-bottom,0px))] z-[1] -mx-1 grid grid-cols-2 gap-2 bg-bg px-1 py-3 md:bottom-0">
           <Button variant="secondary" onClick={() => setSheet("purchase")}>
             Registrar compra
           </Button>

@@ -86,17 +86,12 @@ describe("FinanceDashboard", () => {
     expect(reads().every((r) => r.includes("period=2026-09"))).toBe(true);
   });
 
-  it("leads to what this page does not cover", () => {
+  it("leaves the other sections to the menu", () => {
     show({ wide: true });
-    const nav = screen.getByRole("navigation", { name: "Más de tus finanzas" });
-    expect(
-      within(nav).getAllByRole("link").map((a) => [a.textContent, a.getAttribute("href")]),
-    ).toEqual([
-      ["Ahorros", "/finanzas?tab=savings"],
-      ["Deudas", "/finanzas?tab=debts"],
-      ["Tarjetas", "/finanzas/tarjetas"],
-      ["Préstamos", "/finanzas/prestamos"],
-    ]);
+    expect(screen.queryByRole("navigation")).toBeNull();
+    for (const label of ["Ahorros", "Deudas", "Tarjetas", "Préstamos"]) {
+      expect(screen.queryByRole("link", { name: label })).toBeNull();
+    }
   });
 
   it("stays usable when the overview fails", async () => {
