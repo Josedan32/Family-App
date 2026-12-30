@@ -22,8 +22,10 @@ class Settings(BaseSettings):
     # How long a rotated refresh token still renews its session. A page load
     # sends several requests at once, all holding the same token.
     refresh_token_grace_seconds: int = 30
+    password_reset_ttl_minutes: int = 30
     cors_origins: list[str] = []
     rate_limit_auth_per_minute: int = 10
+    rate_limit_password_reset_per_minute: int = 30
     rate_limit_invite_per_hour: int = 20
     default_currency: str = "COP"
     default_timezone: str = "America/Bogota"
