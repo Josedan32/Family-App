@@ -34,6 +34,8 @@ CREATE TYPE savings_entry_kind  AS ENUM ('deposit','withdrawal');
 CREATE TYPE debt_creditor_type  AS ENUM ('bank','family','addi','other');
 CREATE TYPE debt_status         AS ENUM ('active','paid','cancelled');
 CREATE TYPE credit_card_status  AS ENUM ('active','cancelled');
+CREATE TYPE credit_card_minimum_method AS ENUM ('installments','percentage');
+CREATE TYPE credit_card_purchase_kind  AS ENUM ('purchase','advance','charge','opening');
 CREATE TYPE loan_status         AS ENUM ('pending','partially_paid','paid','cancelled');
 CREATE TYPE visibility_module   AS ENUM ('income','expenses','savings','debts');
 CREATE TYPE visibility_level    AS ENUM ('private','summary','public');
@@ -513,9 +515,13 @@ A revolving debt with a statement cycle. Deliberately **not** a row in `debts`
 | `interest_rate_monthly_pct` | `NUMERIC(5,2) NOT NULL CHECK (>= 0)` | |
 | `minimum_payment_pct` | `NUMERIC(5,2) NOT NULL CHECK (>= 0)` | |
 | `minimum_payment_floor_minor` | `BIGINT NULL CHECK (IS NULL OR > 0)` | |
-| `statement_cutoff_day` | `SMALLINT NOT NULL CHECK (BETWEEN 1 AND 28)` | |
+| `statement_cutoff_day` | `SMALLINT NOT NULL CHECK (BETWEEN 1 AND 31)` | In a month without that day, its last day. |
 | `payment_due_days` | `SMALLINT NOT NULL DEFAULT 15 CHECK (> 0)` | Days from cutoff to due date. |
 | `status` | `credit_card_status NOT NULL DEFAULT 'active'` | |
+| `minimum_method` | `credit_card_minimum_method NOT NULL DEFAULT 'installments'` | How the minimum payment is worked out. |
+| `interest_from_purchase` | `BOOLEAN NOT NULL DEFAULT false` | Interest runs from the purchase date. |
+| `advance_rate_monthly_pct` | `NUMERIC(5,2) NULL CHECK (IS NULL OR >= 0)` | `NULL` means the ordinary rate. |
+| `management_fee_minor` | `BIGINT NULL CHECK (IS NULL OR > 0)` | Charged in every statement. |
 | `created_at`, `updated_at` | `TIMESTAMPTZ` | |
 
 ### `credit_card_purchases`
@@ -533,6 +539,9 @@ A revolving debt with a statement cycle. Deliberately **not** a row in `debts`
 | `installment_amount_minor` | `BIGINT NULL CHECK (IS NULL OR > 0)` | |
 | `first_installment_on` | `DATE NULL` | |
 | `counts_on` | `DATE NULL` | The day it counts toward a cycle. `NULL` means `purchased_on`. |
+| `kind` | `credit_card_purchase_kind NOT NULL DEFAULT 'purchase'` | `advance`: cash advance. `charge`: insurance or commission. `opening`: debt the card already had. |
+| `monthly_rate_pct` | `NUMERIC(5,2) NULL CHECK (IS NULL OR >= 0)` | The rate copied when it was recorded. `NULL`: it bills `installment_amount_minor` with no interest on top. |
+| `settled_by_payment_id` | `UUID NULL REFERENCES credit_card_payments ON DELETE SET NULL` | The payment that settled the whole card. |
 | `created_at`, `updated_at` | `TIMESTAMPTZ` | |
 
 - `CHECK ((installments_total IS NULL AND installment_amount_minor IS NULL AND first_installment_on IS NULL) OR (installments_total IS NOT NULL AND installment_amount_minor IS NOT NULL AND first_installment_on IS NOT NULL))`
@@ -543,8 +552,12 @@ A revolving debt with a statement cycle. Deliberately **not** a row in `debts`
   statement or, before any, the household's day on which the card was
   created). Statements, the cycle balance and deletion follow it; budgets and
   the monthly summary follow `purchased_on`.
-- Each installment falls due on the later of its scheduled date and
+- With `monthly_rate_pct`, one installment is billed in each statement from the
+  cycle that includes `counts_on`; see *What a purchase bills*. Without it,
+  each installment falls due on the later of its scheduled date and
   `counts_on`, so several can fall in the same cycle.
+- `installments_total IS NULL` is a purchase billed whole. A request for one
+  installment is stored that way.
 - Increases the card's balance only. Never an expense until paid — see the
   `debt` vs `member_loan` note in `docs/glossary.md` §2, same principle.
 
@@ -585,36 +598,79 @@ A revolving debt with a statement cycle. Deliberately **not** a row in `debts`
 | `closing_balance_minor` | `BIGINT NOT NULL CHECK (>= 0)` | |
 | `minimum_payment_minor` | `BIGINT NOT NULL CHECK (>= 0)` | |
 | `payment_due_on` | `DATE NOT NULL` | |
+| `fees_total_minor` | `BIGINT NOT NULL DEFAULT 0 CHECK (>= 0)` | Charges and the management fee. |
+| `credit_balance_minor` | `BIGINT NOT NULL DEFAULT 0 CHECK (>= 0)` | What was paid over everything billed. |
+| `confirmed_minimum_minor`, `confirmed_total_minor` | `BIGINT NULL CHECK (>= 0)` | The bank's own figures. |
+| `confirmed_due_on` | `DATE NULL` | |
+| `confirmed_at` | `TIMESTAMPTZ NULL` | |
 
+- `CHECK (num_nonnulls(confirmed_*) IN (0, 4))` — the bank's figures come together.
 - `UNIQUE (card_id, cycle_starts_on)` — a statement is generated once per cycle.
 - Index: `(card_id, cycle_starts_on)`
-- **Frozen at generation, never updated or regenerated** (INV-D-14). A
+- **Its calculated figures are frozen at generation, never updated or
+  regenerated** (INV-D-14). Only the `confirmed_*` columns are added later. A
   purchase or payment already folded into a generated statement cannot be
   deleted (INV-D-15).
-- `interest_charged_minor` is the monthly rate on
+- `interest_charged_minor` is the installments' own interest plus the interest on
+  what was not paid on time: the card's monthly rate on
   `min(opening - previous interest, opening - paid on time)`, never below 0.
   *Previous interest* is what the previous statement charged. *Paid on time* is
   the sum of the payments counting in this cycle whose `paid_on` is on or
   before the previous statement's `payment_due_on`, whenever they were
   recorded. A statement paid in full and on time charges nothing.
+- `closing_balance_minor` − `credit_balance_minor` = opening + purchases +
+  installments + interest + fees − payments − the previous statement's
+  `credit_balance_minor`. At most one of the two is above 0.
+- `minimum_payment_minor` is the whole `closing_balance_minor` with the
+  `installments` method. With `percentage` it is the interest, the
+  installments and `minimum_payment_pct` of the rest, at least the floor.
+- With the bank's figures, the next statement opens with
+  `confirmed_minimum_minor` (`installments`), or with `confirmed_total_minor`
+  minus the installment capital not billed by that statement (`percentage`).
+  On time means by `confirmed_due_on`. Only the latest statement takes them.
+- A cycle ends on the first `statement_cutoff_day` from its start. When the day
+  has just moved and that is less than 20 days away, it ends a month later.
 - `opening_balance_minor` includes the interest of every earlier statement and
   only the latest one is deducted, so older unpaid interest still accrues.
+
+### What a purchase bills
+
+`services/credit_card_plans.py`, in whole minor units, rounded half up. A
+month is 30 days; *by days* is amount × rate × days from `purchased_on` to the
+cut-off ÷ 30.
+
+| Kind | Capital | Interest in its first statement | Interest afterwards |
+| ---- | ------- | ------------------------------- | ------------------- |
+| `purchase`, one installment | Whole | None; by days if `interest_from_purchase` | — |
+| `purchase`, several | Equal parts, the last with the remainder | None; by days if `interest_from_purchase` | Rate × capital pending before that installment |
+| `advance` | As a purchase | By days, always | As a purchase |
+| `opening` | As a purchase | A whole month; none in one installment | As a purchase |
+| `charge`, management fee | Whole, in `fees_total_minor` | None | — |
+
+A payment recorded with `settles_all` marks every purchase still pending with
+`settled_by_payment_id`. Their remaining capital is billed on the payment's
+date with no more interest; what falls on or before that date is billed as
+usual. Deleting the payment, while its cycle is open, brings the plans back.
 
 ### Derived card figures
 
 Never stored. `card_figures` in `services/credit_cards.py` computes them all,
 for every endpoint. *Paid* is the payments whose `counts_on` falls after the
-latest statement's `cycle_ends_on` and up to today.
+latest statement's `cycle_ends_on` and up to today, plus that statement's
+`credit_balance_minor`. *The statement* means the bank's figures when they were
+confirmed.
 
 | Figure | Rule (each at least 0) |
 | ------ | ---- |
-| `outstanding_minor` | Latest statement's `closing_balance_minor` − paid. |
-| `remaining_minimum_minor` | Latest statement's `minimum_payment_minor` − paid. |
-| `current_cycle_balance_minor` | Purchases and installments fallen due in the open cycle, minus what was paid over the statement's balance. |
-| `deferred_minor` | For each installment purchase, `amount_minor` × installments not fallen due ÷ `installments_total`, rounded down. |
-| `available_minor` | `credit_limit_minor` − (outstanding + open cycle + deferred). |
+| `outstanding_minor` | The statement's balance − paid. |
+| `remaining_minimum_minor` | The statement's minimum − paid. |
+| `current_cycle_balance_minor` | Purchases, installments, their interest and fees fallen due in the open cycle, minus what was paid over the statement's balance. |
+| `deferred_minor` | Installment capital not fallen due. Without a rate, `amount_minor` × installments not fallen due ÷ `installments_total`, rounded down. |
+| `total_debt_minor` | Outstanding + open cycle + deferred, minus what was paid over the first two. |
+| `available_minor` | `credit_limit_minor` − total debt. |
+| `next_statement_minor` | What the open cycle will add by `next_cutoff_on` if nothing else is bought. Leaves out what is still outstanding, but counts its interest once the limit date has passed. |
 
-`credit_used_ratio` is that same sum over the limit, and can exceed 1. Before
+`credit_used_ratio` is the total debt over the limit, and can exceed 1. Before
 the first statement its balance and minimum are 0.
 
 ### `category_budgets`
@@ -632,7 +688,8 @@ The personal hub's monthly limits. Each member sees only their own.
 
 - Unique: `(member_id, category_id)`
 - **No spent column.** Spending is the ledger's expenses by primary category plus
-  card purchases, in full, by purchase date.
+  card purchases, in full, by purchase date. The `opening` and `advance` kinds
+  are not spending.
 
 ---
 
@@ -661,6 +718,7 @@ Alembic revisions, in dependency order. One concern per revision.
 19. `users.personal_hub_enabled`
 20. `category_budgets`
 21. `password_reset_tokens`
+22. `card_plans` — `credit_card_minimum_method`, `credit_card_purchase_kind`, purchase plans, fees and the bank's figures
 
 Every revision must have a working `downgrade()`. Every revision is applied and
 rolled back once in CI against an empty database before it is considered done.
@@ -688,6 +746,6 @@ it, each with a named test.
 | INV-D-11 | No member is assigned a chore whose `due_on` falls inside one of their absences. |
 | INV-D-12 | A guest is never assigned a chore. |
 | INV-D-13 | A credit card purchase's installment plan is all-or-nothing, identical in shape to the debts installment CHECK. |
-| INV-D-14 | A `credit_card_statement` is never regenerated or edited once created. |
+| INV-D-14 | What a `credit_card_statement` calculated is never regenerated or edited once created. Only the figures confirmed by the bank (`confirmed_*`) are added afterwards. |
 | INV-D-15 | A purchase or payment already folded into a generated statement, by its `counts_on`, cannot be deleted. |
 | INV-D-16 | `credit_card_payments` never write a row to `transactions` and never affect `expenses_minor` in any summary. |

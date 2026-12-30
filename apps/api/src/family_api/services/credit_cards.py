@@ -7,12 +7,13 @@ read of a debt — nothing here is a background job.
 """
 
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
+from typing import Any
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from family_api.db.models.credit_card import (
@@ -26,20 +27,29 @@ from family_api.db.models.seeded import Category
 from family_api.errors import DomainError, NotFoundError
 from family_api.ids import new_id
 from family_api.periods import today_in
+from family_api.services.credit_card_plans import (
+    Cycle,
+    Installment,
+    Plan,
+    cycle_charge,
+    deferred,
+    installment,
+    installments_billed,
+    unbilled_capital,
+)
 from family_api.services.credit_card_statements import (
     BalanceFigures,
     compute_balance,
     compute_statement,
-    deferred_capital,
-    installment_due_in_cycle,
     next_cutoff_on_or_after,
+    round_pct,
+    unpaid_on_time,
 )
 from family_api.services.transactions import CategoryKindMismatchError
 
+SHORTEST_CYCLE_DAYS = 20
+
 # Rows written without the column count on their own date.
-_PURCHASE_COUNTS_ON = func.coalesce(
-    CreditCardPurchase.counts_on, CreditCardPurchase.purchased_on
-)
 _PAYMENT_COUNTS_ON = func.coalesce(CreditCardPayment.counts_on, CreditCardPayment.paid_on)
 
 
@@ -61,6 +71,24 @@ class PaymentAlreadyBilledError(DomainError):
     title = "Este pago ya aparece en un extracto generado"
 
 
+class PayoffAmountTooLowError(DomainError):
+    type_slug = "payoff_amount_too_low"
+    status = 409
+    title = "El pago no alcanza para cubrir toda la deuda de la tarjeta"
+
+
+class CreditCardHasBalanceError(DomainError):
+    type_slug = "credit_card_has_balance"
+    status = 409
+    title = "Paga toda la deuda antes de cancelar la tarjeta"
+
+
+class StatementNotLatestError(DomainError):
+    type_slug = "statement_not_latest"
+    status = 409
+    title = "Solo puedes confirmar las cifras del último extracto"
+
+
 async def create_card(
     session: AsyncSession,
     member: HouseholdMember,
@@ -72,6 +100,11 @@ async def create_card(
     minimum_payment_floor_minor: int | None,
     statement_cutoff_day: int,
     payment_due_days: int,
+    *,
+    minimum_method: str = "installments",
+    interest_from_purchase: bool = False,
+    advance_rate_monthly_pct: Decimal | None = None,
+    management_fee_minor: int | None = None,
 ) -> CreditCard:
     card = CreditCard(
         id=new_id(), household_id=member.household_id, member_id=member.id,
@@ -80,11 +113,57 @@ async def create_card(
         minimum_payment_pct=minimum_payment_pct,
         minimum_payment_floor_minor=minimum_payment_floor_minor,
         statement_cutoff_day=statement_cutoff_day, payment_due_days=payment_due_days,
-        status="active",
+        status="active", minimum_method=minimum_method,
+        interest_from_purchase=interest_from_purchase,
+        advance_rate_monthly_pct=advance_rate_monthly_pct,
+        management_fee_minor=management_fee_minor,
     )
     session.add(card)
     await session.flush()
     return card
+
+
+async def update_card(
+    session: AsyncSession, member: HouseholdMember, card_id: UUID, changes: dict[str, Any]
+) -> CreditCard:
+    """New terms apply from the open cycle on: every cycle already past is
+    closed first with the old ones."""
+    card = await _get_owned_card(session, member, card_id)
+    today = await _today(session, card.household_id)
+    await ensure_statements_current(session, card, today)
+    await _lock_card(session, card.id)
+    if changes.get("status") == "cancelled":
+        balance = (await card_figures(session, card, today)).balance
+        if (
+            balance.outstanding_minor
+            or balance.current_cycle_balance_minor
+            or balance.deferred_minor
+        ):
+            raise CreditCardHasBalanceError
+    for name, value in changes.items():
+        setattr(card, name, value)
+    await session.flush()
+    if "statement_cutoff_day" in changes:
+        await _reschedule_first_installments(session, card)
+    return card
+
+
+async def _reschedule_first_installments(session: AsyncSession, card: CreditCard) -> None:
+    """The date shown for a plan no statement has billed yet."""
+    last = await latest_statement(session, card.id)
+    purchases = await session.scalars(
+        select(CreditCardPurchase).where(
+            CreditCardPurchase.card_id == card.id,
+            CreditCardPurchase.monthly_rate_pct.is_not(None),
+            CreditCardPurchase.installments_total.is_not(None),
+        )
+    )
+    for purchase in purchases:
+        if last is None or purchase.counted_on > last.cycle_ends_on:
+            purchase.first_installment_on = await _cutoff_counting(
+                session, card, last, purchase.counted_on
+            )
+    await session.flush()
 
 
 async def _get_owned_card(
@@ -156,66 +235,131 @@ async def _counts_on(session: AsyncSession, card: CreditCard, entry_date: date) 
     return max(entry_date, await _open_cycle_start(session, card, last))
 
 
-async def _all_installment_purchases(
-    session: AsyncSession, card_id: UUID
-) -> list[CreditCardPurchase]:
+async def _cutoff_counting(
+    session: AsyncSession, card: CreditCard, last: CreditCardStatement | None, counts_on: date
+) -> date:
+    """The cut-off of the cycle that includes `counts_on`."""
+    starts_on = await _open_cycle_start(session, card, last)
+    ends_on = await _cycle_end(session, card, last, starts_on)
+    if counts_on <= ends_on:
+        return ends_on
+    return next_cutoff_on_or_after(card.statement_cutoff_day, counts_on)
+
+
+async def _plans(session: AsyncSession, card: CreditCard) -> list[tuple[UUID, Plan]]:
+    """Every purchase of the card, with the day a payment settled it."""
+    # Deleting a payment empties `settled_by_payment_id` in the database only.
+    rows = await session.execute(
+        select(CreditCardPurchase, CreditCardPayment)
+        .outerjoin(
+            CreditCardPayment, CreditCardPayment.id == CreditCardPurchase.settled_by_payment_id
+        )
+        .where(CreditCardPurchase.card_id == card.id)
+        .execution_options(populate_existing=True)
+    )
+    return [
+        (
+            purchase.id,
+            Plan(
+                kind=purchase.kind,
+                amount_minor=purchase.amount_minor,
+                installments_total=purchase.installments_total,
+                purchased_on=purchase.purchased_on,
+                counts_on=purchase.counted_on,
+                monthly_rate_pct=purchase.monthly_rate_pct,
+                interest_from_purchase=card.interest_from_purchase,
+                installment_amount_minor=purchase.installment_amount_minor,
+                first_installment_on=purchase.first_installment_on,
+                settled_on=payment.counted_on if payment else None,
+            ),
+        )
+        for purchase, payment in rows
+    ]
+
+
+async def _statement_ends(session: AsyncSession, card_id: UUID) -> list[date]:
     return list(
         await session.scalars(
-            select(CreditCardPurchase).where(
-                CreditCardPurchase.card_id == card_id,
-                CreditCardPurchase.installments_total.is_not(None),
+            select(CreditCardStatement.cycle_ends_on).where(
+                CreditCardStatement.card_id == card_id
             )
         )
     )
 
 
-def _installments_due(
-    installment_purchases: list[CreditCardPurchase], starts_on: date, ends_on: date
-) -> int:
-    total = 0
-    for p in installment_purchases:
-        # Fetched with installments_total IS NOT NULL, and the all-or-nothing
-        # CHECK guarantees the other two fields follow (INV-D-13).
-        assert p.installments_total is not None
-        assert p.installment_amount_minor is not None
-        assert p.first_installment_on is not None
-        total += installment_due_in_cycle(
-            installments_total=p.installments_total,
-            installment_amount_minor=p.installment_amount_minor,
-            first_installment_on=p.first_installment_on,
-            cycle_starts_on=starts_on,
-            cycle_ends_on=ends_on,
-            counts_on=p.counted_on,
+@dataclass(frozen=True)
+class CycleCharges:
+    purchases_minor: int
+    installments_minor: int
+    interest_minor: int
+    fees_minor: int
+
+    @property
+    def total_minor(self) -> int:
+        return (
+            self.purchases_minor + self.installments_minor + self.interest_minor
+            + self.fees_minor
         )
-    return total
 
 
-def _deferred(installment_purchases: list[CreditCardPurchase], today: date) -> int:
-    total = 0
-    for p in installment_purchases:
-        assert p.installments_total is not None
-        assert p.first_installment_on is not None
-        total += deferred_capital(
-            amount_minor=p.amount_minor,
-            installments_total=p.installments_total,
-            first_installment_on=p.first_installment_on,
-            counts_on=p.counted_on,
-            today=today,
+def _cycle_charges(
+    card: CreditCard, plans: list[Plan], cycle: Cycle, ends: list[date], through: date
+) -> CycleCharges:
+    """Everything new in a cycle up to `through`. A statement and the open
+    cycle both read it, so they can never disagree."""
+    purchases = installments = interest = fees = 0
+    for plan in plans:
+        charge = cycle_charge(plan, cycle, ends, through)
+        interest += charge.interest_minor
+        if plan.kind == "charge":
+            fees += charge.capital_minor
+        elif plan.installments_total is None:
+            purchases += charge.capital_minor
+        else:
+            installments += charge.capital_minor
+    if through >= cycle.ends_on and card.status == "active":
+        fees += card.management_fee_minor or 0
+    return CycleCharges(purchases, installments, interest, fees)
+
+
+@dataclass(frozen=True)
+class CarriedBalance:
+    """What the latest statement leaves to pay: the bank's figures when they
+    were confirmed, the calculated ones otherwise."""
+
+    balance_minor: int = 0
+    minimum_minor: int = 0
+    credit_minor: int = 0
+    interest_minor: int = 0
+    due_on: date = date.min
+
+
+def _carried(
+    card: CreditCard, last: CreditCardStatement | None, plans: list[Plan], ends: list[date]
+) -> CarriedBalance:
+    if last is None:
+        return CarriedBalance()
+    if (
+        last.confirmed_minimum_minor is None
+        or last.confirmed_total_minor is None
+        or last.confirmed_due_on is None
+    ):
+        return CarriedBalance(
+            last.closing_balance_minor, last.minimum_payment_minor,
+            last.credit_balance_minor, last.interest_charged_minor, last.payment_due_on,
         )
-    return total
-
-
-async def _cash_purchases(
-    session: AsyncSession, card_id: UUID, starts_on: date, ends_on: date
-) -> int:
-    total = await session.scalar(
-        select(func.coalesce(func.sum(CreditCardPurchase.amount_minor), 0)).where(
-            CreditCardPurchase.card_id == card_id,
-            CreditCardPurchase.installments_total.is_(None),
-            _PURCHASE_COUNTS_ON.between(starts_on, ends_on),
+    if card.minimum_method == "installments":
+        balance = last.confirmed_minimum_minor
+    else:
+        # The bank's total also asks for the installments still to come.
+        still_to_come = sum(
+            unbilled_capital(p, ends) for p in plans if p.counts_on <= last.cycle_ends_on
         )
+        balance = max(last.confirmed_total_minor - still_to_come, 0)
+    return CarriedBalance(
+        balance, last.confirmed_minimum_minor, 0 if balance else last.credit_balance_minor,
+        last.interest_charged_minor, last.confirmed_due_on,
     )
-    return int(total or 0)
 
 
 async def _payments(
@@ -236,6 +380,24 @@ async def _payments(
     return int(await session.scalar(query) or 0)
 
 
+async def _cycle_end(
+    session: AsyncSession, card: CreditCard, last: CreditCardStatement | None, starts_on: date
+) -> date:
+    """The cut-off that closes the cycle starting on `starts_on`.
+
+    After moving the cut-off day, the first one can be only days away; that
+    cycle runs to the next month instead. The statements migration 0028 wrote,
+    the only ones generated by their last day, end mid-cycle: the one after
+    them keeps its nearest cut-off."""
+    ends_on = next_cutoff_on_or_after(card.statement_cutoff_day, starts_on)
+    if last is None or (ends_on - starts_on).days >= SHORTEST_CYCLE_DAYS:
+        return ends_on
+    timezone = ZoneInfo(await _timezone(session, card.household_id))
+    if last.generated_at.astimezone(timezone).date() <= last.cycle_ends_on:
+        return ends_on
+    return next_cutoff_on_or_after(card.statement_cutoff_day, ends_on + timedelta(days=1))
+
+
 async def ensure_statements_current(
     session: AsyncSession, card: CreditCard, today: date
 ) -> list[CreditCardStatement]:
@@ -250,54 +412,54 @@ async def ensure_statements_current(
     generated: list[CreditCardStatement] = []
     await _lock_card(session, card.id)
     last = await latest_statement(session, card.id)
-    cycle_start = await _open_cycle_start(session, card, last)
-    opening_balance = last.closing_balance_minor if last else 0
-    installment_purchases = await _all_installment_purchases(session, card.id)
+    plans = [plan for _, plan in await _plans(session, card)]
+    ends = await _statement_ends(session, card.id)
 
     while True:
-        cycle_end = next_cutoff_on_or_after(card.statement_cutoff_day, cycle_start)
-        if cycle_end >= today:
+        starts_on = await _open_cycle_start(session, card, last)
+        cycle = Cycle(starts_on, await _cycle_end(session, card, last, starts_on))
+        if cycle.ends_on >= today:
             break
 
-        purchases_total = await _cash_purchases(session, card.id, cycle_start, cycle_end)
-        payments_total = await _payments(session, card.id, cycle_start, cycle_end)
-        paid_on_time = (
-            await _payments(session, card.id, cycle_start, cycle_end, last.payment_due_on)
-            if last
-            else 0
+        carried = _carried(card, last, plans, ends)
+        charges = _cycle_charges(card, plans, cycle, ends, cycle.ends_on)
+        payments_total = await _payments(session, card.id, cycle.starts_on, cycle.ends_on)
+        paid_on_time = await _payments(
+            session, card.id, cycle.starts_on, cycle.ends_on, carried.due_on
         )
-        installments_due = _installments_due(installment_purchases, cycle_start, cycle_end)
-
         figures = compute_statement(
-            opening_balance_minor=opening_balance,
-            purchases_total_minor=purchases_total,
-            installments_due_minor=installments_due,
+            opening_balance_minor=carried.balance_minor,
+            purchases_total_minor=charges.purchases_minor,
+            installments_due_minor=charges.installments_minor,
             payments_total_minor=payments_total,
             interest_rate_monthly_pct=Decimal(str(card.interest_rate_monthly_pct)),
             minimum_payment_pct=Decimal(str(card.minimum_payment_pct)),
             minimum_payment_floor_minor=card.minimum_payment_floor_minor,
-            previous_interest_minor=last.interest_charged_minor if last else 0,
+            previous_interest_minor=carried.interest_minor,
             paid_on_time_minor=paid_on_time,
+            plan_interest_minor=charges.interest_minor,
+            fees_total_minor=charges.fees_minor,
+            previous_credit_minor=carried.credit_minor,
+            minimum_method=card.minimum_method,
         )
-        statement = CreditCardStatement(
+        last = CreditCardStatement(
             id=new_id(), household_id=card.household_id, card_id=card.id,
-            cycle_starts_on=cycle_start, cycle_ends_on=cycle_end,
-            opening_balance_minor=opening_balance,
-            purchases_total_minor=purchases_total,
-            installments_due_minor=installments_due,
+            cycle_starts_on=cycle.starts_on, cycle_ends_on=cycle.ends_on,
+            opening_balance_minor=carried.balance_minor,
+            purchases_total_minor=charges.purchases_minor,
+            installments_due_minor=charges.installments_minor,
             interest_charged_minor=figures.interest_charged_minor,
+            fees_total_minor=charges.fees_minor,
             payments_total_minor=payments_total,
             closing_balance_minor=figures.closing_balance_minor,
             minimum_payment_minor=figures.minimum_payment_minor,
-            payment_due_on=cycle_end + timedelta(days=card.payment_due_days),
+            credit_balance_minor=figures.credit_balance_minor,
+            payment_due_on=cycle.ends_on + timedelta(days=card.payment_due_days),
         )
-        session.add(statement)
+        session.add(last)
         await session.flush()
-        generated.append(statement)
-
-        last = statement
-        opening_balance = figures.closing_balance_minor
-        cycle_start = cycle_end + timedelta(days=1)
+        generated.append(last)
+        ends.append(cycle.ends_on)
 
     if generated:
         await session.commit()
@@ -305,33 +467,82 @@ async def ensure_statements_current(
 
 
 @dataclass(frozen=True)
+class PurchaseProgress:
+    remaining_minor: int
+    installments_billed: int
+
+
+@dataclass(frozen=True)
 class CardFigures:
     balance: BalanceFigures
     latest_statement: CreditCardStatement | None
+    payment_due_on: date | None
+    next_cutoff_on: date
+    next_statement_minor: int
+    purchases: dict[UUID, PurchaseProgress]
 
 
 async def card_figures(session: AsyncSession, card: CreditCard, today: date) -> CardFigures:
     """Every derived figure of a card, for every endpoint that shows one.
 
     The open cycle is counted exactly as `ensure_statements_current` will
-    close it: cash purchases in full, installment plans only for what is due.
-    What is not due yet is deferred, so no peso is counted twice."""
+    close it. What is not due yet is deferred, so no peso is counted twice."""
     await ensure_statements_current(session, card, today)
     last = await latest_statement(session, card.id)
-    cycle_start = await _open_cycle_start(session, card, last)
-    installment_purchases = await _all_installment_purchases(session, card.id)
-    open_charges = await _cash_purchases(
-        session, card.id, cycle_start, today
-    ) + _installments_due(installment_purchases, cycle_start, today)
+    ends = await _statement_ends(session, card.id)
+    by_purchase = await _plans(session, card)
+    plans = [plan for _, plan in by_purchase]
+    starts_on = await _open_cycle_start(session, card, last)
+    cycle = Cycle(starts_on, await _cycle_end(session, card, last, starts_on))
+    carried = _carried(card, last, plans, ends)
+
     balance = compute_balance(
         credit_limit_minor=card.credit_limit_minor,
-        statement_balance_minor=last.closing_balance_minor if last else 0,
-        minimum_payment_minor=last.minimum_payment_minor if last else 0,
-        paid_minor=await _payments(session, card.id, cycle_start, today),
-        open_charges_minor=open_charges,
-        deferred_minor=_deferred(installment_purchases, today),
+        statement_balance_minor=carried.balance_minor,
+        minimum_payment_minor=carried.minimum_minor,
+        paid_minor=carried.credit_minor
+        + await _payments(session, card.id, cycle.starts_on, today),
+        open_charges_minor=_cycle_charges(card, plans, cycle, ends, today).total_minor,
+        deferred_minor=sum(deferred(p, cycle, ends, today) for p in plans),
     )
-    return CardFigures(balance=balance, latest_statement=last)
+    next_statement = await _next_statement(session, card, carried, plans, cycle, ends, today)
+    return CardFigures(
+        balance=balance,
+        latest_statement=last,
+        payment_due_on=carried.due_on if last else None,
+        next_cutoff_on=cycle.ends_on,
+        next_statement_minor=next_statement,
+        purchases={
+            purchase_id: PurchaseProgress(
+                remaining_minor=0 if plan.settled_on else unbilled_capital(plan, ends),
+                installments_billed=installments_billed(plan, ends),
+            )
+            for purchase_id, plan in by_purchase
+        },
+    )
+
+
+async def _next_statement(
+    session: AsyncSession, card: CreditCard, carried: CarriedBalance, plans: list[Plan],
+    cycle: Cycle, ends: list[date], today: date,
+) -> int:
+    """What the open cycle will add by its cut-off if nothing else is bought.
+
+    What is left of the latest statement is not in here: it is owed already.
+    Its interest is, once the limit date has passed and it is certain."""
+    charges = _cycle_charges(card, plans, cycle, ends, cycle.ends_on).total_minor
+    if today > carried.due_on:
+        on_time = await _payments(
+            session, card.id, cycle.starts_on, cycle.ends_on, carried.due_on
+        )
+        charges += round_pct(
+            unpaid_on_time(carried.balance_minor, carried.interest_minor, on_time),
+            Decimal(str(card.interest_rate_monthly_pct)),
+        )
+    paid = carried.credit_minor + await _payments(
+        session, card.id, cycle.starts_on, cycle.ends_on
+    )
+    return max(charges - max(paid - carried.balance_minor, 0), 0)
 
 
 async def outstanding_minor(session: AsyncSession, card: CreditCard, today: date) -> int:
@@ -397,21 +608,74 @@ async def add_purchase(
     installments_total: int | None,
     installment_amount_minor: int | None,
     first_installment_on: date | None,
+    *,
+    kind: str = "purchase",
 ) -> CreditCardPurchase:
+    """With only `installments_total`, the server works out the plan and copies
+    the card's rate. The three fields together are stored as sent, without a
+    rate: that is what clients from before the rates send."""
     card = await _get_owned_card(session, member, card_id)
     if category_id is not None:
         await _assert_expense_category(session, member, category_id)
+    counts_on = await _counts_on(session, card, purchased_on)
+    rate = None
+    if installment_amount_minor is None:
+        rate = _rate_for(card, kind)
+        if installments_total == 1:
+            installments_total = None
+        if installments_total is not None:
+            installment_amount_minor = amount_minor // installments_total
+            first_installment_on = await _cutoff_counting(
+                session, card, await latest_statement(session, card.id), counts_on
+            )
     purchase = CreditCardPurchase(
         id=new_id(), household_id=card.household_id, card_id=card.id,
         description=description, category_id=category_id, amount_minor=amount_minor,
         purchased_on=purchased_on, installments_total=installments_total,
         installment_amount_minor=installment_amount_minor,
-        first_installment_on=first_installment_on,
-        counts_on=await _counts_on(session, card, purchased_on),
+        first_installment_on=first_installment_on, counts_on=counts_on, kind=kind,
+        monthly_rate_pct=rate,
     )
     session.add(purchase)
     await session.flush()
     return purchase
+
+
+def _rate_for(card: CreditCard, kind: str) -> Decimal:
+    if kind == "advance" and card.advance_rate_monthly_pct is not None:
+        return card.advance_rate_monthly_pct
+    return Decimal(str(card.interest_rate_monthly_pct))
+
+
+@dataclass(frozen=True)
+class Quote:
+    monthly_rate_pct: Decimal
+    installments: list[tuple[date, Installment]]
+
+
+async def quote_purchase(
+    session: AsyncSession, member: HouseholdMember, card_id: UUID, amount_minor: int,
+    kind: str, purchased_on: date, installments_total: int,
+) -> Quote:
+    """What a purchase would bill, cut-off by cut-off. Writes nothing."""
+    card = await _get_owned_card(session, member, card_id)
+    last = await latest_statement(session, card.id)
+    counts_on = max(purchased_on, await _open_cycle_start(session, card, last))
+    rate = _rate_for(card, kind)
+    plan = Plan(
+        kind=kind, amount_minor=amount_minor,
+        installments_total=installments_total if installments_total > 1 else None,
+        purchased_on=purchased_on, counts_on=counts_on, monthly_rate_pct=rate,
+        interest_from_purchase=card.interest_from_purchase,
+    )
+    cutoff_on = await _cutoff_counting(session, card, last, counts_on)
+    lines = []
+    for number in range(1, installments_total + 1):
+        lines.append((cutoff_on, installment(plan, number, cutoff_on)))
+        cutoff_on = next_cutoff_on_or_after(
+            card.statement_cutoff_day, cutoff_on + timedelta(days=1)
+        )
+    return Quote(monthly_rate_pct=rate, installments=lines)
 
 
 async def _billed_cutoff(session: AsyncSession, card_id: UUID) -> date | None:
@@ -444,8 +708,26 @@ async def add_payment(
     amount_minor: int,
     paid_on: date,
     note: str | None,
+    *,
+    settles_all: bool = False,
 ) -> CreditCardPayment:
     card = await _get_owned_card(session, member, card_id)
+    to_settle: list[UUID] = []
+    if settles_all:
+        today = await _today(session, card.household_id)
+        await ensure_statements_current(session, card, today)
+        await _lock_card(session, card.id)
+        figures = await card_figures(session, card, today)
+        if amount_minor < figures.balance.total_debt_minor:
+            raise PayoffAmountTooLowError
+        # A purchase dated ahead is not in the debt until its day, unless it
+        # is in installments: those take up the limit from the first day.
+        to_settle = [
+            purchase_id
+            for purchase_id, plan in await _plans(session, card)
+            if figures.purchases[purchase_id].remaining_minor
+            and (plan.installments_total is not None or plan.counts_on <= today)
+        ]
     payment = CreditCardPayment(
         id=new_id(), household_id=card.household_id, card_id=card.id,
         amount_minor=amount_minor, paid_on=paid_on, note=note,
@@ -453,7 +735,40 @@ async def add_payment(
     )
     session.add(payment)
     await session.flush()
+    if to_settle:
+        await session.execute(
+            update(CreditCardPurchase)
+            .where(CreditCardPurchase.id.in_(to_settle))
+            .values(settled_by_payment_id=payment.id)
+        )
     return payment
+
+
+async def confirm_bank_figures(
+    session: AsyncSession, member: HouseholdMember, card_id: UUID, statement_id: UUID,
+    minimum_minor: int, total_minor: int, due_on: date,
+) -> CreditCard:
+    """The bank's own figures for the latest statement, beside the calculated
+    ones, which stay as they are (INV-D-14)."""
+    card = await _get_owned_card(session, member, card_id)
+    await ensure_statements_current(session, card, await _today(session, card.household_id))
+    await _lock_card(session, card.id)
+    statement = await session.scalar(
+        select(CreditCardStatement).where(
+            CreditCardStatement.id == statement_id, CreditCardStatement.card_id == card.id
+        )
+    )
+    if statement is None:
+        raise NotFoundError
+    last = await latest_statement(session, card.id)
+    if last is None or last.id != statement.id:
+        raise StatementNotLatestError
+    statement.confirmed_minimum_minor = minimum_minor
+    statement.confirmed_total_minor = total_minor
+    statement.confirmed_due_on = due_on
+    statement.confirmed_at = datetime.now(UTC)
+    await session.flush()
+    return card
 
 
 async def delete_payment(
