@@ -285,7 +285,9 @@ async def test_0032_counts_every_existing_entry_once(database_at_0031: str) -> N
         ]
         assert (await conn.execute(text(statements))).all() == frozen
 
-    # Closing the next cycle adds exactly what was missing.
+    # Closing the next cycle, with today's code and schema, adds exactly what
+    # was missing.
+    _alembic("upgrade", "head")
     async with session_factory_for(engine)() as session:
         for kind, _, column, case, card_id in seeded:
             card = await session.get(CreditCard, card_id)
