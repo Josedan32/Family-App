@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
+import { PasswordInput } from "@/components/ui/PasswordInput";
 import { PasswordStrengthMeter } from "@/components/ui/PasswordStrengthMeter";
 import { resetPassword, useSlowRequest } from "@/lib/passwordRecovery";
 import { passwordConfirmationError, passwordLengthError } from "@/lib/passwordStrength";
@@ -96,9 +96,8 @@ function ResetForm({ token, onDeadLink }: { token: string; onDeadLink: () => voi
   return (
     <form onSubmit={submit} className="flex flex-col gap-5">
       <div className="flex flex-col gap-3">
-        <Input
+        <PasswordInput
           label="Contraseña nueva"
-          type="password"
           autoComplete="new-password"
           required
           value={password}
@@ -106,9 +105,8 @@ function ResetForm({ token, onDeadLink }: { token: string; onDeadLink: () => voi
           error={lengthError ?? undefined}
         />
         <PasswordStrengthMeter password={password} />
-        <Input
+        <PasswordInput
           label="Confirmar contraseña nueva"
-          type="password"
           autoComplete="new-password"
           required
           value={confirmation}

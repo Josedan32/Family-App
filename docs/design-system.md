@@ -286,6 +286,7 @@ decided.
 | ------- | ---- |
 | Button height | **48 px** actual, against a 44 px minimum touch target. All four variants. |
 | Button states | normal · pressed · disabled. **No hover state exists**, in any variant. |
+| Password inputs | Always `PasswordInput`: an eye button shows what was typed. Hidden to begin with. |
 | Text inputs | 16 px minimum so Safari does not zoom on focus. |
 | Date input | Native iOS picker, displayed `d/m/aaaa` in `es-CO`. |
 | Money input | Dot grouping, no decimals, numeric keypad. |

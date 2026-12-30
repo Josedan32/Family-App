@@ -134,6 +134,14 @@ test("every state is accessible in both themes and never scrolls sideways", asyn
         await page.goto("/restablecer#token=any", { waitUntil: "networkidle" });
         await page.getByLabel("Contraseña nueva", { exact: true }).fill("short");
         await page.getByLabel("Confirmar contraseña nueva").fill("other");
+        const show = page.getByRole("button", { name: "Mostrar: Contraseña nueva" });
+        const box = (await show.boundingBox())!;
+        expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+        await show.click();
+        await expect(page.getByLabel("Contraseña nueva", { exact: true })).toHaveAttribute(
+          "type",
+          "text",
+        );
       },
     ],
     [
