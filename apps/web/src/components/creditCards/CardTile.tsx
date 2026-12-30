@@ -42,8 +42,8 @@ export function CardTile({
       style={{ width: CARD_TILE_WIDTH }}
     >
       <span className="truncate font-bold">{card.nickname}</span>
-      <div className="flex items-center justify-between gap-2">
-        <span className="min-w-0 truncate text-[0.8125rem] text-text-muted">{card.bank_label}</span>
+      <div className="flex flex-wrap items-center justify-between gap-x-2">
+        <span className="min-w-0 truncate text-sm text-text-muted">{card.bank_label}</span>
         <StandingPill card={card} today={today} />
       </div>
     </div>

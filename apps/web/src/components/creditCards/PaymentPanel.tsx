@@ -174,10 +174,10 @@ export function PaymentPanel({
       )}
       {onPay && onBuy ? (
         <div className="grid grid-cols-2 gap-2">
-          <Button className="hub-press px-1 text-[0.9375rem]" onClick={onPay}>
+          <Button className="hub-press !px-1 text-sm" onClick={onPay}>
             Registrar pago
           </Button>
-          <Button variant="secondary" className="hub-press px-1 text-[0.9375rem]" onClick={onBuy}>
+          <Button variant="secondary" className="hub-press !px-1 text-sm" onClick={onBuy}>
             Agregar compra
           </Button>
         </div>

@@ -1,7 +1,6 @@
 import { useId, type ReactNode } from "react";
 
-/** One block of a card's screen. `hub-card` only paints in the personal hub:
- *  the other classes are for the family space, where members read each other. */
+/** One block of a card's screen. */
 export function CardSection({
   title,
   value,
@@ -19,9 +18,9 @@ export function CardSection({
   return (
     <section
       aria-labelledby={titleId}
-      className="hub-card @container flex min-w-0 flex-col gap-3 rounded-2xl border border-border bg-surface p-4"
+      className="hub-card @container flex min-w-0 flex-col gap-3 p-4"
     >
-      <div className="flex items-baseline justify-between gap-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
         <h2
           id={titleId}
           className={muted ? "text-base text-text-muted" : "text-base font-semibold"}
@@ -50,7 +49,7 @@ export function FigureRow({
 }) {
   return (
     <div
-      className={`flex items-baseline justify-between gap-3 text-sm ${strong ? "font-bold" : ""}`}
+      className={`flex flex-wrap items-baseline justify-between gap-x-3 text-sm ${strong ? "font-bold" : ""}`}
     >
       <dt className={strong ? "" : "text-text-muted"}>
         {swatch ? (

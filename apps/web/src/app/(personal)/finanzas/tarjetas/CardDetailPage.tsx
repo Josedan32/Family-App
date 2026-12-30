@@ -19,6 +19,7 @@ import { PaymentPanel } from "@/components/creditCards/PaymentPanel";
 import { PurchaseForm } from "@/components/creditCards/PurchaseForm";
 import { StandingPill } from "@/components/creditCards/StandingPill";
 import { Button } from "@/components/ui/Button";
+import { IconChevronRight } from "@/components/ui/Icons";
 import { Sheet } from "@/components/ui/Sheet";
 import { Tabs } from "@/components/ui/Tabs";
 import { clientFetch } from "@/lib/api/client";
@@ -197,7 +198,7 @@ export function CardDetailPage({ id }: { id: string }) {
       <div className="flex items-start gap-2">
         <div className="flex min-w-0 flex-1 flex-col">
           <h1 className="text-[1.375rem] font-bold tracking-tight">{data.nickname}</h1>
-          <span className="text-[0.8125rem] text-text-muted">
+          <span className="text-sm text-text-muted">
             {data.bank_label} · corte el {data.statement_cutoff_day} · cupo{" "}
             {formatMoney(data.credit_limit_minor, data.currency)}
           </span>
@@ -233,9 +234,10 @@ export function CardDetailPage({ id }: { id: string }) {
             {data.statements.length ? (
               <Link
                 href={`/finanzas/tarjetas/${id}/extractos`}
-                className="self-center text-sm font-semibold text-brand"
+                className="flex min-h-11 items-center gap-1 self-center text-sm font-semibold text-brand"
               >
-                Ver historial completo ›
+                Ver historial completo
+              <IconChevronRight />
               </Link>
             ) : null}
           </div>
@@ -258,12 +260,12 @@ export function CardDetailPage({ id }: { id: string }) {
       {editable ? (
         // Above the bottom menu on a phone: here the page scrolls, not a panel.
         <div className="sticky bottom-[calc(3.75rem+env(safe-area-inset-bottom,0px))] z-[1] -mx-1 grid grid-cols-2 gap-2 bg-bg px-1 py-3 md:bottom-0">
-          <Button className="hub-press px-1 text-[0.9375rem]" onClick={() => setSheet("payment")}>
+          <Button className="hub-press !px-1 text-sm" onClick={() => setSheet("payment")}>
             Registrar pago
           </Button>
           <Button
             variant="secondary"
-            className="hub-press px-1 text-[0.9375rem]"
+            className="hub-press !px-1 text-sm"
             onClick={() => setSheet("purchase")}
           >
             Agregar compra

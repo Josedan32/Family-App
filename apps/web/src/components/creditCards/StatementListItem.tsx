@@ -26,11 +26,11 @@ export function StatementListItem({
   return (
     <div className="flex flex-col gap-2 rounded-2xl border border-border bg-surface-sunken px-4 py-3.5">
       <div className="flex items-center gap-2">
-        <span className="tabular flex-1 text-[0.9375rem] font-bold">
+        <span className="tabular flex-1 text-base font-bold">
           {formatDateRange(statement.cycle_starts_on, statement.cycle_ends_on)}
         </span>
         {latest ? (
-          <span className="inline-flex items-center gap-1 rounded-full border border-border bg-surface px-2 py-0.5 text-[0.6875rem] font-bold text-text-muted">
+          <span className="inline-flex items-center gap-1 rounded-full border border-border bg-surface px-2 py-0.5 text-xs font-bold text-text-muted">
             <IconLock width={11} height={11} />
             Más reciente
           </span>
@@ -43,9 +43,9 @@ export function StatementListItem({
       <MoneyDisplay
         amountMinor={statement.confirmed_total_minor ?? statement.closing_balance_minor}
         currency={currency}
-        className="text-xl font-bold tracking-tight"
+        className="text-lg font-bold tracking-tight"
       />
-      <dl className="tabular grid grid-cols-[1fr_auto] gap-y-1 text-[0.8125rem]">
+      <dl className="tabular grid grid-cols-[1fr_auto] gap-y-1 text-sm">
         <dt className="text-text-muted">Pago mínimo</dt>
         <dd><MoneyDisplay amountMinor={billedMinimum(statement)} currency={currency} /></dd>
         <dt className="text-text-muted">Interés cobrado</dt>

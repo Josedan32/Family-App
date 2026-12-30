@@ -41,7 +41,7 @@ function ReadOnlyCards({
       <PaymentPanel card={selected} today={today} />
       <CreditPanel card={selected} />
       <NextStatementPanel card={selected} />
-      <p className="text-[0.8125rem] text-text-muted">
+      <p className="text-sm text-text-muted">
         Solo lectura. {memberName} comparte esta sección.
       </p>
     </div>
@@ -52,7 +52,7 @@ function SummaryTotal({ memberName, summary }: { memberName: string; summary: Cr
   return (
     <div className="flex flex-col gap-3">
       <Card className="flex flex-col gap-1.5 p-[1.125rem]">
-        <span className="text-[0.8125rem] text-text-muted">
+        <span className="text-sm text-text-muted">
           Saldo pendiente de todas sus tarjetas
         </span>
         <MoneyDisplay

@@ -8,8 +8,6 @@ const css = readFileSync(join(root, "app/globals.css"), "utf8");
 const sources = readdirSync(root, { recursive: true, encoding: "utf8" })
   .map((file) => file.replaceAll("\\", "/"))
   .filter((file) => file.endsWith(".tsx") && !file.includes("__tests__"))
-  // The cards screens have their own review.
-  .filter((file) => !/creditCards|tarjetas/.test(file))
   .map((file) => [file, readFileSync(join(root, file), "utf8")] as const);
 
 const filesWith = (pattern: RegExp) =>

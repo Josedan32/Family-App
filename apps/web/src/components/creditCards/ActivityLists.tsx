@@ -26,7 +26,7 @@ interface ListProps {
 function SectionLabel({ children }: { children: ReactNode }) {
   return (
     <div className="flex items-center gap-2 pt-1">
-      <span className="text-[0.6875rem] font-semibold uppercase tracking-wider text-text-muted">
+      <span className="text-xs font-semibold uppercase tracking-wider text-text-muted">
         {children}
       </span>
       <span aria-hidden="true" className="h-px flex-1 bg-border" />
@@ -63,8 +63,8 @@ function EntryRow({
     >
       <div className="flex items-center gap-2">
         <div className="flex min-w-0 flex-1 flex-col">
-          <span className="text-[0.9375rem] font-semibold">{title}</span>
-          <span className="text-[0.8125rem] text-text-muted">{subtitle}</span>
+          <span className="text-base font-semibold">{title}</span>
+          <span className="text-sm text-text-muted">{subtitle}</span>
         </div>
         {amount}
         {locked ? (
@@ -160,7 +160,7 @@ export function PurchasesTab({ card, editable, onDelete }: ListProps) {
           <MoneyDisplay
             amountMinor={purchase.amount_minor}
             currency={card.currency}
-            className="text-[0.9375rem] font-bold text-text"
+            className="text-base font-bold text-text"
           />
         }
         locked={locked}
@@ -214,7 +214,7 @@ export function PaymentsTab({ card, editable, onDelete }: ListProps) {
         <MoneyDisplay
           amountMinor={payment.amount_minor}
           currency={card.currency}
-          className="text-[0.9375rem] font-bold text-success"
+          className="text-base font-bold text-success"
         />
       }
       locked={locked}

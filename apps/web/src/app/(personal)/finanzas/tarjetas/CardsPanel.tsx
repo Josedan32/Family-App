@@ -17,7 +17,7 @@ import { PurchaseForm } from "@/components/creditCards/PurchaseForm";
 import { formatPercent } from "@/components/creditCards/decimal";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { IconCreditCard, IconListChecks, IconPlus } from "@/components/ui/Icons";
+import { IconChevronRight, IconCreditCard, IconListChecks, IconPlus } from "@/components/ui/Icons";
 import { LoadError } from "@/components/ui/LoadError";
 import { Sheet } from "@/components/ui/Sheet";
 import { clientFetch } from "@/lib/api/client";
@@ -51,7 +51,7 @@ export function CardsPanel() {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex min-h-11 items-center gap-2">
-        <h1 className="flex-1 text-2xl font-bold tracking-tight">Tarjetas de crédito</h1>
+        <h1 className="flex-1 text-[1.75rem] font-bold tracking-tight">Tarjetas de crédito</h1>
         {selected ? (
           <>
             {onComputer ? (
@@ -60,7 +60,7 @@ export function CardsPanel() {
                 aria-label="Ver como tabla"
                 aria-pressed={asTable}
                 onClick={() => setViewMode(asTable ? "cards" : "table")}
-                className={`hub-press flex h-11 w-11 items-center justify-center rounded-full border border-border text-xl ${
+                className={`hub-press flex h-11 w-11 items-center justify-center rounded-full border border-border text-lg ${
                   asTable ? "bg-brand-tint text-brand" : "bg-surface text-text-muted"
                 }`}
               >
@@ -71,7 +71,7 @@ export function CardsPanel() {
               type="button"
               aria-label="Nueva tarjeta"
               onClick={() => setSheet({ kind: "new" })}
-              className="hub-press flex h-11 w-11 flex-none items-center justify-center rounded-full bg-brand-tint text-xl text-brand"
+              className="hub-press flex h-11 w-11 flex-none items-center justify-center rounded-full bg-brand-tint text-lg text-brand"
             >
               <IconPlus />
             </button>
@@ -131,9 +131,10 @@ export function CardsPanel() {
           </div>
           <Link
             href={`/finanzas/tarjetas/${selected.id}`}
-            className="flex min-h-11 items-center justify-center text-sm font-semibold text-brand"
+            className="flex min-h-11 items-center justify-center gap-1 text-sm font-semibold text-brand"
           >
-            Ver movimientos y extractos ›
+            Ver movimientos y extractos
+              <IconChevronRight />
           </Link>
         </>
       )}

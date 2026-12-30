@@ -110,7 +110,7 @@ export function CardsTable({
                     style={{ width: `${percent}%` }}
                   />
                 </span>
-                <span className="whitespace-nowrap text-[0.8125rem] text-text-muted">
+                <span className="whitespace-nowrap text-sm text-text-muted">
                   {percent} %
                 </span>
               </span>

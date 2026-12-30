@@ -35,16 +35,14 @@ afterEach(() => {
 });
 
 describe("StatementsHistoryPage", () => {
-  it("lists every statement and links back to the card", async () => {
+  it("lists every statement and names the card, leaving the way back to the header", async () => {
     clientFetch.mockResolvedValue(detail);
     renderPage();
     expect(await screen.findByRole("heading", { name: "Extractos" })).toBeInTheDocument();
     expect(screen.getByText(/16 ago – 15 sep 2026/)).toBeInTheDocument();
     expect(screen.getByText(/16 jul – 15 ago 2026/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Visa del día a día/ })).toHaveAttribute(
-      "href",
-      "/finanzas/tarjetas/c1",
-    );
+    expect(screen.getByText(/Visa del día a día/)).toBeInTheDocument();
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
 
   it("offers a retry when the card cannot be loaded", async () => {

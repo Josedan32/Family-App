@@ -100,13 +100,13 @@ export function PaymentForm({ card, onDone }: { card: CreditCard; onDone: () => 
               role="radio"
               aria-checked={choice === value}
               onClick={() => setChoice(value)}
-              className={`hub-press flex min-h-[60px] items-center gap-3 rounded-xl border-2 px-3.5 py-2 text-left ${
+              className={`hub-press flex min-h-[60px] flex-wrap items-center gap-x-3 rounded-xl border-2 px-3.5 py-2 text-left ${
                 choice === value
                   ? "border-brand bg-brand-tint"
                   : "border-transparent bg-surface-sunken"
               }`}
             >
-              <span className="flex min-w-0 flex-1 flex-col">
+              <span className="flex min-w-32 flex-1 flex-col">
                 <span className="font-semibold">{label}</span>
                 <span className="text-sm text-text-muted">{hint}</span>
               </span>

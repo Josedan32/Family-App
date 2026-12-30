@@ -21,7 +21,7 @@ export function StandingPill({ card, today }: { card: CreditCard; today: string 
   const { className, Icon } = LOOK[cardStanding(card, today)];
   return (
     <span
-      className={`inline-flex flex-none items-center gap-1 whitespace-nowrap rounded-full bg-surface-sunken px-2.5 py-1 text-[0.8125rem] font-semibold ${className}`}
+      className={`inline-flex max-w-full flex-none items-center gap-1 rounded-full bg-surface-sunken px-2.5 py-1 text-sm font-semibold ${className}`}
     >
       <Icon className="flex-none text-base" />
       {standingLabel(card, today)}
