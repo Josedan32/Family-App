@@ -7,7 +7,6 @@ import { MoneyDisplay } from "@/components/finance/MoneyDisplay";
 import { IconClose, IconLock } from "@/components/ui/Icons";
 import { clientFetch } from "@/lib/api/client";
 import {
-  installmentsBilled,
   isBilled,
   type CreditCardDetail,
   type CreditCardPayment,
@@ -165,7 +164,7 @@ export function PurchasesTab({ card, editable, onDelete }: ListProps) {
           purchase.installments_total ? (
             <PlanProgress
               purchase={purchase}
-              billed={installmentsBilled(purchase, latest)}
+              billed={purchase.installments_billed}
               currency={card.currency}
             />
           ) : undefined
@@ -225,8 +224,8 @@ export function PaymentsTab({ card, editable, onDelete }: ListProps) {
         <ul className="flex flex-col gap-2">{open.map((p) => row(p, false))}</ul>
       ) : (
         <p className="text-sm text-text-muted">
-          {latest
-            ? `Aún no hay pagos después del corte. Fecha límite de pago: ${formatDayMonthYear(latest.payment_due_on)}.`
+          {latest && card.payment_due_on
+            ? `Aún no hay pagos después del corte. Fecha límite de pago: ${formatDayMonthYear(card.payment_due_on)}.`
             : "Aún no hay pagos."}
         </p>
       )}

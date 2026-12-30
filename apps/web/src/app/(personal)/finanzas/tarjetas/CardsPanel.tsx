@@ -4,200 +4,137 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 
+import { BankFiguresForm } from "@/components/creditCards/BankFiguresForm";
 import { CardCarousel } from "@/components/creditCards/CardCarousel";
 import { CardForm } from "@/components/creditCards/CardForm";
 import { CardsTable } from "@/components/creditCards/CardsTable";
-import {
-  OpenCycleBox,
-  OutstandingBox,
-} from "@/components/creditCards/BalanceBoxes";
-import { PurchaseForm } from "@/components/creditCards/PurchaseForm";
+import { CreditPanel } from "@/components/creditCards/CreditPanel";
+import { InstallmentsPanel } from "@/components/creditCards/InstallmentsPanel";
+import { NextStatementPanel } from "@/components/creditCards/NextStatementPanel";
 import { PaymentForm } from "@/components/creditCards/PaymentForm";
+import { PaymentPanel } from "@/components/creditCards/PaymentPanel";
+import { PurchaseForm } from "@/components/creditCards/PurchaseForm";
+import { formatPercent } from "@/components/creditCards/decimal";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { ChipChoice } from "@/components/ui/filters";
+import { IconCreditCard, IconListChecks, IconPlus } from "@/components/ui/Icons";
 import { LoadError } from "@/components/ui/LoadError";
 import { Sheet } from "@/components/ui/Sheet";
 import { clientFetch } from "@/lib/api/client";
-import {
-  NO_CARD_FILTERS,
-  cardStatusCounts,
-  filterCards,
-  type CardFilters,
-  type CardSort,
-  type CreditCard,
-} from "@/lib/creditCards";
+import { byNearestDue, type CreditCard } from "@/lib/creditCards";
 import { todayLocal } from "@/lib/dates";
+import { useMediaQuery } from "@/lib/useMediaQuery";
 import { setViewMode, useViewMode } from "@/lib/viewMode";
 
-const SORT_LABEL: Record<CardSort, string> = {
-  due: "Fecha límite más próxima",
-  outstanding: "Mayor saldo pendiente",
-  name: "Nombre",
-};
-
-type OpenSheet = { kind: "new" | "purchase" | "payment"; cardId?: string };
+type OpenSheet = { kind: "new" | "purchase" | "payment" | "compare"; cardId?: string };
 
 export function CardsPanel() {
   const today = todayLocal();
-  const asTable = useViewMode() === "table";
-  const [filters, setFilters] = useState<CardFilters>(NO_CARD_FILTERS);
+  const onComputer = useMediaQuery("(min-width: 1024px)", false);
+  const prefersTable = useViewMode() === "table";
+  const asTable = onComputer && prefersTable;
   const [selectedId, setSelectedId] = useState("");
   const [sheet, setSheet] = useState<OpenSheet | null>(null);
-  const cards = useQuery({
+  const query = useQuery({
     queryKey: ["credit-cards"],
     queryFn: () => clientFetch<CreditCard[]>("/me/credit-cards"),
   });
 
-  const all = cards.data ?? [];
-  const visible = filterCards(all, filters, today);
-  const selected = visible.find((card) => card.id === selectedId) ?? visible[0];
-
-  if (cards.isLoading) {
-    return <div className="h-40 animate-pulse rounded-2xl bg-surface-sunken" />;
-  }
-
-  if (!cards.data) return <LoadError onRetry={() => void cards.refetch()} />;
-
-  const counts = cardStatusCounts(all, today);
+  const cards = byNearestDue(query.data ?? []);
+  const selected = cards.find((card) => card.id === selectedId) ?? cards[0];
+  const sheetCard = cards.find((card) => card.id === sheet?.cardId);
   const closeSheet = () => setSheet(null);
-  const sheetCard = all.find((card) => card.id === sheet?.cardId);
 
   return (
-    <div className="flex flex-col gap-3.5">
-      {!all.length ? (
-        <EmptyState
-          icon={
-            <span className="block h-[22px] w-8 rounded-[5px] border-2 border-t-[6px] border-text-muted" />
-          }
-          message="Aún no tienes tarjetas"
-          action={
-            <>
-              <p className="max-w-[17rem] text-[0.9375rem] text-text-muted">
-                Regístrala con su día de corte y verás el saldo pendiente, el
-                ciclo abierto y la fecha límite de pago.
-              </p>
-              <Button onClick={() => setSheet({ kind: "new" })}>
-                Registra tu primera tarjeta
-              </Button>
-            </>
-          }
-        />
-      ) : (
-        <>
-          <div className="flex items-center gap-2">
-            <div className="flex-1" />
-            <button
-              type="button"
-              aria-label="Ver como tabla"
-              aria-pressed={asTable}
-              onClick={() => setViewMode(asTable ? "cards" : "table")}
-              className="h-11 w-11 rounded-full border border-border bg-surface text-text-muted"
-            >
-              ☰
-            </button>
+    <div className="flex flex-col gap-3">
+      <div className="flex min-h-11 items-center gap-2">
+        <h1 className="flex-1 text-2xl font-bold tracking-tight">Tarjetas de crédito</h1>
+        {selected ? (
+          <>
+            {onComputer ? (
+              <button
+                type="button"
+                aria-label="Ver como tabla"
+                aria-pressed={asTable}
+                onClick={() => setViewMode(asTable ? "cards" : "table")}
+                className={`hub-press flex h-11 w-11 items-center justify-center rounded-full border border-border text-xl ${
+                  asTable ? "bg-brand-tint text-brand" : "bg-surface text-text-muted"
+                }`}
+              >
+                <IconListChecks />
+              </button>
+            ) : null}
             <button
               type="button"
               aria-label="Nueva tarjeta"
               onClick={() => setSheet({ kind: "new" })}
-              className="h-11 w-11 rounded-full bg-brand text-2xl text-brand-contrast active:bg-brand-pressed"
+              className="hub-press flex h-11 w-11 flex-none items-center justify-center rounded-full bg-brand-tint text-xl text-brand"
             >
-              +
+              <IconPlus />
             </button>
-          </div>
+          </>
+        ) : null}
+      </div>
 
-          <ChipChoice
-            label="Estado de la tarjeta"
-            value={filters.status}
-            onChange={(status) => setFilters({ ...filters, status })}
-            options={[
-              { value: "all", label: "Todas", count: counts.all },
-              { value: "active", label: "Activas", count: counts.active },
-              {
-                value: "due_soon",
-                label: "Vence pronto",
-                count: counts.due_soon,
-              },
-              { value: "overdue", label: "En mora", count: counts.overdue },
-              {
-                value: "cancelled",
-                label: "Canceladas",
-                count: counts.cancelled,
-              },
-            ]}
-          />
-
-          <label className="flex min-h-11 items-center gap-2 rounded-xl border border-border bg-surface px-3 text-sm">
-            <span className="whitespace-nowrap text-text-muted">Ordenar</span>
-            <select
-              value={filters.sort}
-              onChange={(event) =>
-                setFilters({
-                  ...filters,
-                  sort: event.target.value as CardSort,
-                })
-              }
-              className="min-w-0 flex-1 bg-transparent font-semibold outline-none"
-            >
-              {Object.entries(SORT_LABEL).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          {!selected ? (
-            <p className="rounded-2xl border border-dashed border-border p-6 text-center text-sm text-text-muted">
-              Ninguna tarjeta coincide con el filtro.
-            </p>
-          ) : asTable ? (
-            <CardsTable cards={visible} today={today} />
-          ) : (
+      {query.isLoading ? (
+        <div className="h-64 animate-pulse rounded-2xl bg-surface-sunken" />
+      ) : !query.data ? (
+        <LoadError onRetry={() => void query.refetch()} />
+      ) : !selected ? (
+        <EmptyState
+          icon={<IconCreditCard />}
+          message="Aún no tienes tarjetas"
+          action={
             <>
-              <CardCarousel
-                cards={visible}
-                today={today}
-                selectedId={selected.id}
-                onSelect={setSelectedId}
-              />
-              <OutstandingBox card={selected} today={today} />
-              <OpenCycleBox card={selected} />
-              {selected.status !== "cancelled" ? (
-                <div className="grid grid-cols-2 gap-2">
-                  <Button
-                    variant="secondary"
-                    onClick={() =>
-                      setSheet({ kind: "purchase", cardId: selected.id })
-                    }
-                  >
-                    Registrar compra
-                  </Button>
-                  <Button
-                    onClick={() =>
-                      setSheet({ kind: "payment", cardId: selected.id })
-                    }
-                  >
-                    Registrar pago
-                  </Button>
-                </div>
-              ) : null}
-              <Link
-                href={`/finanzas/tarjetas/${selected.id}`}
-                className="flex min-h-11 items-center justify-center text-sm font-semibold text-brand"
-              >
-                Ver extracto y movimientos ›
-              </Link>
+              <p className="max-w-[17rem] text-sm text-text-muted">
+                Regístrala con los datos de tu extracto y verás cuánto pagar y hasta cuándo.
+              </p>
+              <Button onClick={() => setSheet({ kind: "new" })}>Registra tu primera tarjeta</Button>
             </>
+          }
+        />
+      ) : asTable ? (
+        <CardsTable cards={cards} today={today} />
+      ) : (
+        <>
+          {cards.length > 1 ? (
+            <CardCarousel
+              cards={cards}
+              today={today}
+              selectedId={selected.id}
+              onSelect={setSelectedId}
+            />
+          ) : (
+            <div className="flex flex-col">
+              <h2 className="text-lg font-semibold [overflow-wrap:anywhere]">{selected.nickname}</h2>
+              <p className="text-sm text-text-muted">
+                Corte el {selected.statement_cutoff_day} · Interés{" "}
+                {formatPercent(selected.interest_rate_monthly_pct)} % mensual
+              </p>
+            </div>
           )}
+          <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-3 lg:grid-cols-2">
+            <PaymentPanel
+              card={selected}
+              today={today}
+              onPay={() => setSheet({ kind: "payment", cardId: selected.id })}
+              onBuy={() => setSheet({ kind: "purchase", cardId: selected.id })}
+              onCompare={() => setSheet({ kind: "compare", cardId: selected.id })}
+            />
+            <CreditPanel card={selected} />
+            <NextStatementPanel card={selected} />
+            <InstallmentsPanel cardId={selected.id} />
+          </div>
+          <Link
+            href={`/finanzas/tarjetas/${selected.id}`}
+            className="flex min-h-11 items-center justify-center text-sm font-semibold text-brand"
+          >
+            Ver movimientos y extractos ›
+          </Link>
         </>
       )}
 
-      <Sheet
-        open={sheet?.kind === "new"}
-        onClose={closeSheet}
-        title="Nueva tarjeta de crédito"
-      >
+      <Sheet open={sheet?.kind === "new"} onClose={closeSheet} title="Nueva tarjeta de crédito">
         <CardForm onDone={closeSheet} />
       </Sheet>
       {sheetCard && sheet?.kind === "purchase" ? (
@@ -208,6 +145,15 @@ export function CardsPanel() {
       {sheetCard && sheet?.kind === "payment" ? (
         <Sheet open onClose={closeSheet} title="Registrar pago">
           <PaymentForm card={sheetCard} onDone={closeSheet} />
+        </Sheet>
+      ) : null}
+      {sheetCard?.latest_statement && sheet?.kind === "compare" ? (
+        <Sheet open onClose={closeSheet} title="Comparar con tu extracto">
+          <BankFiguresForm
+            card={sheetCard}
+            statement={sheetCard.latest_statement}
+            onDone={closeSheet}
+          />
         </Sheet>
       ) : null}
     </div>

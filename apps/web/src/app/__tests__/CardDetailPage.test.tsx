@@ -17,20 +17,9 @@ import { CardDetailPage } from "@/app/(personal)/finanzas/tarjetas/CardDetailPag
 import { ApiError } from "@/lib/api/errors";
 import type { CreditCardDetail, CreditCardStatement } from "@/lib/creditCards";
 import { subscribeToast, type ToastEvent } from "@/lib/toast";
+import { makeDetail, makePurchase, makeStatement } from "@/test/creditCards";
 
-const statementSep: CreditCardStatement = {
-  id: "s-sep",
-  cycle_starts_on: "2026-08-16",
-  cycle_ends_on: "2026-09-15",
-  opening_balance_minor: 1_120_000,
-  purchases_total_minor: 905_400,
-  installments_due_minor: 180_000,
-  interest_charged_minor: 36_900,
-  payments_total_minor: 400_000,
-  closing_balance_minor: 1_842_300,
-  minimum_payment_minor: 184_230,
-  payment_due_on: "2099-10-02",
-};
+const statementSep = makeStatement({ id: "s-sep", payment_due_on: "2099-10-02" });
 
 const statementAug: CreditCardStatement = {
   ...statementSep,
@@ -52,36 +41,27 @@ const statementOct: CreditCardStatement = {
   payment_due_on: "2099-11-02",
 };
 
-const detail: CreditCardDetail = {
-  id: "c1",
-  nickname: "Visa del día a día",
-  bank_label: "Bancolombia",
-  credit_limit_minor: 8_000_000,
-  interest_rate_monthly_pct: 1.89,
-  minimum_payment_pct: 10,
-  minimum_payment_floor_minor: 50_000,
-  statement_cutoff_day: 15,
-  payment_due_days: 17,
-  status: "active",
-  currency: "COP",
-  outstanding_minor: 1_842_300,
-  remaining_minimum_minor: 184_230,
+const detail = makeDetail({
   current_cycle_balance_minor: 184_900,
-  deferred_minor: 0,
-  available_minor: 5_532_800,
-  credit_used_ratio: 0.31,
   latest_statement: statementSep,
   purchases: [
-    { id: "p-open", description: "Almacenes Éxito", category_id: null, amount_minor: 184_900,
-      purchased_on: "2026-09-26", counts_on: "2026-09-26", installments_total: null, installment_amount_minor: null, first_installment_on: null },
-    { id: "p-billed", description: "Tiquetes Medellín", category_id: null, amount_minor: 640_000,
-      purchased_on: "2026-09-03", counts_on: "2026-09-03", installments_total: null, installment_amount_minor: null, first_installment_on: null },
-    { id: "p-plan", description: "Colchón Spring", category_id: "cat-home", amount_minor: 1_080_000,
-      purchased_on: "2026-06-12", counts_on: "2026-06-12", installments_total: 6, installment_amount_minor: 180_000, first_installment_on: "2026-07-15" },
+    makePurchase({ id: "p-open", description: "Almacenes Éxito" }),
+    makePurchase({
+      id: "p-billed", description: "Tiquetes Medellín", amount_minor: 640_000,
+      purchased_on: "2026-09-03",
+    }),
+    makePurchase({
+      id: "p-plan", description: "Colchón Spring", category_id: "cat-home",
+      amount_minor: 1_080_000, purchased_on: "2026-06-12", installments_total: 6,
+      installment_amount_minor: 180_000, first_installment_on: "2026-07-15",
+      remaining_minor: 540_000, installments_billed: 3,
+    }),
   ],
-  payments: [{ id: "pay-billed", amount_minor: 400_000, paid_on: "2026-09-05", counts_on: "2026-09-05", note: "Transferencia" }],
+  payments: [
+    { id: "pay-billed", amount_minor: 400_000, paid_on: "2026-09-05", counts_on: "2026-09-05", note: "Transferencia" },
+  ],
   statements: [statementAug, statementSep],
-};
+});
 
 function respondWith(card: unknown, overrides?: (path: string, init?: RequestInit) => unknown) {
   clientFetch.mockImplementation((path: string, init?: RequestInit) => {

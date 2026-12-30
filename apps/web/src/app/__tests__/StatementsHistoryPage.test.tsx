@@ -8,45 +8,17 @@ vi.mock("@/lib/api/client", () => ({
 }));
 
 import { StatementsHistoryPage } from "@/app/(personal)/finanzas/tarjetas/StatementsHistoryPage";
-import type { CreditCardDetail, CreditCardStatement } from "@/lib/creditCards";
+import { makeDetail, makeStatement } from "@/test/creditCards";
 
-const statement: CreditCardStatement = {
-  id: "s-sep",
-  cycle_starts_on: "2026-08-16",
-  cycle_ends_on: "2026-09-15",
-  opening_balance_minor: 1_120_000,
-  purchases_total_minor: 905_400,
-  installments_due_minor: 180_000,
-  interest_charged_minor: 36_900,
-  payments_total_minor: 400_000,
-  closing_balance_minor: 1_842_300,
-  minimum_payment_minor: 184_230,
-  payment_due_on: "2099-10-02",
-};
+const statement = makeStatement({ id: "s-sep" });
 
-const detail: CreditCardDetail = {
-  id: "c1",
-  nickname: "Visa del día a día",
-  bank_label: "Bancolombia",
-  credit_limit_minor: 8_000_000,
-  interest_rate_monthly_pct: 1.89,
-  minimum_payment_pct: 10,
-  minimum_payment_floor_minor: 50_000,
-  statement_cutoff_day: 15,
-  payment_due_days: 17,
-  status: "active",
-  currency: "COP",
-  outstanding_minor: 1_842_300,
-  remaining_minimum_minor: 184_230,
-  current_cycle_balance_minor: 0,
-  deferred_minor: 0,
-  available_minor: 5_532_800,
-  credit_used_ratio: 0.31,
+const detail = makeDetail({
   latest_statement: statement,
-  purchases: [],
-  payments: [],
-  statements: [statement, { ...statement, id: "s-aug", cycle_starts_on: "2026-07-16", cycle_ends_on: "2026-08-15" }],
-};
+  statements: [
+    statement,
+    { ...statement, id: "s-aug", cycle_starts_on: "2026-07-16", cycle_ends_on: "2026-08-15" },
+  ],
+});
 
 function renderPage() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });

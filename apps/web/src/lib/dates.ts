@@ -3,6 +3,11 @@ const MONTHS_ES = [
   "jul", "ago", "sep", "oct", "nov", "dic",
 ];
 
+const LONG_MONTHS_ES = [
+  "enero", "febrero", "marzo", "abril", "mayo", "junio",
+  "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
+];
+
 const WEEKDAYS_ES = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
 
 function parse(isoDate: string): { year: number; month: number; day: number } {
@@ -68,6 +73,12 @@ export function daysBetween(fromIso: string, toIso: string): number {
 export function formatDayMonth(isoDate: string): string {
   const { month, day } = parse(isoDate);
   return `${day} ${MONTHS_ES[month - 1]}`;
+}
+
+/** "2026-12-30" → "30 de diciembre". */
+export function formatDayLongMonth(isoDate: string): string {
+  const { month, day } = parse(isoDate);
+  return `${day} de ${LONG_MONTHS_ES[month - 1]}`;
 }
 
 /** "16 ago – 15 sep 2026"; the start repeats its year only when the years differ. */

@@ -10,40 +10,9 @@ vi.mock("@/lib/api/client", () => ({
 import { CardForm } from "../creditCards/CardForm";
 import { PaymentForm } from "../creditCards/PaymentForm";
 import { PurchaseForm } from "../creditCards/PurchaseForm";
-import type { CreditCard } from "@/lib/creditCards";
+import { makeCard } from "@/test/creditCards";
 
-const card: CreditCard = {
-  id: "c1",
-  nickname: "Visa del día a día",
-  bank_label: "Bancolombia",
-  credit_limit_minor: 8_000_000,
-  interest_rate_monthly_pct: 1.89,
-  minimum_payment_pct: 10,
-  minimum_payment_floor_minor: 50_000,
-  statement_cutoff_day: 15,
-  payment_due_days: 17,
-  status: "active",
-  currency: "COP",
-  outstanding_minor: 1_842_300,
-  remaining_minimum_minor: 184_230,
-  current_cycle_balance_minor: 0,
-  deferred_minor: 0,
-  available_minor: 5_532_800,
-  credit_used_ratio: 0.23,
-  latest_statement: {
-    id: "s1",
-    cycle_starts_on: "2026-08-16",
-    cycle_ends_on: "2026-09-15",
-    opening_balance_minor: 0,
-    purchases_total_minor: 0,
-    installments_due_minor: 0,
-    interest_charged_minor: 0,
-    payments_total_minor: 0,
-    closing_balance_minor: 1_842_300,
-    minimum_payment_minor: 184_230,
-    payment_due_on: "2026-10-02",
-  },
-};
+const card = makeCard({ current_cycle_balance_minor: 0 });
 
 /** The purchase form also loads categories; route them apart from the POST. */
 function answerCategories() {

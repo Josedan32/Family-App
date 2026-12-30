@@ -12,18 +12,14 @@ import {
 import { BilledSheet } from "@/components/creditCards/BilledSheet";
 import { PaymentForm } from "@/components/creditCards/PaymentForm";
 import { PurchaseForm } from "@/components/creditCards/PurchaseForm";
+import { StandingPill } from "@/components/creditCards/StandingPill";
 import { StatementSummary } from "@/components/creditCards/StatementSummary";
 import { Button } from "@/components/ui/Button";
 import { Sheet } from "@/components/ui/Sheet";
 import { Tabs } from "@/components/ui/Tabs";
 import { clientFetch } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
-import {
-  cardStanding,
-  cardStandingLook,
-  type CreditCardDetail,
-  type CreditCardStatement,
-} from "@/lib/creditCards";
+import type { CreditCardDetail, CreditCardStatement } from "@/lib/creditCards";
 import { formatDayMonthYear, todayLocal } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
 import { pushToast } from "@/lib/toast";
@@ -149,7 +145,6 @@ export function CardDetailPage({ id }: { id: string }) {
 
   const data = card.data;
   const editable = data.status !== "cancelled";
-  const look = cardStandingLook(cardStanding(data, today));
   const closeSheet = () => setSheet(null);
   const listProps = { card: data, today, editable };
 
@@ -166,12 +161,7 @@ export function CardDetailPage({ id }: { id: string }) {
             {formatMoney(data.credit_limit_minor, data.currency)}
           </span>
         </div>
-        <span
-          className={`mt-5 inline-flex flex-none items-center gap-1 rounded-full border px-2 py-0.5 text-[0.6875rem] font-bold ${look.pill}`}
-        >
-          <span aria-hidden="true">{look.glyph}</span>
-          {look.label}
-        </span>
+        <StandingPill card={data} today={today} />
       </div>
 
       {data.latest_statement ? (

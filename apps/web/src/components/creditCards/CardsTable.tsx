@@ -2,13 +2,10 @@
 
 import { MoneyDisplay } from "@/components/finance/MoneyDisplay";
 import { DataTable } from "@/components/ui/DataTable";
-import {
-  cardStanding,
-  cardStandingLook,
-  usedLimitPercent,
-  type CreditCard,
-} from "@/lib/creditCards";
+import { usedLimitPercent, type CreditCard } from "@/lib/creditCards";
 import { formatDayMonth } from "@/lib/dates";
+
+import { StandingPill } from "./StandingPill";
 
 export function CardsTable({
   cards,
@@ -28,17 +25,7 @@ export function CardsTable({
         { header: "Tarjeta", cell: (card) => card.nickname },
         {
           header: "Estado",
-          cell: (card) => {
-            const look = cardStandingLook(cardStanding(card, today));
-            return (
-              <span
-                className={`rounded-full border bg-surface px-2 py-0.5 text-[0.6875rem] font-bold ${look.pill}`}
-              >
-                <span aria-hidden="true">{look.glyph} </span>
-                {look.label}
-              </span>
-            );
-          },
+          cell: (card) => <StandingPill card={card} today={today} />,
         },
         {
           header: "Saldo pendiente",
@@ -84,8 +71,8 @@ export function CardsTable({
           header: "Fecha límite de pago",
           hideOnMobile: true,
           cell: (card) =>
-            card.latest_statement && card.outstanding_minor > 0
-              ? formatDayMonth(card.latest_statement.payment_due_on)
+            card.payment_due_on && card.outstanding_minor > 0
+              ? formatDayMonth(card.payment_due_on)
               : "—",
         },
         {
@@ -108,7 +95,6 @@ export function CardsTable({
               return <span className="text-text-muted">—</span>;
             }
             const percent = usedLimitPercent(card.credit_used_ratio);
-            const look = cardStandingLook(cardStanding(card, today));
             return (
               <span className="flex items-center gap-2">
                 <span
@@ -120,8 +106,8 @@ export function CardsTable({
                   className="h-1.5 min-w-12 flex-1 overflow-hidden rounded-full bg-border"
                 >
                   <span
-                    className="block h-full rounded-full"
-                    style={{ width: `${percent}%`, backgroundColor: look.edge }}
+                    className="block h-full rounded-full bg-debt"
+                    style={{ width: `${percent}%` }}
                   />
                 </span>
                 <span className="whitespace-nowrap text-[0.8125rem] text-text-muted">

@@ -22,6 +22,7 @@ import { DebtsPanel } from "../(personal)/finanzas/DebtsPanel";
 import PrestamosPage from "../(personal)/finanzas/prestamos/page";
 import { SavingsPanel } from "../(personal)/finanzas/SavingsPanel";
 import { CardsPanel } from "../(personal)/finanzas/tarjetas/CardsPanel";
+import { makeCard, makeDetail } from "@/test/creditCards";
 import { InvitesSection } from "../(app)/hogar/InvitesSection";
 
 const noop = () => undefined;
@@ -96,26 +97,12 @@ const movement = {
   payment_method: "nequi",
 };
 
-const creditCard = {
-  id: "c1",
+const creditCard = makeCard({
   nickname: "Visa",
-  bank_label: "Bancolombia",
-  credit_limit_minor: 8_000_000,
-  interest_rate_monthly_pct: 1.89,
-  minimum_payment_pct: 10,
-  minimum_payment_floor_minor: 50_000,
-  statement_cutoff_day: 15,
-  payment_due_days: 17,
-  status: "active",
-  currency: "COP",
   outstanding_minor: 0,
   remaining_minimum_minor: 0,
-  current_cycle_balance_minor: 0,
-  deferred_minor: 0,
-  available_minor: 8_000_000,
-  credit_used_ratio: 0,
   latest_statement: null,
-};
+});
 
 const NOT_FOUND = { status: 404 };
 
@@ -180,7 +167,7 @@ const VIEWS: View[] = [
     node: <CardsPanel />,
     path: /\/me\/credit-cards$/,
     data: [creditCard],
-    shown: /Ver extracto y movimientos/,
+    shown: /Ver movimientos y extractos/,
     empty: [],
     emptyText: "Aún no tienes tarjetas",
   },
@@ -288,6 +275,7 @@ const ERROR = "No se pudo cargar";
 function serve(view: View, answer: () => Response) {
   const fetchMock = vi.fn(async (url: string) => {
     if (view.path.test(url)) return answer();
+    if (/\/me\/credit-cards\/c1$/.test(url)) return Response.json(makeDetail(creditCard));
     return Response.json(/\/loans\?/.test(url) ? [loan] : []);
   });
   vi.stubGlobal("fetch", fetchMock);
