@@ -128,37 +128,42 @@ export function MemberList({
     <>
       <Card className="flex flex-col divide-y divide-border p-0">
         {members.map((member) => (
-          <div key={member.id} className="flex items-center gap-3 p-3.5">
-            <Link
-              href={`/hogar/miembros/${member.id}`}
-              className="flex min-w-0 flex-1 items-center gap-3"
-            >
-              <Avatar displayName={member.display_name} photoUrl={member.photo_url} seed={member.id} />
-              <div className="min-w-0 flex-1">
-                <p className="font-semibold">{member.display_name}</p>
-                <p className="text-xs text-text-muted">
-                  {member.relationship}
-                  {member.age !== null ? ` · ${member.age} años` : ""}
-                </p>
-              </div>
-            </Link>
+          <div key={member.id} className="flex flex-col gap-2 p-3.5">
+            <div className="flex items-center gap-3">
+              <Link
+                href={`/hogar/miembros/${member.id}`}
+                className="flex min-h-11 min-w-0 flex-1 items-center gap-3"
+              >
+                <Avatar displayName={member.display_name} photoUrl={member.photo_url} seed={member.id} />
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold">{member.display_name}</p>
+                  <p className="text-xs text-text-muted">
+                    {member.relationship}
+                    {member.age !== null ? ` · ${member.age} años` : ""}
+                  </p>
+                </div>
+              </Link>
+              <span className="flex-none rounded-lg border border-brand bg-surface-sunken px-2 py-1 text-xs font-semibold text-brand">
+                {ROLE_LABEL[member.role] ?? member.role}
+              </span>
+              {isAdmin ? (
+                <button
+                  type="button"
+                  onClick={() => setEditing(member)}
+                  aria-label={`Editar a ${member.display_name}`}
+                  className="flex-none text-xs font-semibold text-brand"
+                >
+                  Editar
+                </button>
+              ) : null}
+            </div>
             {member.id === myMemberId && member.age === null ? (
-              <Link href="/ajustes/perfil" className="text-xs font-semibold text-brand">
+              <Link
+                href="/ajustes/perfil"
+                className="flex min-h-11 items-center self-start text-sm font-semibold text-brand"
+              >
                 Agrega tu fecha de nacimiento
               </Link>
-            ) : null}
-            <span className="flex-none rounded-lg border border-brand bg-surface-sunken px-2 py-1 text-xs font-semibold text-brand">
-              {ROLE_LABEL[member.role] ?? member.role}
-            </span>
-            {isAdmin ? (
-              <button
-                type="button"
-                onClick={() => setEditing(member)}
-                aria-label={`Editar a ${member.display_name}`}
-                className="flex-none text-xs font-semibold text-brand"
-              >
-                Editar
-              </button>
             ) : null}
           </div>
         ))}
