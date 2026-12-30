@@ -11,7 +11,7 @@ vi.mock("next/navigation", async () => ({
 import { startRoutine } from "@/lib/gym/session";
 import { clearGymStorage, entriesOf, readEntry, start } from "@/lib/gym/sessionStore";
 import { gymServer } from "@/test/gymServer";
-import { apiLine, apiSession, apiSet, lastTime, PLANK, routineLine, routineOf } from "@/test/gymSession";
+import { apiLine, apiSession, apiSet, lastTime, PLANK, planned, routineLine, routineOf } from "@/test/gymSession";
 import { user } from "@/test/gymUser";
 
 import { GymSync } from "../gym/GymSync";
@@ -19,7 +19,10 @@ import { SessionPage } from "../gym/SessionPage";
 
 const ROUTINE = routineOf(
   routineLine({ last_time: lastTime(apiSet({ rir: 2 }), apiSet({ weight_g: 22680 })) }),
-  routineLine({ ...PLANK, sets: 1, target_min: 30, target_max: 30, rir_min: null, rir_max: null, failure_sets: 0, rest_seconds: null, start_weight_g: null }),
+  routineLine({
+    ...PLANK, planned_sets: [planned({ target_min: 30, target_max: 30, weight_g: null })],
+    rir_min: null, rir_max: null, rest_seconds: null,
+  }),
 );
 
 function open(id = "s1") {
@@ -45,16 +48,23 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe("training", () => {
-  it("shows the goal, the last time and each set already filled", () => {
+  it("shows a row for each set: its last time, its goal and its values", () => {
     gymServer();
     begin();
     open();
-    expect(press().getByText("3 × 8–12 · RIR 1–2 · 1 al fallo")).toBeInTheDocument();
-    expect(press().getByText("Última vez: 45 × 8 · 50 × 8")).toBeInTheDocument();
-    expect(press().getByLabelText("Peso (lb), serie 1")).toHaveValue("45");
-    expect(press().getByLabelText("Peso (lb), serie 2")).toHaveValue("50");
+    expect(press().getByText("RIR 1–2 · Descanso 1:30")).toBeInTheDocument();
+    const table = within(press().getByRole("table"));
+    expect(table.getAllByRole("columnheader").map((th) => th.textContent)).toEqual([
+      "Serie", "Última vez", "Peso (lb)", "Reps", "Hecha",
+    ]);
+    const cells = table.getAllByRole("row").slice(1)
+      .map((row) => within(row).getAllByRole("cell").map((cell) => cell.textContent));
+    expect(cells.map((row) => row[1])).toEqual(["45 × 8", "50 × 8", "—"]);
+    expect(cells.map((row) => row[3])).toEqual(["8–12", "8–12", "8–12 al fallo"]);
+    const weights = [1, 2, 3].map((n) => press().getByLabelText<HTMLInputElement>(`Peso (lb), serie ${n}`).value);
+    expect(weights).toEqual(["45", "50", "45"]);
     expect(press().getByLabelText("Repeticiones, serie 1")).toHaveValue("8");
-    expect(press().getByLabelText("RIR, serie 1")).toHaveValue("2");
+    expect(press().queryByLabelText(/RIR/)).toBeNull();
     expect(card("Plancha abdominal").getByLabelText("Segundos, serie 1")).toHaveValue("30");
   });
 
@@ -66,7 +76,7 @@ describe("training", () => {
     await user.click(press().getByRole("button", { name: "Serie 1 hecha" }));
     expect(press().getByRole("button", { name: "Serie 1 hecha" })).toHaveAttribute("aria-pressed", "true");
     expect(await screen.findByText("Guardado", {}, { timeout: 3000 })).toBeInTheDocument();
-    expect(server.api.sessions.get("s1")!.exercises[0].sets[0]).toMatchObject({ weight_g: 20412, reps: 8, rir: 2, done: true });
+    expect(server.api.sessions.get("s1")!.exercises[0].sets[0]).toMatchObject({ weight_g: 20412, reps: 8, rir: null, done: true });
   });
 
   it("goes on without a signal", async () => {
@@ -139,20 +149,65 @@ describe("training", () => {
     expect(screen.getByText("Descanso terminado")).toBeInTheDocument();
     expect(vibrate).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole("button", { name: "Listo" }));
-    expect(screen.queryByRole("timer")).toBeNull();
+    expect(screen.getByRole("timer")).toHaveTextContent("1:30");
+    expect(screen.getByRole("button", { name: "Iniciar" })).toBeInTheDocument();
   });
 
-  it("does not rest after the last set, nor without a rest in the plan", async () => {
+  it("starts, pauses, goes on and starts over by hand", () => {
+    gymServer();
+    begin();
+    open();
+    vi.useFakeTimers({ now: new Date("2026-12-30T23:00:00Z") });
+    const timer = () => screen.getByRole("timer");
+    const touch = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+    expect(timer()).toHaveTextContent("1:30");
+    touch("Iniciar");
+    act(() => void vi.advanceTimersByTime(30_000));
+    expect(timer()).toHaveTextContent("1:00");
+    touch("Pausar");
+    act(() => void vi.advanceTimersByTime(30_000));
+    expect(timer()).toHaveTextContent("1:00");
+    touch("Seguir");
+    act(() => void vi.advanceTimersByTime(10_000));
+    expect(timer()).toHaveTextContent("0:50");
+    touch("Reiniciar");
+    expect(timer()).toHaveTextContent("1:30");
+    touch("Saltar");
+    expect(screen.getByRole("button", { name: "Iniciar" })).toBeInTheDocument();
+  });
+
+  it("takes another time, only for that exercise and that day", async () => {
+    const server = gymServer({ routines: [ROUTINE] });
+    begin();
+    open();
+    const choose = async () => {
+      await user.click(screen.getByRole("button", { name: /^Cambiar el descanso/ }));
+      return within(await screen.findByRole("dialog", { name: "Descanso" }));
+    };
+    let sheet = await choose();
+    expect(["1:00", "1:30", "2:00", "3:00"].map((name) => sheet.getByRole("button", { name }).getAttribute("aria-pressed")))
+      .toEqual(["false", "true", "false", "false"]);
+    await user.click(sheet.getByRole("button", { name: "2:00" }));
+    expect(screen.getByRole("timer")).toHaveTextContent("2:00");
+    expect(mine().lines.map((l) => l.rest_seconds)).toEqual([120, null]);
+
+    sheet = await choose();
+    fireEvent.change(sheet.getByLabelText("Minutos"), { target: { value: "2" } });
+    fireEvent.change(sheet.getByLabelText("Segundos"), { target: { value: "30" } });
+    await user.click(sheet.getByRole("button", { name: "Usar 2:30" }));
+    await user.click(press().getByRole("button", { name: "Serie 1 hecha" }));
+    expect(screen.getByRole("timer")).toHaveTextContent(/2:(30|29)/);
+    expect(server.calls.some((c) => c.method === "PUT" && c.path.startsWith("/routines"))).toBe(false);
+  });
+
+  it("does not rest after the last set, and rests as before without a rest in the plan", async () => {
     gymServer();
     begin();
     open();
     await user.click(card("Plancha abdominal").getByRole("button", { name: "Serie 1 hecha" }));
-    expect(screen.queryByRole("timer")).toBeNull();
-    for (const set of [1, 2, 3]) {
-      await user.click(press().getByRole("button", { name: `Serie ${set} hecha` }));
-      if (set < 3) await user.click(screen.getByRole("button", { name: "Saltar" }));
-    }
-    expect(screen.queryByRole("timer")).toBeNull();
+    expect(screen.getByRole("button", { name: "Pausar" })).toBeInTheDocument();
+    for (const set of [1, 2, 3]) await user.click(press().getByRole("button", { name: `Serie ${set} hecha` }));
+    expect(screen.queryByRole("button", { name: "Pausar" })).toBeNull();
   });
 
   it("keeps the screen on while it trains", async () => {
@@ -181,11 +236,15 @@ describe("changing the plan of that day", () => {
     begin();
     open();
     await user.click(press().getByRole("button", { name: "Agregar serie" }));
-    expect(press().getByLabelText("Peso (lb), serie 4")).toHaveValue("50");
+    expect(press().getByLabelText("Peso (lb), serie 4")).toHaveValue("45");
+    fireEvent.change(press().getByLabelText("Peso (lb), serie 4"), { target: { value: "60" } });
+    expect(mine().lines[0].sets.map((s) => s.weight_g)).toEqual([20412, 22680, 20412, 27216]);
     await user.click(press().getByRole("button", { name: "Opciones de la serie 1" }));
     const sheet = within(await screen.findByRole("dialog", { name: "Serie 1" }));
     await user.click(sheet.getByRole("radio", { name: "Calentamiento" }));
     expect(mine().lines[0].sets[0].kind).toBe("warmup");
+    fireEvent.change(sheet.getByLabelText("RIR de la serie 1"), { target: { value: "2" } });
+    expect(mine().lines[0].sets.map((s) => s.rir)).toEqual([2, null, null, null]);
     await user.click(sheet.getByRole("button", { name: "Quitar serie" }));
     expect(mine().lines[0].sets).toHaveLength(3);
   });
@@ -196,6 +255,7 @@ describe("changing the plan of that day", () => {
     open();
     await user.click((await options()).getByRole("button", { name: "Saltar" }));
     expect(press().getByText("Saltado")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Terminar" })).toBeInTheDocument();
     await user.click(press().getByRole("button", { name: "Retomar" }));
     expect(mine().lines[0].sets).toHaveLength(3);
   });

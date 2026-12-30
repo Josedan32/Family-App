@@ -9,16 +9,16 @@ import { Button } from "@/components/ui/Button";
 import { ConfirmButton } from "@/components/ui/ConfirmButton";
 import { IconPlus } from "@/components/ui/Icons";
 import { LoadError } from "@/components/ui/LoadError";
-import { Segmented } from "@/components/ui/Segmented";
 import { Sheet } from "@/components/ui/Sheet";
 import { ApiError } from "@/lib/api/errors";
 import {
   addLines, addSet, countSets, durationText, editLine, editSet, minutesBetween, removeLine,
   removeSet, resumeLine, sameExercise, setText, skipLine, swapLine,
-  type Exercise, type SetKind, type TrainedLine, type TrainedSession, type TrainedSet,
+  type Exercise, type TrainedLine, type TrainedSession, type TrainedSet,
 } from "@/lib/gym/session";
+import { DEFAULT_REST, run, stop } from "@/lib/gym/rest";
 import {
-  adopt, edit, isPending, readEntry, rest, startRest, useGymStore, type Entry,
+  adopt, edit, editRest, isPending, readEntry, useGymStore, type Entry,
 } from "@/lib/gym/sessionStore";
 import { fetchSession, refresh, removeSession } from "@/lib/gym/sessionSync";
 import { pushToast } from "@/lib/toast";
@@ -28,8 +28,10 @@ import { useGymUser } from "./gymUser";
 import { Loading } from "./Loading";
 import { NumberField, wholeNumber } from "./NumberField";
 import { RestBar } from "./RestBar";
-import { DoneLineCard, KIND_LABEL, SessionLineCard } from "./SessionLineCard";
+import { RestSheet } from "./RestSheet";
+import { DoneLineCard, SessionLineCard } from "./SessionLineCard";
 import { SessionProblem } from "./SessionProblem";
+import { SetSheet } from "./SetSheet";
 import { SwapSheet, toExercise } from "./SwapSheet";
 import { useRoutines, useWeightUnit } from "./useGym";
 import { useWakeLock } from "./useWakeLock";
@@ -38,9 +40,7 @@ const GYM_HREF = "/personal/gym";
 /** The most the API takes. */
 const MAX_LINES = 60;
 const MINUTES = wholeNumber(1440);
-const KINDS = (["warmup", "working", "drop"] as const).map((value) => ({
-  value, label: KIND_LABEL[value],
-}));
+const RIR = wholeNumber(10);
 
 function NoteField({
   label, value, onChange,
@@ -153,8 +153,10 @@ function Editor({ entry }: { entry: Entry }) {
     change((now) => editSet(now, of.id, one.id, fields));
     if (!training || fields.done === undefined) return;
     const { done, total } = countSets(readEntry(userId, session.id)!.session);
-    if (fields.done && done < total && of.rest_seconds) startRest(userId, session.id, of.rest_seconds);
-    else rest(userId, session.id, null);
+    editRest(userId, session.id, (rest, now) => {
+      const seconds = of.rest_seconds ?? rest?.seconds ?? DEFAULT_REST;
+      return fields.done && done < total && seconds ? run(seconds, now, of.id) : rest && stop(rest);
+    });
   }
 
   /** From any routine. When none has it, the API says it with the next save. */
@@ -199,29 +201,38 @@ function Editor({ entry }: { entry: Entry }) {
         onChange={(notes) => change((now) => ({ ...now, notes }))}
       />
 
-      <Sheet animated open={isOpen("set")} onClose={hide} title={`Serie ${setAt + 1 || ""}`}>
-        {line && set ? (
-          <div className="flex flex-col gap-4">
-            <Segmented<SetKind>
-              label="Tipo de serie"
-              options={KINDS}
-              value={set.kind}
-              onChange={(kind) => change((now) => editSet(now, line.id, set.id, { kind }))}
-            />
-            <Button
-              type="button"
-              variant="secondary"
-              className="!text-danger"
-              onClick={() => {
+      <SetSheet
+        open={isOpen("set")}
+        onClose={hide}
+        position={setAt + 1}
+        kind={set?.kind}
+        onKind={(kind) => {
+          if (line && set) change((now) => editSet(now, line.id, set.id, { kind }));
+        }}
+        onRemove={
+          line && set && line.sets.length > 1
+            ? () => {
                 hide();
                 change((now) => removeSet(now, line.id, set.id));
-              }}
-            >
-              Quitar serie
-            </Button>
+              }
+            : undefined
+        }
+      >
+        {line && set ? (
+          <div className="flex items-center justify-between gap-3">
+            <span aria-hidden="true" className="text-sm font-medium text-text-muted">
+              RIR (opcional)
+            </span>
+            <NumberField
+              label={`RIR de la serie ${setAt + 1}`}
+              value={set.rir}
+              parse={RIR}
+              onChange={(rir) => change((now) => editSet(now, line.id, set.id, { rir }))}
+              className="!w-24"
+            />
           </div>
         ) : null}
-      </Sheet>
+      </SetSheet>
 
       <Sheet animated open={isOpen("line")} onClose={hide} title={line?.name ?? "Ejercicio"}>
         {line ? (
@@ -234,7 +245,7 @@ function Editor({ entry }: { entry: Entry }) {
             <Button type="button" variant="secondary" onClick={() => show({ kind: "swap", lineId: line.id })}>
               Cambiar por otro
             </Button>
-            {line.sets.some((one) => !one.done) ? (
+            {!line.skipped && line.sets.some((one) => !one.done) ? (
               <Button
                 type="button"
                 variant="secondary"
@@ -246,20 +257,17 @@ function Editor({ entry }: { entry: Entry }) {
                 Saltar
               </Button>
             ) : null}
-            {/* One of the plan is skipped, and the history says so. */}
-            {line.target_sets === null ? (
-              <Button
-                type="button"
-                variant="secondary"
-                className="!text-danger"
-                onClick={() => {
-                  hide();
-                  change((now) => removeLine(now, line.id));
-                }}
-              >
-                Quitar ejercicio
-              </Button>
-            ) : null}
+            <Button
+              type="button"
+              variant="secondary"
+              className="!text-danger"
+              onClick={() => {
+                hide();
+                change((now) => removeLine(now, line.id));
+              }}
+            >
+              Quitar ejercicio
+            </Button>
             <p className="text-xs text-text-muted">Solo cambia este entrenamiento, no la rutina.</p>
           </div>
         ) : null}
@@ -295,20 +303,40 @@ function Editor({ entry }: { entry: Entry }) {
   );
 }
 
+/** The one resting for, or the next one with something to do. */
+function currentLine({ session, rest }: Entry): TrainedLine | undefined {
+  const left = session.lines.filter((line) => !line.skipped && line.sets.some((one) => !one.done));
+  return left.find((line) => line.id === rest?.lineId) ?? left[0];
+}
+
 function SessionView({ entry, onRemove, removing }: { entry: Entry; onRemove: () => void; removing: boolean }) {
   const userId = useGymUser();
-  const { session, problem, restUntil } = entry;
+  const { session, problem, rest } = entry;
   const [correcting, setCorrecting] = useState(false);
+  const [choosing, setChoosing] = useState({ round: 0, open: false });
   const [putOff, setPutOff] = useState<string | null>(null);
   const training = !session.finishedAt;
   const { done, total } = countSets(session);
   const left = total - done;
   useWakeLock(training);
+  const current = currentLine(entry);
+  const restSeconds = current?.rest_seconds || rest?.seconds || DEFAULT_REST;
+
+  function chooseRest(seconds: number) {
+    setChoosing({ ...choosing, open: false });
+    // Of this session only: the routine keeps its own.
+    if (current) edit(userId, session.id, (now) => editLine(now, current.id, { rest_seconds: seconds }));
+    editRest(userId, session.id, (before, now) => {
+      const lineId = current?.id ?? null;
+      const counting = before && (before.until !== null || before.left !== null);
+      return counting ? run(seconds, now, lineId) : { seconds, until: null, left: null, lineId };
+    });
+  }
 
   const change = (fields: Partial<TrainedSession>) =>
     edit(userId, session.id, (now) => ({ ...now, ...fields }));
   function finish() {
-    rest(userId, session.id, null);
+    editRest(userId, session.id, () => null);
     // A phone whose clock went back must not end it before it began.
     const end = Math.max(Date.now(), Date.parse(session.startedAt));
     change({ finishedAt: new Date(end).toISOString() });
@@ -392,15 +420,26 @@ function SessionView({ entry, onRemove, removing }: { entry: Entry; onRemove: ()
         onConfirm={onRemove}
       />
 
-      {training && restUntil !== null ? (
-        // Above the bottom menu on a phone: here the page scrolls, not a panel.
-        <div className="sticky bottom-[calc(4.25rem+env(safe-area-inset-bottom,0px))] z-[1] md:bottom-4">
-          <RestBar
-            until={restUntil}
-            onAdd={() => rest(userId, session.id, restUntil + 15_000)}
-            onClose={() => rest(userId, session.id, null)}
+      {training ? (
+        <>
+          {/* Above the bottom menu on a phone: here the page scrolls, not a panel. */}
+          <div className="sticky bottom-[calc(4.25rem+env(safe-area-inset-bottom,0px))] z-[1] md:bottom-4">
+            <RestBar
+              rest={rest}
+              seconds={restSeconds}
+              lineId={current?.id ?? null}
+              onRest={(step) => editRest(userId, session.id, step)}
+              onChoose={() => setChoosing({ round: choosing.round + 1, open: true })}
+            />
+          </div>
+          <RestSheet
+            key={choosing.round}
+            open={choosing.open}
+            seconds={restSeconds}
+            onClose={() => setChoosing({ ...choosing, open: false })}
+            onChoose={chooseRest}
           />
-        </div>
+        </>
       ) : null}
       <SessionProblem
         entry={entry}

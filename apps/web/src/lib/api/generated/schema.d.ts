@@ -3158,6 +3158,25 @@ export interface components {
             /** Currency */
             currency: string;
         };
+        /** PlannedSetBody */
+        PlannedSetBody: {
+            /** Target Min */
+            target_min?: number | null;
+            /** Target Max */
+            target_max?: number | null;
+            /**
+             * To Failure
+             * @default false
+             */
+            to_failure: boolean;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "warmup" | "working" | "drop";
+            /** Weight G */
+            weight_g?: number | null;
+        };
         /** PledgeItem */
         PledgeItem: {
             /**
@@ -3274,8 +3293,13 @@ export interface components {
             exercise_key?: string | null;
             /** Custom Exercise Id */
             custom_exercise_id?: string | null;
-            /** Sets */
-            sets: number;
+            /** Planned Sets */
+            planned_sets?: components["schemas"]["PlannedSetBody"][] | null;
+            /**
+             * Sets
+             * @description Without `planned_sets`, this and the four like it plan every set at once. Kept for the previous web.
+             */
+            sets?: number | null;
             /** Target Min */
             target_min?: number | null;
             /** Target Max */
@@ -3317,7 +3341,12 @@ export interface components {
              * @enum {string}
              */
             equipment: "bands" | "barbell" | "body_only" | "cable" | "dumbbell" | "exercise_ball" | "ez_bar" | "foam_roll" | "kettlebells" | "machine" | "medicine_ball" | "other";
-            /** Sets */
+            /** Planned Sets */
+            planned_sets: components["schemas"]["PlannedSetBody"][];
+            /**
+             * Sets
+             * @description This and the four like it sum up `planned_sets`
+             */
             sets: number;
             /** Target Min */
             target_min: number | null;
@@ -3462,32 +3491,26 @@ export interface components {
         };
         /**
          * SessionExerciseBody
-         * @description The goal is copied from the routine. One added on the spot has none.
+         * @description The goals are copied from the routine. One added on the spot has none.
          */
         SessionExerciseBody: {
             /** Exercise Key */
             exercise_key?: string | null;
             /** Custom Exercise Id */
             custom_exercise_id?: string | null;
-            /** Target Sets */
-            target_sets?: number | null;
-            /** Target Min */
-            target_min?: number | null;
-            /** Target Max */
-            target_max?: number | null;
             /** Rir Min */
             rir_min?: number | null;
             /** Rir Max */
             rir_max?: number | null;
-            /**
-             * Failure Sets
-             * @default 0
-             */
-            failure_sets: number;
             /** Rest Seconds */
             rest_seconds?: number | null;
             /** Note */
             note?: string | null;
+            /**
+             * Skipped
+             * @default false
+             */
+            skipped: boolean;
             /** Sets */
             sets: components["schemas"]["SetBody"][];
         };
@@ -3509,22 +3532,16 @@ export interface components {
              * @enum {string}
              */
             equipment: "bands" | "barbell" | "body_only" | "cable" | "dumbbell" | "exercise_ball" | "ez_bar" | "foam_roll" | "kettlebells" | "machine" | "medicine_ball" | "other";
-            /** Target Sets */
-            target_sets: number | null;
-            /** Target Min */
-            target_min: number | null;
-            /** Target Max */
-            target_max: number | null;
             /** Rir Min */
             rir_min: number | null;
             /** Rir Max */
             rir_max: number | null;
-            /** Failure Sets */
-            failure_sets: number;
             /** Rest Seconds */
             rest_seconds: number | null;
             /** Note */
             note: string | null;
+            /** Skipped */
+            skipped: boolean;
             /** Sets */
             sets: components["schemas"]["SetBody"][];
             last_time: components["schemas"]["LastTimeResponse"] | null;
@@ -3606,6 +3623,15 @@ export interface components {
         };
         /** SetBody */
         SetBody: {
+            /** Target Min */
+            target_min?: number | null;
+            /** Target Max */
+            target_max?: number | null;
+            /**
+             * To Failure
+             * @default false
+             */
+            to_failure: boolean;
             /**
              * Kind
              * @enum {string}

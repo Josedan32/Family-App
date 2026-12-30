@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { apiLine, apiSession, apiSet, lastTime, PLANK, routineLine, routineOf } from "@/test/gymSession";
+import { apiLine, apiSession, apiSet, lastTime, PLANK, planned, routineLine, routineOf } from "@/test/gymSession";
 
 import { platesPerSide, platesText } from "../gym/plates";
-import { clockText, secondsLeft } from "../gym/rest";
+import { addTime, clockText, pause, resume, run, secondsLeft, stop } from "../gym/rest";
 import {
-  absorb, addLines, addSet, countSets, durationText, editSet, fromApi, goalText, resumeLine,
-  setsText, skipLine, startFree, startRoutine, swapLine, toBody, type Exercise,
+  absorb, addLines, addSet, countSets, durationText, editSet, fromApi, goalText, lastSet,
+  resumeLine, setGoalText, setsText, skipLine, startFree, startRoutine, swapLine, toBody, type Exercise,
 } from "../gym/session";
 import { stepWeight, WEIGHT_STEPS } from "../gym/weight";
 
@@ -17,14 +17,20 @@ const CURL: Exercise = {
 const start = (...lines: Parameters<typeof routineOf>) => startRoutine("s1", routineOf(...lines), NOW);
 
 describe("starting a session", () => {
-  it("copies the plan and fills each set with the one of the last time", () => {
+  it("copies each set of the plan and fills it with the same one of the last time", () => {
     const session = start(
       routineLine({
         note: "Pies firmes",
+        planned_sets: [
+          planned({ kind: "warmup", target_min: 15, target_max: 15, weight_g: 9072 }),
+          planned(),
+          planned({ target_min: 6, target_max: 8, weight_g: 22680 }),
+          planned({ target_min: 6, target_max: 6, weight_g: 27216, to_failure: true }),
+        ],
         last_time: lastTime(
-          apiSet({ kind: "warmup", weight_g: 9072, reps: 15 }),
+          apiSet({ kind: "warmup", weight_g: 11340, reps: 14 }),
           apiSet({ weight_g: 22680, reps: 10, rir: 2 }),
-          apiSet({ weight_g: 24948, reps: 8, rir: 1 }),
+          apiSet({ weight_g: 24948, reps: 7 }),
         ),
       }),
     );
@@ -32,23 +38,25 @@ describe("starting a session", () => {
       id: "s1", routineId: "r1", name: "Empuje", startedAt: NOW.toISOString(), finishedAt: null,
     });
     const [line] = session.lines;
-    expect(line).toMatchObject({
-      target_sets: 3, target_min: 8, target_max: 12, rest_seconds: 90, note: "Pies firmes",
-    });
-    // Three planned, two last time: the third repeats the last one.
-    expect(line.sets.map((s) => [s.kind, s.weight_g, s.reps, s.rir, s.done])).toEqual([
-      ["working", 22680, 10, 2, false],
-      ["working", 24948, 8, 1, false],
-      ["working", 24948, 8, 1, false],
+    expect(line).toMatchObject({ rir_min: 1, rir_max: 2, rest_seconds: 90, note: "Pies firmes", skipped: false });
+    // The third working one was not done the last time: the plan fills it.
+    expect(line.sets.map((s) => [s.kind, s.weight_g, s.reps])).toEqual([
+      ["warmup", 11340, 14], ["working", 22680, 10], ["working", 24948, 7], ["working", 27216, 6],
     ]);
+    expect(line.sets.map((s) => [s.target_min, s.target_max, s.to_failure])).toEqual([
+      [15, 15, false], [8, 12, false], [6, 8, false], [6, 6, true],
+    ]);
+    // The RIR is not on the row, so nothing is noted that nobody saw.
+    expect(line.sets.every((s) => s.rir === null && !s.done)).toBe(true);
+    expect(line.sets.map((s) => lastSet(line, s)?.weight_g ?? null)).toEqual([11340, 22680, 24948, null]);
   });
 
   it("starts from the plan the first time, in seconds when it is timed", () => {
     const [press, plank] = start(
-      routineLine({ sets: 1 }),
-      routineLine({ ...PLANK, sets: 1, target_min: 30, target_max: 45, start_weight_g: null }),
+      routineLine({ planned_sets: [planned(), planned({ weight_g: 22680 })] }),
+      routineLine({ ...PLANK, planned_sets: [planned({ target_min: 30, target_max: 45, weight_g: null })] }),
     ).lines;
-    expect(press.sets[0]).toMatchObject({ weight_g: 20412, reps: 8, seconds: null });
+    expect(press.sets.map((s) => [s.weight_g, s.reps, s.seconds])).toEqual([[20412, 8, null], [22680, 8, null]]);
     expect(plank.sets[0]).toMatchObject({ weight_g: null, reps: null, seconds: 30 });
   });
 
@@ -80,26 +88,33 @@ describe("changing it", () => {
     expect(countSets(next)).toEqual({ done: 1, total: 6 });
   });
 
-  it("adds a set like the last one, still to do", () => {
-    const done = editSet(session, press.id, press.sets[2].id, { done: true, weight_g: 5000, reps: 6 });
+  it("adds a set like the one before, still to do", () => {
+    const done = editSet(session, press.id, press.sets[2].id, {
+      done: true, weight_g: 5000, reps: 6, rir: 1, kind: "drop",
+    });
     const sets = addSet(done, press.id).lines[0].sets;
     expect(sets).toHaveLength(4);
-    expect(sets[3]).toMatchObject({ weight_g: 5000, reps: 6, done: false, kind: "working" });
+    expect(sets[3]).toMatchObject({
+      weight_g: 5000, reps: 6, rir: null, done: false, kind: "drop", target_min: 8, to_failure: true,
+    });
     expect(new Set(sets.map((s) => s.id)).size).toBe(4);
   });
 
-  it("skips what is left of an exercise, and takes it up again", () => {
-    const skipped = skipLine(session, press.id);
-    expect(skipped.lines[0].sets).toEqual([]);
-    expect(resumeLine(skipped, press.id).lines[0].sets).toHaveLength(3);
-    const half = skipLine(editSet(session, press.id, press.sets[0].id, { done: true }), press.id);
-    expect(half.lines[0].sets.map((s) => s.done)).toEqual([true]);
+  it("skips what is left of an exercise, and takes it up again as it was", () => {
+    const changed = editSet(session, press.id, press.sets[1].id, { weight_g: 5000 });
+    const half = editSet(changed, press.id, press.sets[0].id, { done: true });
+    const skipped = skipLine(half, press.id);
+    expect(countSets(half)).toEqual({ done: 1, total: 6 });
+    expect(countSets(skipped)).toEqual({ done: 1, total: 4 });
+    expect(resumeLine(skipped, press.id)).toEqual(half);
   });
 
-  it("swaps an exercise, with the last time of the new one", () => {
+  it("swaps an exercise, with the last time of the new one and the goals of the old", () => {
     const [line] = swapLine(session, press.id, CURL, lastTime(apiSet({ weight_g: 6804, reps: 12 }))).lines;
-    expect(line).toMatchObject({ exercise_key: "Curl", name: "Curl", target_sets: 3, target_min: 8 });
-    expect(line.sets.map((s) => [s.weight_g, s.reps])).toEqual([[6804, 12], [6804, 12], [6804, 12]]);
+    expect(line).toMatchObject({ exercise_key: "Curl", name: "Curl", rir_min: 1 });
+    expect(line.sets.map((s) => [s.weight_g, s.reps, s.target_min])).toEqual([
+      [6804, 12, 8], [null, 8, 8], [null, 8, 8],
+    ]);
   });
 
   it("does not take one exercise's weight, note or done sets to another", () => {
@@ -110,20 +125,22 @@ describe("changing it", () => {
     const { lines } = swapLine(done, press.id, CURL, null);
     expect(lines.map((l) => l.exercise_key)).toEqual(["Bench", "Curl", "Plank"]);
     expect(lines[0].sets.map((s) => s.done)).toEqual([true]);
-    expect(lines[1].sets.map((s) => [s.weight_g, s.reps, s.done])).toEqual([[null, null, false], [null, null, false]]);
+    expect(lines[1].sets.map((s) => [s.weight_g, s.done])).toEqual([[null, false], [null, false]]);
     expect(lines[1].note).toBeNull();
   });
 
   it("drops a goal in reps for an exercise in seconds", () => {
-    const timed: Exercise = { ...CURL, ...PLANK };
-    expect(swapLine(session, press.id, timed, null).lines[0]).toMatchObject({
-      target_sets: 3, target_min: null, target_max: null, rir_min: null, rir_max: null,
-    });
+    const [line] = swapLine(session, press.id, { ...CURL, ...PLANK }, null).lines;
+    expect(line).toMatchObject({ rir_min: null, rir_max: null });
+    expect(line.sets.map((s) => [s.target_min, s.target_max, s.reps, s.seconds])).toEqual(
+      Array(3).fill([null, null, null, null]),
+    );
   });
 
   it("adds exercises without a goal", () => {
     const line = addLines(session, [{ exercise: CURL, lastTime: null }]).lines[2];
-    expect(line).toMatchObject({ name: "Curl", target_sets: null, target_min: null, rest_seconds: null });
+    expect(line).toMatchObject({ name: "Curl", rest_seconds: null, skipped: false });
+    expect(line.sets[0]).toMatchObject({ target_min: null, target_max: null, to_failure: false });
     expect(line.sets).toHaveLength(3);
   });
 });
@@ -133,12 +150,14 @@ describe("what the API knows and this device did not", () => {
     const local = addLines(startFree("s1", NOW), [{ exercise: CURL, lastTime: null }]);
     const [line] = local.lines;
     const typed = editSet(local, line.id, line.sets[0].id, { reps: 5 });
+    const [other] = absorb(local, apiSession({ exercises: [apiLine({ ...CURL, last_time: lastTime(apiSet({ weight_g: 6804, reps: 12 })) })] })).lines;
+    expect(other.sets.map((s) => [s.weight_g, s.reps])).toEqual([[6804, 12], [null, null], [null, null]]);
     const answer = apiSession({
       exercises: [apiLine({ ...CURL, last_time: lastTime(apiSet({ weight_g: 6804, reps: 12 })) })],
     });
     const [after] = absorb(typed, answer).lines;
     expect(after.last_time?.sets).toHaveLength(1);
-    expect(after.sets.map((s) => [s.weight_g, s.reps])).toEqual([[null, 5], [6804, 12], [6804, 12]]);
+    expect(after.sets.map((s) => [s.weight_g, s.reps])).toEqual([[null, 5], [null, null], [null, null]]);
     expect(after.id).toBe(line.id);
   });
 
@@ -152,13 +171,19 @@ describe("what the API knows and this device did not", () => {
 });
 
 describe("words", () => {
-  it("says the goal and the sets", () => {
+  it("says the goals and the sets", () => {
     const [press, plank] = start(
-      routineLine(), routineLine({ ...PLANK, target_min: 30, target_max: 30, rir_min: null, rir_max: null, failure_sets: 0 }),
+      routineLine(),
+      routineLine({
+        ...PLANK, rir_min: null, rir_max: null, rest_seconds: null,
+        planned_sets: [planned({ target_min: 30, target_max: 30 }), planned({ target_min: null, target_max: null })],
+      }),
     ).lines;
-    expect(goalText(press)).toBe("3 × 8–12 · RIR 1–2 · 1 al fallo");
-    expect(goalText(plank)).toBe("3 × 30 seg");
-    expect(goalText({ ...press, target_sets: null })).toBe("");
+    expect(goalText(press)).toBe("RIR 1–2 · Descanso 1:30");
+    expect(goalText(plank)).toBe("");
+    expect(setGoalText(press.sets[0], false)).toBe("8–12");
+    expect(setGoalText(press.sets[2], false)).toBe("8–12 al fallo");
+    expect(plank.sets.map((s) => setGoalText(s, true))).toEqual(["30 seg", ""]);
     expect(setsText([apiSet(), apiSet({ weight_g: null, reps: 12 }), apiSet({ weight_g: null, reps: null, seconds: 40 })], "lb"))
       .toBe("45 × 8 · 12 reps · 40 seg");
   });
@@ -179,6 +204,26 @@ describe("rest", () => {
     expect(secondsLeft(until, +NOW + 200_000)).toBe(0);
     expect(clockText(90)).toBe("1:30");
     expect(clockText(5)).toBe("0:05");
+  });
+});
+
+describe("the timer", () => {
+  const now = +NOW;
+
+  it("stops the clock while paused and goes on from there", () => {
+    const paused = pause(run(90, now, "l1"), now + 30_000);
+    expect(paused).toMatchObject({ seconds: 90, until: null, left: 60, lineId: "l1" });
+    expect(resume(paused, now + 500_000)).toMatchObject({ until: now + 560_000, left: null });
+  });
+
+  it("adds time, running or paused, without changing the time chosen", () => {
+    const running = addTime(run(90, now, null), 15);
+    expect(running).toMatchObject({ seconds: 90, until: now + 105_000 });
+    expect(addTime(pause(running, now), 15)).toMatchObject({ seconds: 90, left: 120 });
+  });
+
+  it("remembers the time once it is stopped", () => {
+    expect(stop(run(120, now, "l1"))).toEqual({ seconds: 120, until: null, left: null, lineId: "l1" });
   });
 });
 

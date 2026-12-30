@@ -1,6 +1,7 @@
 import type { components } from "@/lib/api/generated/schema";
 
-import type { Routine } from "./routineDraft";
+import { clockText } from "./rest";
+import { span, type Routine } from "./routineDraft";
 import { weightText, type WeightUnit } from "./weight";
 
 type Schemas = components["schemas"];
@@ -14,7 +15,6 @@ export type SessionBody = Omit<Schemas["SaveSessionRequest"], "revision">;
 
 type ApiLine = ApiSession["exercises"][number];
 type ApiSet = ApiLine["sets"][number];
-export type SetKind = ApiSet["kind"];
 
 export type Exercise = Pick<
   ApiLine, "exercise_key" | "custom_exercise_id" | "name" | "measure" | "equipment"
@@ -24,7 +24,6 @@ export type Exercise = Pick<
 export type TrainedSet = Required<ApiSet> & { id: string };
 export type TrainedLine = Omit<ApiLine, "sets" | "estimated_1rm_g"> & {
   id: string;
-  /** None: it was skipped. */
   sets: TrainedSet[];
 };
 
@@ -44,30 +43,46 @@ export const FREE_NAME = "Entrenamiento libre";
 /** How many sets an exercise without a plan starts with. */
 const DEFAULT_SETS = 3;
 
-const NO_GOAL = {
-  target_sets: null, target_min: null, target_max: null, rir_min: null, rir_max: null,
-  failure_sets: 0, rest_seconds: null,
-} as const;
-
 const EMPTY = { weight_g: null, reps: null, seconds: null, rir: null } as const;
 type Values = Pick<TrainedSet, keyof typeof EMPTY>;
+type Goal = Pick<TrainedSet, "kind" | "target_min" | "target_max" | "to_failure">;
+
+const NO_GOAL: Goal = { kind: "working", target_min: null, target_max: null, to_failure: false };
 
 const values = ({ weight_g, reps, seconds, rir }: Partial<Values>): Values => ({
   weight_g: weight_g ?? null, reps: reps ?? null, seconds: seconds ?? null, rir: rir ?? null,
 });
 
-/** The values of the set in that place the last time; past the end, those of the last one. */
-function before(last: LastTime | null, index: number): Values | null {
-  const working = last?.sets.filter((one) => one.kind === "working") ?? [];
-  const same = working[Math.min(index, working.length - 1)];
-  return same ? values(same) : null;
+const goalOf = ({ kind, target_min, target_max, to_failure }: Pick<Goal, "kind"> & Partial<Goal>): Goal => ({
+  kind, target_min: target_min ?? null, target_max: target_max ?? null, to_failure: to_failure ?? false,
+});
+
+/** The same set of the last time: the second working one, with the second working one. */
+function equivalent(last: LastTime | null, sets: Pick<Goal, "kind">[], index: number): ApiSet | null {
+  const { kind } = sets[index];
+  const place = sets.slice(0, index).filter((one) => one.kind === kind).length;
+  return last?.sets.filter((one) => one.kind === kind)[place] ?? null;
 }
 
-function plannedSets(count: number, last: LastTime | null, first: Values = EMPTY): TrainedSet[] {
-  return Array.from({ length: count }, (_, index) => ({
-    ...(before(last, index) ?? first), id: crypto.randomUUID(), kind: "working", done: false,
-  }));
+export function lastSet(line: Pick<TrainedLine, "sets" | "last_time">, set: TrainedSet): ApiSet | null {
+  return equivalent(line.last_time, line.sets, line.sets.indexOf(set));
 }
+
+type Plan = Goal & { weight_g: number | null };
+
+/** Still to do, each with what its equal had the last time or, without one, with its own plan. */
+function freshSets(plans: Plan[], last: LastTime | null, measure: Exercise["measure"]): TrainedSet[] {
+  return plans.map((plan, index) => {
+    const before = equivalent(last, plans, index);
+    const filled = before ?? {
+      weight_g: plan.weight_g, [measure === "time" ? "seconds" : "reps"]: plan.target_min,
+    };
+    // The RIR is not on the row, and must not be noted without being seen.
+    return { ...goalOf(plan), ...values(filled), rir: null, id: crypto.randomUUID(), done: false };
+  });
+}
+
+const unplanned = (): Plan[] => Array(DEFAULT_SETS).fill({ ...NO_GOAL, weight_g: null });
 
 export function startFree(id: string, now: Date): TrainedSession {
   return {
@@ -82,15 +97,20 @@ export function startRoutine(id: string, routine: Routine, now: Date): TrainedSe
     ...startFree(id, now),
     routineId: routine.id,
     name: routine.name,
-    lines: routine.exercises.map(({ sets, start_weight_g, ...line }) => ({
-      ...line,
+    lines: routine.exercises.map((line) => ({
+      ...identity(line),
       id: crypto.randomUUID(),
-      target_sets: sets,
-      sets: plannedSets(sets, line.last_time, {
-        ...EMPTY,
-        weight_g: start_weight_g,
-        [line.measure === "time" ? "seconds" : "reps"]: line.target_min,
-      }),
+      rir_min: line.rir_min,
+      rir_max: line.rir_max,
+      rest_seconds: line.rest_seconds,
+      note: line.note,
+      skipped: false,
+      last_time: line.last_time,
+      sets: freshSets(
+        line.planned_sets.map((one) => ({ ...goalOf(one), weight_g: one.weight_g ?? null })),
+        line.last_time,
+        line.measure,
+      ),
     })),
   };
 }
@@ -103,16 +123,19 @@ export function fromApi(session: ApiSession): TrainedSession {
     startedAt: session.started_at,
     finishedAt: session.finished_at,
     notes: session.notes,
-    lines: session.exercises.map((exercise) => {
-      const { sets, ...line } = exercise;
-      return {
-        ...line,
-        id: crypto.randomUUID(),
-        sets: sets.map((one) => ({
-          ...values(one), id: crypto.randomUUID(), kind: one.kind, done: one.done ?? false,
-        })),
-      };
-    }),
+    lines: session.exercises.map((line) => ({
+      ...identity(line),
+      id: crypto.randomUUID(),
+      rir_min: line.rir_min,
+      rir_max: line.rir_max,
+      rest_seconds: line.rest_seconds,
+      note: line.note,
+      skipped: line.skipped,
+      last_time: line.last_time,
+      sets: line.sets.map((one) => ({
+        ...goalOf(one), ...values(one), id: crypto.randomUUID(), done: one.done ?? false,
+      })),
+    })),
   };
 }
 
@@ -126,15 +149,12 @@ export function toBody(session: TrainedSession): SessionBody {
     exercises: session.lines.map((line) => ({
       exercise_key: line.exercise_key,
       custom_exercise_id: line.custom_exercise_id,
-      target_sets: line.target_sets,
-      target_min: line.target_min,
-      target_max: line.target_max,
       rir_min: line.rir_min,
       rir_max: line.rir_max,
-      failure_sets: line.failure_sets,
       rest_seconds: line.rest_seconds,
       note: line.note?.trim() || null,
-      sets: line.sets.map((one) => ({ kind: one.kind, ...values(one), done: one.done })),
+      skipped: line.skipped,
+      sets: line.sets.map((one) => ({ ...values(one), ...goalOf(one), done: one.done })),
     })),
   };
 }
@@ -146,7 +166,7 @@ const withLine = (
 });
 
 export function editLine(
-  session: TrainedSession, lineId: string, fields: Partial<Pick<TrainedLine, "note">>,
+  session: TrainedSession, lineId: string, fields: Partial<Pick<TrainedLine, "note" | "rest_seconds" | "skipped">>,
 ): TrainedSession {
   return withLine(session, lineId, (line) => ({ ...line, ...fields }));
 }
@@ -159,12 +179,13 @@ export function editSet(
   }));
 }
 
-/** Like the last one, still to do. */
+/** Like the one before, still to do. */
 export function addSet(session: TrainedSession, lineId: string): TrainedSession {
   return withLine(session, lineId, (line) => {
-    const last = line.sets.at(-1);
-    const [fresh] = plannedSets(1, line.last_time);
-    return { ...line, sets: [...line.sets, last ? { ...fresh, ...values(last) } : fresh] };
+    const last = line.sets.at(-1) ?? { ...NO_GOAL, ...EMPTY };
+    return {
+      ...line, sets: [...line.sets, { ...last, id: crypto.randomUUID(), rir: null, done: false }],
+    };
   });
 }
 
@@ -178,16 +199,12 @@ export function removeLine(session: TrainedSession, lineId: string): TrainedSess
   return { ...session, lines: session.lines.filter((line) => line.id !== lineId) };
 }
 
-/** What was done stays. */
-export function skipLine(session: TrainedSession, lineId: string): TrainedSession {
-  return withLine(session, lineId, (line) => ({ ...line, sets: line.sets.filter((one) => one.done) }));
-}
+/** Its sets stay as they are, for when it is taken up again; the ones to do no longer count. */
+export const skipLine = (session: TrainedSession, lineId: string) =>
+  editLine(session, lineId, { skipped: true });
 
-export function resumeLine(session: TrainedSession, lineId: string): TrainedSession {
-  return withLine(session, lineId, (line) => ({
-    ...line, sets: plannedSets(line.target_sets ?? DEFAULT_SETS, line.last_time),
-  }));
-}
+export const resumeLine = (session: TrainedSession, lineId: string) =>
+  editLine(session, lineId, { skipped: false });
 
 function identity(exercise: Exercise): Exercise {
   const { exercise_key, custom_exercise_id, name, measure, equipment } = exercise;
@@ -198,13 +215,14 @@ export function addLines(
   session: TrainedSession, added: { exercise: Exercise; lastTime: LastTime | null }[],
 ): TrainedSession {
   const lines = added.map(({ exercise, lastTime }): TrainedLine => ({
-    ...NO_GOAL, ...identity(exercise), id: crypto.randomUUID(), note: null, last_time: lastTime,
-    sets: plannedSets(DEFAULT_SETS, lastTime),
+    ...identity(exercise), id: crypto.randomUUID(), rir_min: null, rir_max: null,
+    rest_seconds: null, note: null, skipped: false, last_time: lastTime,
+    sets: freshSets(unplanned(), lastTime, exercise.measure),
   }));
   return { ...session, lines: [...session.lines, ...lines] };
 }
 
-/** The new one takes the sets that were left; the ones already done stay with the old one. */
+/** The new one takes the sets that were left, with their goals; the ones already done stay with the old one. */
 export function swapLine(
   session: TrainedSession, lineId: string, exercise: Exercise, lastTime: LastTime | null,
 ): TrainedSession {
@@ -213,16 +231,20 @@ export function swapLine(
     lines: session.lines.flatMap((line) => {
       if (line.id !== lineId) return [line];
       const done = line.sets.filter((one) => one.done);
-      const left = line.sets.length - done.length || line.target_sets || DEFAULT_SETS;
+      const left = line.sets.filter((one) => !one.done);
       const sameMeasure = line.measure === exercise.measure;
+      const plans = left.map((one): Plan => ({
+        ...(sameMeasure ? goalOf(one) : { ...NO_GOAL, kind: one.kind }), weight_g: null,
+      }));
       const swapped: TrainedLine = {
         ...line,
-        ...(sameMeasure ? {} : { target_min: null, target_max: null, rir_min: null, rir_max: null }),
+        ...(sameMeasure ? {} : { rir_min: null, rir_max: null }),
         ...identity(exercise),
         id: crypto.randomUUID(),
         note: null,
+        skipped: false,
         last_time: lastTime,
-        sets: plannedSets(left, lastTime),
+        sets: freshSets(plans.length ? plans : unplanned(), lastTime, exercise.measure),
       };
       return done.length ? [{ ...line, sets: done }, swapped] : [swapped];
     }),
@@ -247,7 +269,10 @@ export function absorb(session: TrainedSession, answer: ApiSession): TrainedSess
     return {
       ...line,
       last_time: last,
-      sets: line.sets.map((one, index) => (untouched(one) ? { ...one, ...before(last, index) } : one)),
+      sets: line.sets.map((one, index) => {
+        const before = untouched(one) && equivalent(last, line.sets, index);
+        return before ? { ...one, ...values(before), rir: null } : one;
+      }),
     };
   });
   return changed ? { ...session, lines } : session;
@@ -265,25 +290,26 @@ export function oneRepMaxes(answer: ApiSession): OneRepMax[] {
 }
 
 export function countSets(session: TrainedSession): { done: number; total: number } {
-  const sets = session.lines.flatMap((line) => line.sets);
+  const sets = session.lines.flatMap((line) =>
+    line.skipped ? line.sets.filter((one) => one.done) : line.sets,
+  );
   return { done: sets.filter((one) => one.done).length, total: sets.length };
 }
 
-const span = (low: number, high: number | null) =>
-  high === null || low === high ? String(low) : `${low}–${high}`;
-
-/** "3 × 8–12 · RIR 1–2 · 1 al fallo". Empty for one added on the spot. */
+/** "RIR 1–2 · Descanso 1:30": what is the same for every set. */
 export function goalText(line: TrainedLine): string {
-  if (line.target_sets === null) return "";
-  const sets = line.target_sets === 1 ? "1 serie" : `${line.target_sets} series`;
-  const unit = line.measure === "time" ? " seg" : "";
   return [
-    line.target_min === null
-      ? sets
-      : `${line.target_sets} × ${span(line.target_min, line.target_max)}${unit}`,
     ...(line.rir_min === null ? [] : [`RIR ${span(line.rir_min, line.rir_max)}`]),
-    ...(line.failure_sets ? [`${line.failure_sets} al fallo`] : []),
+    ...(line.rest_seconds ? [`Descanso ${clockText(line.rest_seconds)}`] : []),
   ].join(" · ");
+}
+
+/** "8–12 al fallo". Empty for a set without a goal. */
+export function setGoalText(one: TrainedSet, timed: boolean): string {
+  return [
+    ...(one.target_min === null ? [] : [`${span(one.target_min, one.target_max)}${timed ? " seg" : ""}`]),
+    ...(one.to_failure ? ["al fallo"] : []),
+  ].join(" ");
 }
 
 export function setText(

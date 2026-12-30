@@ -10,7 +10,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push, prefetch }) }));
 
 import { clearGymStorage, entriesOf, start } from "@/lib/gym/sessionStore";
 import { startFree, startRoutine } from "@/lib/gym/session";
-import { apiSession, lastTime, apiSet } from "@/test/gymSession";
+import { apiSession, apiSet, lastTime, planned, routineLine } from "@/test/gymSession";
 
 import { GymHome } from "../gym/GymHome";
 import { GymSync } from "../gym/GymSync";
@@ -20,11 +20,11 @@ import { user } from "@/test/gymUser";
 const routine = (id: string, name: string, weekday: number | null): Routine => ({
   id, name, weekday, notes: null,
   exercises: [
-    {
-      exercise_key: "Curl", custom_exercise_id: null, name: "Curl de bíceps con mancuernas",
-      measure: "reps", equipment: "dumbbell", sets: 3, target_min: 8, target_max: 12, rir_min: null,
-      rir_max: null, failure_sets: 0, rest_seconds: null, start_weight_g: 7938, note: null, last_time: null,
-    },
+    routineLine({
+      exercise_key: "Curl", name: "Curl de bíceps con mancuernas", equipment: "dumbbell",
+      planned_sets: Array(3).fill(planned({ weight_g: 7938 })), rir_min: null, rir_max: null,
+      rest_seconds: null,
+    }),
   ],
 });
 
@@ -103,7 +103,7 @@ describe("the gym's first page", () => {
 
     const [entry] = entriesOf("u1");
     expect(entry.session).toMatchObject({ name: "Espalda", routineId: "w" });
-    expect(entry.session.lines[0].sets.map((s) => [s.weight_g, s.reps])).toEqual(Array(3).fill([9072, 11]));
+    expect(entry.session.lines[0].sets.map((s) => [s.weight_g, s.reps])).toEqual([[9072, 11], [7938, 8], [7938, 8]]);
     expect(push).toHaveBeenCalledWith(`/personal/gym/sesion/${entry.session.id}`);
   });
 

@@ -4,6 +4,7 @@ import {
   fromApi, oneRepMaxes, toBody, type ApiSession, type GymRecord, type OneRepMax,
   type SessionBody, type TrainedSession,
 } from "./session";
+import type { Rest } from "./rest";
 import type { WeightUnit } from "./weight";
 
 /**
@@ -38,8 +39,8 @@ export interface Entry {
   /** As of the last answer of the API, which works them out. */
   records: GymRecord[];
   maxes: OneRepMax[];
-  /** When the rest in course ends, in milliseconds. */
-  restUntil: number | null;
+  /** Only of this device. */
+  rest: Rest | null;
 }
 
 /** What is on screen. The browser's own copy mirrors it, and may refuse to. */
@@ -135,7 +136,7 @@ export function start(userId: string, session: TrainedSession): void {
   hydrate();
   write(keyOf(userId, session.id), {
     revision: 0, session, dirty: true, sent: null, problem: null, records: [], maxes: [],
-    restUntil: null,
+    rest: null,
   });
 }
 
@@ -144,7 +145,7 @@ export function adopt(userId: string, answer: ApiSession): void {
   hydrate();
   write(keyOf(userId, answer.id), {
     revision: answer.revision, session: fromApi(answer), dirty: false, sent: null, problem: null,
-    records: answer.records, maxes: oneRepMaxes(answer), restUntil: null,
+    records: answer.records, maxes: oneRepMaxes(answer), rest: null,
   });
 }
 
@@ -160,12 +161,10 @@ export function edit(
   });
 }
 
-export function rest(userId: string, id: string, until: number | null): void {
-  updateEntry(userId, id, (entry) => ({ ...entry, restUntil: until }));
-}
-
-export function startRest(userId: string, id: string, seconds: number): void {
-  rest(userId, id, Date.now() + seconds * 1000);
+export function editRest(
+  userId: string, id: string, change: (rest: Rest | null, now: number) => Rest | null,
+): void {
+  updateEntry(userId, id, (entry) => ({ ...entry, rest: change(entry.rest, Date.now()) }));
 }
 
 export function dropEntry(userId: string, id: string): void {

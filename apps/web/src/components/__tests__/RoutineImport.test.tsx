@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Routine } from "@/lib/gym/routineDraft";
 import { gymServer } from "@/test/gymServer";
+import { planned } from "@/test/gymSession";
 import { user } from "@/test/gymUser";
 import { ROUTINE_CSV } from "@/test/routineCsv";
 
@@ -58,7 +59,8 @@ describe("importing a routine", () => {
       "Press de banca con barra", "Jalón al pecho", "Remo de la bisabuela",
     ]);
     expect(first.exercises[1]).toMatchObject({
-      sets: 3, target_min: 8, target_max: 12, rir_min: 1, rir_max: 2, failure_sets: 1, start_weight_g: 9072,
+      planned_sets: [false, false, true].map((to_failure) => planned({ weight_g: 9072, to_failure })),
+      rir_min: 1, rir_max: 2,
     });
     expect(second).toMatchObject({ name: "Jueves", weekday: 3 });
     expect(second.exercises[1].custom_exercise_id).toBe(first.exercises[2].custom_exercise_id);
@@ -90,7 +92,9 @@ describe("importing a routine", () => {
     await user.type(screen.getByLabelText("Series de Jalón al pecho"), "4");
     await user.click(screen.getByRole("button", { name: "Importar 1 rutina" }));
     await waitFor(() => expect(server.routines).toHaveLength(1));
-    expect(server.routines[0].exercises[0]).toMatchObject({ sets: 4, note: "Series: 3-4" });
+    expect(server.routines[0].exercises[0]).toMatchObject({
+      planned_sets: [{}, {}, {}, {}], note: "Series: 3-4",
+    });
   });
 
   it("lets the member choose among the most alike", async () => {

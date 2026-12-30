@@ -4,93 +4,90 @@ import { useState } from "react";
 
 import { IconCheck, IconPlus, IconSliders } from "@/components/ui/Icons";
 import { platesPerSide, platesText } from "@/lib/gym/plates";
+import { KIND_LABEL } from "@/lib/gym/routineDraft";
 import {
-  goalText, MAX_SETS, setsText, setText, type SetKind, type TrainedLine, type TrainedSet,
+  goalText, lastSet, MAX_SETS, setGoalText, setsText, setText, type TrainedLine, type TrainedSet,
 } from "@/lib/gym/session";
 import {
   formatWeight, parseWeight, stepWeight, WEIGHT_STEPS, weightText, type WeightUnit,
 } from "@/lib/gym/weight";
 
 import { NumberField, wholeNumber } from "./NumberField";
-
-export const KIND_LABEL: Record<SetKind, string> = {
-  warmup: "Calentamiento", working: "Efectiva", drop: "Descendente",
-};
-/** What takes the place of the number of a set that is not a working one. */
-const KIND_MARK: Partial<Record<SetKind, string>> = { warmup: "C", drop: "D" };
+import { SetNumber } from "./SetNumber";
 
 /** The most the API takes. */
 const amount = wholeNumber(7200);
-const rirValue = wholeNumber(10);
-const COLUMNS =
-  "grid grid-cols-[2.75rem_minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,0.8fr)_3rem] items-center gap-1.5";
 const SOFT_BUTTON =
   "hub-press flex min-h-11 items-center justify-center gap-1 rounded-full bg-brand-tint px-4 text-sm font-semibold text-brand";
 
 type SetFields = Partial<Omit<TrainedSet, "id">>;
 
 function SetRow({
-  set, index, unit, timed, current, onFocus, onChange, onOptions,
+  line, set, position, unit, current, onFocus, onChange, onOptions,
 }: {
+  line: TrainedLine;
   set: TrainedSet;
-  index: number;
+  position: number;
   unit: WeightUnit;
-  timed: boolean;
   current: boolean;
   onFocus: () => void;
   onChange: (fields: SetFields) => void;
   onOptions: () => void;
 }) {
-  const name = `serie ${index}`;
+  const timed = line.measure === "time";
+  const name = `serie ${position}`;
+  const last = lastSet(line, set);
+  const goal = setGoalText(set, timed);
   return (
-    <li className={COLUMNS}>
-      <button
-        type="button"
-        aria-label={`Opciones de la ${name}`}
-        onClick={onOptions}
-        className={`hub-press tabular min-h-12 rounded-xl text-sm font-semibold underline decoration-dotted underline-offset-4 ${
-          current ? "bg-brand-tint text-brand" : "text-text-muted"
-        }`}
-      >
-        {KIND_MARK[set.kind] ?? index}
-      </button>
-      <NumberField
-        decimal
-        label={`Peso (${unit}), ${name}`}
-        value={set.weight_g}
-        parse={(text) => (text.trim() ? (parseWeight(text, unit) ?? undefined) : null)}
-        format={(grams) => weightText(grams, unit)}
-        onFocus={onFocus}
-        onChange={(weight_g) => onChange({ weight_g })}
-      />
-      <NumberField
-        label={`${timed ? "Segundos" : "Repeticiones"}, ${name}`}
-        value={timed ? set.seconds : set.reps}
-        parse={amount}
-        onFocus={onFocus}
-        onChange={(value) => onChange(timed ? { seconds: value } : { reps: value })}
-      />
-      <NumberField
-        label={`RIR, ${name}`}
-        value={set.rir}
-        parse={rirValue}
-        onFocus={onFocus}
-        onChange={(rir) => onChange({ rir })}
-      />
-      <button
-        type="button"
-        aria-label={`Serie ${index} hecha`}
-        aria-pressed={set.done}
-        onClick={() => onChange({ done: !set.done })}
-        className={`hub-press flex min-h-12 items-center justify-center rounded-xl border text-[1.375rem] ${
-          set.done
-            ? "border-brand bg-brand text-brand-contrast"
-            : `bg-surface text-text-muted ${current ? "border-brand" : "border-outline"}`
-        }`}
-      >
-        <IconCheck />
-      </button>
-    </li>
+    <tr className="align-top">
+      <td className="[&>button]:w-full">
+        <SetNumber position={position} kind={set.kind} current={current} onClick={onOptions} />
+      </td>
+      <td>
+        <span className="tabular flex min-h-12 items-center justify-center text-center text-sm text-text-muted">
+          {last ? setText(last, unit) : "—"}
+        </span>
+      </td>
+      <td>
+        <NumberField
+          decimal
+          label={`Peso (${unit}), ${name}`}
+          value={set.weight_g}
+          parse={(text) => (text.trim() ? (parseWeight(text, unit) ?? undefined) : null)}
+          format={(grams) => weightText(grams, unit)}
+          onFocus={onFocus}
+          onChange={(weight_g) => onChange({ weight_g })}
+        />
+      </td>
+      <td>
+        <NumberField
+          label={`${timed ? "Segundos" : "Repeticiones"}, ${name}`}
+          value={timed ? set.seconds : set.reps}
+          parse={amount}
+          onFocus={onFocus}
+          onChange={(value) => onChange(timed ? { seconds: value } : { reps: value })}
+        />
+        {goal ? <span className="tabular block text-center text-xs text-text-muted">{goal}</span> : null}
+        {set.rir === null ? null : (
+          <span className="tabular block text-center text-xs text-text-muted">RIR {set.rir}</span>
+        )}
+      </td>
+      <td>
+        <button
+          type="button"
+          aria-label={`Serie ${position} hecha`}
+          aria-pressed={set.done}
+          onClick={() => onChange({ done: !set.done })}
+          className={`hub-press flex h-12 w-full items-center justify-center rounded-xl border text-[1.375rem] ${
+            set.done
+              ? "border-brand bg-brand text-brand-contrast"
+              : `bg-surface text-text-muted ${current ? "border-brand" : "border-outline"}`
+          }`}
+        >
+          <IconCheck />
+        </button>
+      </td>
+    </tr>
   );
 }
 
@@ -131,18 +128,13 @@ function WeightButtons({
   );
 }
 
-function Header({ line, unit, children }: { line: TrainedLine; unit: WeightUnit; children?: React.ReactNode }) {
+function Header({ line, children }: { line: TrainedLine; children?: React.ReactNode }) {
   const goal = goalText(line);
   return (
     <div className="flex items-start gap-2">
       <div className="min-w-0 flex-1">
         <h2 className="break-words text-base font-semibold">{line.name}</h2>
         {goal ? <p className="tabular text-sm text-text-muted">{goal}</p> : null}
-        {line.last_time?.sets.length ? (
-          <p className="tabular text-sm text-text-muted">
-            Última vez: {setsText(line.last_time.sets, unit)}
-          </p>
-        ) : null}
         {line.note ? <p className="break-words text-sm">{line.note}</p> : null}
       </div>
       {children}
@@ -166,11 +158,11 @@ export function SessionLineCard({
   // The buttons work on the one being typed, or else on the next one to do.
   const current =
     line.sets.find((set) => set.id === touched) ?? line.sets.find((set) => !set.done);
-  const timed = line.measure === "time";
+  const done = line.sets.filter((set) => set.done);
 
   return (
     <li aria-label={line.name} className="hub-card flex flex-col gap-3 p-3">
-      <Header line={line} unit={unit}>
+      <Header line={line}>
         <button
           type="button"
           aria-label={`Opciones de ${line.name}`}
@@ -180,24 +172,36 @@ export function SessionLineCard({
           <IconSliders />
         </button>
       </Header>
-      {line.sets.length ? (
+      {line.skipped ? (
+        <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0 text-sm text-text-muted">
+            <p>Saltado</p>
+            {done.length ? <p className="tabular">Hechas: {setsText(done, unit)}</p> : null}
+          </div>
+          <button type="button" onClick={onResume} className={SOFT_BUTTON}>
+            Retomar
+          </button>
+        </div>
+      ) : (
         <>
-          <div>
-            <div aria-hidden="true" className={`${COLUMNS} pb-1 text-center text-xs text-text-muted`}>
-              <span>Serie</span>
-              <span>{unit}</span>
-              <span>{timed ? "Seg" : "Reps"}</span>
-              <span>RIR</span>
-              <span>Hecha</span>
-            </div>
-            <ol className="flex flex-col gap-1.5">
+          <table className="-mx-0.5 w-[calc(100%+0.25rem)] table-fixed border-separate border-spacing-x-0.5 border-spacing-y-1">
+            <thead className="text-xs text-text-muted">
+              <tr className="[&>th]:font-normal">
+                <th scope="col" className="w-[3.25rem]">Serie</th>
+                <th scope="col">Última vez</th>
+                <th scope="col">Peso ({unit})</th>
+                <th scope="col">{line.measure === "time" ? "Segundos" : "Reps"}</th>
+                <th scope="col" className="w-12">Hecha</th>
+              </tr>
+            </thead>
+            <tbody>
               {line.sets.map((set, index) => (
                 <SetRow
                   key={set.id}
+                  line={line}
                   set={set}
-                  index={index + 1}
+                  position={index + 1}
                   unit={unit}
-                  timed={timed}
                   current={set.id === current?.id}
                   onFocus={() => setTouched(set.id)}
                   onChange={(fields) => {
@@ -207,8 +211,8 @@ export function SessionLineCard({
                   onOptions={() => onSetOptions(set)}
                 />
               ))}
-            </ol>
-          </div>
+            </tbody>
+          </table>
           {current && (line.equipment !== "body_only" || current.weight_g !== null) ? (
             <WeightButtons
               set={current}
@@ -227,13 +231,6 @@ export function SessionLineCard({
             Agregar serie
           </button>
         </>
-      ) : (
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-sm text-text-muted">Saltado</p>
-          <button type="button" onClick={onResume} className={SOFT_BUTTON}>
-            Retomar
-          </button>
-        </div>
       )}
     </li>
   );

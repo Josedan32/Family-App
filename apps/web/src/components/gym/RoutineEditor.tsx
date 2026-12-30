@@ -11,13 +11,16 @@ import { Sheet } from "@/components/ui/Sheet";
 import { ApiError } from "@/lib/api/errors";
 import {
   addExercises,
+  addSet,
   checkDraft,
   duplicateLine,
   editLine,
+  editSet,
   hasErrors,
   MAX_LINES,
   moveLine,
   removeLine,
+  removeSet,
   toRequest,
   WEEKDAYS,
   type Routine,
@@ -30,6 +33,7 @@ import { useUrlPanel } from "@/lib/urlPanel";
 
 import { ExercisePicker } from "./ExercisePicker";
 import { RoutineLineCard } from "./RoutineLineCard";
+import { SetSheet } from "./SetSheet";
 import { SelectField } from "./SelectField";
 import { useDeleteRoutine, useSaveRoutine, whyNotSaved } from "./useGym";
 
@@ -63,6 +67,8 @@ export function RoutineEditor({
   // In the address, so going back closes it instead of leaving what is typed.
   const picker = useUrlPanel("ver", "ejercicios");
   const [round, setRound] = useState(0);
+  // The set stays known while its sheet slides away.
+  const [panel, setPanel] = useState({ open: false, lineId: "", setId: "" });
   const [moved, setMoved] = useState<{ id: string; step: 1 | -1 } | null>(null);
   const root = useRef<HTMLFormElement>(null);
   const addButton = useRef<HTMLButtonElement>(null);
@@ -111,6 +117,10 @@ export function RoutineEditor({
       },
     );
   }
+
+  const panelSets = draft.lines.find((line) => line.id === panel.lineId)?.sets ?? [];
+  const panelAt = panelSets.findIndex((set) => set.id === panel.setId);
+  const closePanel = () => setPanel({ ...panel, open: false });
 
   const takenBy = (day: number) => others.find((routine) => routine.weekday === day)?.name;
   const full = draft.lines.length >= MAX_LINES;
@@ -176,6 +186,9 @@ export function RoutineEditor({
                   setOpen(open.has(line.id) ? without(open, line.id) : new Set([...open, line.id]))
                 }
                 onChange={(fields) => setDraft(editLine(draft, line.id, fields))}
+                onSet={(setId, fields) => setDraft(editSet(draft, line.id, setId, fields))}
+                onAddSet={() => setDraft(addSet(draft, line.id))}
+                onSetOptions={(setId) => setPanel({ open: true, lineId: line.id, setId })}
                 onMove={(step) => {
                   setDraft(moveLine(draft, line.id, step));
                   setMoved({ id: line.id, step });
@@ -241,6 +254,21 @@ export function RoutineEditor({
           setDraft(addExercises(draft, exercises.slice(0, MAX_LINES - draft.lines.length)));
           picker.hide();
         }}
+      />
+      <SetSheet
+        open={panel.open}
+        onClose={closePanel}
+        position={panelAt + 1}
+        kind={panelSets[panelAt]?.kind}
+        onKind={(kind) => setDraft(editSet(draft, panel.lineId, panel.setId, { kind }))}
+        onRemove={
+          panelSets.length > 1
+            ? () => {
+                closePanel();
+                setDraft(removeSet(draft, panel.lineId, panel.setId));
+              }
+            : undefined
+        }
       />
       <Sheet open={guard.asking} onClose={guard.stay} title="Cambios sin guardar" animated>
         <p className="text-sm text-text-muted">

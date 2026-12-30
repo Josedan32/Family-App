@@ -10,6 +10,7 @@ vi.mock("next/navigation", async () => ({
 
 import { RoutinePage } from "../gym/RoutinePage";
 import { gymServer } from "@/test/gymServer";
+import { planned } from "@/test/gymSession";
 import { user } from "@/test/gymUser";
 
 
@@ -55,11 +56,21 @@ describe("the routine editor", () => {
     await user.click(within(line(/Curl/)).getByRole("button", { name: /^Curl/ }));
     const curl = within(line(/Curl/));
     expect(curl.getByText("El de una sola mancuerna")).toBeInTheDocument();
-    await user.clear(curl.getByLabelText("Series"));
-    await user.type(curl.getByLabelText("Series"), "4");
-    await user.type(curl.getByLabelText("Repeticiones, mínimo"), "8");
-    await user.type(curl.getByLabelText("Repeticiones, máximo"), "12");
-    await user.type(curl.getByLabelText("Peso (lb)"), "17,5");
+    for (const set of [2, 1]) {
+      await user.click(curl.getByRole("button", { name: `Opciones de la serie ${set}` }));
+      await user.click(await screen.findByRole("button", { name: "Quitar serie" }));
+    }
+    await user.type(curl.getByLabelText("Repeticiones, serie 1"), "8-12");
+    await user.type(curl.getByLabelText("Peso (lb), serie 1"), "17,5");
+    // The next one starts like it, and changes on its own.
+    await user.click(curl.getByRole("button", { name: "Agregar serie" }));
+    expect(curl.getByLabelText("Repeticiones, serie 2")).toHaveValue("8-12");
+    await user.clear(curl.getByLabelText("Peso (lb), serie 2"));
+    await user.type(curl.getByLabelText("Peso (lb), serie 2"), "20");
+    await user.click(curl.getByRole("button", { name: "Al fallo, serie 2" }));
+    await user.click(curl.getByRole("button", { name: "Opciones de la serie 1" }));
+    await user.click(await screen.findByRole("radio", { name: "Calentamiento" }));
+    await user.click(screen.getByRole("button", { name: "Cerrar" }));
     await user.type(curl.getByLabelText("Nota"), "Sin balanceo");
     await user.click(within(line(/Plancha/)).getByRole("button", { name: "Subir Plancha abdominal" }));
     await user.click(screen.getByRole("button", { name: "Guardar rutina" }));
@@ -67,16 +78,19 @@ describe("the routine editor", () => {
     await vi.waitFor(() => expect(push).toHaveBeenCalledWith("/personal/gym"));
     expect(server.routines).toHaveLength(1);
     expect(server.routines[0]).toMatchObject({ id: "r1", name: "Empuje", weekday: 0 });
+    expect(server.routines[0].exercises[0].planned_sets).toEqual([
+      planned({ kind: "warmup", weight_g: 7938 }), planned({ weight_g: 9072, to_failure: true }),
+    ]);
 
     first.unmount();
     visit("");
     open();
     expect(await screen.findByLabelText("Nombre")).toHaveValue("Empuje");
     expect(lines().map((li) => li.textContent)).toEqual([
-      expect.stringContaining("4 × 8–12 · 17,5 lb"), expect.stringContaining("Plancha"),
+      expect.stringContaining("2 series · 8–12 reps · 1 al fallo · 17,5–20 lb"), expect.stringContaining("Plancha"),
       expect.stringContaining("Press"),
     ]);
-  });
+  }, 15_000);
 
   it.each([
     ["the network fails", "offline" as const, /Revisa tu conexión/],
@@ -105,7 +119,7 @@ describe("the routine editor", () => {
     open();
     await pick("Curl");
     await user.click(within(line(/Curl/)).getByRole("button", { name: /^Curl/ }));
-    await user.type(within(line(/Curl/)).getByLabelText("Peso (lb)"), "mucho");
+    await user.type(within(line(/Curl/)).getByLabelText("Peso (lb), serie 2"), "mucho");
     await user.click(within(line(/Curl/)).getByRole("button", { name: /^Curl/ }));
     await user.click(screen.getByRole("button", { name: "Guardar rutina" }));
     expect(screen.getByText("Escribe un nombre")).toBeInTheDocument();
