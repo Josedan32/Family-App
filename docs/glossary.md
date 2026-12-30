@@ -73,7 +73,9 @@ Hermana, Abuelo, Abuela, Tío, Tía, Otro.
 | Corte | `statement_cutoff_day` | The day of the month a statement closes. "Corte" names the date, never the statement itself. |
 | Compra | `purchase` (`credit_card_purchases`) | Increases the card's balance only. Never an expense until paid (see `debt` vs `member_loan` note above, same principle). |
 | Diferido / cuotas | `installments_total` / `installment_amount_minor` on a purchase | A fixed monthly due amount, independent of the card's revolving interest rate. |
-| Pago mínimo | `minimum_payment_minor` | Derived once per statement, frozen. |
+| Pago mínimo | `minimum_payment_minor` | Derived once per statement, frozen. What is left of it today is `remaining_minimum_minor`; at 0 the UI says "cubierto". |
+| Cupo disponible | `available_minor` | What is left of the card's limit. Derived. |
+| Capital por cobrar | `deferred_minor` | The part of installment purchases that has not fallen due yet. It takes up credit limit. Derived. |
 | Presupuesto | `budget` (`category_budgets`) | A monthly limit for one expense category, in the personal hub. Card purchases count in full on the purchase date. |
 
 ### The `debt` vs `member_loan` distinction

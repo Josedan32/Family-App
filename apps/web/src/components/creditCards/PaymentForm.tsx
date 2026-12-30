@@ -31,8 +31,9 @@ function dueCopy(days: number): string {
 export function PaymentForm({ card, onDone }: { card: CreditCard; onDone: () => void }) {
   const queryClient = useQueryClient();
   const statement = card.latest_statement;
-  const [choice, setChoice] = useState<Choice>(statement ? "full" : "other");
-  const [amount, setAmount] = useState(statement ? card.outstanding_minor : 0);
+  const owes = card.outstanding_minor > 0;
+  const [choice, setChoice] = useState<Choice>(owes ? "full" : "other");
+  const [amount, setAmount] = useState(card.outstanding_minor);
   const [amountTouched, setAmountTouched] = useState(false);
   const [paidOn, setPaidOn] = useState(todayLocal());
   const [note, setNote] = useState("");
@@ -55,24 +56,14 @@ export function PaymentForm({ card, onDone }: { card: CreditCard; onDone: () => 
   const amountError =
     amountTouched && amount <= 0 ? "Ingresa un monto mayor a cero" : undefined;
 
-  const shortcuts: { value: Choice; label: string; figure: number | null; pick: () => void }[] =
-    statement
-      ? [
-          {
-            value: "minimum",
-            label: "Pago mínimo",
-            figure: statement.minimum_payment_minor,
-            pick: () => setAmount(statement.minimum_payment_minor),
-          },
-          {
-            value: "full",
-            label: "Saldo pendiente",
-            figure: card.outstanding_minor,
-            pick: () => setAmount(card.outstanding_minor),
-          },
-          { value: "other", label: "Otro valor", figure: null, pick: () => setAmount(0) },
-        ]
-      : [];
+  const proposed: { value: Choice; label: string; figure: number }[] = [
+    { value: "minimum", label: "Pago mínimo", figure: card.remaining_minimum_minor },
+    { value: "full", label: "Saldo pendiente", figure: card.outstanding_minor },
+  ];
+  const shortcuts: { value: Choice; label: string; figure: number | null }[] = [
+    ...proposed.filter(({ figure }) => figure > 0),
+    { value: "other", label: "Otro valor", figure: null },
+  ];
 
   return (
     <form
@@ -88,16 +79,18 @@ export function PaymentForm({ card, onDone }: { card: CreditCard; onDone: () => 
           <span>
             Extracto {formatDateRange(statement.cycle_starts_on, statement.cycle_ends_on)}
           </span>
-          <span className="text-text-muted">
-            Fecha límite de pago {formatDayMonthYear(statement.payment_due_on)},{" "}
-            {dueCopy(daysBetween(todayLocal(), statement.payment_due_on))}
-          </span>
+          {owes ? (
+            <span className="text-text-muted">
+              Fecha límite de pago {formatDayMonthYear(statement.payment_due_on)},{" "}
+              {dueCopy(daysBetween(todayLocal(), statement.payment_due_on))}
+            </span>
+          ) : null}
         </div>
       ) : null}
 
-      {statement ? (
+      {owes ? (
         <div role="radiogroup" aria-label="Valor a pagar" className="grid grid-cols-1 gap-2">
-          {shortcuts.map(({ value, label, figure, pick }) => {
+          {shortcuts.map(({ value, label, figure }) => {
             const selected = choice === value;
             return (
               <button
@@ -107,7 +100,7 @@ export function PaymentForm({ card, onDone }: { card: CreditCard; onDone: () => 
                 aria-checked={selected}
                 onClick={() => {
                   setChoice(value);
-                  pick();
+                  setAmount(figure ?? 0);
                 }}
                 className={`flex min-h-[48px] items-center justify-between rounded-xl border px-3.5 text-sm font-medium ${
                   selected

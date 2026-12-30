@@ -1,9 +1,8 @@
 import { MoneyDisplay } from "@/components/finance/MoneyDisplay";
-import { IconLock } from "@/components/ui/Icons";
 import { addDays, formatDayMonth, nextCutoffOn, todayLocal } from "@/lib/dates";
 import { cardStanding, cardStandingLook, type CreditCard } from "@/lib/creditCards";
 
-/** Solid, sunken and locked: this number was billed and will not move. */
+/** Solid: what is left to pay of the latest statement. It drops with each payment. */
 export function OutstandingBox({ card, today }: { card: CreditCard; today: string }) {
   const statement = card.latest_statement;
   const look = cardStandingLook(cardStanding(card, today));
@@ -12,9 +11,8 @@ export function OutstandingBox({ card, today }: { card: CreditCard; today: strin
       <div className="flex items-center gap-2">
         <span className="flex-1 text-[0.8125rem] font-semibold">Saldo pendiente</span>
         {statement ? (
-          <span className="inline-flex items-center gap-1 text-[0.6875rem] font-semibold text-text-muted">
-            <IconLock width={11} height={11} />
-            Facturado el {formatDayMonth(statement.cycle_ends_on)}
+          <span className="text-[0.6875rem] font-semibold text-text-muted">
+            Extracto del {formatDayMonth(statement.cycle_ends_on)}
           </span>
         ) : null}
       </div>
@@ -26,10 +24,21 @@ export function OutstandingBox({ card, today }: { card: CreditCard; today: strin
       {statement && card.outstanding_minor > 0 ? (
         <span className="tabular text-[0.8125rem] text-text-muted">
           Pago mínimo{" "}
-          <MoneyDisplay amountMinor={statement.minimum_payment_minor} currency={card.currency} /> ·{" "}
+          {card.remaining_minimum_minor > 0 ? (
+            <MoneyDisplay amountMinor={card.remaining_minimum_minor} currency={card.currency} />
+          ) : (
+            "cubierto"
+          )}{" "}
+          ·{" "}
           <span className={`font-semibold ${look.text}`}>
             límite {formatDayMonth(statement.payment_due_on)}
           </span>
+        </span>
+      ) : null}
+      {card.status !== "cancelled" ? (
+        <span className="tabular text-[0.8125rem] text-text-muted">
+          Cupo disponible{" "}
+          <MoneyDisplay amountMinor={card.available_minor} currency={card.currency} />
         </span>
       ) : null}
     </div>

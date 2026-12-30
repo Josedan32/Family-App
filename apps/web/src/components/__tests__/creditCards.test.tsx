@@ -32,7 +32,10 @@ const card: CreditCard = {
   status: "active",
   currency: "COP",
   outstanding_minor: 1_842_300,
+  remaining_minimum_minor: 184_230,
   current_cycle_balance_minor: 624_900,
+  deferred_minor: 0,
+  available_minor: 5_532_800,
   credit_used_ratio: 0.31,
   latest_statement: statement,
 };
@@ -77,6 +80,34 @@ describe("CardTile", () => {
     expect(screen.getByText(/venció hace 10 días/)).toBeInTheDocument();
   });
 
+  it("shows the credit still available, as the server sends it", () => {
+    render(<CardTile card={card} today="2026-09-30" />);
+    expect(screen.getByText(/Cupo disponible/)).toHaveTextContent(/5\.532\.800/);
+  });
+
+  it("does not claim a delay once the minimum is covered", () => {
+    render(
+      <CardTile
+        card={{ ...card, outstanding_minor: 1_658_070, remaining_minimum_minor: 0 }}
+        today="2026-10-12"
+      />,
+    );
+    expect(screen.getByText(/Al día/)).toBeInTheDocument();
+    expect(screen.getByText(/1\.658\.070/)).toBeInTheDocument();
+    expect(screen.queryByText(/venció/)).not.toBeInTheDocument();
+  });
+
+  it("says a settled card is paid", () => {
+    render(
+      <CardTile
+        card={{ ...card, outstanding_minor: 0, remaining_minimum_minor: 0 }}
+        today="2026-09-30"
+      />,
+    );
+    expect(screen.getByText(/Pagada/)).toBeInTheDocument();
+    expect(screen.queryByText(/Fecha límite/)).not.toBeInTheDocument();
+  });
+
   it("omits the open cycle line when nothing was bought", () => {
     render(<CardTile card={{ ...card, current_cycle_balance_minor: 0 }} today="2026-09-30" />);
     expect(screen.queryByText(/ciclo abierto/)).not.toBeInTheDocument();
@@ -85,7 +116,7 @@ describe("CardTile", () => {
   it("renders a card with no statement without a limit date", () => {
     render(
       <CardTile
-        card={{ ...card, latest_statement: null, outstanding_minor: 0 }}
+        card={{ ...card, latest_statement: null, outstanding_minor: 0, remaining_minimum_minor: 0 }}
         today="2026-09-30"
       />,
     );
@@ -94,7 +125,7 @@ describe("CardTile", () => {
   });
 
   it("marks a cancelled card", () => {
-    render(<CardTile card={{ ...card, status: "cancelled", outstanding_minor: 0 }} today="2026-09-30" />);
+    render(<CardTile card={{ ...card, status: "cancelled", outstanding_minor: 0, remaining_minimum_minor: 0 }} today="2026-09-30" />);
     expect(screen.getByText(/Cancelada/)).toBeInTheDocument();
   });
 });
@@ -127,9 +158,28 @@ describe("CardTile selection", () => {
 });
 
 describe("balance boxes", () => {
-  it("locks the outstanding balance and names its statement", () => {
+  it("shows what is left of the minimum, not what was billed", () => {
+    render(
+      <OutstandingBox
+        card={{ ...card, outstanding_minor: 1_742_300, remaining_minimum_minor: 84_230 }}
+        today="2026-09-30"
+      />,
+    );
+    expect(screen.getByText(/1\.742\.300/)).toBeInTheDocument();
+    expect(screen.getByText(/84\.230/)).toHaveTextContent(/^\$\s84\.230$/);
+    expect(screen.getByText(/Cupo disponible/)).toHaveTextContent(/5\.532\.800/);
+  });
+
+  it("says when the minimum is covered", () => {
+    render(
+      <OutstandingBox card={{ ...card, remaining_minimum_minor: 0 }} today="2026-10-12" />,
+    );
+    expect(screen.getByText(/Pago mínimo cubierto/)).toBeInTheDocument();
+  });
+
+  it("names the statement the outstanding balance comes from", () => {
     render(<OutstandingBox card={card} today="2026-09-30" />);
-    expect(screen.getByText(/Facturado el 15 sep/)).toBeInTheDocument();
+    expect(screen.getByText(/Extracto del 15 sep/)).toBeInTheDocument();
     expect(screen.getByText(/Pago mínimo/)).toBeInTheDocument();
     expect(screen.getByText(/límite 2 oct/)).toBeInTheDocument();
   });
