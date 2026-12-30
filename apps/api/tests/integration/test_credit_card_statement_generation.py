@@ -113,7 +113,7 @@ async def test_outstanding_is_zero_before_any_statement_exists(
     card = await _card(db_session, member, date(2026, 1, 1))
     await db_session.flush()
 
-    assert await credit_card_service.outstanding_minor(db_session, card.id) == 0
+    assert await credit_card_service.outstanding_minor(db_session, card, date(2026, 1, 10)) == 0
 
 
 @pytest.mark.asyncio

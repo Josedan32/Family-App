@@ -2,7 +2,9 @@ from datetime import date
 from decimal import Decimal
 
 from family_api.services.credit_card_statements import (
+    compute_balance,
     compute_statement,
+    deferred_capital,
     installment_due_in_cycle,
     next_cutoff_on_or_after,
 )
@@ -125,6 +127,48 @@ def test_payments_reduce_closing_balance_and_never_go_negative() -> None:
     )
     assert figures.closing_balance_minor == 0
     assert figures.minimum_payment_minor == 0
+
+
+def test_interest_base_takes_the_larger_deduction_never_both() -> None:
+    """20_000 of interest inside the balance, 50_000 paid on time: 970_000."""
+    figures = compute_statement(
+        opening_balance_minor=1_020_000,
+        purchases_total_minor=0,
+        installments_due_minor=0,
+        payments_total_minor=50_000,
+        interest_rate_monthly_pct=Decimal("2"),
+        minimum_payment_pct=Decimal("5"),
+        minimum_payment_floor_minor=None,
+        previous_interest_minor=20_000,
+        paid_on_time_minor=50_000,
+    )
+    assert figures.interest_charged_minor == 19_400
+
+
+def test_balance_settles_the_statement_before_the_open_cycle() -> None:
+    figures = compute_balance(
+        credit_limit_minor=1_000_000,
+        statement_balance_minor=300_000,
+        minimum_payment_minor=20_000,
+        paid_minor=350_000,
+        open_charges_minor=80_000,
+        deferred_minor=100_000,
+    )
+    assert figures.outstanding_minor == 0
+    assert figures.remaining_minimum_minor == 0
+    assert figures.current_cycle_balance_minor == 30_000
+    assert figures.used_minor == 130_000
+    assert figures.available_minor == 870_000
+
+
+def test_deferred_capital_stays_in_whole_units() -> None:
+    assert deferred_capital(
+        amount_minor=100_000,
+        installments_total=3,
+        first_installment_on=date(2026, 1, 10),
+        counts_on=date(2026, 1, 1),
+        today=date(2026, 1, 10),
+    ) == 66_666
 
 
 def test_installment_due_in_cycle_matches_only_its_own_month() -> None:
