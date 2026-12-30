@@ -7,15 +7,12 @@ import { useState } from "react";
 import { AvatarUpload } from "@/components/ui/AvatarUpload";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { PasswordInput } from "@/components/ui/PasswordInput";
 import { PasswordStrengthMeter } from "@/components/ui/PasswordStrengthMeter";
 import { clientFetch } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import { logout } from "@/lib/auth";
-import {
-  MAX_PASSWORD_LENGTH,
-  MIN_PASSWORD_LENGTH,
-  passwordConfirmationError,
-} from "@/lib/passwordStrength";
+import { passwordConfirmationError, passwordLengthError } from "@/lib/passwordStrength";
 import { pushToast } from "@/lib/toast";
 
 interface Profile {
@@ -79,20 +76,9 @@ export function ProfileForm({ initial }: { initial: Profile }) {
 
   function submitPasswordChange() {
     setPasswordError(null);
-    if (newPassword.length < MIN_PASSWORD_LENGTH) {
-      setNewPasswordError(
-        `La contraseña debe tener al menos ${MIN_PASSWORD_LENGTH} caracteres`,
-      );
-      return;
-    }
-    if (newPassword.length > MAX_PASSWORD_LENGTH) {
-      setNewPasswordError(
-        `La contraseña debe tener máximo ${MAX_PASSWORD_LENGTH} caracteres`,
-      );
-      return;
-    }
-    setNewPasswordError(null);
-    if (confirmError) return;
+    const lengthError = passwordLengthError(newPassword);
+    setNewPasswordError(lengthError);
+    if (lengthError || confirmError) return;
     changePassword.mutate();
   }
 
@@ -138,26 +124,23 @@ export function ProfileForm({ initial }: { initial: Profile }) {
 
       <div className="flex flex-col gap-3 border-t border-border pt-5">
         <h2 className="text-lg font-semibold">Cambiar contraseña</h2>
-        <Input
+        <PasswordInput
           label="Contraseña actual"
-          type="password"
           autoComplete="current-password"
           value={currentPassword}
           onChange={(event) => setCurrentPassword(event.target.value)}
           error={passwordError ?? undefined}
         />
-        <Input
+        <PasswordInput
           label="Contraseña nueva"
-          type="password"
           autoComplete="new-password"
           value={newPassword}
           onChange={(event) => setNewPassword(event.target.value)}
           error={newPasswordError ?? undefined}
         />
         <PasswordStrengthMeter password={newPassword} />
-        <Input
+        <PasswordInput
           label="Confirmar contraseña nueva"
-          type="password"
           autoComplete="new-password"
           value={confirmPassword}
           onChange={(event) => setConfirmPassword(event.target.value)}

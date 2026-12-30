@@ -58,6 +58,17 @@ export function evaluatePasswordStrength(password: string): PasswordStrength {
   return { level: "media", label: "Media", missingRequired: null, suggestions };
 }
 
+/** What a submit says about a password the server would refuse. */
+export function passwordLengthError(password: string): string | null {
+  if (password.length < MIN_PASSWORD_LENGTH) {
+    return `La contraseña debe tener al menos ${MIN_PASSWORD_LENGTH} caracteres`;
+  }
+  if (password.length > MAX_PASSWORD_LENGTH) {
+    return `La contraseña debe tener máximo ${MAX_PASSWORD_LENGTH} caracteres`;
+  }
+  return null;
+}
+
 export function passwordConfirmationError(password: string, confirmation: string): string | null {
   if (confirmation.length === 0) return null;
   return confirmation === password ? null : "Las contraseñas no coinciden";
