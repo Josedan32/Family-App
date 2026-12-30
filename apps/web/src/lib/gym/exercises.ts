@@ -122,10 +122,14 @@ export function toOptions({ catalog, custom }: ExerciseList): ExerciseOption[] {
 
 const FILLER = new Set(["a", "al", "con", "de", "del", "el", "en", "la", "las", "los", "the", "with", "y"]);
 
-/** The words that say something, without accents or capitals. */
+/** Without accents or capitals. */
+export function plain(text: string): string {
+  return text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+}
+
+/** The words that say something. */
 export function words(text: string): string[] {
-  const plain = text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
-  return (plain.match(/[a-z0-9]+/g) ?? []).filter((word) => !FILLER.has(word));
+  return (plain(text).match(/[a-z0-9]+/g) ?? []).filter((word) => !FILLER.has(word));
 }
 
 /** Each way of calling an exercise, as words. Kept, because every letter typed asks again. */

@@ -29,6 +29,8 @@ export function gymServer(start: { routines?: Routine[]; unit?: "lb" | "kg" } = 
     custom: [] as ExerciseList["custom"],
     unit: start.unit ?? ("lb" as "lb" | "kg"),
     fail: null as Failure,
+    /** Lets this many changes through; the next one finds no connection. */
+    failAfter: null as number | null,
     calls: [] as { method: string; path: string; body: unknown }[],
   };
   const named = (line: { exercise_key: string | null; custom_exercise_id: string | null }) => {
@@ -42,6 +44,13 @@ export function gymServer(start: { routines?: Routine[]; unit?: "lb" | "kg" } = 
     const path = url.replace("/api/proxy/me/hub/gym", "");
     const body = init?.body ? JSON.parse(String(init.body)) : undefined;
     state.calls.push({ method, path, body });
+    if (method !== "GET" && state.failAfter !== null) {
+      state.failAfter -= 1;
+      if (state.failAfter < 0) {
+        state.failAfter = null;
+        throw new TypeError("Failed to fetch");
+      }
+    }
     if (method !== "GET" && state.fail) {
       if (state.fail === "offline") throw new TypeError("Failed to fetch");
       return Response.json(state.fail, { status: state.fail.status });

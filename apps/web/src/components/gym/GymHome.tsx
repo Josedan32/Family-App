@@ -153,6 +153,9 @@ export function GymHome({ today }: { today: string }) {
         {routines.data?.length ? (
           <AddButton onClick={() => create(null)}>Crear rutina</AddButton>
         ) : null}
+        <Link href="/personal/gym/importar" className={PILL}>
+          Importar
+        </Link>
         <Link href="/personal/gym/ejercicios" className={PILL}>
           Ejercicios
         </Link>

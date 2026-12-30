@@ -16,12 +16,16 @@ import { useExercises } from "./useGym";
 /** The catalog in a sheet, to choose several at once. Mount a new one each time. */
 export function ExercisePicker({
   open,
-  title = "Agregar ejercicios",
+  single = false,
+  onCreate,
   onClose,
   onPick,
 }: {
   open: boolean;
-  title?: string;
+  /** Takes the first one touched. */
+  single?: boolean;
+  /** Creates it somewhere else, instead of saving it from here. */
+  onCreate?: (name: string) => void;
   onClose: () => void;
   /** In the order they were chosen. */
   onPick: (exercises: ExerciseOption[]) => void;
@@ -33,23 +37,27 @@ export function ExercisePicker({
 
   return (
     <>
-      <Sheet animated tall open={open} onClose={onClose} title={title}>
+      <Sheet animated tall open={open} onClose={onClose} title={single ? "Elegir ejercicio" : "Agregar ejercicios"}>
         {exercises ? (
           <>
             <ExerciseBrowser
               exercises={exercises}
-              onCreate={(name) => setDraft({ exercise: null, name })}
+              onCreate={onCreate ?? ((name) => setDraft({ exercise: null, name }))}
             >
               {(option) => {
                 const picked = chosen.some(({ id }) => id === option.id);
                 return (
                   <button
                     type="button"
-                    aria-pressed={picked}
+                    aria-pressed={single ? undefined : picked}
                     onClick={() =>
-                      setChosen(
-                        picked ? chosen.filter(({ id }) => id !== option.id) : [...chosen, option],
-                      )
+                      single
+                        ? onPick([option])
+                        : setChosen(
+                            picked
+                              ? chosen.filter(({ id }) => id !== option.id)
+                              : [...chosen, option],
+                          )
                     }
                     className={`hub-press flex min-h-[52px] w-full items-center gap-2 rounded-xl px-2 py-1 text-left ${
                       picked ? "bg-brand-tint" : "hub-row"
@@ -65,16 +73,18 @@ export function ExercisePicker({
                 );
               }}
             </ExerciseBrowser>
-            <div className="sticky -bottom-4 -mx-4 mt-3 bg-bg px-4 py-3">
-              <Button
-                type="button"
-                disabled={!chosen.length}
-                onClick={() => onPick(chosen)}
-                className="hub-press w-full !rounded-xl"
-              >
-                {chosen.length ? `Agregar ${exerciseCount(chosen.length)}` : "Elige uno o varios"}
-              </Button>
-            </div>
+            {single ? null : (
+              <div className="sticky -bottom-4 -mx-4 mt-3 bg-bg px-4 py-3">
+                <Button
+                  type="button"
+                  disabled={!chosen.length}
+                  onClick={() => onPick(chosen)}
+                  className="hub-press w-full !rounded-xl"
+                >
+                  {chosen.length ? `Agregar ${exerciseCount(chosen.length)}` : "Elige uno o varios"}
+                </Button>
+              </div>
+            )}
           </>
         ) : isLoading && isFetching ? (
           <Loading />

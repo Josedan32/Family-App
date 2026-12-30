@@ -1,6 +1,8 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
+import { ROUTINE_CSV } from "../src/test/routineCsv";
+
 const PASSWORD = "correct-horse-battery";
 const EXERCISES = [
   "Barbell_Bench_Press_-_Medium_Grip", "Barbell_Squat", "Wide-Grip_Lat_Pulldown",
@@ -21,7 +23,10 @@ async function join(page: Page, email: string) {
   await page.getByLabel("Nombre del hogar").fill("Hogar de prueba");
   await page.getByRole("button", { name: "Crear" }).click();
   await expect(page.getByRole("heading", { name: "Inicio" })).toBeVisible();
-  await page.waitForLoadState("networkidle");
+  // The new household is still taking the page home, which can cut this short.
+  await expect(async () => {
+    await page.goto("/personal/finanzas", { waitUntil: "networkidle" });
+  }).toPass();
 }
 
 /** At every width, in both themes; then back to the size it had. */
@@ -59,7 +64,6 @@ test("a member builds a routine from the catalog and finds it as they left it", 
 }, info) => {
   test.setTimeout(150_000);
   await join(page, `gym-${info.project.name}-${Date.now()}@example.com`);
-  await page.goto("/personal/finanzas", { waitUntil: "networkidle" });
   const menu = page.getByRole("navigation", { name: "Módulos" }).filter({ visible: true });
   await menu.getByRole("link", { name: "Gym" }).click();
   await expect(page.getByRole("heading", { name: "Gym", level: 1 })).toBeVisible();
@@ -149,4 +153,50 @@ test("a routine sent twice is one, even at the same time", async ({ page }, info
   const routines = await (await page.request.get("/api/proxy/me/hub/gym/routines")).json();
   expect(routines).toHaveLength(1);
   expect(routines[0].exercises).toHaveLength(EXERCISES.length);
+});
+
+test("a member imports a routine from a csv, after reviewing it", async ({ page }, info) => {
+  test.setTimeout(150_000);
+  await join(page, `csv-${info.project.name}-${Date.now()}@example.com`);
+  const taken = await page.request.put(`/api/proxy/me/hub/gym/routines/${crypto.randomUUID()}`, {
+    data: { name: "La de siempre", weekday: 0, exercises: [{ exercise_key: "Barbell_Squat", sets: 3 }] },
+  });
+  expect(taken.ok()).toBe(true);
+  const changes: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("/me/hub/gym") && request.method() !== "GET") changes.push(request.method());
+  });
+
+  await page.goto("/personal/gym", { waitUntil: "networkidle" });
+  await page.getByRole("link", { name: "Importar" }).click();
+  await expectSound(page);
+  await page.getByLabel("Archivo CSV").setInputFiles({
+    name: "rutina.csv", mimeType: "text/csv", buffer: Buffer.from(ROUTINE_CSV),
+  });
+  await expect(page.getByText("El lunes ya tiene «La de siempre». Esta quedará sin día.")).toBeVisible();
+  const doubts = page.getByRole("region", { name: "Por revisar" });
+  await expect(doubts.getByRole("listitem")).toHaveCount(1);
+  const confirm = page.getByRole("button", { name: "Importar 2 rutinas" });
+  await expect(confirm).toBeDisabled();
+  await expectSound(page);
+
+  await doubts.getByRole("button", { name: /^Crear/ }).click();
+  const form = page.getByRole("dialog", { name: "Crear ejercicio" });
+  await form.getByLabel("Músculo principal").selectOption({ label: "Espalda media" });
+  await form.getByRole("button", { name: "Usar" }).click();
+  await expect(doubts).toHaveCount(0);
+  const monday = page.getByRole("region", { name: "Lunes" });
+  await expect(monday).toContainText("3 × 8–12 · RIR 1–2 · 1 al fallo · 20 lb");
+  await expect(monday).toContainText("Peso: 45lb x 2");
+  await expectSound(page);
+  expect(changes).toEqual([]);
+
+  await confirm.click();
+  await expect(page).toHaveURL(/\/personal\/gym$/);
+  await page.reload({ waitUntil: "networkidle" });
+  await expect(page.getByRole("region", { name: "Sin día" })).toContainText("Lunes3 ejercicios");
+  await page.getByRole("region", { name: "Tu semana" }).getByRole("link", { name: /Jueves/ }).click();
+  await expect(page.getByRole("list", { name: "Ejercicios de la rutina" })).toContainText(
+    "3 × 30–45 seg · 2 al fallo",
+  );
 });

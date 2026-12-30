@@ -65,6 +65,9 @@ describe("the gym's first page", () => {
     open();
     await user.click(await screen.findByRole("button", { name: "Crear rutina" }));
     expect(push).toHaveBeenCalledWith(expect.stringMatching(/\?nueva=1$/));
+    expect(screen.getByRole("link", { name: "Importar" })).toHaveAttribute(
+      "href", "/personal/gym/importar",
+    );
     expect(screen.queryByRole("region", { name: "Tu semana" })).toBeNull();
   });
 

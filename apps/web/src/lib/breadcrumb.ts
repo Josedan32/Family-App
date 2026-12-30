@@ -25,6 +25,11 @@ const FINANCES: Crumb = { href: "/personal/finanzas", label: "Finanzas" };
 const SAVINGS: Crumb = { href: "/finanzas?tab=savings", label: "Ahorros" };
 const DEBTS: Crumb = { href: "/finanzas?tab=debts", label: "Deudas" };
 const GYM: Crumb = { href: "/personal/gym", label: "Gym" };
+const GYM_PAGES: Record<string, string> = {
+  ejercicios: "Ejercicios",
+  importar: "Importar",
+  rutinas: "Rutina",
+};
 
 /**
  * A member's own finances: their trail starts at the menu tab they belong to,
@@ -60,7 +65,8 @@ export function deriveBreadcrumb(pathname: string): Crumb[] {
   const segments = pathname.split("/").filter(Boolean);
   if (segments[0] === "finanzas") return financeTrail(segments.slice(1), pathname);
   if (segments[0] === "personal" && segments[1] === "gym" && segments[2]) {
-    return [GYM, { href: pathname, label: segments[2] === "rutinas" ? "Rutina" : "Ejercicios" }];
+    const label = GYM_PAGES[segments[2]];
+    return label ? [GYM, { href: pathname, label }] : [GYM];
   }
   // Reached from Tareas, although its address hangs from the settings.
   if (segments[0] === "ajustes" && segments[1] === "ausencias") {

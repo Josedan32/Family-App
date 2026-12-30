@@ -17,7 +17,12 @@ import {
 } from "@/lib/gym/exercises";
 
 import { LabelOptions, SelectField } from "./SelectField";
-import { useDeleteExercise, useSaveExercise, whyNotSaved } from "./useGym";
+import {
+  useDeleteExercise,
+  useSaveExercise,
+  whyNotSaved,
+  type CustomExerciseFields,
+} from "./useGym";
 
 const MEASURES = [
   { value: "reps", label: "Repeticiones" },
@@ -28,21 +33,24 @@ const MEASURES = [
 export interface CustomExerciseDraft {
   exercise: CustomExercise | null;
   name: string;
+  measure?: Measure;
 }
 
 function ExerciseForm({
-  draft: { exercise, name: initialName },
+  draft: { exercise, name: initialName, measure: initialMeasure = "reps" },
+  onFields,
   onSaved,
   onDeleted,
 }: {
   draft: CustomExerciseDraft;
+  onFields?: (fields: CustomExerciseFields) => void;
   onSaved: (exercise: CustomExercise) => void;
   onDeleted: () => void;
 }) {
   const [name, setName] = useState(initialName);
   const [muscle, setMuscle] = useState<Muscle | "">(exercise?.primary_muscle ?? "");
   const [equipment, setEquipment] = useState<Equipment>(exercise?.equipment ?? "other");
-  const [measure, setMeasure] = useState<Measure>(exercise?.measure ?? "reps");
+  const [measure, setMeasure] = useState<Measure>(exercise?.measure ?? initialMeasure);
   const [checked, setChecked] = useState(false);
   const save = useSaveExercise();
   const remove = useDeleteExercise();
@@ -54,14 +62,13 @@ function ExerciseForm({
     event.stopPropagation();
     setChecked(true);
     if (!name.trim() || !muscle) return;
+    const fields = { name: name.trim(), primary_muscle: muscle, equipment, measure };
+    if (onFields) {
+      onFields(fields);
+      return;
+    }
     remove.reset();
-    save.mutate(
-      {
-        id: exercise?.id ?? null,
-        fields: { name: name.trim(), primary_muscle: muscle, equipment, measure },
-      },
-      { onSuccess: onSaved },
-    );
+    save.mutate({ id: exercise?.id ?? null, fields }, { onSuccess: onSaved });
   }
 
   return (
@@ -101,7 +108,7 @@ function ExerciseForm({
         </p>
       ) : null}
       <Button type="submit" disabled={save.isPending} className="hub-press !rounded-xl">
-        {save.isPending ? "Guardando…" : exercise ? "Guardar" : "Crear"}
+        {save.isPending ? "Guardando…" : exercise ? "Guardar" : onFields ? "Usar" : "Crear"}
       </Button>
       {exercise ? (
         <ConfirmButton
@@ -122,11 +129,14 @@ function ExerciseForm({
 export function CustomExerciseSheet({
   draft,
   onClose,
+  onFields,
   onSaved,
   stacked = false,
 }: {
   draft: CustomExerciseDraft | null;
   onClose: () => void;
+  /** Gets what was written instead of saving it, for a screen that saves later. */
+  onFields?: (fields: CustomExerciseFields) => void;
   onSaved?: (exercise: CustomExercise) => void;
   stacked?: boolean;
 }) {
@@ -145,6 +155,13 @@ export function CustomExerciseSheet({
         <ExerciseForm
           draft={shown}
           onDeleted={onClose}
+          onFields={
+            onFields &&
+            ((fields) => {
+              onFields(fields);
+              onClose();
+            })
+          }
           onSaved={(exercise) => {
             onSaved?.(exercise);
             onClose();
