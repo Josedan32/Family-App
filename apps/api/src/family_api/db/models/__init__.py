@@ -13,6 +13,12 @@ from family_api.db.models.contribution import (
     ContributionPledge,
 )
 from family_api.db.models.debt import Debt, DebtPayment
+from family_api.db.models.gym import (
+    GymCustomExercise,
+    GymRoutine,
+    GymRoutineExercise,
+    GymSettings,
+)
 from family_api.db.models.household import Household, HouseholdMember, InviteCode
 from family_api.db.models.household_expense import HouseholdExpense
 from family_api.db.models.loan import MemberLoan, MemberLoanPayment
@@ -26,7 +32,8 @@ from family_api.db.models.user import PasswordResetToken, RefreshToken, User
 __all__ = [
     "Category", "CategoryBudget", "Chore", "ChoreAssignment", "ChoreCycle", "ChoreCycleView",
     "Contribution", "ContributionPeriod", "ContributionPledge", "Debt", "DebtPayment",
-    "EffortAdjustment", "Household", "HouseholdExpense", "HouseholdMember",
+    "EffortAdjustment", "GymCustomExercise", "GymRoutine", "GymRoutineExercise",
+    "GymSettings", "Household", "HouseholdExpense", "HouseholdMember",
     "InviteCode", "MemberAbsence", "MemberLoan", "MemberLoanPayment",
     "NoticeLog", "PasswordResetToken", "RefreshToken", "SavingsEntry", "SavingsGoal", "Transaction",
     "TransactionCategory", "User", "VisibilitySetting",
