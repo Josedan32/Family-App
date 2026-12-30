@@ -3,32 +3,10 @@ import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CardCarousel } from "../creditCards/CardCarousel";
-import type { CreditCard } from "@/lib/creditCards";
+import { makeCard } from "@/test/creditCards";
 
-function makeCard(id: string): CreditCard {
-  return {
-    id,
-    nickname: `Card ${id}`,
-    bank_label: "Bank",
-    credit_limit_minor: 1_000_000,
-    interest_rate_monthly_pct: 1.5,
-    minimum_payment_pct: 10,
-    minimum_payment_floor_minor: 50_000,
-    statement_cutoff_day: 15,
-    payment_due_days: 17,
-    status: "active",
-    currency: "COP",
-    outstanding_minor: 0,
-    remaining_minimum_minor: 0,
-    current_cycle_balance_minor: 0,
-    deferred_minor: 0,
-    available_minor: 8_000_000,
-    credit_used_ratio: 0.1,
-    latest_statement: null,
-  };
-}
 
-const cards = ["a", "b", "c"].map(makeCard);
+const cards = ["a", "b", "c"].map((id) => makeCard({ id, nickname: `Card ${id}` }));
 const scrollTo = vi.fn();
 const onSelect = vi.fn();
 

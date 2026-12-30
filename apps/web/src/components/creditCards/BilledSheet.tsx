@@ -68,10 +68,10 @@ export function BilledSheet({
           <IconLock width={22} height={22} />
         </span>
         <div className="flex flex-col gap-1.5">
-          <h3 id="billed-sheet-title" className="text-xl font-bold tracking-tight">
+          <h3 id="billed-sheet-title" className="text-lg font-bold tracking-tight">
             {title}
           </h3>
-          <p className="text-[0.9375rem] text-text-muted">
+          <p className="text-base text-text-muted">
             El extracto es el registro de lo que te facturó el banco en ese corte. No se edita
             ni se recalcula, así que no se puede borrar {noun} que ya quedó dentro de él.
           </p>
@@ -79,16 +79,16 @@ export function BilledSheet({
         <div className="flex flex-col gap-2 rounded-2xl border border-border bg-surface-sunken px-3.5 py-3">
           <div className="flex items-center gap-2">
             <div className="flex min-w-0 flex-1 flex-col">
-              <span className="text-[0.9375rem] font-semibold">{entry.title}</span>
-              <span className="text-[0.8125rem] text-text-muted">{entry.detail}</span>
+              <span className="text-base font-semibold">{entry.title}</span>
+              <span className="text-sm text-text-muted">{entry.detail}</span>
             </div>
             <MoneyDisplay
               amountMinor={entry.amountMinor}
               currency={currency}
-              className="text-[0.9375rem] font-bold"
+              className="text-base font-bold"
             />
           </div>
-          <span className="tabular border-t border-dashed border-border pt-2 text-[0.8125rem] text-text-muted">
+          <span className="tabular border-t border-dashed border-border pt-2 text-sm text-text-muted">
             Incluida en el extracto{" "}
             {formatDateRange(statement.cycle_starts_on, statement.cycle_ends_on)}
           </span>
@@ -97,7 +97,7 @@ export function BilledSheet({
           <button
             type="button"
             onClick={onViewStatement}
-            className="min-h-[52px] rounded-2xl border border-border bg-surface text-[0.9375rem] font-semibold"
+            className="min-h-[52px] rounded-xl border border-border bg-surface text-sm font-semibold"
           >
             Ver extracto
           </button>
@@ -105,7 +105,7 @@ export function BilledSheet({
             ref={confirmRef}
             type="button"
             onClick={onClose}
-            className="min-h-[52px] rounded-2xl bg-brand text-[0.9375rem] font-bold text-brand-contrast"
+            className="min-h-[52px] rounded-xl bg-brand text-sm font-bold text-brand-contrast"
           >
             Entendido
           </button>

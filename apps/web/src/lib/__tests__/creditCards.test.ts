@@ -1,55 +1,21 @@
 import { describe, expect, it } from "vitest";
 
+import { makeCard, makeStatement } from "@/test/creditCards";
+
 import {
-  NO_CARD_FILTERS,
+  billedMinimum,
+  byNearestDue,
   cardStanding,
-  cardStandingLook,
-  cardStatusCounts,
-  filterCards,
-  installmentsBilled,
   isBilled,
+  moneyGap,
   nearestTileIndex,
   snapCenterLeft,
+  standingLabel,
   usedLimitPercent,
-  type CreditCard,
-  type CreditCardPurchase,
-  type CreditCardStatement,
 } from "../creditCards";
 
-const statement: CreditCardStatement = {
-  id: "s1",
-  cycle_starts_on: "2026-08-16",
-  cycle_ends_on: "2026-09-15",
-  opening_balance_minor: 0,
-  purchases_total_minor: 0,
-  installments_due_minor: 0,
-  interest_charged_minor: 0,
-  payments_total_minor: 0,
-  closing_balance_minor: 1_842_300,
-  minimum_payment_minor: 184_230,
-  payment_due_on: "2026-10-02",
-};
-
-const card: CreditCard = {
-  id: "c1",
-  nickname: "Visa del día a día",
-  bank_label: "Bancolombia",
-  credit_limit_minor: 8_000_000,
-  interest_rate_monthly_pct: 1.89,
-  minimum_payment_pct: 10,
-  minimum_payment_floor_minor: 50_000,
-  statement_cutoff_day: 15,
-  payment_due_days: 17,
-  status: "active",
-  currency: "COP",
-  outstanding_minor: 1_842_300,
-  remaining_minimum_minor: 184_230,
-  current_cycle_balance_minor: 624_900,
-  deferred_minor: 0,
-  available_minor: 5_532_800,
-  credit_used_ratio: 0.31,
-  latest_statement: statement,
-};
+const statement = makeStatement();
+const card = makeCard();
 
 describe("cardStanding", () => {
   it("is due soon within five days of the limit date", () => {
@@ -57,29 +23,27 @@ describe("cardStanding", () => {
     expect(cardStanding(card, "2026-09-27")).toBe("due_soon");
   });
 
-  it("is up to date when the limit date is further than five days away", () => {
-    expect(cardStanding(card, "2026-09-26")).toBe("up_to_date");
+  it("is only due further away", () => {
+    expect(cardStanding(card, "2026-09-26")).toBe("due");
   });
 
-  it("is overdue once the limit date passed with a balance", () => {
+  it("is overdue once the limit date passed with something left to pay", () => {
     expect(cardStanding(card, "2026-10-03")).toBe("overdue");
   });
 
-  it("is paid with nothing left of its statement, even past the limit date", () => {
-    const paid = { ...card, outstanding_minor: 0, remaining_minimum_minor: 0 };
-    expect(cardStanding(paid, "2026-09-30")).toBe("paid");
-    expect(cardStanding(paid, "2026-12-01")).toBe("paid");
-    expect(cardStandingLook("paid").label).toBe("Pagada");
+  it("goes by the bank's limit date when it was confirmed", () => {
+    expect(cardStanding({ ...card, payment_due_on: "2026-10-05" }, "2026-10-03")).toBe("due_soon");
   });
 
-  it("is up to date once the minimum is covered, even past the limit date", () => {
-    const covered = { ...card, outstanding_minor: 1_658_070, remaining_minimum_minor: 0 };
-    expect(cardStanding(covered, "2026-09-30")).toBe("up_to_date");
-    expect(cardStanding(covered, "2026-10-03")).toBe("up_to_date");
+  it("is paid once the minimum is covered, even past the limit date", () => {
+    const covered = { ...card, remaining_minimum_minor: 0 };
+    expect(cardStanding(covered, "2026-09-30")).toBe("paid");
+    expect(cardStanding(covered, "2026-10-03")).toBe("paid");
   });
 
-  it("is up to date before any statement exists", () => {
-    expect(cardStanding({ ...card, latest_statement: null }, "2026-09-30")).toBe("up_to_date");
+  it("is new before any statement exists", () => {
+    const fresh = makeCard({ latest_statement: null, remaining_minimum_minor: 0 });
+    expect(cardStanding(fresh, "2026-09-30")).toBe("new");
   });
 
   it("is cancelled whatever else is true", () => {
@@ -87,54 +51,65 @@ describe("cardStanding", () => {
   });
 });
 
-describe("filtering", () => {
-  const cancelled: CreditCard = { ...card, id: "c2", status: "cancelled", outstanding_minor: 0, remaining_minimum_minor: 0 };
-  const overdue: CreditCard = {
-    ...card,
-    id: "c3",
-    nickname: "Viajes",
-    latest_statement: { ...statement, payment_due_on: "2026-09-20" },
-  };
-  const all = [card, cancelled, overdue];
-
-  it("counts every standing", () => {
-    expect(cardStatusCounts(all, "2026-09-30")).toEqual({
-      all: 3,
-      active: 2,
-      due_soon: 1,
-      overdue: 1,
-      cancelled: 1,
-    });
+describe("standingLabel", () => {
+  it.each([
+    ["2026-09-22", "Vence en 10 días"],
+    ["2026-10-01", "Vence mañana"],
+    ["2026-10-02", "Vence hoy"],
+    ["2026-10-03", "En mora"],
+  ])("on %s says %s", (today, label) => {
+    expect(standingLabel(card, today)).toBe(label);
   });
 
-  it("counts a paid card as active only", () => {
-    const paid = { ...overdue, outstanding_minor: 0, remaining_minimum_minor: 0 };
-    expect(cardStatusCounts([paid], "2026-09-30")).toMatchObject({
-      active: 1,
-      due_soon: 0,
-      overdue: 0,
-    });
-  });
-
-  it("shows active cards by default, nearest limit date first", () => {
-    const ids = filterCards(all, NO_CARD_FILTERS, "2026-09-30").map((c) => c.id);
-    expect(ids).toEqual(["c3", "c1"]);
-  });
-
-  it("sorts by outstanding balance, highest first", () => {
-    const big = { ...card, id: "c4", outstanding_minor: 9_000_000 };
-    const ids = filterCards([card, big], { status: "all", sort: "outstanding" }, "2026-09-30").map(
-      (c) => c.id,
+  it("says this month is paid", () => {
+    expect(standingLabel({ ...card, remaining_minimum_minor: 0 }, "2026-10-03")).toBe(
+      "Pagado este mes",
     );
-    expect(ids).toEqual(["c4", "c1"]);
   });
 
-  it("puts cards without a statement last when sorting by limit date", () => {
-    const fresh = { ...card, id: "c5", latest_statement: null, outstanding_minor: 0, remaining_minimum_minor: 0 };
-    const ids = filterCards([fresh, card], { status: "all", sort: "due" }, "2026-09-30").map(
-      (c) => c.id,
-    );
-    expect(ids).toEqual(["c1", "c5"]);
+  it("does not call paid a statement that asked for nothing", () => {
+    const nothing = makeCard({
+      remaining_minimum_minor: 0,
+      latest_statement: makeStatement({ minimum_payment_minor: 0 }),
+    });
+    expect(standingLabel(nothing, "2026-10-01")).toBe("Nada por pagar");
+  });
+
+  it("names a card without a statement and a cancelled one", () => {
+    expect(standingLabel(makeCard({ latest_statement: null }), "2026-10-01")).toBe("Sin extracto");
+    expect(standingLabel({ ...card, status: "cancelled" }, "2026-10-01")).toBe("Cancelada");
+  });
+});
+
+describe("billedMinimum", () => {
+  it("is the bank's when it was confirmed, or the calculated one", () => {
+    expect(billedMinimum(statement)).toBe(184_230);
+    expect(billedMinimum({ ...statement, confirmed_minimum_minor: 190_000 })).toBe(190_000);
+    expect(billedMinimum({ ...statement, confirmed_minimum_minor: 0 })).toBe(0);
+  });
+});
+
+describe("byNearestDue", () => {
+  const due = (id: string, payment_due_on: string | null, left = 100) =>
+    makeCard({ id, payment_due_on, remaining_minimum_minor: left });
+
+  it("puts first the card to pay soonest, then the paid ones, then the new ones", () => {
+    const cards = [
+      due("new", null, 0),
+      due("paid", "2026-09-20", 0),
+      due("later", "2026-11-10"),
+      due("sooner", "2026-10-02"),
+    ];
+    expect(byNearestDue(cards).map((c) => c.id)).toEqual(["sooner", "later", "paid", "new"]);
+    expect(cards[0].id).toBe("new");
+  });
+});
+
+describe("moneyGap", () => {
+  it("is the exact difference of two integer amounts", () => {
+    expect(moneyGap(650_000, 200_001)).toBe(449_999);
+    expect(moneyGap(200_001, 650_000)).toBe(-449_999);
+    expect(moneyGap(5, 5)).toBe(0);
   });
 });
 
@@ -146,41 +121,6 @@ describe("isBilled", () => {
 
   it("treats everything as open before the first statement", () => {
     expect(isBilled("2020-01-01", null)).toBe(false);
-  });
-});
-
-describe("installmentsBilled", () => {
-  const purchase: CreditCardPurchase = {
-    id: "p1",
-    description: "Colchón",
-    category_id: null,
-    amount_minor: 1_080_000,
-    purchased_on: "2026-06-12",
-    installments_total: 6,
-    installment_amount_minor: 180_000,
-    first_installment_on: "2026-07-15",
-    counts_on: "2026-06-12",
-  };
-
-  it("counts installments scheduled on or before the latest cutoff", () => {
-    expect(installmentsBilled(purchase, statement)).toBe(3);
-  });
-
-  it("counts none of a plan that only counts after the latest cutoff", () => {
-    const late = { ...purchase, counts_on: "2026-09-16" };
-    expect(installmentsBilled(late, statement)).toBe(0);
-    // Four due dates have passed by the next cutoff; all four are billed there.
-    expect(installmentsBilled(late, { ...statement, cycle_ends_on: "2026-10-15" })).toBe(4);
-  });
-
-  it("never exceeds the plan length", () => {
-    const late = { ...statement, cycle_ends_on: "2027-12-15" };
-    expect(installmentsBilled(purchase, late)).toBe(6);
-  });
-
-  it("is zero before the first statement or for a single payment", () => {
-    expect(installmentsBilled(purchase, null)).toBe(0);
-    expect(installmentsBilled({ ...purchase, installments_total: null }, statement)).toBe(0);
   });
 });
 

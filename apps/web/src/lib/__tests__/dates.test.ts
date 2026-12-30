@@ -7,6 +7,7 @@ import {
   daysBetween,
   formatDayMonthYear,
   formatDateRange,
+  formatDayLongMonth,
   formatDayMonth,
   nextCutoffOn,
   todayLocal,
@@ -75,5 +76,12 @@ describe("dayLabel", () => {
 
   it("knows yesterday across a year", () => {
     expect(dayLabel("2026-12-31", "2027-01-01")).toBe("Ayer");
+  });
+});
+
+describe("formatDayLongMonth", () => {
+  it("spells the month out", () => {
+    expect(formatDayLongMonth("2026-12-30")).toBe("30 de diciembre");
+    expect(formatDayLongMonth("2027-01-01")).toBe("1 de enero");
   });
 });

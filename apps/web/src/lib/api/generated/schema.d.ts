@@ -534,6 +534,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/credit-cards/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Quote Credit Card Purchase */
+        post: operations["quote_credit_card_purchase_api_v1_me_credit_cards_quote_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/credit-cards/{card_id}": {
         parameters: {
             query?: never;
@@ -547,6 +564,24 @@ export interface paths {
         post?: never;
         /** Remove Credit Card */
         delete: operations["remove_credit_card_api_v1_me_credit_cards__card_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Credit Card */
+        patch: operations["update_credit_card_api_v1_me_credit_cards__card_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/me/credit-cards/{card_id}/statements/{statement_id}/bank-figures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Confirm Credit Card Bank Figures */
+        put: operations["confirm_credit_card_bank_figures_api_v1_me_credit_cards__card_id__statements__statement_id__bank_figures_put"];
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1387,6 +1422,18 @@ export interface components {
             /** Completed By Member Id */
             completed_by_member_id: string | null;
         };
+        /** BankFiguresRequest */
+        BankFiguresRequest: {
+            /** Minimum Payment Minor */
+            minimum_payment_minor: number;
+            /** Total Payment Minor */
+            total_payment_minor: number;
+            /**
+             * Payment Due On
+             * Format: date
+             */
+            payment_due_on: string;
+        };
         /** BudgetLimitResponse */
         BudgetLimitResponse: {
             /**
@@ -1618,6 +1665,11 @@ export interface components {
             paid_on: string;
             /** Note */
             note?: string | null;
+            /**
+             * Settles All
+             * @default false
+             */
+            settles_all: boolean;
         };
         /** CreateCreditCardPurchaseRequest */
         CreateCreditCardPurchaseRequest: {
@@ -1632,6 +1684,12 @@ export interface components {
              * Format: date
              */
             purchased_on: string;
+            /**
+             * Kind
+             * @default purchase
+             * @enum {string}
+             */
+            kind: "purchase" | "advance" | "charge" | "opening";
             /** Installments Total */
             installments_total?: number | null;
             /** Installment Amount Minor */
@@ -1660,6 +1718,21 @@ export interface components {
              * @default 15
              */
             payment_due_days: number;
+            /**
+             * Minimum Method
+             * @default installments
+             * @enum {string}
+             */
+            minimum_method: "installments" | "percentage";
+            /**
+             * Interest From Purchase
+             * @default false
+             */
+            interest_from_purchase: boolean;
+            /** Advance Rate Monthly Pct */
+            advance_rate_monthly_pct?: number | null;
+            /** Management Fee Minor */
+            management_fee_minor?: number | null;
         };
         /** CreateCycleRequest */
         CreateCycleRequest: {
@@ -1915,6 +1988,14 @@ export interface components {
             payment_due_days: number;
             /** Status */
             status: string;
+            /** Minimum Method */
+            minimum_method: string;
+            /** Interest From Purchase */
+            interest_from_purchase: boolean;
+            /** Advance Rate Monthly Pct */
+            advance_rate_monthly_pct: number | null;
+            /** Management Fee Minor */
+            management_fee_minor: number | null;
             /** Currency */
             currency: string;
             /** Outstanding Minor */
@@ -1929,6 +2010,17 @@ export interface components {
             available_minor: number;
             /** Credit Used Ratio */
             credit_used_ratio: number;
+            /** Total Debt Minor */
+            total_debt_minor: number;
+            /** Payment Due On */
+            payment_due_on: string | null;
+            /**
+             * Next Cutoff On
+             * Format: date
+             */
+            next_cutoff_on: string;
+            /** Next Statement Minor */
+            next_statement_minor: number;
             latest_statement: components["schemas"]["CreditCardStatementResponse"] | null;
             /** Purchases */
             purchases: components["schemas"]["CreditCardPurchaseResponse"][];
@@ -1988,6 +2080,27 @@ export interface components {
              * Format: date
              */
             counts_on: string;
+            /** Kind */
+            kind: string;
+            /** Monthly Rate Pct */
+            monthly_rate_pct: number | null;
+            /** Remaining Minor */
+            remaining_minor: number;
+            /** Installments Billed */
+            installments_billed: number;
+        };
+        /** CreditCardQuoteResponse */
+        CreditCardQuoteResponse: {
+            /** Monthly Rate Pct */
+            monthly_rate_pct: number;
+            /** Installments */
+            installments: components["schemas"]["QuotedInstallmentResponse"][];
+            /** Total Interest Minor */
+            total_interest_minor: number;
+            /** Total Minor */
+            total_minor: number;
+            /** Currency */
+            currency: string;
         };
         /** CreditCardResponse */
         CreditCardResponse: {
@@ -2014,6 +2127,14 @@ export interface components {
             payment_due_days: number;
             /** Status */
             status: string;
+            /** Minimum Method */
+            minimum_method: string;
+            /** Interest From Purchase */
+            interest_from_purchase: boolean;
+            /** Advance Rate Monthly Pct */
+            advance_rate_monthly_pct: number | null;
+            /** Management Fee Minor */
+            management_fee_minor: number | null;
             /** Currency */
             currency: string;
             /** Outstanding Minor */
@@ -2028,6 +2149,17 @@ export interface components {
             available_minor: number;
             /** Credit Used Ratio */
             credit_used_ratio: number;
+            /** Total Debt Minor */
+            total_debt_minor: number;
+            /** Payment Due On */
+            payment_due_on: string | null;
+            /**
+             * Next Cutoff On
+             * Format: date
+             */
+            next_cutoff_on: string;
+            /** Next Statement Minor */
+            next_statement_minor: number;
             latest_statement: components["schemas"]["CreditCardStatementResponse"] | null;
         };
         /** CreditCardStatementResponse */
@@ -2066,6 +2198,18 @@ export interface components {
              * Format: date
              */
             payment_due_on: string;
+            /** Fees Total Minor */
+            fees_total_minor: number;
+            /** Credit Balance Minor */
+            credit_balance_minor: number;
+            /** Confirmed Minimum Minor */
+            confirmed_minimum_minor: number | null;
+            /** Confirmed Total Minor */
+            confirmed_total_minor: number | null;
+            /** Confirmed Due On */
+            confirmed_due_on: string | null;
+            /** Confirmed At */
+            confirmed_at: string | null;
         };
         /**
          * CreditCardSummaryResponse
@@ -2683,6 +2827,48 @@ export interface components {
             /** Currency */
             currency: string;
         };
+        /** QuoteCreditCardPurchaseRequest */
+        QuoteCreditCardPurchaseRequest: {
+            /**
+             * Card Id
+             * Format: uuid
+             */
+            card_id: string;
+            /** Amount Minor */
+            amount_minor: number;
+            /**
+             * Kind
+             * @default purchase
+             * @enum {string}
+             */
+            kind: "purchase" | "advance" | "charge" | "opening";
+            /**
+             * Purchased On
+             * Format: date
+             */
+            purchased_on: string;
+            /**
+             * Installments Total
+             * @default 1
+             */
+            installments_total: number;
+        };
+        /** QuotedInstallmentResponse */
+        QuotedInstallmentResponse: {
+            /** Number */
+            number: number;
+            /**
+             * Due On
+             * Format: date
+             */
+            due_on: string;
+            /** Capital Minor */
+            capital_minor: number;
+            /** Interest Minor */
+            interest_minor: number;
+            /** Total Minor */
+            total_minor: number;
+        };
         /** ReassignRequest */
         ReassignRequest: {
             /**
@@ -2883,6 +3069,38 @@ export interface components {
             note?: string | null;
             /** Category Ids */
             category_ids?: string[] | null;
+        };
+        /**
+         * UpdateCreditCardRequest
+         * @description Only the fields sent change. The nullable ones accept null.
+         */
+        UpdateCreditCardRequest: {
+            /** Nickname */
+            nickname?: string | null;
+            /** Bank Label */
+            bank_label?: string | null;
+            /** Credit Limit Minor */
+            credit_limit_minor?: number | null;
+            /** Interest Rate Monthly Pct */
+            interest_rate_monthly_pct?: number | null;
+            /** Advance Rate Monthly Pct */
+            advance_rate_monthly_pct?: number | null;
+            /** Statement Cutoff Day */
+            statement_cutoff_day?: number | null;
+            /** Payment Due Days */
+            payment_due_days?: number | null;
+            /** Minimum Method */
+            minimum_method?: ("installments" | "percentage") | null;
+            /** Minimum Payment Pct */
+            minimum_payment_pct?: number | null;
+            /** Minimum Payment Floor Minor */
+            minimum_payment_floor_minor?: number | null;
+            /** Management Fee Minor */
+            management_fee_minor?: number | null;
+            /** Interest From Purchase */
+            interest_from_purchase?: boolean | null;
+            /** Status */
+            status?: ("active" | "cancelled") | null;
         };
         /**
          * UpdateHouseholdExpenseRequest
@@ -4517,6 +4735,41 @@ export interface operations {
             };
         };
     };
+    quote_credit_card_purchase_api_v1_me_credit_cards_quote_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuoteCreditCardPurchaseRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreditCardQuoteResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_credit_card_api_v1_me_credit_cards__card_id__get: {
         parameters: {
             query?: never;
@@ -4569,6 +4822,81 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_credit_card_api_v1_me_credit_cards__card_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCreditCardRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreditCardResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirm_credit_card_bank_figures_api_v1_me_credit_cards__card_id__statements__statement_id__bank_figures_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                card_id: string;
+                statement_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BankFiguresRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreditCardResponse"];
+                };
             };
             /** @description Validation Error */
             422: {

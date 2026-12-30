@@ -1,7 +1,6 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import Link from "next/link";
 
 import { StatementsTab } from "@/components/creditCards/ActivityLists";
 import { Button } from "@/components/ui/Button";
@@ -34,12 +33,9 @@ export function StatementsHistoryPage({ id }: { id: string }) {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col">
-        <Link href={`/finanzas/tarjetas/${id}`} className="text-[0.8125rem] text-text-muted">
-          ‹ {card.data.nickname}
-        </Link>
         <h1 className="text-[1.375rem] font-bold tracking-tight">Extractos</h1>
-        <span className="text-[0.8125rem] text-text-muted">
-          Un extracto por corte. Ninguno cambia después de cerrar.
+        <span className="text-sm text-text-muted">
+          {card.data.nickname}. Un extracto por cada corte.
         </span>
       </div>
       <StatementsTab card={card.data} today={todayLocal()} />

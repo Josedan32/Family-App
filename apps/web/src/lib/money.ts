@@ -4,6 +4,7 @@
  * The client never does arithmetic on money. Every total comes from the server,
  * computed in integers. JavaScript numbers cannot represent 0.1 exactly, so a
  * total summed here would eventually disagree with the one summed there.
+ * The one exception, for display only, is `moneyGap` in lib/creditCards.ts.
  */
 
 const MINOR_UNITS: Record<string, number> = { COP: 0, USD: 2, EUR: 2 };

@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import {
@@ -9,22 +10,22 @@ import {
   PurchasesTab,
   StatementsTab,
 } from "@/components/creditCards/ActivityLists";
+import { BankFiguresForm } from "@/components/creditCards/BankFiguresForm";
 import { BilledSheet } from "@/components/creditCards/BilledSheet";
+import { CardForm } from "@/components/creditCards/CardForm";
+import { ConfirmSheet } from "@/components/creditCards/ConfirmSheet";
 import { PaymentForm } from "@/components/creditCards/PaymentForm";
+import { PaymentPanel } from "@/components/creditCards/PaymentPanel";
 import { PurchaseForm } from "@/components/creditCards/PurchaseForm";
-import { StatementSummary } from "@/components/creditCards/StatementSummary";
+import { StandingPill } from "@/components/creditCards/StandingPill";
 import { Button } from "@/components/ui/Button";
+import { IconChevronRight } from "@/components/ui/Icons";
 import { Sheet } from "@/components/ui/Sheet";
 import { Tabs } from "@/components/ui/Tabs";
 import { clientFetch } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
-import {
-  cardStanding,
-  cardStandingLook,
-  type CreditCardDetail,
-  type CreditCardStatement,
-} from "@/lib/creditCards";
-import { formatDayMonthYear, todayLocal } from "@/lib/dates";
+import type { CreditCardDetail, CreditCardStatement } from "@/lib/creditCards";
+import { formatDayMonth, formatDayMonthYear, todayLocal } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
 import { pushToast } from "@/lib/toast";
 
@@ -35,17 +36,23 @@ const TABS = [
 ] as const;
 
 type TabId = (typeof TABS)[number]["id"];
+type OpenSheet = "purchase" | "opening" | "payment" | "compare" | "edit" | "cancel";
 type Billed = {
   kind: "purchase" | "payment";
   entry: { title: string; detail: string; amountMinor: number };
   statement: CreditCardStatement;
 };
 
+/** What the member is being asked about before it goes. */
+type Deleting = { kind: "purchase" | "payment"; id: string; title: string; amountMinor: number };
+
 export function CardDetailPage({ id }: { id: string }) {
   const today = todayLocal();
   const queryClient = useQueryClient();
+  const router = useRouter();
   const [tab, setTab] = useState<TabId>("purchases");
-  const [sheet, setSheet] = useState<"purchase" | "payment" | null>(null);
+  const [sheet, setSheet] = useState<OpenSheet | null>(null);
+  const [deleting, setDeleting] = useState<Deleting | null>(null);
   const [billed, setBilled] = useState<Billed | null>(null);
 
   const card = useQuery({
@@ -132,6 +139,25 @@ export function CardDetailPage({ id }: { id: string }) {
     },
   });
 
+  const cancel = useMutation({
+    mutationFn: () =>
+      clientFetch(
+        `/me/credit-cards/${id}`,
+        { method: "PATCH", body: JSON.stringify({ status: "cancelled" }) },
+        { quietOn: ["credit_card_has_balance"] },
+      ),
+    onSuccess: async () => {
+      pushToast({ message: "Tarjeta cancelada", type: "success" });
+      router.push("/finanzas/tarjetas");
+      await invalidate();
+    },
+  });
+  const cancelError = !cancel.error
+    ? undefined
+    : cancel.error instanceof ApiError && cancel.error.type === "credit_card_has_balance"
+      ? "Esta tarjeta todavía tiene deuda. Págala y vuelve a intentarlo."
+      : cancel.error.message;
+
   if (card.isLoading) {
     return <div className="h-40 animate-pulse rounded-2xl bg-surface-sunken" />;
   }
@@ -149,36 +175,49 @@ export function CardDetailPage({ id }: { id: string }) {
 
   const data = card.data;
   const editable = data.status !== "cancelled";
-  const look = cardStandingLook(cardStanding(data, today));
   const closeSheet = () => setSheet(null);
+  const askPurchase = (purchaseId: string) => {
+    const purchase = data.purchases.find((p) => p.id === purchaseId);
+    if (!purchase) return;
+    setDeleting({
+      kind: "purchase", id: purchaseId, title: purchase.description, amountMinor: purchase.amount_minor,
+    });
+  };
+  const askPayment = (paymentId: string) => {
+    const payment = data.payments.find((p) => p.id === paymentId);
+    if (!payment) return;
+    setDeleting({
+      kind: "payment", id: paymentId, title: `Pago del ${formatDayMonth(payment.paid_on)}`,
+      amountMinor: payment.amount_minor,
+    });
+  };
   const listProps = { card: data, today, editable };
 
   return (
-    <div className="flex flex-col gap-4 pb-24">
+    <div className="flex flex-col gap-4">
       <div className="flex items-start gap-2">
         <div className="flex min-w-0 flex-1 flex-col">
-          <Link href="/finanzas/tarjetas" className="text-[0.8125rem] text-text-muted">
-            ‹ Tarjetas
-          </Link>
           <h1 className="text-[1.375rem] font-bold tracking-tight">{data.nickname}</h1>
-          <span className="text-[0.8125rem] text-text-muted">
+          <span className="text-sm text-text-muted">
             {data.bank_label} · corte el {data.statement_cutoff_day} · cupo{" "}
             {formatMoney(data.credit_limit_minor, data.currency)}
           </span>
         </div>
-        <span
-          className={`mt-5 inline-flex flex-none items-center gap-1 rounded-full border px-2 py-0.5 text-[0.6875rem] font-bold ${look.pill}`}
-        >
-          <span aria-hidden="true">{look.glyph}</span>
-          {look.label}
-        </span>
+        {editable ? (
+          <Button variant="secondary" className="hub-press flex-none" onClick={() => setSheet("edit")}>
+            Editar
+          </Button>
+        ) : (
+          <StandingPill card={data} today={today} />
+        )}
       </div>
 
-      {data.latest_statement ? (
-        <StatementSummary
-          statement={data.latest_statement}
-          currency={data.currency}
+      {editable ? (
+        <PaymentPanel
+          card={data}
           today={today}
+          onOpening={() => setSheet("opening")}
+          onCompare={() => setSheet("compare")}
         />
       ) : null}
 
@@ -186,18 +225,19 @@ export function CardDetailPage({ id }: { id: string }) {
 
       <div role="tabpanel">
         {tab === "purchases" ? (
-          <PurchasesTab {...listProps} onDelete={(pid) => removePurchase.mutate(pid)} />
+          <PurchasesTab {...listProps} onDelete={askPurchase} />
         ) : tab === "payments" ? (
-          <PaymentsTab {...listProps} onDelete={(pid) => removePayment.mutate(pid)} />
+          <PaymentsTab {...listProps} onDelete={askPayment} />
         ) : (
           <div className="flex flex-col gap-3">
             <StatementsTab card={data} today={today} />
             {data.statements.length ? (
               <Link
                 href={`/finanzas/tarjetas/${id}/extractos`}
-                className="self-center text-sm font-semibold text-brand"
+                className="flex min-h-11 items-center gap-1 self-center text-sm font-semibold text-brand"
               >
-                Ver historial completo ›
+                Ver historial completo
+              <IconChevronRight />
               </Link>
             ) : null}
           </div>
@@ -205,24 +245,97 @@ export function CardDetailPage({ id }: { id: string }) {
       </div>
 
       {editable ? (
+        <button
+          type="button"
+          onClick={() => {
+            cancel.reset();
+            setSheet("cancel");
+          }}
+          className="hub-press min-h-11 self-center px-4 text-sm font-semibold text-danger"
+        >
+          Cancelar tarjeta
+        </button>
+      ) : null}
+
+      {editable ? (
         // Above the bottom menu on a phone: here the page scrolls, not a panel.
         <div className="sticky bottom-[calc(3.75rem+env(safe-area-inset-bottom,0px))] z-[1] -mx-1 grid grid-cols-2 gap-2 bg-bg px-1 py-3 md:bottom-0">
-          <Button variant="secondary" onClick={() => setSheet("purchase")}>
-            Registrar compra
+          <Button className="hub-press !px-1 text-sm" onClick={() => setSheet("payment")}>
+            Registrar pago
           </Button>
-          <Button onClick={() => setSheet("payment")}>Registrar pago</Button>
+          <Button
+            variant="secondary"
+            className="hub-press !px-1 text-sm"
+            onClick={() => setSheet("purchase")}
+          >
+            Agregar compra
+          </Button>
         </div>
       ) : null}
 
-      {sheet === "purchase" ? (
-        <Sheet open onClose={closeSheet} title="Registrar compra">
-          <PurchaseForm card={data} onDone={closeSheet} />
+      {sheet === "purchase" || sheet === "opening" ? (
+        <Sheet open onClose={closeSheet} title="Agregar a la tarjeta">
+          <PurchaseForm card={data} initialKind={sheet} onDone={closeSheet} />
         </Sheet>
       ) : null}
       {sheet === "payment" ? (
         <Sheet open onClose={closeSheet} title="Registrar pago">
           <PaymentForm card={data} onDone={closeSheet} />
         </Sheet>
+      ) : null}
+
+      {sheet === "compare" && data.latest_statement ? (
+        <Sheet open onClose={closeSheet} title="Comparar con tu extracto">
+          <BankFiguresForm card={data} statement={data.latest_statement} onDone={closeSheet} />
+        </Sheet>
+      ) : null}
+      {sheet === "edit" ? (
+        <Sheet open onClose={closeSheet} title="Editar tarjeta">
+          <CardForm card={data} onDone={closeSheet} />
+        </Sheet>
+      ) : null}
+      {sheet === "cancel" && data.total_debt_minor > 0 ? (
+        <Sheet open onClose={closeSheet} title="Primero paga la deuda">
+          <div className="flex flex-col gap-5">
+            <p className="text-text-muted">
+              Debes {formatMoney(data.total_debt_minor, data.currency)} en esta tarjeta. Podrás
+              cancelarla cuando quede en cero.
+            </p>
+            <Button onClick={() => setSheet("payment")}>Registrar pago</Button>
+          </div>
+        </Sheet>
+      ) : sheet === "cancel" ? (
+        <ConfirmSheet
+          title="¿Cancelar esta tarjeta?"
+          confirmLabel="Sí, cancelar"
+          pending={cancel.isPending}
+          error={cancelError}
+          onClose={closeSheet}
+          onConfirm={() => cancel.mutate()}
+        >
+          <p>
+            {data.nickname} deja de aparecer en tus tarjetas y ya no podrás agregarle compras ni
+            pagos. Esto no la cancela en tu banco.
+          </p>
+        </ConfirmSheet>
+      ) : null}
+
+      {deleting ? (
+        <ConfirmSheet
+          title={deleting.kind === "purchase" ? "¿Borrar esta compra?" : "¿Borrar este pago?"}
+          confirmLabel="Sí, borrar"
+          onClose={() => setDeleting(null)}
+          onConfirm={() => {
+            setDeleting(null);
+            if (deleting.kind === "purchase") removePurchase.mutate(deleting.id);
+            else removePayment.mutate(deleting.id);
+          }}
+        >
+          <p>
+            {deleting.title}, {formatMoney(deleting.amountMinor, data.currency)}. No se puede
+            deshacer.
+          </p>
+        </ConfirmSheet>
       ) : null}
 
       {billed ? (
