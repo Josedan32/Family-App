@@ -1,7 +1,7 @@
 export type Space = "personal" | "family";
 
 export type Tab =
-  | "finances" | "savings" | "debts" // personal
+  | "finances" | "savings" | "debts" | "gym" // personal
   | "home" | "pot" | "chores" | "household"; // family
 
 export interface Location {
@@ -14,6 +14,7 @@ const NOWHERE: Location = { space: null, tab: null };
 /** First match wins, so the more specific path goes first. */
 const SECTIONS: [path: string, space: Space, tab: Tab][] = [
   ["/personal/finanzas", "personal", "finances"],
+  ["/personal/gym", "personal", "gym"],
   ["/finanzas/ahorros", "personal", "savings"],
   ["/finanzas/deudas", "personal", "debts"],
   ["/finanzas/tarjetas", "personal", "debts"],

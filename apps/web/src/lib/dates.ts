@@ -114,3 +114,9 @@ export function nextCutoffOn(cutoffDay: number, fromIso: string): string {
   if (thisMonth >= fromIso) return thisMonth;
   return month === 12 ? inMonth(year + 1, 1) : inMonth(year, month + 1);
 }
+
+/** 0 for a Monday, 6 for a Sunday. */
+export function weekdayIndex(isoDate: string): number {
+  const { year, month, day } = parse(isoDate);
+  return (new Date(year, month - 1, day).getDay() + 6) % 7;
+}

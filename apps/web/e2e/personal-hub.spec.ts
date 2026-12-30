@@ -114,11 +114,9 @@ test("a new member records an expense and sees a budget exceeded", async ({ page
 
   await expectAccessible(page);
 
-  for (const [module, heading] of [["gym", "Gym"], ["viajes", "Viajes"]]) {
-    await page.goto(`/personal/${module}`);
-    await expect(page.getByRole("heading", { name: heading })).toBeVisible();
-    await expect(page.getByText("Próximamente")).toBeVisible();
-  }
+  await page.goto("/personal/viajes");
+  await expect(page.getByRole("heading", { name: "Viajes" })).toBeVisible();
+  await expect(page.getByText("Próximamente")).toBeVisible();
 });
 
 test("a month of several pages can be searched, filtered and read as a table", async ({

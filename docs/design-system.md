@@ -55,7 +55,7 @@ Two spaces, each with its own menu. A **Personal / Familia** switcher moves
 between them; a member whose personal space was closed never sees it, and
 `/personal/*` and `/finanzas/*` answer 404 for them.
 
-**Mobile: bottom tab bar**, three or four items, because that is where thumbs
+**Mobile: bottom tab bar**, four or five items, because that is where thumbs
 are and what iOS users expect.
 
 | Space | Tab | Opens | Stays active on |
@@ -63,6 +63,7 @@ are and what iOS users expect.
 | Personal | Finanzas | `/personal/finanzas` | `/finanzas/movimientos/*` |
 | Personal | Ahorros | `/finanzas?tab=savings` | `/finanzas/ahorros/*` |
 | Personal | Deudas | `/finanzas?tab=debts` | `/finanzas/deudas/*`, `/finanzas/tarjetas/*`, `/finanzas/prestamos` |
+| Personal | Gym | `/personal/gym` | `/personal/gym/*` |
 | Familia | Inicio | `/` | |
 | Familia | Pozo | `/aportes` | `/aportes/*`, `/hogar/gastos` |
 | Familia | Tareas | `/tareas` | `/tareas/*`, `/ajustes/ausencias` |
@@ -93,20 +94,20 @@ must clear the tab bar.
 labels always visible; the personal space has its tabs in the header.
 
 **Nothing floats over the content**: a button above the tab bar covers whatever
-amount is under it. In the personal space, recording a movement is the fourth
+amount is under it. In the personal space, recording a movement is the last
 item of the bottom bar, `Registrar movimiento`; it is an action, so it never
 marks a tab. It opens `?registrar=1` on `/personal/finanzas`. Creating anything
-else (a goal, a debt, a household expense, a chore) is an `AddButton` by the
-page's title, in both spaces.
+else (a goal, a debt, a household expense, a chore, a routine) is an
+`AddButton` by the page's title, in both spaces.
 
 **One way back**: `PageHeader`, an arrow and the trail from `lib/breadcrumb.ts`.
 A page reached from somewhere its address does not say, such as
 `/ajustes/ausencias`, gets its trail there. No page writes its own back link.
 
 **A panel worth coming back to lives in the address** (`useUrlPanel` in
-`lib/urlPanel.ts`): `?ver=movimientos`, `?registrar=1` and `?avisos=1`. Back
-closes it instead of leaving the page, and reloading keeps it. `?mes=` survives
-them.
+`lib/urlPanel.ts`): `?ver=movimientos`, `?ver=ejercicios`, `?registrar=1` and
+`?avisos=1`. Back closes it instead of leaving the page, and reloading keeps it.
+`?mes=` survives them.
 
 **The bell is in Personal's header only**, beside the profile: the notices are
 one member's own. The number on it is `--danger` when something is overdue or
@@ -316,7 +317,7 @@ One set: [Phosphor](https://phosphoricons.com) 2.1.1 (MIT), copied as paths into
   none stands for a menu or a section. A small color dot in a legend is fine.
 - Arrows are icons too, never the characters `›`, `‹` or `▾`.
 - No two tabs share an icon: Finanzas wallet, Ahorros piggy bank, Deudas hand
-  with coins, Inicio house, Pozo coins, Tareas checklist, Hogar people.
+  with coins, Gym dumbbell, Inicio house, Pozo coins, Tareas checklist, Hogar people.
 - `CategoryIcon` picks by the category's **name**, ignoring case and accents,
   because movements and budgets come without an icon. A category someone made up
   gets a tag.
@@ -332,6 +333,10 @@ One set: [Phosphor](https://phosphoricons.com) 2.1.1 (MIT), copied as paths into
 | `/onboarding/hogar` | Create a household or join with a code |
 | `/` | Family home — contribution progress, pot, household expenses by category, each member's contribution to the open period |
 | `/personal/finanzas` | Own income and expenses, with the quick entry (see §9C) |
+| `/personal/gym` | Today's routine and the week, Monday to Sunday; lb or kg |
+| `/personal/gym/rutinas/[id]` | Create or edit a routine and its exercises. Leaving with unsaved changes asks first |
+| `/personal/gym/importar` | Reads a routine from a CSV, reviews it and only then saves it |
+| `/personal/gym/ejercicios` | The exercise catalog, and the member's own exercises |
 | `/finanzas?tab=savings`, `/finanzas?tab=debts` | Own savings goals; own debts, cards and loans |
 | `/finanzas/movimientos/[id]` | One movement: detail, edit, delete |
 | `/finanzas/prestamos` | Loans between members, both perspectives |
