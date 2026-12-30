@@ -1919,8 +1919,14 @@ export interface components {
             currency: string;
             /** Outstanding Minor */
             outstanding_minor: number;
+            /** Remaining Minimum Minor */
+            remaining_minimum_minor: number;
             /** Current Cycle Balance Minor */
             current_cycle_balance_minor: number;
+            /** Deferred Minor */
+            deferred_minor: number;
+            /** Available Minor */
+            available_minor: number;
             /** Credit Used Ratio */
             credit_used_ratio: number;
             latest_statement: components["schemas"]["CreditCardStatementResponse"] | null;
@@ -2012,8 +2018,14 @@ export interface components {
             currency: string;
             /** Outstanding Minor */
             outstanding_minor: number;
+            /** Remaining Minimum Minor */
+            remaining_minimum_minor: number;
             /** Current Cycle Balance Minor */
             current_cycle_balance_minor: number;
+            /** Deferred Minor */
+            deferred_minor: number;
+            /** Available Minor */
+            available_minor: number;
             /** Credit Used Ratio */
             credit_used_ratio: number;
             latest_statement: components["schemas"]["CreditCardStatementResponse"] | null;

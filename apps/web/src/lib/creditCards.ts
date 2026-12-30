@@ -10,16 +10,19 @@ export type CreditCardPurchase = Schemas["CreditCardPurchaseResponse"];
 export type CreditCardPayment = Schemas["CreditCardPaymentResponse"];
 export type CreditCardSummary = Schemas["CreditCardSummaryResponse"];
 
-export type CardStanding = "cancelled" | "overdue" | "due_soon" | "up_to_date";
+export type CardStanding = "cancelled" | "paid" | "overdue" | "due_soon" | "up_to_date";
 
 /** The design proposes five days; change it here only. */
 export const DUE_SOON_DAYS = 5;
 
-/** Standing comes from the latest statement's limit date and whether a balance
- *  is left. Nothing about it is stored. */
+/** Standing comes from what is left of the latest statement and its limit
+ *  date. Only the minimum can be late: once covered, the card is up to date.
+ *  Nothing about it is stored. */
 export function cardStanding(card: CreditCard, today: string): CardStanding {
   if (card.status === "cancelled") return "cancelled";
-  if (card.outstanding_minor === 0 || !card.latest_statement) return "up_to_date";
+  if (!card.latest_statement) return "up_to_date";
+  if (card.outstanding_minor === 0) return "paid";
+  if (card.remaining_minimum_minor === 0) return "up_to_date";
   const days = daysBetween(today, card.latest_statement.payment_due_on);
   if (days < 0) return "overdue";
   if (days <= DUE_SOON_DAYS) return "due_soon";
@@ -41,6 +44,14 @@ const wash = (token: string, percent: number) =>
   `color-mix(in srgb, var(${token}) ${percent}%, var(--surface))`;
 
 const LOOK: Record<CardStanding, StandingLook> = {
+  paid: {
+    label: "Pagada",
+    glyph: "✓",
+    pill: "border-success text-success",
+    tint: wash("--success", 8),
+    edge: "var(--success)",
+    text: "text-text-muted",
+  },
   up_to_date: {
     label: "Al día",
     glyph: "✓",

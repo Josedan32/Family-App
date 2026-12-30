@@ -65,7 +65,10 @@ const detail: CreditCardDetail = {
   status: "active",
   currency: "COP",
   outstanding_minor: 1_842_300,
+  remaining_minimum_minor: 184_230,
   current_cycle_balance_minor: 184_900,
+  deferred_minor: 0,
+  available_minor: 5_532_800,
   credit_used_ratio: 0.31,
   latest_statement: statementSep,
   purchases: [
@@ -211,7 +214,7 @@ describe("CardDetailPage", () => {
   });
 
   it("opens the billed sheet when the cached card had no statement yet", async () => {
-    const cached = { ...detail, latest_statement: null, statements: [], outstanding_minor: 0 };
+    const cached = { ...detail, latest_statement: null, statements: [], outstanding_minor: 0, remaining_minimum_minor: 0 };
     respondStale(cached, withOctStatement, "purchase_already_billed");
     render(<Wrapped><CardDetailPage id="c1" /></Wrapped>);
     fireEvent.click(await screen.findByRole("button", { name: "Borrar compra Almacenes Éxito" }));
@@ -291,7 +294,7 @@ describe("CardDetailPage", () => {
   });
 
   it("hides registering and deleting on a cancelled card but keeps statements", async () => {
-    respondWith({ ...detail, status: "cancelled", outstanding_minor: 0 });
+    respondWith({ ...detail, status: "cancelled", outstanding_minor: 0, remaining_minimum_minor: 0 });
     render(<Wrapped><CardDetailPage id="c1" /></Wrapped>);
     await screen.findByText(/Cancelada/);
     expect(screen.queryByRole("button", { name: "Registrar compra" })).not.toBeInTheDocument();
@@ -302,7 +305,7 @@ describe("CardDetailPage", () => {
   });
 
   it("renders a card with no statements yet", async () => {
-    respondWith({ ...detail, latest_statement: null, statements: [], outstanding_minor: 0 });
+    respondWith({ ...detail, latest_statement: null, statements: [], outstanding_minor: 0, remaining_minimum_minor: 0 });
     render(<Wrapped><CardDetailPage id="c1" /></Wrapped>);
     expect(await screen.findByText("Visa del día a día")).toBeInTheDocument();
     expect(screen.queryByText("Extracto más reciente")).not.toBeInTheDocument();

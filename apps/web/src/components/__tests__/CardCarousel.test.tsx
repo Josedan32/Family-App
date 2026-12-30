@@ -19,7 +19,10 @@ function makeCard(id: string): CreditCard {
     status: "active",
     currency: "COP",
     outstanding_minor: 0,
+    remaining_minimum_minor: 0,
     current_cycle_balance_minor: 0,
+    deferred_minor: 0,
+    available_minor: 8_000_000,
     credit_used_ratio: 0.1,
     latest_statement: null,
   };

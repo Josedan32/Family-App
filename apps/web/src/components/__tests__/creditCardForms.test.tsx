@@ -25,7 +25,10 @@ const card: CreditCard = {
   status: "active",
   currency: "COP",
   outstanding_minor: 1_842_300,
+  remaining_minimum_minor: 184_230,
   current_cycle_balance_minor: 0,
+  deferred_minor: 0,
+  available_minor: 5_532_800,
   credit_used_ratio: 0.23,
   latest_statement: {
     id: "s1",
@@ -306,6 +309,38 @@ describe("PaymentForm", () => {
     expect(full).toHaveAttribute("aria-checked", "true");
   });
 
+  it("proposes what is left to pay, not what was billed", async () => {
+    clientFetch.mockResolvedValue({});
+    wrap(
+      <PaymentForm
+        card={{ ...card, outstanding_minor: 1_742_300, remaining_minimum_minor: 84_230 }}
+        onDone={() => {}}
+      />,
+    );
+    expect(screen.getByLabelText("Monto")).toHaveValue("1.742.300");
+    fireEvent.click(screen.getByRole("radio", { name: /Pago mínimo/ }));
+    expect(screen.getByLabelText("Monto")).toHaveValue("84.230");
+  });
+
+  it("drops the minimum once it is covered", () => {
+    wrap(<PaymentForm card={{ ...card, remaining_minimum_minor: 0 }} onDone={() => {}} />);
+    expect(screen.queryByRole("radio", { name: /Pago mínimo/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: /Saldo pendiente/ })).toBeInTheDocument();
+  });
+
+  it("does not propose paying a settled card again", () => {
+    wrap(
+      <PaymentForm
+        card={{ ...card, outstanding_minor: 0, remaining_minimum_minor: 0 }}
+        onDone={() => {}}
+      />,
+    );
+    expect(screen.queryByRole("radio")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Fecha límite de pago/)).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Monto")).toHaveValue("");
+    expect(screen.getByRole("button", { name: "Registrar pago" })).toBeDisabled();
+  });
+
   it("posts the chosen shortcut's exact minor-unit amount", async () => {
     clientFetch.mockResolvedValue({});
     const done = vi.fn();
@@ -337,7 +372,7 @@ describe("PaymentForm", () => {
   it("works for a card with no statement: only a free amount", () => {
     wrap(
       <PaymentForm
-        card={{ ...card, latest_statement: null, outstanding_minor: 0 }}
+        card={{ ...card, latest_statement: null, outstanding_minor: 0, remaining_minimum_minor: 0 }}
         onDone={() => {}}
       />,
     );

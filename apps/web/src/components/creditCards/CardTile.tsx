@@ -17,6 +17,7 @@ export function dueLine(card: CreditCard, today: string): string | null {
   const days = daysBetween(today, statement.payment_due_on);
   const date = formatDayMonth(statement.payment_due_on);
   if (days < 0) {
+    if (card.remaining_minimum_minor === 0) return null;
     const ago = -days;
     return `Fecha límite de pago ${date} · venció hace ${ago} ${ago === 1 ? "día" : "días"}`;
   }
@@ -100,6 +101,12 @@ export function CardTile({
               currency={card.currency}
             />{" "}
             en el ciclo abierto
+          </span>
+        ) : null}
+        {!cancelled ? (
+          <span className="text-[0.8125rem] text-text-muted">
+            Cupo disponible{" "}
+            <MoneyDisplay amountMinor={card.available_minor} currency={card.currency} />
           </span>
         ) : null}
       </div>

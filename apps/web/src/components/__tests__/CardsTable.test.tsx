@@ -35,7 +35,10 @@ const active: CreditCard = {
   status: "active",
   currency: "COP",
   outstanding_minor: 1_842_300,
+  remaining_minimum_minor: 184_230,
   current_cycle_balance_minor: 624_900,
+  deferred_minor: 0,
+  available_minor: 5_532_800,
   credit_used_ratio: 0.31,
   latest_statement: statement,
 };
@@ -44,7 +47,7 @@ const fresh: CreditCard = {
   ...active,
   id: "c2",
   nickname: "Nueva sin extracto",
-  outstanding_minor: 0,
+  outstanding_minor: 0, remaining_minimum_minor: 0,
   credit_used_ratio: 0,
   latest_statement: null,
 };
@@ -54,7 +57,7 @@ const cancelled: CreditCard = {
   id: "c3",
   nickname: "Amex antigua",
   status: "cancelled",
-  outstanding_minor: 0,
+  outstanding_minor: 0, remaining_minimum_minor: 0,
   credit_used_ratio: 0.5,
 };
 
@@ -94,6 +97,21 @@ describe("CardsTable", () => {
       "31",
     );
     expect(row.getByText("31 %")).toBeInTheDocument();
+  });
+
+  it("shows what is left of the minimum and the credit available", () => {
+    renderTable([{ ...active, remaining_minimum_minor: 84_230 }]);
+    const row = within(rowOf("Visa del día a día"));
+    expect(row.getByText(/84\.230/)).toHaveTextContent(/^\$\s84\.230$/);
+    expect(screen.getByRole("columnheader", { name: "Cupo disponible" })).toBeInTheDocument();
+    expect(row.getByText(/5\.532\.800/)).toBeInTheDocument();
+  });
+
+  it("shows a dash for a minimum already covered", () => {
+    renderTable([{ ...active, remaining_minimum_minor: 0 }]);
+    const row = within(rowOf("Visa del día a día"));
+    expect(row.queryByText(/184\.230/)).not.toBeInTheDocument();
+    expect(row.getByText("—")).toBeInTheDocument();
   });
 
   it("shows a dash instead of a minimum payment when nothing is owed", () => {
