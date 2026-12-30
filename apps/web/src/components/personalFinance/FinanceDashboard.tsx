@@ -1,23 +1,23 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useRef, useState } from "react";
+import { useRef } from "react";
 
-import { IconPlus } from "@/components/ui/Icons";
 import { MonthStepper } from "@/components/ui/MonthStepper";
 import { Sheet } from "@/components/ui/Sheet";
 import { isMonth } from "@/lib/months";
-import { addressWith } from "@/lib/urlPanel";
+import { addressWith, useEntryPanel } from "@/lib/urlPanel";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 import { useViewMode } from "@/lib/viewMode";
 
 import { BudgetsCard } from "./BudgetsCard";
-import { CategoryDonut } from "./CategoryDonut";
+import { CategoryBars } from "./CategoryBars";
 import { KpiRow } from "./KpiRow";
 import { MonthlyTrend } from "./MonthlyTrend";
 import { MovementsPanel, RecentMovements } from "./MovementsPanel";
 import { Panel } from "./Panel";
 import { QuickEntry } from "./QuickEntry";
+import { SpendingCard } from "./SpendingCard";
 import { useFinanceOverview } from "./useFinanceOverview";
 
 export function FinanceDashboard({
@@ -32,8 +32,8 @@ export function FinanceDashboard({
   const month = isMonth(asked) ? asked : thisMonth;
   const wide = useMediaQuery("(min-width: 768px)", true);
   const asTable = useViewMode() === "table";
-  const [entryOpen, setEntryOpen] = useState(false);
-  const entry = useRef<HTMLDivElement>(null);
+  const entry = useEntryPanel();
+  const form = useRef<HTMLDivElement>(null);
 
   const overview = useFinanceOverview(month);
   const panel = {
@@ -48,9 +48,15 @@ export function FinanceDashboard({
       currency={currency}
       usage={overview.data?.category_usage ?? []}
       inSheet={!wide}
-      onSaved={() => setEntryOpen(false)}
+      onSaved={entry.hide}
     />
   );
+  const summary =
+    overview.isError && !overview.data ? (
+      <Panel title="Resumen" error onRetry={panel.onRetry} />
+    ) : (
+      <KpiRow overview={overview.data} />
+    );
 
   return (
     <>
@@ -66,68 +72,55 @@ export function FinanceDashboard({
           </div>
         </div>
 
-        <div className={`hub-dense grid items-start gap-4 md:grid-cols-[280px_minmax(0,1fr)] xl:items-stretch ${
-            asTable ? "" : "xl:grid-cols-[280px_minmax(0,1fr)_320px]"
-          }`}
-        >
-          <div ref={entry} className="hub-card hidden p-4 md:block xl:py-3">
-            {wide ? quickEntry : null}
-          </div>
-
-          <div className="flex min-w-0 flex-col gap-4 xl:gap-3">
-            {overview.isError && !overview.data ? (
-              <Panel title="Resumen" error onRetry={panel.onRetry} />
-            ) : (
-              <KpiRow overview={overview.data} />
-            )}
-            <div className="grid gap-4 lg:grid-cols-2 xl:gap-3 min-[87.5rem]:grid-cols-[1.3fr_1fr]">
-              <CategoryDonut {...panel} />
-              <MonthlyTrend {...panel} />
-            </div>
-            <BudgetsCard {...panel} month={month} />
-          </div>
-
-          {/* As cards, from xl it takes its height from its neighbours and scrolls
-              inside. A table does not fit there: it goes below, at full width. */}
+        {wide ? (
           <div
-            className={`min-w-0 md:col-span-2 ${
-              asTable ? "xl:col-span-2" : "xl:relative xl:col-span-1 xl:min-h-[32rem]"
+            className={`hub-dense grid items-start gap-4 md:grid-cols-[280px_minmax(0,1fr)] xl:items-stretch ${
+              asTable ? "" : "xl:grid-cols-[280px_minmax(0,1fr)_320px]"
             }`}
           >
-            {wide ? (
+            <div ref={form} className="hub-card p-4">
+              {quickEntry}
+            </div>
+
+            <div className="flex min-w-0 flex-col gap-4">
+              {summary}
+              <div className="grid gap-4 lg:grid-cols-2 min-[87.5rem]:grid-cols-[1.3fr_1fr]">
+                <CategoryBars {...panel} />
+                <MonthlyTrend {...panel} />
+              </div>
+              <BudgetsCard {...panel} month={month} />
+            </div>
+
+            {/* As cards, from xl it takes its height from its neighbours and scrolls
+                inside. A table does not fit there: it goes below, at full width. */}
+            <div
+              className={`min-w-0 md:col-span-2 ${
+                asTable ? "xl:col-span-2" : "xl:relative xl:col-span-1 xl:min-h-[32rem]"
+              }`}
+            >
               <MovementsPanel
                 month={month}
                 className={
                   asTable ? "md:max-h-[36rem]" : "md:max-xl:max-h-[36rem] xl:absolute xl:inset-0"
                 }
-                onAdd={() => entry.current?.querySelector("input")?.focus()}
+                onAdd={() => form.current?.querySelector("input")?.focus()}
               />
-            ) : (
-              <RecentMovements month={month} onAdd={() => setEntryOpen(true)} />
-            )}
+            </div>
           </div>
-        </div>
+        ) : (
+          <div className="flex min-w-0 flex-col gap-4">
+            {summary}
+            <BudgetsCard {...panel} month={month} />
+            <RecentMovements month={month} onAdd={entry.show} />
+            <SpendingCard {...panel} />
+          </div>
+        )}
       </div>
 
       {wide ? null : (
-        <>
-          <button
-            type="button"
-            aria-label="Registrar movimiento"
-            onClick={() => setEntryOpen(true)}
-            className="hub-press fixed bottom-[calc(5rem+env(safe-area-inset-bottom,0px))] right-4 z-10 flex h-14 w-14 items-center justify-center rounded-full bg-brand text-2xl text-brand-contrast shadow-lg"
-          >
-            <IconPlus />
-          </button>
-          <Sheet
-            animated
-            open={entryOpen}
-            onClose={() => setEntryOpen(false)}
-            title="Registrar"
-          >
-            {quickEntry}
-          </Sheet>
-        </>
+        <Sheet animated open={entry.open} onClose={entry.hide} title="Registrar">
+          {quickEntry}
+        </Sheet>
       )}
     </>
   );

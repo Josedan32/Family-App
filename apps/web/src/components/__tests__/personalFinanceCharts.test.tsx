@@ -4,10 +4,11 @@ import { describe, expect, it, vi } from "vitest";
 import { formatMoney } from "@/lib/money";
 import { financeOverview } from "@/test/financeOverview";
 
-import { CategoryDonut } from "../personalFinance/CategoryDonut";
+import { CategoryBars } from "../personalFinance/CategoryBars";
 import { KpiRow } from "../personalFinance/KpiRow";
 import { MonthlyTrend } from "../personalFinance/MonthlyTrend";
 import { Panel } from "../personalFinance/Panel";
+import { SpendingCard } from "../personalFinance/SpendingCard";
 
 /** Amounts carry a non-breaking space, which text queries would trip over. */
 const cop = (amount: number) => formatMoney(amount, "COP");
@@ -69,9 +70,9 @@ describe("KpiRow", () => {
   });
 
   it.each([
-    [1_589_800, "text-[2.5rem]"],
-    [999_999_999, "text-[1.75rem]"],
-    [-123_456_789, "text-[1.75rem]"],
+    [1_589_800, "text-[min(2.5rem,17cqi)]"],
+    [999_999_999, "text-[min(1.75rem,14cqi)]"],
+    [-123_456_789, "text-[min(1.75rem,14cqi)]"],
   ])("shrinks a long amount instead of cutting it (%i)", (remaining_minor, size) => {
     render(<KpiRow overview={summary({ remaining_minor })} />);
     expect(screen.getAllByTestId("kpi-amount")[0]).toHaveClass(size);
@@ -100,18 +101,83 @@ describe("KpiRow", () => {
   });
 });
 
-describe("CategoryDonut", () => {
-  it("names every slice, with its amount and percentage", () => {
-    render(<CategoryDonut overview={base} />);
-    const rows = within(screen.getByRole("table")).getAllByRole("row").map(text);
-    expect(rows.some((r) => r.includes("Comida") && r.includes(cop(750_000)) && /75\s?%/.test(r))).toBe(true);
-    expect(rows.some((r) => r.includes("Otras") && r.includes(cop(250_000)) && /25\s?%/.test(r))).toBe(true);
-    expect(text(screen.getByTestId("donut-total"))).toContain(cop(1_000_000));
+const seven = {
+  ...base,
+  categories: ["Comida", "Bus", "Ropa", "Cine", "Salud", "Gym", "Otras"].map((name, i) => ({
+    category_id: name === "Otras" ? null : name, name,
+    amount_minor: 70_000 - i, share_bp: 2_000 - i * 100,
+  })),
+};
+
+describe("CategoryBars", () => {
+  const rows = () => within(screen.getByRole("list", { name: "Gastos por categoría" })).getAllByRole("listitem");
+
+  it("names every category, with its amount and the server's percentage", () => {
+    render(<CategoryBars overview={base} />);
+    expect(rows().map(text)).toEqual([
+      expect.stringMatching(/^Comida.*75\s?%$/), expect.stringMatching(/^Otras.*25\s?%$/),
+    ]);
+    expect(text(rows()[0])).toContain(cop(750_000));
+    expect(text(screen.getByRole("region"))).toContain(cop(1_000_000));
+  });
+
+  it("draws bars as long as their share, all of one color", () => {
+    const { container } = render(<CategoryBars overview={base} />);
+    const bars = [...container.querySelectorAll<HTMLElement>("[data-bar]")];
+    expect(bars.map((bar) => bar.style.width)).toEqual(["75%", "25%"]);
+    expect(new Set(bars.map((bar) => bar.className)).size).toBe(1);
+    expect(bars[0].closest("[aria-hidden='true']")).not.toBeNull();
+  });
+
+  it("shows four, and the rest right there", () => {
+    render(<CategoryBars overview={seven} />);
+    expect(rows()).toHaveLength(4);
+    const more = screen.getByRole("button", { name: "Ver las 7 categorías" });
+    expect(more).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(more);
+    expect(rows()).toHaveLength(7);
+    expect(screen.getByRole("button", { name: "Ver menos" })).toHaveAttribute("aria-expanded", "true");
   });
 
   it("says so when nothing was spent", () => {
-    render(<CategoryDonut overview={{ ...base, categories: [] }} />);
+    render(<CategoryBars overview={{ ...base, categories: [] }} />);
     expect(screen.getByText("Sin gastos este mes")).toBeInTheDocument();
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+});
+
+describe("SpendingCard", () => {
+  const tab = (name: string) => screen.getByRole("tab", { name });
+
+  it("holds both views behind two tabs", () => {
+    render(<SpendingCard overview={base} />);
+    expect(screen.getByRole("region", { name: "En qué se fue" })).toBeInTheDocument();
+    expect(tab("Categorías")).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tabpanel", { name: "Categorías" })).toHaveTextContent("Comida");
+    expect(screen.queryByTestId("trend-figure")).toBeNull();
+
+    fireEvent.click(tab("6 meses"));
+    expect(screen.getByRole("tabpanel", { name: "6 meses" })).toContainElement(
+      screen.getByTestId("trend-figure"),
+    );
+    for (const name of ["Gastos", "Comparar", "Ahorro"]) {
+      expect(screen.getByRole("radio", { name })).toBeInTheDocument();
+    }
+    expect(screen.queryByText("Comida")).toBeNull();
+  });
+
+  it("moves between tabs with the arrows", () => {
+    render(<SpendingCard overview={base} />);
+    fireEvent.keyDown(tab("Categorías"), { key: "ArrowRight" });
+    expect(tab("6 meses")).toHaveFocus();
+    expect(tab("6 meses")).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("offers a retry when it could not load", () => {
+    const onRetry = vi.fn();
+    render(<SpendingCard overview={undefined} error onRetry={onRetry} />);
+    fireEvent.click(screen.getByRole("button", { name: "Reintentar" }));
+    expect(onRetry).toHaveBeenCalledOnce();
   });
 });
 

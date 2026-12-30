@@ -82,17 +82,24 @@ test("a new member records an expense and sees a budget exceeded", async ({ page
   if (await more.count()) await more.click();
   await form.getByRole("radio", { name: LONG_NAME }).click();
   await form.getByRole("button", { name: "Agregar" }).click();
-  const movements = page.getByRole("region", { name: "Movimientos" });
+  if (phone) {
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    expect(new URL(page.url()).search).toBe("");
+  }
+  const movements = page.getByRole("region", {
+    name: phone ? "Últimos movimientos" : "Movimientos",
+  });
   await expect(movements.getByRole("button", { name: /987\.654\.321/ })).toBeEnabled();
 
   // Set a limit below it.
-  const budgets = page.getByRole("region", { name: "Presupuestos del mes" });
+  const budgets = page.getByRole("region", { name: "Presupuestos" });
   await budgets.getByRole("button", { name: new RegExp(`Poner límite a ${LONG_NAME}`) }).click();
   await budgets.getByLabel(`Límite mensual de ${LONG_NAME}`).fill("100000");
   await budgets.getByLabel(`Límite mensual de ${LONG_NAME}`).press("Enter");
-  await expect(budgets.getByText(/Superaste por \$\s987\.554\.321/)).toBeVisible();
+  await expect(budgets.getByText(/Superado por \$\s987\.554\.321/)).toBeVisible();
 
   // The savings and comparison views, with a month selected.
+  if (phone) await page.getByRole("tab", { name: "6 meses" }).click();
   await page.getByRole("radio", { name: "Comparar" }).click();
   await expect(page.getByTestId("trend-figure")).toContainText("987.654.321");
 
@@ -139,7 +146,12 @@ test("a month of several pages can be searched, filtered and read as a table", a
   }
 
   await page.goto("/personal/finanzas", { waitUntil: "networkidle" });
-  const movements = page.getByRole("region", { name: "Movimientos" });
+  const phone = (page.viewportSize()?.width ?? 0) < 768;
+  if (phone) await page.getByRole("button", { name: "Ver los 201 movimientos" }).click();
+  // On a phone the whole month is a sheet, which reloading keeps open.
+  const movements = phone
+    ? page.getByRole("dialog", { name: "Movimientos" })
+    : page.getByRole("region", { name: "Movimientos" });
   const search = movements.getByRole("searchbox", { name: "Buscar" });
   await search.fill("cafe viejo");
   await expect(movements.getByText("1 de 201 movimientos")).toBeVisible();
@@ -167,6 +179,20 @@ test("a month of several pages can be searched, filtered and read as a table", a
   await movement.getByRole("button", { name: "Sí, eliminar" }).click();
   await expect(movements.getByText("0 de 200 movimientos")).toBeVisible();
   expect(new URL(page.url()).pathname).toBe("/personal/finanzas");
+
+  if (phone) {
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await page.getByRole("button", { name: "Mes anterior" }).click();
+    const before = page.url();
+    await page.getByRole("button", { name: "Mes siguiente" }).click();
+    await page.getByRole("button", { name: "Ver los 200 movimientos" }).click();
+    await expect(page).toHaveURL(/\?mes=\d{4}-\d{2}&ver=movimientos$/);
+    await page.goBack();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page).toHaveURL(/\/personal\/finanzas\?mes=\d{4}-\d{2}$/);
+    expect(page.url()).not.toBe(before);
+  }
 });
 
 test("a member's own finances never leave the personal space", async ({ page }, info) => {
@@ -200,6 +226,15 @@ test("a member's own finances never leave the personal space", async ({ page }, 
   await expect(page.getByRole("heading", { name: "Ahorros", level: 1 })).toBeVisible();
   await expectSection("Ahorros");
   await expectAccessible(page);
+
+  if ((page.viewportSize()?.width ?? 0) < 768) {
+    await menu.getByRole("link", { name: "Registrar movimiento" }).click();
+    const entry = page.getByRole("dialog", { name: "Registrar" });
+    await expect(entry.getByLabel("Monto")).toBeVisible();
+    await entry.getByRole("button", { name: "Cerrar" }).click();
+    await expect(page).toHaveURL(/\/personal\/finanzas$/);
+    await menu.getByRole("link", { name: "Ahorros" }).click();
+  }
 
   await page.getByRole("link", { name: /Viaje/ }).click();
   await expect(page).toHaveURL(/\/finanzas\/ahorros\/.+/);

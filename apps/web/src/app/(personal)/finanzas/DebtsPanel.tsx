@@ -49,12 +49,12 @@ const ELSEWHERE = [
 /** What a member also owes, or is owed, but keeps on pages of its own. */
 function OtherDebts() {
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
+    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
       {ELSEWHERE.map(({ href, label, Icon }) => (
         <Link key={href} href={href} className="block">
-          <Card className="flex min-h-11 items-center gap-3 active:bg-surface-sunken">
+          <Card className="flex min-h-11 items-center gap-2 active:bg-surface-sunken">
             <Icon className="flex-none text-[1.375rem] text-debt" />
-            <p className="min-w-0 flex-1 font-semibold">{label}</p>
+            <p className="min-w-0 flex-1 font-semibold [overflow-wrap:anywhere]">{label}</p>
             <span aria-hidden="true" className="text-text-muted">
               <IconChevronRight />
             </span>

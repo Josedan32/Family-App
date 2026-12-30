@@ -1,16 +1,17 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { VIEW_MODE_STORAGE_KEY } from "@/lib/viewMode";
 import { financeOverview } from "@/test/financeOverview";
 
-let search = "";
-vi.mock("next/navigation", () => ({
-  useSearchParams: () => new URLSearchParams(search),
+vi.mock("next/navigation", async () => ({
+  usePathname: () => "/personal/finanzas",
+  useSearchParams: (await import("@/test/browserSearch")).useBrowserSearch,
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }));
 
+import { HubBottomBar } from "../hub/HubTabs";
 import { FinanceDashboard } from "../personalFinance/FinanceDashboard";
 import type { FinanceOverview } from "../personalFinance/useFinanceOverview";
 
@@ -29,12 +30,13 @@ function show({ wide }: { wide: boolean }) {
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
       <FinanceDashboard thisMonth="2026-09" currency="COP" />
+      {wide ? null : <HubBottomBar />}
     </QueryClientProvider>,
   );
 }
 
 beforeEach(() => {
-  search = "";
+  visit("");
   requests = [];
   overviewFails = false;
   overview = financeOverview();
@@ -64,11 +66,13 @@ afterEach(() => {
   window.localStorage.clear();
 });
 
+const visit = (search: string) =>
+  window.history.pushState(null, "", `/personal/finanzas${search}`);
 const reads = () => requests.filter((r) => /period=/.test(r)).sort();
 
 describe("FinanceDashboard", () => {
   it("reads the month in the address", async () => {
-    search = "mes=2026-08";
+    visit("?mes=2026-08");
     show({ wide: true });
     await waitFor(() =>
       expect(reads()).toEqual([
@@ -80,7 +84,7 @@ describe("FinanceDashboard", () => {
   });
 
   it("falls back to this month when the address makes no sense", async () => {
-    search = "mes=2026-13";
+    visit("?mes=2026-13");
     show({ wide: true });
     await waitFor(() => expect(reads()).toHaveLength(2));
     expect(reads().every((r) => r.includes("period=2026-09"))).toBe(true);
@@ -131,9 +135,11 @@ describe("FinanceDashboard", () => {
   });
 
   it("opens quick entry in a sheet on a phone and closes it once saved", async () => {
+    visit("?mes=2026-08");
     show({ wide: false });
     expect(screen.queryByRole("form", { name: "Registrar movimiento" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Registrar movimiento" }));
+    expect(window.location.search).toBe("?mes=2026-08&registrar=1");
 
     const dialog = screen.getByRole("dialog", { name: "Registrar" });
     fireEvent.click(await within(dialog).findByRole("radio", { name: "Comida" }));
@@ -142,5 +148,37 @@ describe("FinanceDashboard", () => {
 
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(requests).toContain("POST /me/transactions");
+    expect(window.location.search).toBe("?mes=2026-08");
+  });
+
+  it("opens quick entry from the address, as the other sections ask for it", async () => {
+    visit("?registrar=1");
+    show({ wide: false });
+    const dialog = screen.getByRole("dialog", { name: "Registrar" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cerrar" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(window.location.search).toBe("");
+  });
+
+  it("goes from an empty month's list to quick entry, and Back closes it", async () => {
+    show({ wide: false });
+    await screen.findByText("Aún no hay movimientos este mes.");
+    act(() => window.history.pushState({ fhPanel: "ver" }, "", "?ver=movimientos"));
+    const list = await screen.findByRole("dialog", { name: "Movimientos" });
+    fireEvent.click(within(list).getByRole("button", { name: "Registrar el primero" }));
+    expect(await screen.findByRole("dialog", { name: "Registrar" })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getAllByRole("dialog")).toHaveLength(1));
+    expect(window.location.search).toBe("?registrar=1");
+    window.history.back();
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(window.location.search).toBe("");
+  });
+
+  it("orders a phone from the figure that matters to the detail", async () => {
+    show({ wide: false });
+    await screen.findByRole("region", { name: "Te queda este mes" });
+    expect(screen.getAllByRole("region").map((r) => r.querySelector("h2")!.textContent)).toEqual([
+      "Te queda este mes", "Presupuestos", "Últimos movimientos", "En qué se fue",
+    ]);
   });
 });

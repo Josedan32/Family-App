@@ -149,7 +149,7 @@ export function BudgetsCard({
               Ponle un límite mensual a una categoría y verás aquí cuánto llevas.
             </p>
           ) : (
-            <ul id={listId} className="grid gap-x-8 gap-y-4 lg:grid-cols-2">
+            <ul id={listId} className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,17rem),1fr))] gap-x-8 gap-y-4 xl:gap-y-2">
               {draft ? (
                 <BudgetRow
                   key={`draft-${draft.category_id}`}

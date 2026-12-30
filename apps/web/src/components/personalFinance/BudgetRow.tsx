@@ -114,8 +114,8 @@ export function BudgetRow({
   const percent = Math.min(line.used_bp ?? 0, 10_000) / 100;
 
   return (
-    <li aria-label={line.name} className="flex min-w-0 flex-col gap-2">
-      <div className="flex items-center gap-2 text-sm">
+    <li aria-label={line.name} className="flex min-w-0 flex-col gap-2 xl:gap-1">
+      <div className="flex flex-wrap items-center justify-end gap-x-2 text-sm">
         <CategoryIcon name={line.name} className="flex-none text-lg text-text-muted" />
         <span className="min-w-0 flex-1 truncate font-medium">{line.name}</span>
         <span className="tabular flex-none whitespace-nowrap font-semibold">{spent}</span>

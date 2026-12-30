@@ -6,6 +6,9 @@ import { useEffect, useRef } from "react";
 /** Marks, in the history entry itself, a panel opened from this page. */
 const OPENED_HERE = "fhPanel";
 
+/** Every panel that lives in the address. Only one at a time. */
+const PANELS = ["ver", "registrar"];
+
 /** This page's address with some parameters changed; `null` takes one away. */
 export function addressWith(changes: Record<string, string | null>): string {
   const params = new URLSearchParams(window.location.search);
@@ -33,9 +36,18 @@ export function useUrlPanel(name: string, value: string) {
   return {
     open,
     show() {
-      if (!open) {
+      if (open) return;
+      const params = new URLSearchParams(window.location.search);
+      const instead = PANELS.find((panel) => params.has(panel));
+      if (instead === undefined) {
         window.history.pushState({ [OPENED_HERE]: name }, "", addressWith({ [name]: value }));
+        return;
       }
+      // It takes the other's place, so Back still closes in one step.
+      const here = window.history.state?.[OPENED_HERE] === instead;
+      window.history.replaceState(
+        here ? { [OPENED_HERE]: name } : null, "", addressWith({ [instead]: null, [name]: value }),
+      );
     },
     hide() {
       if (!open || leaving.current) return;
@@ -45,4 +57,11 @@ export function useUrlPanel(name: string, value: string) {
       else window.history.replaceState(null, "", addressWith({ [name]: null }));
     },
   };
+}
+
+/** Recording a movement: opened from the bottom bar, shown by the dashboard. */
+export const ENTRY_HREF = "/personal/finanzas?registrar=1";
+
+export function useEntryPanel() {
+  return useUrlPanel("registrar", "1");
 }

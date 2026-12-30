@@ -31,7 +31,8 @@ const SPENT = [
   { part: "debts", label: "Deudas y tarjetas", key: "debt_payments_minor", color: "bg-debt" },
 ] as const;
 
-/** Beyond this many characters 40px no longer fit a 360px phone. */
+/** Beyond this many characters 40px no longer fit a 360px phone. The `cqi` cap
+    below is for enlarged text, which would break the figure in two. */
 const LONGEST_AT_FULL_SIZE = 12;
 
 /** Each amount is its own share: the browser divides the width, not the money. */
@@ -76,7 +77,9 @@ function Figures({ summary }: { summary: Summary }) {
         <p
           data-testid="kpi-amount"
           className={`tabular font-bold leading-10 tracking-tight [overflow-wrap:anywhere] ${
-            headline.length > LONGEST_AT_FULL_SIZE ? "text-[1.75rem]" : "text-[2.5rem]"
+            headline.length > LONGEST_AT_FULL_SIZE
+              ? "text-[min(1.75rem,14cqi)]"
+              : "text-[min(2.5rem,17cqi)]"
           } ${left < 0 ? "text-danger" : "text-text"}`}
         >
           {headline}

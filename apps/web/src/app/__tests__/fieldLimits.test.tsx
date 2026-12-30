@@ -65,7 +65,7 @@ const FIELDS: [string, ReactNode, string | RegExp, number, (() => void)?][] = [
     <FinanceLists key="g" tab="savings" />,
     "Nombre",
     80,
-    () => fireEvent.click(screen.getByLabelText("Crear una meta")),
+    () => fireEvent.click(screen.getAllByRole("button", { name: "Crear una meta" })[0]),
   ],
   [
     "chore",

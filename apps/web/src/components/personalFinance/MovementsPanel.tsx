@@ -70,7 +70,7 @@ function MovementRow({
         type="button"
         disabled={isUnsaved(movement)}
         onClick={onOpen}
-        className="hub-row hub-press flex min-h-[52px] w-full items-center gap-2 rounded-xl px-2 py-1 text-left disabled:opacity-60"
+        className="hub-row hub-press flex min-h-[52px] w-full flex-wrap items-center justify-end gap-x-2 rounded-xl px-2 py-1 text-left disabled:opacity-60"
       >
         <CategoryIcon
           name={mainCategory(movement)}
@@ -396,12 +396,7 @@ export function RecentMovements({ month, onAdd }: { month: string; onAdd?: () =>
               className="flex-1 animate-pulse rounded-xl bg-surface-sunken"
             />
           ) : items.length === 0 ? (
-            <NothingYet
-              onAdd={() => {
-                all.hide();
-                onAdd?.();
-              }}
-            />
+            <NothingYet onAdd={onAdd} />
           ) : (
             browser.list
           )}

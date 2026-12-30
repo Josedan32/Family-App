@@ -1,15 +1,5 @@
 /** Shapes for the hand-written charts. Positions only: amounts are never summed here. */
 
-/** One arc per share, on a circle whose length is 10_000. */
-export function donutArcs(sharesBp: number[]): { offset: number; length: number }[] {
-  let offset = 0;
-  return sharesBp.map((length) => {
-    const arc = { offset, length };
-    offset += length;
-    return arc;
-  });
-}
-
 /** `max` is the height of the tallest bar. Anything above zero stays visible. */
 export function barHeights(values: number[], max: number): number[] {
   const tallest = Math.max(...values, 0);

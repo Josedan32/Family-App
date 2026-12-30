@@ -86,7 +86,7 @@ export function GoalCard({ goal }: { goal: Goal }) {
   const priority = displayPriority(goal);
   return (
     <Card className="flex flex-col gap-2.5" style={{ backgroundColor: cardTint(goal) }}>
-      <div className="flex items-start justify-between gap-2">
+      <div className="flex flex-wrap items-start justify-between gap-2">
         <span className="font-bold">{goal.name}</span>
         {goal.state === "usada" ? null : (
           <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${priority.className}`}>
@@ -98,7 +98,7 @@ export function GoalCard({ goal }: { goal: Goal }) {
         <MoneyDisplay
           amountMinor={goal.balance_minor}
           currency={goal.currency}
-          className={`text-[1.75rem] font-bold ${
+          className={`text-[min(1.75rem,9vw)] font-bold ${
             goal.state === "usada" ? "text-text-muted" : "text-savings"
           }`}
         />
