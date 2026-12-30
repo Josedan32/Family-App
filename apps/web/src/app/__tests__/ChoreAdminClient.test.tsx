@@ -188,4 +188,9 @@ describe("ChoreAdminClient", () => {
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
   });
+
+  it("keeps the new chore button in the page's flow", () => {
+    renderClient(true);
+    expect(screen.getByLabelText("Nueva tarea")).not.toHaveClass("fixed");
+  });
 });

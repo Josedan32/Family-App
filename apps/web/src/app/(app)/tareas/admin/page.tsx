@@ -32,7 +32,7 @@ export default async function TareasAdminPage() {
   );
 
   return (
-    <div className="flex flex-col gap-4 pb-20">
+    <div className="flex flex-col gap-4">
       <PageHeader />
       <header className="flex flex-col gap-1">
         <h1 className="text-[1.75rem] font-bold tracking-tight">

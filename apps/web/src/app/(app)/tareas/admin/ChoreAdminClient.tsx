@@ -6,9 +6,10 @@ import { useState } from "react";
 
 import { CatalogueEditor } from "@/components/chores/CatalogueEditor";
 import { EffortSlider } from "@/components/chores/EffortSlider";
+import { AddButton } from "@/components/ui/AddButton";
 import { Button } from "@/components/ui/Button";
 import { ConfirmButton } from "@/components/ui/ConfirmButton";
-import { IconLock, IconPlus } from "@/components/ui/Icons";
+import { IconLock, IconChevronRight } from "@/components/ui/Icons";
 import { Input } from "@/components/ui/Input";
 import { Segmented } from "@/components/ui/Segmented";
 import { Sheet } from "@/components/ui/Sheet";
@@ -236,6 +237,12 @@ export function ChoreAdminClient({ chores, isAdmin }: { chores: Chore[]; isAdmin
 
   return (
     <>
+      {isAdmin ? (
+        <div className="self-start">
+          <AddButton label="Nueva tarea" onClick={() => setEditing("new")}>Nueva tarea</AddButton>
+        </div>
+      ) : null}
+
       <ul className="flex flex-col gap-2">
         {!isAdmin ? (
           <li className="flex items-start gap-2 rounded-2xl border border-border bg-surface-sunken p-4">
@@ -268,9 +275,7 @@ export function ChoreAdminClient({ chores, isAdmin }: { chores: Chore[]; isAdmin
                 </span>
               </div>
               {isAdmin ? (
-                <span aria-hidden="true" className="flex-none text-text-muted">
-                  ›
-                </span>
+                <IconChevronRight className="flex-none text-text-muted" />
               ) : null}
             </div>
           );
@@ -297,30 +302,20 @@ export function ChoreAdminClient({ chores, isAdmin }: { chores: Chore[]; isAdmin
       </ul>
 
       {isAdmin ? (
-        <>
-          <button
-            aria-label="Nueva tarea"
-            onClick={() => setEditing("new")}
-            className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-4 z-10 flex h-14 w-14 items-center justify-center rounded-full bg-brand text-[1.375rem] text-brand-contrast shadow-lg active:bg-brand-pressed md:bottom-6"
-          >
-            <IconPlus />
-          </button>
-
-          <Sheet
-            open={editing !== null}
-            onClose={() => setEditing(null)}
-            title={editing === "new" ? "Nueva tarea" : (editing?.name ?? "")}
-          >
-            {editing !== null ? (
-              <ChoreForm
-                key={editing === "new" ? "new" : editing.id}
-                initial={formFor(editing)}
-                choreId={editing === "new" ? null : editing.id}
-                onDone={() => setEditing(null)}
-              />
-            ) : null}
-          </Sheet>
-        </>
+        <Sheet
+          open={editing !== null}
+          onClose={() => setEditing(null)}
+          title={editing === "new" ? "Nueva tarea" : (editing?.name ?? "")}
+        >
+          {editing !== null ? (
+            <ChoreForm
+              key={editing === "new" ? "new" : editing.id}
+              initial={formFor(editing)}
+              choreId={editing === "new" ? null : editing.id}
+              onDone={() => setEditing(null)}
+            />
+          ) : null}
+        </Sheet>
       ) : null}
     </>
   );

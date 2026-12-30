@@ -4,8 +4,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { AddButton } from "@/components/ui/AddButton";
 import { Button } from "@/components/ui/Button";
-import { IconPlus } from "@/components/ui/Icons";
 import { Input } from "@/components/ui/Input";
 import { MoneyInput } from "@/components/ui/MoneyInput";
 import { Segmented } from "@/components/ui/Segmented";
@@ -136,14 +136,7 @@ export function FinanceLists({ tab }: { tab: TabId }) {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-[1.75rem] font-bold leading-9 tracking-tight">{TITLE[tab]}</h1>
-        <button
-          type="button"
-          onClick={openCreateFlow}
-          className="hub-press flex min-h-[44px] items-center gap-1 rounded-full bg-brand-tint px-4 text-sm font-semibold text-brand"
-        >
-          <IconPlus className="text-base" />
-          {CREATE_LABEL[tab]}
-        </button>
+        <AddButton onClick={openCreateFlow}>{CREATE_LABEL[tab]}</AddButton>
       </div>
 
       {tab === "savings" ? (

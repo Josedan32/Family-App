@@ -5,8 +5,8 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { CategoryPicker } from "@/components/finance/CategoryPicker";
+import { AddButton } from "@/components/ui/AddButton";
 import { Button } from "@/components/ui/Button";
-import { IconPlus } from "@/components/ui/Icons";
 import { Input } from "@/components/ui/Input";
 import { MoneyInput } from "@/components/ui/MoneyInput";
 import { Segmented } from "@/components/ui/Segmented";
@@ -196,21 +196,24 @@ function NewExpenseForm({
 export function NewExpenseButton({
   currency,
   potBalanceMinor,
+  first = false,
 }: {
   currency: string;
   potBalanceMinor: number;
+  /** Where the list would be, while there is nothing in it. */
+  first?: boolean;
 }) {
   const [open, setOpen] = useState(false);
 
   return (
     <>
-      <button
-        aria-label="Agregar gasto del hogar"
-        onClick={() => setOpen(true)}
-        className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-4 z-10 flex h-14 w-14 items-center justify-center rounded-full bg-brand text-[1.375rem] text-brand-contrast shadow-lg active:bg-brand-pressed md:bottom-6"
-      >
-        <IconPlus />
-      </button>
+      {first ? (
+        <Button onClick={() => setOpen(true)}>Registrar el primer gasto del hogar</Button>
+      ) : (
+        <AddButton label="Agregar gasto del hogar" onClick={() => setOpen(true)}>
+          Agregar gasto
+        </AddButton>
+      )}
 
       <Sheet open={open} onClose={() => setOpen(false)} title="Nuevo gasto del hogar">
         <NewExpenseForm
