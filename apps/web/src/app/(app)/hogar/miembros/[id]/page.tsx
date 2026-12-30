@@ -89,6 +89,50 @@ async function moduleData<T>(path: string): Promise<T | null> {
   }
 }
 
+/** How many movements `/members/{id}/income` and `/expenses` send at most. They
+ *  do not say whether there were more. */
+const MOVEMENTS_LIMIT = 50;
+
+function Figure({
+  label,
+  amountMinor,
+  currency,
+}: {
+  label: string;
+  amountMinor: number;
+  currency: string;
+}) {
+  return (
+    <div className="flex flex-col gap-1">
+      <span className="text-xs text-text-muted">{label}</span>
+      <MoneyDisplay
+        amountMinor={amountMinor}
+        currency={currency}
+        className="text-[2.5rem] font-bold"
+      />
+    </div>
+  );
+}
+
+/** At the public level the API sends movements and no total. A sum of the first
+ *  page would pass for the month's, so past the limit there is no figure. */
+function MonthTotal({ list }: { list: TransactionList }) {
+  if (list.items.length >= MOVEMENTS_LIMIT) {
+    return (
+      <p className="text-sm text-text-muted">
+        Este mes tiene {MOVEMENTS_LIMIT} movimientos o más. Aún no podemos mostrar el total aquí.
+      </p>
+    );
+  }
+  return (
+    <Figure
+      label="Total del mes"
+      amountMinor={list.items.reduce((sum, item) => sum + item.amount_minor, 0)}
+      currency="COP"
+    />
+  );
+}
+
 const GLYPH: Record<string, IconComponent> = {
   Ingresos: IconArrowDownLeft,
   Gastos: IconArrowUpRight,
@@ -195,30 +239,9 @@ export default async function MemberProfilePage({
         state={moduleState(income, isMoneyTotal)}
         renderSummary={() => {
           const total = income as MoneyTotal;
-          return (
-            <div className="flex flex-col gap-1">
-              <span className="text-xs text-text-muted">Total del mes</span>
-              <MoneyDisplay
-                amountMinor={total.total_minor}
-                currency={total.currency}
-                className="text-[2.5rem] font-bold"
-              />
-            </div>
-          );
+          return <Figure label="Total del mes" amountMinor={total.total_minor} currency={total.currency} />;
         }}
-        renderDetail={() => {
-          const list = income as TransactionList;
-          return (
-            <div className="flex flex-col gap-1">
-              <span className="text-xs text-text-muted">Total del mes</span>
-              <MoneyDisplay
-                amountMinor={list.items.reduce((sum, t) => sum + t.amount_minor, 0)}
-                currency="COP"
-                className="text-[2.5rem] font-bold"
-              />
-            </div>
-          );
-        }}
+        renderDetail={() => <MonthTotal list={income as TransactionList} />}
       />
 
       <SummaryOrDetail
@@ -228,30 +251,9 @@ export default async function MemberProfilePage({
         state={moduleState(expenses, isMoneyTotal)}
         renderSummary={() => {
           const total = expenses as MoneyTotal;
-          return (
-            <div className="flex flex-col gap-1">
-              <span className="text-xs text-text-muted">Total del mes</span>
-              <MoneyDisplay
-                amountMinor={total.total_minor}
-                currency={total.currency}
-                className="text-[2.5rem] font-bold"
-              />
-            </div>
-          );
+          return <Figure label="Total del mes" amountMinor={total.total_minor} currency={total.currency} />;
         }}
-        renderDetail={() => {
-          const list = expenses as TransactionList;
-          return (
-            <div className="flex flex-col gap-1">
-              <span className="text-xs text-text-muted">Total del mes</span>
-              <MoneyDisplay
-                amountMinor={list.items.reduce((sum, t) => sum + t.amount_minor, 0)}
-                currency="COP"
-                className="text-[2.5rem] font-bold"
-              />
-            </div>
-          );
-        }}
+        renderDetail={() => <MonthTotal list={expenses as TransactionList} />}
       />
 
       <SummaryOrDetail
@@ -261,16 +263,7 @@ export default async function MemberProfilePage({
         state={moduleState(savings, isSavingsSummary)}
         renderSummary={() => {
           const total = savings as SavingsSummary;
-          return (
-            <div className="flex flex-col gap-1">
-              <span className="text-xs text-text-muted">Total del mes</span>
-              <MoneyDisplay
-                amountMinor={total.total_balance_minor}
-                currency={total.currency}
-                className="text-[2.5rem] font-bold"
-              />
-            </div>
-          );
+          return <Figure label="Total ahorrado" amountMinor={total.total_balance_minor} currency={total.currency} />;
         }}
         renderDetail={() => {
           const goals = savings as SavingsGoal[];
@@ -298,16 +291,7 @@ export default async function MemberProfilePage({
         state={moduleState(debts, isDebtSummary)}
         renderSummary={() => {
           const total = debts as DebtSummary;
-          return (
-            <div className="flex flex-col gap-1">
-              <span className="text-xs text-text-muted">Total del mes</span>
-              <MoneyDisplay
-                amountMinor={total.total_outstanding_minor}
-                currency={total.currency}
-                className="text-[2.5rem] font-bold"
-              />
-            </div>
-          );
+          return <Figure label="Saldo pendiente" amountMinor={total.total_outstanding_minor} currency={total.currency} />;
         }}
         renderDetail={() => {
           const rows = debts as DebtItem[];
