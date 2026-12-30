@@ -27,6 +27,10 @@ class Settings(BaseSettings):
     rate_limit_invite_per_hour: int = 20
     default_currency: str = "COP"
     default_timezone: str = "America/Bogota"
+    # Email is off while any of these is empty. Only production sends for real.
+    resend_api_key: str = ""
+    email_from: str = ""
+    web_base_url: str = ""
 
     model_config = SettingsConfigDict(env_file=".env", case_sensitive=False, extra="ignore")
 
