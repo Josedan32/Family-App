@@ -34,7 +34,9 @@ export function ViewModeSettings() {
             }`}
           >
             <span className={`font-semibold ${selected ? "text-brand" : ""}`}>{option.label}</span>
-            <span className="text-sm text-text-muted">{option.description}</span>
+            <span className={`text-sm ${selected ? "text-text" : "text-text-muted"}`}>
+              {option.description}
+            </span>
           </button>
         );
       })}

@@ -101,6 +101,20 @@ describe("pageFetch", () => {
     expect(redirect).not.toHaveBeenCalled();
   });
 
+  it("reports the API as unavailable when it does not answer a live session", async () => {
+    cookieStore.set("fh_access", "valid-access");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        throw new TypeError("fetch failed");
+      }),
+    );
+
+    const pageFetch = await loadPageFetch();
+    await expect(pageFetch("/dashboard")).rejects.toMatchObject({ digest: "api-unavailable" });
+    expect(redirect).not.toHaveBeenCalled();
+  });
+
   it("rethrows non-401 errors instead of redirecting", async () => {
     cookieStore.set("fh_access", "valid-access");
     vi.stubGlobal("fetch", vi.fn(async () => problem(404, "not_found", "No encontrado")));

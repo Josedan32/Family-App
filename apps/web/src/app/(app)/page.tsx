@@ -109,22 +109,24 @@ export default async function DashboardPage() {
       </Card>
 
       {data.contribution ? (
-        <ContributionProgress
-          goalMinor={data.contribution.goal_amount_minor}
-          collectedMinor={data.contribution.collected_minor}
-          progress={data.contribution.progress}
-          currency={data.currency}
-        />
+        <Link href="/aportes">
+          <ContributionProgress
+            goalMinor={data.contribution.goal_amount_minor}
+            collectedMinor={data.contribution.collected_minor}
+            progress={data.contribution.progress}
+            currency={data.currency}
+          />
+        </Link>
       ) : null}
 
-      {/* Not a link yet: Plan 5's household ledger (/hogar/gastos) hasn't
-          been built in this web app, so this stays informational until it is. */}
-      <Card className="flex items-center gap-3">
-        <span className="min-w-0 flex-1 truncate text-[0.9375rem] font-semibold tabular">
-          Pozo: <MoneyDisplay amountMinor={data.pot.balance_minor} currency={data.currency} />
-        </span>
-        <span className="flex-none text-sm text-text-muted">Libro del hogar</span>
-      </Card>
+      <Link href="/hogar/gastos">
+        <Card className="flex items-center gap-3">
+          <span className="min-w-0 flex-1 truncate text-[0.9375rem] font-semibold tabular">
+            Pozo: <MoneyDisplay amountMinor={data.pot.balance_minor} currency={data.currency} />
+          </span>
+          <span className="flex-none text-sm text-text-muted">Libro del hogar</span>
+        </Card>
+      </Link>
 
       <section className="mt-1 flex flex-col gap-3">
         <div className="flex items-baseline justify-between gap-4">

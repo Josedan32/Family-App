@@ -40,6 +40,8 @@ async function overflows(page: Page): Promise<boolean> {
 }
 
 async function expectAccessible(page: Page) {
+  // Whatever was clicked last fades while the pointer rests on it.
+  await page.mouse.move(0, 0);
   for (const theme of ["light", "dark"]) {
     await page.evaluate((value) => {
       document.documentElement.dataset.theme = value;
@@ -167,6 +169,108 @@ test("a month of several pages can be searched, filtered and read as a table", a
   expect(new URL(page.url()).pathname).toBe("/personal/finanzas");
 });
 
+test("a member's own finances never leave the personal space", async ({ page }, info) => {
+  test.setTimeout(90_000);
+  await register(page, `recorrido-${info.project.name}-${Date.now()}@example.com`, "Daniel");
+  await createHousehold(page);
+  const create = async (path: string, data: object) => {
+    const saved = await page.request.post(`/api/proxy${path}`, { data });
+    expect(saved.ok(), path).toBe(true);
+  };
+  await create("/me/savings-goals", { name: "Viaje", target_amount_minor: 500_000, priority: "alta" });
+  await create("/me/credit-cards", {
+    nickname: "Visa", bank_label: "Banco", credit_limit_minor: 5_000_000,
+    interest_rate_monthly_pct: 2, minimum_payment_pct: 5, statement_cutoff_day: 15,
+  });
+
+  await create("/me/debts", {
+    name: "Nevera", creditor_type: "other", creditor_label: "Almacén", principal_minor: 900_000,
+    installments_total: 9, installment_amount_minor: 100_000, first_installment_on: "2026-01-10",
+  });
+
+  const menu = page.getByRole("navigation", { name: "Módulos" }).filter({ visible: true });
+  const expectSection = async (label: string) => {
+    await expect(page.locator('[data-space="personal"]')).toHaveCount(1);
+    await expect(menu.locator('[aria-current="page"]')).toHaveText(label);
+  };
+
+  await page.goto("/personal/finanzas", { waitUntil: "networkidle" });
+  await expectSection("Finanzas");
+  await menu.getByRole("link", { name: "Ahorros" }).click();
+  await expect(page.getByRole("heading", { name: "Ahorros", level: 1 })).toBeVisible();
+  await expectSection("Ahorros");
+  await expectAccessible(page);
+
+  await page.getByRole("link", { name: /Viaje/ }).click();
+  await expect(page).toHaveURL(/\/finanzas\/ahorros\/.+/);
+  await expectSection("Ahorros");
+  await page.getByRole("button", { name: "Volver" }).click();
+  await expect(page.getByRole("heading", { name: "Ahorros", level: 1 })).toBeVisible();
+
+  await menu.getByRole("link", { name: "Deudas" }).click();
+  await expect(page.getByRole("heading", { name: "Deudas", level: 1 })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Préstamos" })).toBeVisible();
+  await expect(page.getByText("En mora").first()).toBeVisible();
+  await expectSection("Deudas");
+  await expectAccessible(page);
+
+  await page.getByRole("link", { name: "Tarjetas de crédito" }).click();
+  await page.getByRole("link", { name: /Ver extracto y movimientos/ }).click();
+  await expect(page.getByRole("heading", { name: "Visa", level: 1 })).toBeVisible();
+  await expectSection("Deudas");
+
+  // The page scrolls here, so what sticks to its bottom has the menu below it.
+  if ((page.viewportSize()?.width ?? 0) < 768) {
+    const button = await page.getByRole("button", { name: "Registrar compra" }).boundingBox();
+    const bar = await menu.boundingBox();
+    expect(button!.y + button!.height).toBeLessThanOrEqual(bar!.y);
+  }
+});
+
+test("the family has four places, and the theme lives in settings", async ({ page }, info) => {
+  test.setTimeout(90_000);
+  await register(page, `menu-${info.project.name}-${Date.now()}@example.com`, "Daniel");
+  await createHousehold(page);
+  const household = await (await page.request.get("/api/proxy/households/current")).json();
+  const categories = await (await page.request.get("/api/proxy/categories")).json();
+  const expense = await page.request.post("/api/proxy/household-expenses", {
+    data: {
+      category_id: categories.find((c: { kind: string }) => c.kind === "expense").id,
+      amount_minor: 45_000, occurred_on: "2026-12-01", name: "Mercado",
+      funding: "member", paid_by_member_id: household.my_member_id, payment_method: "cash",
+    },
+  });
+  expect(expense.ok()).toBe(true);
+  const phone = (page.viewportSize()?.width ?? 0) < 768;
+  const menu = page.getByRole("navigation", {
+    name: phone ? "Navegación principal" : "Navegación lateral",
+  });
+
+  for (const [url, label] of [
+    ["/", "Inicio"], ["/aportes", "Pozo"], ["/aportes/periodos", "Pozo"], ["/hogar/gastos", "Pozo"],
+    ["/tareas", "Tareas"], ["/ajustes/ausencias", "Tareas"], ["/hogar", "Hogar"],
+  ]) {
+    await page.goto(url, { waitUntil: "networkidle" });
+    await expect(menu.locator('[aria-current="page"]'), url).toHaveText(label);
+    await expect(page.getByRole("button", { name: /modo claro y oscuro/ })).toHaveCount(0);
+  }
+
+  await menu.getByRole("link", { name: "Pozo" }).click();
+  await expectAccessible(page);
+  await page.getByRole("tab", { name: "Gastos" }).click();
+  await expect(page.getByRole("heading", { name: "Gastos del hogar", level: 1 })).toBeVisible();
+  await expect(page.getByText("Mercado")).toBeVisible();
+  await expectAccessible(page);
+
+  await page.goto("/ajustes/visualizacion", { waitUntil: "networkidle" });
+  await expect(page.locator("[aria-current]")).toHaveCount(0);
+  await expectAccessible(page);
+  await page.getByRole("radio", { name: "Oscuro" }).click();
+  await page.reload({ waitUntil: "networkidle" });
+  await expect(page.getByRole("radio", { name: "Oscuro" })).toBeChecked();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+});
+
 test("every member has the hub until it is closed for them", async ({ page }, info) => {
   const email = `otro-${info.project.name}-${Date.now()}@example.com`;
   await register(page, email, "Otro");
@@ -186,6 +290,9 @@ test("every member has the hub until it is closed for them", async ({ page }, in
   const closed = await page.goto("/personal/finanzas");
   expect(closed?.status()).toBe(404);
   await expect(page.getByRole("heading", { name: "Esta página no existe" })).toBeVisible();
+  for (const url of ["/finanzas", "/finanzas?tab=debts", "/finanzas/tarjetas"]) {
+    expect((await page.goto(url))?.status(), url).toBe(404);
+  }
   const api = await page.request.get("/api/proxy/me/hub/finance-overview");
   expect(api.status()).toBe(404);
 });

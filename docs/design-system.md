@@ -41,21 +41,38 @@ Content gutter `1rem` on mobile, `1.5rem` from `md` up. Vertical rhythm is a
 
 ## 3. Navigation
 
-**Mobile: bottom tab bar**, five items, because that is where thumbs are and
-what iOS users expect.
+Two spaces, each with its own menu. A **Personal / Familia** switcher moves
+between them; a member whose personal space was closed never sees it, and
+`/personal/*` and `/finanzas/*` answer 404 for them.
 
-| Tab | Route | Icon |
-| --- | ----- | ---- |
-| Inicio | `/` | home |
-| Finanzas | `/finanzas` | wallet |
-| Aportes | `/aportes` | users-round |
-| Hogar | `/hogar` | house |
-| Ajustes | `/ajustes` | settings |
+**Mobile: bottom tab bar**, three or four items, because that is where thumbs
+are and what iOS users expect.
+
+| Space | Tab | Opens | Stays active on |
+| ----- | --- | ----- | --------------- |
+| Personal | Finanzas | `/personal/finanzas` | `/finanzas` (income and expenses), `/finanzas/nuevo`, `/finanzas/movimientos/*` |
+| Personal | Ahorros | `/finanzas?tab=savings` | `/finanzas/ahorros/*` |
+| Personal | Deudas | `/finanzas?tab=debts` | `/finanzas/deudas/*`, `/finanzas/tarjetas/*`, `/finanzas/prestamos` |
+| Familia | Inicio | `/` | |
+| Familia | Pozo | `/aportes` | `/aportes/*`, `/hogar/gastos` |
+| Familia | Tareas | `/tareas` | `/tareas/*`, `/ajustes/ausencias` |
+| Familia | Hogar | `/hogar` | `/hogar/miembros/*` |
+
+`locate()` in `lib/navigation.ts` decides the active tab for every menu. Never
+compare paths inside a menu.
+
+**Settings** are not a tab. They open from the avatar (top right on mobile and
+in the personal header, foot of the sidebar on desktop) and mark no tab and no
+space. The light or dark theme is chosen there, under Visualización; nothing
+floats over the page to change it.
 
 The tab bar is `position: fixed; bottom: 0` with safe-area padding, and the
-page reserves `padding-bottom` equal to its height plus the inset.
+page reserves `padding-bottom` equal to its height plus the inset. In the
+personal space the page itself scrolls, so anything `sticky` at the bottom
+must clear the tab bar.
 
-**Desktop: left sidebar**, same five destinations, labels always visible.
+**Desktop:** the family space has a left sidebar with the same four tabs,
+labels always visible; the personal space has its tabs in the header.
 
 Primary create actions live in a floating action button above the tab bar on
 mobile, and inline in section headers on desktop.

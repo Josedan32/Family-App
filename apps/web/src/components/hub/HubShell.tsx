@@ -1,7 +1,5 @@
-import Link from "next/link";
-
+import { ProfileLink } from "@/components/layout/ProfileLink";
 import type { CurrentUser } from "@/components/layout/types";
-import { Avatar } from "@/components/ui/Avatar";
 
 import { HubBottomBar, HubTabs } from "./HubTabs";
 import { SpaceSwitcher } from "./SpaceSwitcher";
@@ -14,20 +12,13 @@ import { SpaceSwitcher } from "./SpaceSwitcher";
 export function HubShell({ children, user }: { children: React.ReactNode; user: CurrentUser }) {
   return (
     <div data-space="personal" className="min-h-[100dvh] bg-bg text-text">
-      {/* pr-16 leaves room for ThemeToggle, fixed at the top right of every page. */}
       <header className="hub-glass safe-top sticky top-0 z-10 border-b border-border">
-        <div className="mx-auto flex min-h-[68px] max-w-[96rem] items-center gap-3 pl-4 pr-16 md:pl-6">
-          <SpaceSwitcher active="personal" />
+        <div className="mx-auto flex min-h-[68px] max-w-[96rem] items-center gap-3 px-4 md:px-6">
+          <SpaceSwitcher />
           <div className="flex flex-1 justify-center">
             <HubTabs />
           </div>
-          <Link
-            href="/ajustes/perfil"
-            aria-label="Tu perfil"
-            className="hub-press flex h-11 w-11 flex-none items-center justify-center rounded-full"
-          >
-            <Avatar displayName={user.display_name} photoUrl={user.photo_url} seed={user.id} size="sm" />
-          </Link>
+          <ProfileLink user={user} />
         </div>
       </header>
       <main className="mx-auto w-full max-w-[96rem] px-4 pb-28 pt-4 md:px-6 md:pb-6 xl:pb-4">

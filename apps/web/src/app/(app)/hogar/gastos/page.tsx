@@ -1,5 +1,6 @@
 import type { HouseholdExpense } from "@/components/finance/HouseholdExpenseRow";
 import { PotBalanceCard } from "@/components/finance/PotBalanceCard";
+import { PotTabs } from "@/components/layout/PotTabs";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { IconWallet } from "@/components/ui/Icons";
 import { pageFetch } from "@/lib/api/server";
@@ -23,7 +24,9 @@ export default async function HouseholdLedgerPage() {
   ]);
 
   return (
-    <div className="relative flex flex-col gap-4">
+    // The extra space keeps the last row clear of the floating button.
+    <div className="relative flex flex-col gap-4 pb-12 md:pb-0">
+      <PotTabs />
       <h1 className="text-[1.75rem] font-bold tracking-tight">Gastos del hogar</h1>
 
       <PotBalanceCard

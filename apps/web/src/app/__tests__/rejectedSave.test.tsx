@@ -9,7 +9,7 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/finanzas/nuevo",
 }));
 
-import NewTransactionPage from "../(app)/finanzas/nuevo/page";
+import NewTransactionPage from "../(personal)/finanzas/nuevo/page";
 
 describe("a save the API rejects as invalid", () => {
   afterEach(() => vi.unstubAllGlobals());

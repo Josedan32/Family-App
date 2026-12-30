@@ -1,28 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 
-import {
-  IconClock,
-  IconHandshake,
-  IconHome,
-  IconSettings,
-  IconUsers,
-  IconWallet,
-} from "@/components/ui/Icons";
+import { IconClock, IconHandshake, IconHome, IconUsers } from "@/components/ui/Icons";
+import { useLocate } from "@/lib/useLocate";
 
 export const TABS = [
-  { href: "/", label: "Inicio", Icon: IconHome },
-  { href: "/finanzas", label: "Finanzas", Icon: IconWallet },
-  { href: "/aportes", label: "Aportes", Icon: IconHandshake },
-  { href: "/tareas", label: "Tareas", Icon: IconClock },
-  { href: "/hogar", label: "Hogar", Icon: IconUsers },
-  { href: "/ajustes", label: "Ajustes", Icon: IconSettings },
+  { id: "home", href: "/", label: "Inicio", Icon: IconHome },
+  { id: "pot", href: "/aportes", label: "Pozo", Icon: IconHandshake },
+  { id: "chores", href: "/tareas", label: "Tareas", Icon: IconClock },
+  { id: "household", href: "/hogar", label: "Hogar", Icon: IconUsers },
 ] as const;
 
 export function BottomTabBar() {
-  const pathname = usePathname();
+  const location = useLocate();
 
   return (
     <nav
@@ -31,7 +22,7 @@ export function BottomTabBar() {
     >
       <ul className="flex justify-around">
         {TABS.map((tab) => {
-          const active = tab.href === "/" ? pathname === "/" : pathname.startsWith(tab.href);
+          const active = tab.id === location.tab;
           return (
             <li key={tab.href} className="flex-1">
               <Link

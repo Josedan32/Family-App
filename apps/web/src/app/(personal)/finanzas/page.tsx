@@ -1,14 +1,12 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 
 import { MonthlySummaryCard } from "@/components/finance/MonthlySummaryCard";
 import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
-import { IconChevronRight, IconHandshake, IconPlus } from "@/components/ui/Icons";
+import { IconPlus } from "@/components/ui/Icons";
 import { Input } from "@/components/ui/Input";
 import { MoneyInput } from "@/components/ui/MoneyInput";
 import { MonthStepper } from "@/components/ui/MonthStepper";
@@ -28,12 +26,18 @@ function isTabId(value: string | null): value is TabId {
   return value === "income" || value === "expense" || value === "savings" || value === "debts";
 }
 
+/** Savings and debts are tabs of the menu instead. */
 const TABS: { id: TabId; label: string }[] = [
   { id: "income", label: "Ingresos" },
   { id: "expense", label: "Gastos" },
-  { id: "savings", label: "Ahorros" },
-  { id: "debts", label: "Deudas" },
 ];
+
+const TITLE: Record<TabId, string> = {
+  income: "Finanzas",
+  expense: "Finanzas",
+  savings: "Ahorros",
+  debts: "Deudas",
+};
 
 const CREATE_LABEL: Record<TabId, string> = {
   income: "Registrar un ingreso",
@@ -186,40 +190,25 @@ function FinanzasContent() {
   }
 
   return (
-    <div className="relative flex flex-col gap-4">
-      <h1 className="text-[1.75rem] font-bold tracking-tight">Finanzas</h1>
+    // The extra space keeps the last row clear of the floating button.
+    <div className="relative flex flex-col gap-4 pb-8 md:pb-0">
+      <h1 className="text-[1.75rem] font-bold tracking-tight">{TITLE[tab]}</h1>
 
-      <MonthStepper value={month} onChange={(mes) => navigate({ mes })} />
-
-      <MonthlySummaryCard endpoint="/me/monthly-summary" period={month} />
-
-      <Tabs tabs={TABS} active={tab} onChange={(id) => navigate({ tab: id as TabId })} />
-
-      <Link href="/finanzas/prestamos">
-        <Card className="flex items-center gap-3 active:bg-surface-sunken">
-          <span aria-hidden="true" className="flex-none text-brand">
-            <IconHandshake />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="font-semibold">Préstamos</p>
-            <p className="text-xs text-text-muted">Lo que prestaste y lo que te prestaron</p>
+      {tab === "savings" ? (
+        <SavingsPanel onCreate={openCreateFlow} />
+      ) : tab === "debts" ? (
+        <DebtsPanel onCreate={openCreateFlow} />
+      ) : (
+        <>
+          <MonthStepper value={month} onChange={(mes) => navigate({ mes })} />
+          <MonthlySummaryCard endpoint="/me/monthly-summary" period={month} />
+          <Tabs tabs={TABS} active={tab} onChange={(id) => navigate({ tab: id as TabId })} />
+          <div role="tabpanel">
+            {/* Keyed by kind: categories differ, so filters start over per tab. */}
+            <TransactionsPanel key={tab} kind={tab} month={month} onCreate={openCreateFlow} />
           </div>
-          <span aria-hidden="true" className="text-text-muted">
-            <IconChevronRight />
-          </span>
-        </Card>
-      </Link>
-
-      <div role="tabpanel">
-        {tab === "income" || tab === "expense" ? (
-          // Keyed by kind: categories differ, so filters start over per tab.
-          <TransactionsPanel key={tab} kind={tab} month={month} onCreate={openCreateFlow} />
-        ) : tab === "savings" ? (
-          <SavingsPanel onCreate={openCreateFlow} />
-        ) : (
-          <DebtsPanel onCreate={openCreateFlow} />
-        )}
-      </div>
+        </>
+      )}
 
       {/* Floating above the tab bar; safe-area handled by the shell, not here. */}
       <button

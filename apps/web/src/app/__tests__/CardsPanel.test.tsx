@@ -22,7 +22,7 @@ vi.mock("@/lib/api/client", () => ({
   clientFetch: (...args: unknown[]) => clientFetch(...args),
 }));
 
-import { CardsPanel } from "@/app/(app)/finanzas/tarjetas/CardsPanel";
+import { CardsPanel } from "@/app/(personal)/finanzas/tarjetas/CardsPanel";
 import type { CreditCard } from "@/lib/creditCards";
 
 const base: CreditCard = {

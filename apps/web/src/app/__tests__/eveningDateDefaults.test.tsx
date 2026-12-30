@@ -12,10 +12,13 @@ import type { Loan } from "@/components/finance/LoanCard";
 import { TransactionForm } from "@/components/finance/TransactionForm";
 
 import { ContributeButton } from "../(app)/aportes/ContributeButton";
-import PrestamosPage from "../(app)/finanzas/prestamos/page";
+import PrestamosPage from "../(personal)/finanzas/prestamos/page";
 import { NewExpenseButton } from "../(app)/hogar/gastos/NewExpenseButton";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), back: vi.fn() }),
+  usePathname: () => "/finanzas/prestamos",
+}));
 
 // 8 p.m. on December 31 in Bogotá, already next year in UTC.
 const EVENING = new Date("2026-12-31T20:00:00-05:00");
