@@ -27,7 +27,7 @@ export function Sidebar({ user }: { user: CurrentUser }) {
       aria-label="Navegación lateral"
       className="hidden w-64 shrink-0 flex-col gap-1 border-r border-border bg-surface p-6 md:flex"
     >
-      <div className="mb-3 flex items-center gap-2.5 px-3 pb-5">
+      <div className="mb-4 flex items-center gap-2 px-3 pb-4">
         <div className="flex h-8 w-8 items-center justify-center rounded-[9px] bg-brand text-sm font-bold text-brand-contrast">
           FH
         </div>
@@ -48,7 +48,7 @@ export function Sidebar({ user }: { user: CurrentUser }) {
               <Link
                 href={tab.href}
                 aria-current={active ? "page" : undefined}
-                className={`flex min-h-[44px] items-center gap-3 rounded-[10px] px-3 text-base font-medium ${
+                className={`flex min-h-[44px] items-center gap-2 rounded-[10px] px-3 text-base font-medium ${
                   active ? "bg-surface-sunken text-brand" : "text-text-muted"
                 }`}
               >
@@ -62,7 +62,7 @@ export function Sidebar({ user }: { user: CurrentUser }) {
       <div className="mt-auto flex items-center gap-1 border-t border-border pt-4">
         <Link
           href="/ajustes/perfil"
-          className="flex min-h-[44px] min-w-0 flex-1 items-center gap-2.5 rounded-[10px] px-3"
+          className="flex min-h-[44px] min-w-0 flex-1 items-center gap-2 rounded-[10px] px-3"
         >
           <Avatar displayName={user.display_name} photoUrl={user.photo_url} seed={user.id} size="sm" />
           <span className="truncate text-sm font-medium">{user.display_name}</span>

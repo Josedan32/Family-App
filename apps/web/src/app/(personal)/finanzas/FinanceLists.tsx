@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { IconPlus } from "@/components/ui/Icons";
 import { Input } from "@/components/ui/Input";
 import { MoneyInput } from "@/components/ui/MoneyInput";
+import { Segmented } from "@/components/ui/Segmented";
 import { Sheet } from "@/components/ui/Sheet";
 import { clientFetch } from "@/lib/api/client";
 import { pushToast } from "@/lib/toast";
@@ -65,7 +66,7 @@ function SavingsGoalForm({ onDone }: { onDone: () => void }) {
 
   return (
     <form
-      className="flex flex-col gap-5"
+      className="flex flex-col gap-4"
       onSubmit={(event) => {
         event.preventDefault();
         setNameTouched(true);
@@ -99,24 +100,14 @@ function SavingsGoalForm({ onDone }: { onDone: () => void }) {
         onChange={(e) => setTargetDate(e.target.value)}
         helperText="Para calcular los días restantes hasta la meta."
       />
-      <div role="radiogroup" aria-label="Prioridad" className="flex flex-col gap-1.5">
-        <span className="text-sm font-medium">Prioridad</span>
-        <div className="grid grid-cols-3 gap-1 rounded-xl border border-border bg-surface p-1">
-          {PRIORITY_OPTIONS.map((option) => (
-            <button
-              key={option.value}
-              type="button"
-              role="radio"
-              aria-checked={priority === option.value}
-              onClick={() => setPriority(option.value)}
-              className={`min-h-[44px] rounded-lg text-sm font-semibold ${
-                priority === option.value ? "bg-brand text-brand-contrast" : "text-text-muted"
-              }`}
-            >
-              {option.label}
-            </button>
-          ))}
-        </div>
+      <div className="flex flex-col gap-2">
+        <span className="text-sm font-medium text-text-muted">Prioridad</span>
+        <Segmented
+          label="Prioridad"
+          options={PRIORITY_OPTIONS}
+          value={priority}
+          onChange={setPriority}
+        />
       </div>
       {create.isError ? (
         <p role="alert" className="text-sm text-danger">

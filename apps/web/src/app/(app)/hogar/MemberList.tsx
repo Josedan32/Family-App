@@ -62,7 +62,7 @@ function MemberEditModal({
   return (
     <Sheet open onClose={onClose} title={member.display_name}>
       <form
-        className="flex flex-col gap-5"
+        className="flex flex-col gap-4"
         onSubmit={(event) => {
           event.preventDefault();
           update.mutate();
@@ -126,13 +126,13 @@ export function MemberList({
 
   return (
     <>
-      <Card className="flex flex-col divide-y divide-border p-0">
+      <Card flush className="flex flex-col divide-y divide-border">
         {members.map((member) => (
-          <div key={member.id} className="flex flex-col gap-2 p-3.5">
-            <div className="flex items-center gap-3">
+          <div key={member.id} className="flex flex-col gap-2 p-4">
+            <div className="flex items-center gap-2">
               <Link
                 href={`/hogar/miembros/${member.id}`}
-                className="flex min-h-11 min-w-0 flex-1 items-center gap-3"
+                className="flex min-h-11 min-w-0 flex-1 items-center gap-2"
               >
                 <Avatar displayName={member.display_name} photoUrl={member.photo_url} seed={member.id} />
                 <div className="min-w-0 flex-1">

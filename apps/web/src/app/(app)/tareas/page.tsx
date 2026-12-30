@@ -64,8 +64,8 @@ export default async function TareasPage() {
   const assignableMembers = household.members.filter((m) => m.role !== "guest");
 
   return (
-    <div className="flex flex-col gap-5">
-      <div className="flex items-baseline justify-between gap-3">
+    <div className="flex flex-col gap-4">
+      <div className="flex items-baseline justify-between gap-2">
         <h1 className="text-[1.75rem] font-bold tracking-tight">Tareas</h1>
         {cycle ? (
           <span className="whitespace-nowrap text-xs text-text-muted">
@@ -75,7 +75,7 @@ export default async function TareasPage() {
       </div>
 
       <Link href="/tareas/admin">
-        <Card className="flex items-center gap-3">
+        <Card className="flex items-center gap-2">
           <span aria-hidden="true" className="flex-none text-brand">
             <IconSettings />
           </span>
@@ -89,7 +89,7 @@ export default async function TareasPage() {
       </Link>
 
       <Link href="/ajustes/ausencias">
-        <Card className="flex items-center gap-3">
+        <Card className="flex items-center gap-2">
           <span aria-hidden="true" className="flex-none text-brand">
             <IconCalendarX />
           </span>
@@ -114,7 +114,7 @@ export default async function TareasPage() {
           />
         </>
       ) : (
-        <div className="flex flex-col items-center gap-3 py-12 text-center">
+        <div className="flex flex-col items-center gap-4 py-12 text-center">
           <span className="text-[2.5rem] text-text-muted" aria-hidden="true">
             <IconListChecks />
           </span>

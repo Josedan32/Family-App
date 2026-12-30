@@ -24,16 +24,16 @@ export function EffortBalanceBar({ rows }: { rows: BalanceRow[] }) {
 
   return (
     <Card className="flex flex-col gap-4">
-      <div className="flex items-baseline justify-between gap-3">
+      <div className="flex items-baseline justify-between gap-2">
         <span className="text-sm font-bold">Esfuerzo del periodo</span>
         <span className="whitespace-nowrap text-xs text-text-muted">{total} pts en total</span>
       </div>
-      <div className="flex flex-col gap-3.5">
+      <div className="flex flex-col gap-4">
         {rows.map((row) => {
           const absent = row.absent_until !== null;
           return (
             <div key={row.member_id} className="flex flex-col gap-1">
-              <div className="flex items-baseline justify-between gap-3">
+              <div className="flex items-baseline justify-between gap-2">
                 <span className="text-sm font-semibold">{row.display_name}</span>
                 <span className="whitespace-nowrap text-base font-bold tabular-nums">
                   {row.effort_points} pts

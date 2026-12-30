@@ -76,7 +76,7 @@ export function CreatePeriodButton({
 
       <Sheet open={open} onClose={() => setOpen(false)} title="Crear periodo">
         <form
-          className="flex flex-col gap-5"
+          className="flex flex-col gap-4"
           onSubmit={(event) => {
             event.preventDefault();
             setGoalTouched(true);

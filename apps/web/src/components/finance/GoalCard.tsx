@@ -85,7 +85,7 @@ export function GoalCard({ goal }: { goal: Goal }) {
   const percent = Math.round(goal.progress * 100);
   const priority = displayPriority(goal);
   return (
-    <Card className="flex flex-col gap-2.5" style={{ backgroundColor: cardTint(goal) }}>
+    <Card className="flex flex-col gap-2" style={{ backgroundColor: cardTint(goal) }}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <span className="font-bold">{goal.name}</span>
         {goal.state === "usada" ? null : (

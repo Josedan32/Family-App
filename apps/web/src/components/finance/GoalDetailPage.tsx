@@ -18,7 +18,7 @@ export function GoalDetailPage({ goalId }: { goalId: string }) {
   });
 
   if (goal.isLoading) {
-    return <div className="h-48 animate-pulse rounded-2xl bg-surface-sunken" />;
+    return <div className="h-48 animate-pulse rounded-[20px] bg-surface-sunken" />;
   }
   if (!goal.data) {
     return goal.error instanceof ApiError && goal.error.status === 404 ? (

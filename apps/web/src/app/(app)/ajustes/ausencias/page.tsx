@@ -8,7 +8,7 @@ export default async function AbsencesPage() {
   const absences = await pageFetch<Absence[]>("/me/absences");
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
         <Link
           href="/tareas"

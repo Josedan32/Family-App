@@ -96,7 +96,7 @@ export function Sheet({
           tall ? "h-[calc(100dvh-1rem-env(safe-area-inset-top,0px))] md:h-[90dvh]" : ""
         }`}
       >
-        <div className="flex items-center justify-between px-5 pb-2 pt-4">
+        <div className="flex items-center justify-between px-4 pb-2 pt-4">
           <h2 className="text-[1.75rem] font-bold tracking-tight">{title}</h2>
           <button
             type="button"
@@ -107,7 +107,7 @@ export function Sheet({
             <IconClose />
           </button>
         </div>
-        <div className="scroll-area min-h-0 flex-1 px-5 pb-4">{children}</div>
+        <div className="scroll-area min-h-0 flex-1 px-4 pb-4">{children}</div>
       </div>
     </div>
   );

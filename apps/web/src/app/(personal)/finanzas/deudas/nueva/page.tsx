@@ -9,7 +9,7 @@ export default function NewDebtPage() {
   const router = useRouter();
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-4">
       <PageHeader />
       <h1 className="text-[1.75rem] font-bold">Nueva deuda</h1>
       <DebtForm

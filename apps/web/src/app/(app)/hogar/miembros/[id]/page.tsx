@@ -161,8 +161,8 @@ function SummaryOrDetail({
   const Glyph = GLYPH[label];
 
   return (
-    <Card className="flex flex-col gap-3.5">
-      <div className="flex items-center gap-3">
+    <Card className="flex flex-col gap-4">
+      <div className="flex items-center gap-2">
         <h2 className="flex flex-1 items-center gap-2 text-lg font-semibold">
           <span className={color}>
             <Glyph />
@@ -214,9 +214,9 @@ export default async function MemberProfilePage({
   const contribution = period?.members.find((row) => row.member_id === id);
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-4">
       <PageHeader />
-      <div className="flex items-center gap-3.5">
+      <div className="flex items-center gap-2">
         <Avatar
           displayName={member?.display_name ?? "—"}
           photoUrl={member?.photo_url}
@@ -270,7 +270,7 @@ export default async function MemberProfilePage({
           return (
             <ul className="flex flex-col divide-y divide-border">
               {goals.map((goal) => (
-                <li key={goal.id} className="flex items-center justify-between gap-3 py-2.5">
+                <li key={goal.id} className="flex items-center justify-between gap-2 py-2">
                   <span className="font-semibold">{goal.name}</span>
                   <MoneyDisplay
                     amountMinor={goal.balance_minor}
@@ -298,8 +298,8 @@ export default async function MemberProfilePage({
           return (
             <ul className="flex flex-col divide-y divide-border">
               {rows.map((debt) => (
-                <li key={debt.id} className="flex flex-col gap-0.5 py-2.5">
-                  <div className="flex items-center justify-between gap-3">
+                <li key={debt.id} className="flex flex-col gap-0.5 py-2">
+                  <div className="flex items-center justify-between gap-2">
                     <span className="font-semibold">{debt.creditor_label}</span>
                     <MoneyDisplay
                       amountMinor={debt.outstanding_minor}
@@ -321,7 +321,7 @@ export default async function MemberProfilePage({
 
       <Link
         href={`/hogar/miembros/${id}/tarjetas`}
-        className="flex items-center gap-3 rounded-2xl border border-border bg-surface px-4 py-3.5 text-base font-medium active:bg-surface-sunken"
+        className="hub-card flex items-center gap-2 px-4 py-4 text-base font-medium active:bg-surface-sunken"
       >
         <IconCreditCard className="flex-none text-[1.375rem] text-debt" />
         <span className="min-w-0 flex-1">Tarjetas de crédito</span>
@@ -329,7 +329,7 @@ export default async function MemberProfilePage({
       </Link>
 
       {contribution ? (
-        <div className="flex items-baseline justify-between gap-3 rounded-2xl border border-border bg-surface-sunken px-4 py-3.5">
+        <div className="flex items-baseline justify-between gap-2 rounded-2xl border border-border bg-surface-sunken px-4 py-4">
           <span className="text-base font-medium">Aporte al hogar</span>
           <MoneyDisplay
             amountMinor={contribution.contributed_minor}

@@ -33,11 +33,11 @@ export function GenerateCycleButton() {
   });
 
   return (
-    <div className="flex flex-col items-center gap-1.5">
+    <div className="flex flex-col items-center gap-2">
       <Button
         onClick={() => generate.mutate()}
         disabled={generate.isPending}
-        className="mt-1.5"
+        className="mt-2"
       >
         {generate.isPending ? "Generando…" : "Generar ciclo"}
       </Button>

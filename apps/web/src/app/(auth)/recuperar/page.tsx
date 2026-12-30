@@ -37,7 +37,7 @@ export default function RecuperarPage() {
             role="status"
             tabIndex={-1}
             ref={(node) => node?.focus()}
-            className="rounded-xl border border-border bg-surface p-3.5 outline-none"
+            className="rounded-xl border border-border bg-surface p-4 outline-none"
           >
             Si ese correo tiene una cuenta, te enviamos un enlace. Vence en 30 minutos. Revisa
             también el correo no deseado.
@@ -45,7 +45,7 @@ export default function RecuperarPage() {
           <BackToLogin />
         </div>
       ) : (
-        <form onSubmit={submit} className="flex flex-col gap-5">
+        <form onSubmit={submit} className="flex flex-col gap-4">
           <Input
             label="Correo"
             type="email"

@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/Button";
 import { IconPlus } from "@/components/ui/Icons";
 import { Input } from "@/components/ui/Input";
 import { MoneyInput } from "@/components/ui/MoneyInput";
+import { Segmented } from "@/components/ui/Segmented";
 import { Sheet } from "@/components/ui/Sheet";
 import { ApiError } from "@/lib/api/errors";
 import { clientFetch } from "@/lib/api/client";
@@ -24,6 +25,11 @@ interface Category {
 }
 
 type Funding = "pot" | "member";
+
+const FUNDING_OPTIONS = [
+  { value: "pot", label: "Del pozo" },
+  { value: "member", label: "Lo pagué yo" },
+] as const;
 
 function NewExpenseForm({
   currency,
@@ -93,7 +99,7 @@ function NewExpenseForm({
 
   return (
     <form
-      className="flex flex-col gap-5"
+      className="flex flex-col gap-4"
       onSubmit={(event) => {
         event.preventDefault();
         setFormError(null);
@@ -114,14 +120,14 @@ function NewExpenseForm({
       />
 
       {funding === "pot" ? (
-        <span className="-mt-3 text-xs text-text-muted">
+        <span className="-mt-2 text-xs text-text-muted">
           Disponible en el pozo: {formatMoney(potBalanceMinor, currency)}
         </span>
       ) : null}
 
       <CategoryPicker categories={categories.data} value={categoryId} onChange={setCategoryId} />
       {categoryError ? (
-        <p role="alert" className="-mt-3 text-xs font-medium text-danger">
+        <p role="alert" className="-mt-2 text-xs font-medium text-danger">
           {categoryError}
         </p>
       ) : null}
@@ -149,38 +155,16 @@ function NewExpenseForm({
         <span className="text-xs font-semibold uppercase tracking-wide text-text-muted">
           ¿De dónde salió la plata?
         </span>
-        <div
-          role="radiogroup"
-          aria-label="Fondeo"
-          className="grid grid-cols-2 gap-1 rounded-xl border border-border bg-surface-sunken p-1"
-        >
-          <button
-            type="button"
-            role="radio"
-            aria-checked={funding === "pot"}
-            onClick={() => setFunding("pot")}
-            className={`min-h-[48px] rounded-lg text-sm font-semibold ${
-              funding === "pot" ? "bg-brand text-brand-contrast" : "text-text-muted"
-            }`}
-          >
-            Del pozo
-          </button>
-          <button
-            type="button"
-            role="radio"
-            aria-checked={funding === "member"}
-            onClick={() => setFunding("member")}
-            className={`min-h-[48px] rounded-lg text-sm font-semibold ${
-              funding === "member" ? "bg-brand text-brand-contrast" : "text-text-muted"
-            }`}
-          >
-            Lo pagué yo
-          </button>
-        </div>
+        <Segmented
+          label="De dónde salió la plata"
+          options={FUNDING_OPTIONS}
+          value={funding}
+          onChange={setFunding}
+        />
       </div>
 
       {funding === "member" ? (
-        <label className="flex items-start gap-3 rounded-xl border border-brand bg-surface p-3.5">
+        <label className="flex items-start gap-2 rounded-xl border border-brand bg-surface p-4">
           <input
             type="checkbox"
             checked={countsAsContribution}

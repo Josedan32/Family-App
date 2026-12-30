@@ -59,7 +59,7 @@ export function AbsenceForm({ initial }: { initial: Absence[] }) {
       {absences.length ? (
         <ul className="flex flex-col gap-2">
           {absences.map((absence) => (
-            <Card key={absence.id} className="flex flex-wrap items-center justify-between gap-3">
+            <Card key={absence.id} className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-col">
                 <span className="text-sm font-semibold">
                   {absence.starts_on} – {absence.ends_on}
@@ -81,7 +81,7 @@ export function AbsenceForm({ initial }: { initial: Absence[] }) {
       ) : null}
 
       <form
-        className="flex flex-col gap-3"
+        className="flex flex-col gap-4"
         onSubmit={(event) => {
           event.preventDefault();
           create.mutate();

@@ -56,11 +56,11 @@ export function LoanCard({ loan }: { loan: Loan }) {
         : "text-debt";
 
   return (
-    <Card className="flex items-center justify-between gap-3">
-      <div className="flex min-w-0 flex-col gap-1.5">
+    <Card className="flex items-center justify-between gap-2">
+      <div className="flex min-w-0 flex-col gap-2">
         <span className={`font-bold ${cancelled ? "text-text-muted" : ""}`}>{heading}</span>
         <span
-          className={`inline-flex w-fit items-center gap-1.5 rounded-full border border-border bg-surface-sunken px-2 py-0.5 text-xs font-semibold ${status.color}`}
+          className={`inline-flex w-fit items-center gap-2 rounded-full border border-border bg-surface-sunken px-2 py-0.5 text-xs font-semibold ${status.color}`}
         >
           <status.Glyph />
           {status.label}

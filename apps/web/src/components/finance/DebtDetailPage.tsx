@@ -21,7 +21,7 @@ export function DebtDetailPage({ debtId }: { debtId: string }) {
   });
 
   if (detail.isLoading) {
-    return <div className="h-48 animate-pulse rounded-2xl bg-surface-sunken" />;
+    return <div className="h-48 animate-pulse rounded-[20px] bg-surface-sunken" />;
   }
   if (!detail.data) {
     return detail.error instanceof ApiError && detail.error.status === 404 ? (

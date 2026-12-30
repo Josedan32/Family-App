@@ -75,12 +75,12 @@ export function DebtsPanel({ onCreate }: { onCreate: () => void }) {
   });
 
   if (debts.isLoading) {
-    return <div className="h-40 animate-pulse rounded-2xl bg-surface-sunken" />;
+    return <div className="h-40 animate-pulse rounded-[20px] bg-surface-sunken" />;
   }
 
   if (!debts.data) {
     return (
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-4">
         <OtherDebts />
         <LoadError onRetry={() => void debts.refetch()} />
       </div>
@@ -90,7 +90,7 @@ export function DebtsPanel({ onCreate }: { onCreate: () => void }) {
   const all = debts.data;
   if (!all.length) {
     return (
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-4">
         <OtherDebts />
         <EmptyState
           icon={<IconHandCoins />}
@@ -113,7 +113,7 @@ export function DebtsPanel({ onCreate }: { onCreate: () => void }) {
     });
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-4">
       <OtherDebts />
 
       <ChipChoice
@@ -166,7 +166,7 @@ export function DebtsPanel({ onCreate }: { onCreate: () => void }) {
       ) : asTable ? (
         <DebtsTable debts={visible} />
       ) : (
-        <div className="flex flex-col gap-2.5">
+        <div className="flex flex-col gap-2">
           {visible.map((debt) => (
             <Link key={debt.id} href={`/finanzas/deudas/${debt.id}`} className="block">
               <DebtCard debt={debt} />

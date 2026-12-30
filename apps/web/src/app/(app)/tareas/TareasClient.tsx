@@ -177,8 +177,8 @@ export function TareasClient({
         />
       ) : null}
 
-      <div className="flex flex-col gap-2.5">
-        <div className="flex items-baseline justify-between gap-3">
+      <div className="flex flex-col gap-2">
+        <div className="flex items-baseline justify-between gap-2">
           <h2 className="text-xs font-semibold uppercase tracking-wide text-text-muted">
             Esta semana
           </h2>
@@ -221,8 +221,8 @@ export function TareasClient({
             </button>
           </div>
         ) : null}
-        <div className="flex items-center justify-between gap-3">
-          <label className="flex items-center gap-1.5 text-xs text-text-muted">
+        <div className="flex items-center justify-between gap-2">
+          <label className="flex items-center gap-2 text-xs text-text-muted">
             Ver
             <select
               value={memberFilter}
@@ -242,8 +242,8 @@ export function TareasClient({
             {pending.length} pendientes · {pendingPoints} pts
           </span>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <label className="flex items-center gap-1.5 text-xs text-text-muted">
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="flex items-center gap-2 text-xs text-text-muted">
             Estado
             <select
               value={statusFilter}
@@ -258,7 +258,7 @@ export function TareasClient({
               ))}
             </select>
           </label>
-          <label className="flex items-center gap-1.5 text-xs text-text-muted">
+          <label className="flex items-center gap-2 text-xs text-text-muted">
             Puntos
             <input
               type="number"
@@ -288,7 +288,7 @@ export function TareasClient({
           </label>
         </div>
         {pending.length && !dayGroups.some((group) => group.tone === "today") ? (
-          <p className="rounded-xl border border-border bg-surface-sunken p-3 text-center text-xs text-text-muted">
+          <p className="rounded-xl border border-border bg-surface-sunken p-4 text-center text-xs text-text-muted">
             Hoy no hay tareas pendientes.
           </p>
         ) : null}
@@ -299,15 +299,15 @@ export function TareasClient({
           return (
             <section
               key={group.key}
-              className={`overflow-hidden rounded-2xl border bg-surface ${
-                group.tone === "overdue" ? "border-danger/40" : "border-border"
+              className={`hub-card overflow-hidden ${
+                group.tone === "overdue" ? "border-danger/40" : ""
               }`}
             >
               <button
                 type="button"
                 onClick={() => toggleDay(group.key)}
                 aria-expanded={open}
-                className="flex min-h-[52px] w-full items-center gap-2.5 px-3.5 text-left"
+                className="flex min-h-[52px] w-full items-center gap-2 px-4 text-left"
               >
                 <span aria-hidden="true" className="text-xs text-text-muted">
                   {open ? "▾" : "▸"}
@@ -340,7 +340,7 @@ export function TareasClient({
                     />
                   </div>
                 ) : (
-                  <ul className="flex flex-col gap-2 border-t border-border p-2">
+                  <ul className="flex flex-col divide-y divide-border border-t border-border">
                     {group.assignments.map((assignment) => (
                       <AssignmentRow
                         key={assignment.id}
@@ -358,18 +358,18 @@ export function TareasClient({
           );
         })}
         {otherStatusOnly ? (
-          <p className="rounded-xl border border-border bg-surface-sunken p-3 text-center text-xs text-text-muted">
+          <p className="rounded-xl border border-border bg-surface-sunken p-4 text-center text-xs text-text-muted">
             {otherStatusMessage}
           </p>
         ) : null}
       </div>
 
       {done.length ? (
-        <div className="overflow-hidden rounded-2xl border border-border bg-surface">
+        <div className="hub-card overflow-hidden">
           <button
             onClick={() => setShowDone((value) => !value)}
             aria-expanded={showDone}
-            className="flex min-h-[52px] w-full items-center gap-2.5 px-3.5 text-left"
+            className="flex min-h-[52px] w-full items-center gap-2 px-4 text-left"
           >
             <span aria-hidden="true" className="text-xs text-text-muted">
               {showDone ? "▾" : "▸"}
@@ -385,7 +385,7 @@ export function TareasClient({
                 <ChoresTable caption="Tareas hechas" assignments={done} today={today} />
               </div>
             ) : (
-              <ul className="flex flex-col gap-2 border-t border-border p-2">
+              <ul className="flex flex-col divide-y divide-border border-t border-border">
                 {done.map((assignment) => (
                   <AssignmentRow key={assignment.id} assignment={assignment} today={today} />
                 ))}

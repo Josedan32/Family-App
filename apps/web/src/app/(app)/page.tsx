@@ -47,7 +47,7 @@ export default async function DashboardPage() {
   const contributions = new Map(period?.members.map((share) => [share.member_id, share]));
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-4">
       <div className="flex items-baseline justify-between gap-4">
         <h1 className="text-[1.75rem] font-bold tracking-tight">Inicio</h1>
         <span className="text-xs text-text-muted">{data.period}</span>
@@ -55,7 +55,7 @@ export default async function DashboardPage() {
 
       {cycle ? (
         <Link href="/tareas">
-          <Card className="flex items-center gap-3">
+          <Card className="flex items-center gap-2">
             <span aria-hidden="true" className="flex-none text-brand">
               <IconListChecks />
             </span>
@@ -86,7 +86,7 @@ export default async function DashboardPage() {
       )}
 
       <Link href="/hogar/gastos">
-        <Card className="flex items-center gap-3">
+        <Card className="flex items-center gap-2">
           <span className="min-w-0 flex-1 truncate text-base font-semibold tabular">
             Pozo: <MoneyDisplay amountMinor={data.pot.balance_minor} currency={data.currency} />
           </span>
@@ -95,7 +95,7 @@ export default async function DashboardPage() {
       </Link>
 
       <Card>
-        <p className="mb-3.5 text-sm font-medium text-text-muted">
+        <p className="mb-4 text-sm font-medium text-text-muted">
           Gastos del hogar por categoría
         </p>
         <CategoryBreakdownList
@@ -104,7 +104,7 @@ export default async function DashboardPage() {
         />
       </Card>
 
-      <section className="mt-1 flex flex-col gap-3">
+      <section className="mt-1 flex flex-col gap-4">
         <div className="flex items-baseline justify-between gap-4">
           <h2 className="text-lg font-semibold">Miembros</h2>
           <span className="text-xs text-text-muted">{data.members.length} personas</span>

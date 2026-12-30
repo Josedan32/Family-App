@@ -78,7 +78,7 @@ export function ContributeButton({
 
       <Sheet open={open} onClose={() => setOpen(false)} title="Registrar mi aporte">
         <form
-          className="flex flex-col gap-5"
+          className="flex flex-col gap-4"
           onSubmit={(event) => {
             event.preventDefault();
             setAmountTouched(true);

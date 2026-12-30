@@ -49,7 +49,7 @@ export function DebtCard({ debt }: { debt: Debt }) {
 
   return (
     <Card
-      className="flex flex-col gap-2.5 border-l-4"
+      className="flex flex-col gap-2 border-l-4"
       style={{ backgroundColor: look.tint, borderLeftColor: look.edge }}
     >
       <div className="flex items-start justify-between gap-2">
@@ -62,7 +62,7 @@ export function DebtCard({ debt }: { debt: Debt }) {
         <DebtStandingBadge standing={debt.standing} />
       </div>
 
-      <div className="flex items-end justify-between gap-3">
+      <div className="flex items-end justify-between gap-2">
         <div className="flex flex-col">
           <span className="text-xs text-text-muted">{paid ? "Deuda saldada" : "Saldo pendiente"}</span>
           <MoneyDisplay
@@ -90,7 +90,7 @@ export function DebtCard({ debt }: { debt: Debt }) {
             style={{ width: `${percent}%` }}
           />
         </div>
-        <div className="flex items-center justify-between gap-3 text-xs text-text-muted">
+        <div className="flex items-center justify-between gap-2 text-xs text-text-muted">
           <span>
             Abonado{" "}
             <MoneyDisplay amountMinor={debt.paid_total_minor} currency={debt.currency} className="text-xs" />

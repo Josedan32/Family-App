@@ -4,7 +4,7 @@ import { ViewModeSettings } from "./ViewModeSettings";
 
 export default function VisualizationPage() {
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-4">
       <h1 className="text-[1.75rem] font-bold">Ajustes</h1>
       <SettingsTabs />
       <div className="flex flex-col gap-1">

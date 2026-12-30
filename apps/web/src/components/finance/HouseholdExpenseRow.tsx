@@ -19,7 +19,7 @@ export interface HouseholdExpense {
 /** No visibility rules apply here (FR-M4-15) — never wrap this in PrivateBlock. */
 export function HouseholdExpenseRow({ expense }: { expense: HouseholdExpense }) {
   return (
-    <li className="flex items-start gap-3 rounded-2xl border border-border bg-surface p-3.5">
+    <li className="hub-card flex items-start gap-2 p-4">
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="font-bold">{expense.name || expense.category_name}</span>
         {expense.name ? (
@@ -32,7 +32,7 @@ export function HouseholdExpenseRow({ expense }: { expense: HouseholdExpense }) 
         ) : null}
         <span className="text-xs tracking-wide text-text-muted">{expense.occurred_on}</span>
       </div>
-      <div className="flex flex-none flex-col items-end gap-1.5">
+      <div className="flex flex-none flex-col items-end gap-2">
         <MoneyDisplay
           amountMinor={expense.amount_minor}
           currency={expense.currency}

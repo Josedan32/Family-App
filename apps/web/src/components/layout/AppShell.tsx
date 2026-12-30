@@ -19,7 +19,7 @@ export function AppShell({
     <div className="flex h-[100dvh] overflow-hidden">
       <Sidebar user={user} />
       <main className="app-main scroll-area mx-auto w-full max-w-content px-4 pb-24 pt-4 md:px-6 md:pb-6">
-        <div className="mb-4 flex items-center justify-between gap-3 md:hidden">
+        <div className="mb-4 flex items-center justify-between gap-2 md:hidden">
           {user.personal_hub_enabled ? <SpaceSwitcher /> : <span />}
           <ProfileLink user={user} />
         </div>

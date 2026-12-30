@@ -12,7 +12,7 @@ export function PotBalanceCard({
   currency: string;
 }) {
   return (
-    <div className="flex flex-col gap-1 rounded-2xl border border-brand bg-surface p-4">
+    <div className="hub-card flex flex-col gap-1 border-brand p-4">
       <span className="text-sm font-semibold text-brand">Pozo del hogar</span>
       <MoneyDisplay
         amountMinor={balanceMinor}
