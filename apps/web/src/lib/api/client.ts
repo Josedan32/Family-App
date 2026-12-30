@@ -8,7 +8,11 @@ import { ApiError, toProblem } from "./errors";
 export async function clientFetch<T>(
   path: string,
   init?: RequestInit,
-  options?: { quietOn?: string[] },
+  options?: {
+    quietOn?: string[];
+    /** No toast at all: for what loads without anyone asking. */
+    quiet?: boolean;
+  },
 ): Promise<T> {
   const response = await fetch(`/api/proxy${path}`, {
     ...init,
@@ -22,7 +26,7 @@ export async function clientFetch<T>(
     const problem = toProblem(body, response.status);
     // A toast fires for every failed request so a failure is never silent,
     // unless the caller renders its own explanation for that problem type.
-    if (!options?.quietOn?.includes(problem.type)) {
+    if (!options?.quiet && !options?.quietOn?.includes(problem.type)) {
       pushToast({ message: problem.title, type: "danger" });
     }
     throw new ApiError(problem);

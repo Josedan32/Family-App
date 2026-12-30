@@ -105,6 +105,7 @@ export function BudgetsCard({
 
   return (
     <Panel
+      id="presupuestos"
       title="Presupuestos"
       note={attention(active)}
       loading={!overview}
