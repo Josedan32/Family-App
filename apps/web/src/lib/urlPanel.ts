@@ -7,7 +7,7 @@ import { useEffect, useRef } from "react";
 const OPENED_HERE = "fhPanel";
 
 /** Every panel that lives in the address. Only one at a time. */
-const PANELS = ["ver", "registrar"];
+const PANELS = ["ver", "registrar", "avisos"];
 
 /** This page's address with some parameters changed; `null` takes one away. */
 export function addressWith(changes: Record<string, string | null>): string {
