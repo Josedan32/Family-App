@@ -28,8 +28,8 @@ export function EffortSlider({
         </span>
       </div>
 
-      {/* Ten bars of increasing height, not a numeric field — the height IS
-          the message, the number underneath only confirms it. */}
+      {/* Two rows of five: ten in a row left the last three off a phone. They
+          fill up to the chosen one, so how much is filled is the message. */}
       <div
         role="slider"
         aria-label="Puntos de esfuerzo"
@@ -42,7 +42,7 @@ export function EffortSlider({
           if (event.key === "ArrowRight" || event.key === "ArrowUp") set(value + 1);
           if (event.key === "ArrowLeft" || event.key === "ArrowDown") set(value - 1);
         }}
-        className="flex h-16 items-end gap-[5px]"
+        className="grid grid-cols-5 gap-2"
       >
         {POINTS.map((points) => (
           <button
@@ -51,11 +51,14 @@ export function EffortSlider({
             disabled={disabled}
             aria-label={`${points} punto${points === 1 ? "" : "s"} de esfuerzo`}
             onClick={() => set(points)}
-            style={{ height: `${18 + points * 8.2}%` }}
-            className={`flex-1 rounded-md ${
-              points <= value ? "bg-brand" : "border border-border bg-surface-sunken"
+            className={`tabular rounded-xl border text-sm font-semibold ${
+              points <= value
+                ? "border-brand bg-brand text-brand-contrast"
+                : "border-border bg-surface text-text-muted"
             } ${disabled ? "" : "active:opacity-80"}`}
-          />
+          >
+            {points}
+          </button>
         ))}
       </div>
 

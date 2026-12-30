@@ -6,7 +6,7 @@ import { EffortSlider } from "../chores/EffortSlider";
 describe("EffortSlider", () => {
   it("shows the current value out of ten", () => {
     render(<EffortSlider value={5} />);
-    expect(screen.getByText("5")).toBeInTheDocument();
+    expect(screen.getByText("5", { selector: "span" })).toBeInTheDocument();
     expect(screen.getByText("de 10")).toBeInTheDocument();
   });
 
