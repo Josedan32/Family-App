@@ -1,7 +1,9 @@
+import base64
 from datetime import date
+from typing import NamedTuple
 from uuid import UUID
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, literal, select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from family_api.db.models.household import HouseholdMember
@@ -20,6 +22,34 @@ class RecurrenceWithoutFrequencyError(DomainError):
 
 class CategoryKindMismatchError(Exception):
     """Raised as a 422 by the router. INV-D-04."""
+
+
+class MalformedCursorError(Exception):
+    """Raised as a 422 by the router."""
+
+
+class Position(NamedTuple):
+    """A place in the ledger. It still means something once its row is gone."""
+
+    occurred_on: date
+    transaction_id: UUID
+
+
+def encode_cursor(position: Position) -> str:
+    plain = f"{position.occurred_on.isoformat()}|{position.transaction_id}"
+    return base64.urlsafe_b64encode(plain.encode()).decode()
+
+
+def decode_cursor(cursor: str) -> Position:
+    try:
+        day, _, transaction_id = base64.urlsafe_b64decode(cursor).decode().partition("|")
+        position = Position(date.fromisoformat(day), UUID(transaction_id))
+    except ValueError:
+        raise MalformedCursorError from None
+    # The parsers above forgive a lot; only what we issued is a cursor.
+    if encode_cursor(position) != cursor:
+        raise MalformedCursorError
+    return position
 
 
 async def _resolve_categories(
@@ -93,7 +123,9 @@ async def list_transactions(
     end: date,
     category_id: UUID | None = None,
     limit: int = 50,
+    after: Position | None = None,
 ) -> list[tuple[Transaction, list[tuple[UUID, str]]]]:
+    """Newest first. `after` resumes right behind a position already delivered."""
     stmt = select(Transaction.id).where(
         Transaction.household_id == household_id,
         Transaction.member_id == member_id,
@@ -110,6 +142,11 @@ async def list_transactions(
                     TransactionCategory.category_id == category_id
                 )
             )
+        )
+    if after is not None:
+        stmt = stmt.where(
+            tuple_(Transaction.occurred_on, Transaction.id)
+            < tuple_(literal(after.occurred_on), literal(after.transaction_id))
         )
     stmt = stmt.order_by(Transaction.occurred_on.desc(), Transaction.id.desc()).limit(limit)
     ids = list(await session.scalars(stmt))
