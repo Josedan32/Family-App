@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { Assignment } from "@/components/chores/AssignmentRow";
 import { EffortBalanceBar, type BalanceRow } from "@/components/chores/EffortBalanceBar";
 import { Card } from "@/components/ui/Card";
-import { IconClock, IconSettings } from "@/components/ui/Icons";
+import { IconCalendarX, IconListChecks, IconSettings } from "@/components/ui/Icons";
 import { ApiError } from "@/lib/api/errors";
 import { pageFetch } from "@/lib/api/server";
 import { todayIn } from "@/lib/dates";
@@ -91,7 +91,7 @@ export default async function TareasPage() {
       <Link href="/ajustes/ausencias">
         <Card className="flex items-center gap-3">
           <span aria-hidden="true" className="flex-none text-brand">
-            <IconClock />
+            <IconCalendarX />
           </span>
           <div className="min-w-0 flex-1">
             <p className="font-semibold">Marcar ausencia</p>
@@ -116,7 +116,7 @@ export default async function TareasPage() {
       ) : (
         <div className="flex flex-col items-center gap-3 py-12 text-center">
           <span className="text-4xl text-text-muted" aria-hidden="true">
-            <IconClock />
+            <IconListChecks />
           </span>
           <p className="text-lg font-bold">No hay un ciclo activo</p>
           <p className="max-w-xs text-sm text-text-muted">

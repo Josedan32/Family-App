@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 
-import { IconCircleFilled, IconDiamondFilled, IconWallet } from "@/components/ui/Icons";
+import { IconHandCoins, IconPiggyBank, IconWallet } from "@/components/ui/Icons";
 import { useLocate } from "@/lib/useLocate";
 
 export const HUB_TABS = [
   { id: "finances", href: "/personal/finanzas", label: "Finanzas", Icon: IconWallet },
-  { id: "savings", href: "/finanzas?tab=savings", label: "Ahorros", Icon: IconDiamondFilled },
-  { id: "debts", href: "/finanzas?tab=debts", label: "Deudas", Icon: IconCircleFilled },
+  { id: "savings", href: "/finanzas?tab=savings", label: "Ahorros", Icon: IconPiggyBank },
+  { id: "debts", href: "/finanzas?tab=debts", label: "Deudas", Icon: IconHandCoins },
 ] as const;
 
 /** In the header from `md` up. */
@@ -27,7 +27,7 @@ export function HubTabs() {
               active ? "bg-brand-tint text-brand" : "text-text-muted"
             }`}
           >
-            <Icon />
+            <Icon filled={active} />
             {label}
           </Link>
         );
@@ -56,7 +56,7 @@ export function HubBottomBar() {
                   active ? "text-brand" : "text-text-muted"
                 }`}
               >
-                <Icon className="text-lg" />
+                <Icon filled={active} className="text-[1.375rem]" />
                 {label}
               </Link>
             </li>

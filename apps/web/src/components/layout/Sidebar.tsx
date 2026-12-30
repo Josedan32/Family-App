@@ -52,7 +52,7 @@ export function Sidebar({ user }: { user: CurrentUser }) {
                   active ? "bg-surface-sunken text-brand" : "text-text-muted"
                 }`}
               >
-                <tab.Icon />
+                <tab.Icon filled={active} />
                 {tab.label}
               </Link>
             </li>

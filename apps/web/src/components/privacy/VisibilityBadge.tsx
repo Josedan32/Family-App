@@ -1,4 +1,4 @@
-import { IconEye, IconEyeHalf, IconLock } from "@/components/ui/Icons";
+import { IconEye, IconEyeClosed, IconLock } from "@/components/ui/Icons";
 
 export type Level = "private" | "summary" | "public";
 
@@ -7,7 +7,7 @@ const CONFIG: Record<
   { label: string; Icon: typeof IconLock; className: string }
 > = {
   private: { label: "Privado", Icon: IconLock, className: "text-private" },
-  summary: { label: "Resumen", Icon: IconEyeHalf, className: "text-text-muted" },
+  summary: { label: "Resumen", Icon: IconEyeClosed, className: "text-text-muted" },
   public: { label: "Público", Icon: IconEye, className: "text-brand" },
 };
 
