@@ -146,6 +146,23 @@ backstop against a concurrent over-redemption.
 | `session_id` | `UUID NULL` | Shared by every token descended from one login. Empty on tokens older than migration `0031` until first renewed. |
 | `rotated_at` | `TIMESTAMPTZ NULL` | First rotation only. Starts the 30 s grace period. |
 
+### `password_reset_tokens`
+
+One row per recovery link sent. Rows are kept after use: the limits of 3 links
+per hour and 5 per day count them.
+
+| Column | Type | Notes |
+| ------ | ---- | ----- |
+| `id` | `UUID PK` | |
+| `user_id` | `UUID NOT NULL REFERENCES users ON DELETE CASCADE` | |
+| `token_hash` | `TEXT NOT NULL UNIQUE` | SHA-256 of the token. The raw value only exists in the email. |
+| `created_at` | `TIMESTAMPTZ NOT NULL DEFAULT now()` | |
+| `expires_at` | `TIMESTAMPTZ NOT NULL` | 30 minutes after creation. |
+| `used_at` | `TIMESTAMPTZ NULL` | Set when the link is used, and when a password change cancels it. |
+
+Index `(user_id, created_at)`. Requesting and using a link both lock the
+user's row first, as every password change does.
+
 ---
 
 ## 5. Personal finance
@@ -618,6 +635,7 @@ Alembic revisions, in dependency order. One concern per revision.
 18. Backfill legacy `credit_card` debts into `credit_cards`, then drop `credit_card` from `debt_creditor_type` — Phase 1
 19. `users.personal_hub_enabled`
 20. `category_budgets`
+21. `password_reset_tokens`
 
 Every revision must have a working `downgrade()`. Every revision is applied and
 rolled back once in CI against an empty database before it is considered done.
