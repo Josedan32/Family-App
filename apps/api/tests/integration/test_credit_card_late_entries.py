@@ -99,7 +99,7 @@ async def test_a_late_purchase_is_locked_once_its_cycle_closes(
 
 
 @pytest.mark.asyncio
-async def test_a_late_payment_reduces_the_open_cycle(
+async def test_a_late_payment_reduces_what_is_left_of_the_statement(
     db_session: AsyncSession, make_user
 ) -> None:
     member, card = await _card(db_session, make_user)
@@ -112,9 +112,11 @@ async def test_a_late_payment_reduces_the_open_cycle(
 
     assert payment.paid_on == date(2026, 1, 12)
     assert payment.counts_on == date(2026, 1, 16)
-    assert await cards.current_cycle_balance(db_session, card, date(2026, 1, 20)) == 70_000
+    assert await cards.outstanding_minor(db_session, card, date(2026, 1, 20)) == 70_000
+    assert await cards.current_cycle_balance(db_session, card, date(2026, 1, 20)) == 0
     await cards.delete_payment(db_session, member, card.id, payment.id)
-    assert await cards.current_cycle_balance(db_session, card, date(2026, 1, 20)) == 100_000
+    assert await cards.outstanding_minor(db_session, card, date(2026, 1, 20)) == 100_000
+    assert await cards.current_cycle_balance(db_session, card, date(2026, 1, 20)) == 0
 
 
 @pytest.mark.asyncio

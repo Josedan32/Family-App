@@ -405,13 +405,8 @@ async def _card_response(
     session: AsyncSession, member: HouseholdMember, card: CreditCard
 ) -> CreditCardResponse:
     today = today_in(await _timezone(session, member.household_id))
-    await credit_card_service.ensure_statements_current(session, card, today)
-    outstanding = await credit_card_service.outstanding_minor(session, card.id)
-    current_cycle = await credit_card_service.current_cycle_balance(session, card, today)
-    last = await credit_card_service.latest_statement(session, card.id)
-    return credit_card_response(
-        card, outstanding, current_cycle, last, await _currency(session, member.household_id)
-    )
+    figures = await credit_card_service.card_figures(session, card, today)
+    return credit_card_response(card, figures, await _currency(session, member.household_id))
 
 
 @router.get("/credit-cards")

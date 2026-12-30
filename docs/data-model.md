@@ -591,6 +591,31 @@ A revolving debt with a statement cycle. Deliberately **not** a row in `debts`
 - **Frozen at generation, never updated or regenerated** (INV-D-14). A
   purchase or payment already folded into a generated statement cannot be
   deleted (INV-D-15).
+- `interest_charged_minor` is the monthly rate on
+  `min(opening - previous interest, opening - paid on time)`, never below 0.
+  *Previous interest* is what the previous statement charged. *Paid on time* is
+  the sum of the payments counting in this cycle whose `paid_on` is on or
+  before the previous statement's `payment_due_on`, whenever they were
+  recorded. A statement paid in full and on time charges nothing.
+- `opening_balance_minor` includes the interest of every earlier statement and
+  only the latest one is deducted, so older unpaid interest still accrues.
+
+### Derived card figures
+
+Never stored. `card_figures` in `services/credit_cards.py` computes them all,
+for every endpoint. *Paid* is the payments whose `counts_on` falls after the
+latest statement's `cycle_ends_on` and up to today.
+
+| Figure | Rule (each at least 0) |
+| ------ | ---- |
+| `outstanding_minor` | Latest statement's `closing_balance_minor` − paid. |
+| `remaining_minimum_minor` | Latest statement's `minimum_payment_minor` − paid. |
+| `current_cycle_balance_minor` | Purchases and installments fallen due in the open cycle, minus what was paid over the statement's balance. |
+| `deferred_minor` | For each installment purchase, `amount_minor` × installments not fallen due ÷ `installments_total`, rounded down. |
+| `available_minor` | `credit_limit_minor` − (outstanding + open cycle + deferred). |
+
+`credit_used_ratio` is that same sum over the limit, and can exceed 1. Before
+the first statement its balance and minimum are 0.
 
 ### `category_budgets`
 

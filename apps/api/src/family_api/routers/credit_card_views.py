@@ -6,6 +6,7 @@ through here, mirroring routers/debt_views.py.
 
 from family_api.db.models.credit_card import CreditCard, CreditCardStatement
 from family_api.schemas.credit_card import CreditCardResponse, CreditCardStatementResponse
+from family_api.services.credit_cards import CardFigures
 
 
 def statement_response(statement: CreditCardStatement) -> CreditCardStatementResponse:
@@ -25,12 +26,10 @@ def statement_response(statement: CreditCardStatement) -> CreditCardStatementRes
 
 
 def credit_card_response(
-    card: CreditCard,
-    outstanding_minor: int,
-    current_cycle_balance_minor: int,
-    latest_statement: CreditCardStatement | None,
-    currency: str,
+    card: CreditCard, figures: CardFigures, currency: str
 ) -> CreditCardResponse:
+    balance = figures.balance
+    latest_statement = figures.latest_statement
     return CreditCardResponse(
         id=card.id, nickname=card.nickname, bank_label=card.bank_label,
         credit_limit_minor=card.credit_limit_minor,
@@ -39,12 +38,13 @@ def credit_card_response(
         minimum_payment_floor_minor=card.minimum_payment_floor_minor,
         statement_cutoff_day=card.statement_cutoff_day,
         payment_due_days=card.payment_due_days, status=card.status, currency=currency,
-        outstanding_minor=outstanding_minor,
-        current_cycle_balance_minor=current_cycle_balance_minor,
+        outstanding_minor=balance.outstanding_minor,
+        remaining_minimum_minor=balance.remaining_minimum_minor,
+        current_cycle_balance_minor=balance.current_cycle_balance_minor,
+        deferred_minor=balance.deferred_minor,
+        available_minor=balance.available_minor,
         credit_used_ratio=(
-            (outstanding_minor + current_cycle_balance_minor) / card.credit_limit_minor
-            if card.credit_limit_minor
-            else 0.0
+            balance.used_minor / card.credit_limit_minor if card.credit_limit_minor else 0.0
         ),
         latest_statement=statement_response(latest_statement) if latest_statement else None,
     )

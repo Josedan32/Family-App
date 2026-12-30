@@ -6,6 +6,7 @@ path that touches a card, exactly like `debt_figures` is recomputed on every
 read of a debt — nothing here is a background job.
 """
 
+from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Decimal
 from uuid import UUID
@@ -26,7 +27,10 @@ from family_api.errors import DomainError, NotFoundError
 from family_api.ids import new_id
 from family_api.periods import today_in
 from family_api.services.credit_card_statements import (
+    BalanceFigures,
+    compute_balance,
     compute_statement,
+    deferred_capital,
     installment_due_in_cycle,
     next_cutoff_on_or_after,
 )
@@ -186,6 +190,52 @@ def _installments_due(
     return total
 
 
+def _deferred(installment_purchases: list[CreditCardPurchase], today: date) -> int:
+    total = 0
+    for p in installment_purchases:
+        assert p.installments_total is not None
+        assert p.first_installment_on is not None
+        total += deferred_capital(
+            amount_minor=p.amount_minor,
+            installments_total=p.installments_total,
+            first_installment_on=p.first_installment_on,
+            counts_on=p.counted_on,
+            today=today,
+        )
+    return total
+
+
+async def _cash_purchases(
+    session: AsyncSession, card_id: UUID, starts_on: date, ends_on: date
+) -> int:
+    total = await session.scalar(
+        select(func.coalesce(func.sum(CreditCardPurchase.amount_minor), 0)).where(
+            CreditCardPurchase.card_id == card_id,
+            CreditCardPurchase.installments_total.is_(None),
+            _PURCHASE_COUNTS_ON.between(starts_on, ends_on),
+        )
+    )
+    return int(total or 0)
+
+
+async def _payments(
+    session: AsyncSession,
+    card_id: UUID,
+    starts_on: date,
+    ends_on: date,
+    paid_by: date | None = None,
+) -> int:
+    """Payments counting between two dates; with `paid_by`, only those really
+    made on or before that day, whenever they were recorded."""
+    query = select(func.coalesce(func.sum(CreditCardPayment.amount_minor), 0)).where(
+        CreditCardPayment.card_id == card_id,
+        _PAYMENT_COUNTS_ON.between(starts_on, ends_on),
+    )
+    if paid_by is not None:
+        query = query.where(CreditCardPayment.paid_on <= paid_by)
+    return int(await session.scalar(query) or 0)
+
+
 async def ensure_statements_current(
     session: AsyncSession, card: CreditCard, today: date
 ) -> list[CreditCardStatement]:
@@ -209,38 +259,34 @@ async def ensure_statements_current(
         if cycle_end >= today:
             break
 
-        purchases_total = await session.scalar(
-            select(func.coalesce(func.sum(CreditCardPurchase.amount_minor), 0)).where(
-                CreditCardPurchase.card_id == card.id,
-                CreditCardPurchase.installments_total.is_(None),
-                _PURCHASE_COUNTS_ON.between(cycle_start, cycle_end),
-            )
-        )
-        payments_total = await session.scalar(
-            select(func.coalesce(func.sum(CreditCardPayment.amount_minor), 0)).where(
-                CreditCardPayment.card_id == card.id,
-                _PAYMENT_COUNTS_ON.between(cycle_start, cycle_end),
-            )
+        purchases_total = await _cash_purchases(session, card.id, cycle_start, cycle_end)
+        payments_total = await _payments(session, card.id, cycle_start, cycle_end)
+        paid_on_time = (
+            await _payments(session, card.id, cycle_start, cycle_end, last.payment_due_on)
+            if last
+            else 0
         )
         installments_due = _installments_due(installment_purchases, cycle_start, cycle_end)
 
         figures = compute_statement(
             opening_balance_minor=opening_balance,
-            purchases_total_minor=int(purchases_total or 0),
+            purchases_total_minor=purchases_total,
             installments_due_minor=installments_due,
-            payments_total_minor=int(payments_total or 0),
+            payments_total_minor=payments_total,
             interest_rate_monthly_pct=Decimal(str(card.interest_rate_monthly_pct)),
             minimum_payment_pct=Decimal(str(card.minimum_payment_pct)),
             minimum_payment_floor_minor=card.minimum_payment_floor_minor,
+            previous_interest_minor=last.interest_charged_minor if last else 0,
+            paid_on_time_minor=paid_on_time,
         )
         statement = CreditCardStatement(
             id=new_id(), household_id=card.household_id, card_id=card.id,
             cycle_starts_on=cycle_start, cycle_ends_on=cycle_end,
             opening_balance_minor=opening_balance,
-            purchases_total_minor=int(purchases_total or 0),
+            purchases_total_minor=purchases_total,
             installments_due_minor=installments_due,
             interest_charged_minor=figures.interest_charged_minor,
-            payments_total_minor=int(payments_total or 0),
+            payments_total_minor=payments_total,
             closing_balance_minor=figures.closing_balance_minor,
             minimum_payment_minor=figures.minimum_payment_minor,
             payment_due_on=cycle_end + timedelta(days=card.payment_due_days),
@@ -249,6 +295,7 @@ async def ensure_statements_current(
         await session.flush()
         generated.append(statement)
 
+        last = statement
         opening_balance = figures.closing_balance_minor
         cycle_start = cycle_end + timedelta(days=1)
 
@@ -257,47 +304,53 @@ async def ensure_statements_current(
     return generated
 
 
-async def outstanding_minor(session: AsyncSession, card_id: UUID) -> int:
-    last = await latest_statement(session, card_id)
-    return last.closing_balance_minor if last else 0
+@dataclass(frozen=True)
+class CardFigures:
+    balance: BalanceFigures
+    latest_statement: CreditCardStatement | None
+
+
+async def card_figures(session: AsyncSession, card: CreditCard, today: date) -> CardFigures:
+    """Every derived figure of a card, for every endpoint that shows one.
+
+    The open cycle is counted exactly as `ensure_statements_current` will
+    close it: cash purchases in full, installment plans only for what is due.
+    What is not due yet is deferred, so no peso is counted twice."""
+    await ensure_statements_current(session, card, today)
+    last = await latest_statement(session, card.id)
+    cycle_start = await _open_cycle_start(session, card, last)
+    installment_purchases = await _all_installment_purchases(session, card.id)
+    open_charges = await _cash_purchases(
+        session, card.id, cycle_start, today
+    ) + _installments_due(installment_purchases, cycle_start, today)
+    balance = compute_balance(
+        credit_limit_minor=card.credit_limit_minor,
+        statement_balance_minor=last.closing_balance_minor if last else 0,
+        minimum_payment_minor=last.minimum_payment_minor if last else 0,
+        paid_minor=await _payments(session, card.id, cycle_start, today),
+        open_charges_minor=open_charges,
+        deferred_minor=_deferred(installment_purchases, today),
+    )
+    return CardFigures(balance=balance, latest_statement=last)
+
+
+async def outstanding_minor(session: AsyncSession, card: CreditCard, today: date) -> int:
+    """What is left to pay of the latest statement (FR-M2-30)."""
+    return (await card_figures(session, card, today)).balance.outstanding_minor
 
 
 async def current_cycle_balance(session: AsyncSession, card: CreditCard, today: date) -> int:
-    """Provisional running total for the not-yet-closed cycle. Never used in
-    any visibility summary or debt total (FR-M2-30) — display only.
-
-    Counts the open cycle exactly as `ensure_statements_current` will close
-    it: cash purchases in full, installment plans only for what is due."""
-    last = await latest_statement(session, card.id)
-    cycle_start = await _open_cycle_start(session, card, last)
-    opening = last.closing_balance_minor if last else 0
-    purchases = await session.scalar(
-        select(func.coalesce(func.sum(CreditCardPurchase.amount_minor), 0)).where(
-            CreditCardPurchase.card_id == card.id,
-            CreditCardPurchase.installments_total.is_(None),
-            _PURCHASE_COUNTS_ON.between(cycle_start, today),
-        )
-    )
-    payments = await session.scalar(
-        select(func.coalesce(func.sum(CreditCardPayment.amount_minor), 0)).where(
-            CreditCardPayment.card_id == card.id,
-            _PAYMENT_COUNTS_ON.between(cycle_start, today),
-        )
-    )
-    installments_due = _installments_due(
-        await _all_installment_purchases(session, card.id), cycle_start, today
-    )
-    return max(opening + int(purchases or 0) + installments_due - int(payments or 0), 0)
+    """What the not-yet-closed cycle adds. Never used in any visibility
+    summary or debt total (FR-M2-30) — display only."""
+    return (await card_figures(session, card, today)).balance.current_cycle_balance_minor
 
 
 async def total_outstanding(session: AsyncSession, member_id: UUID) -> int:
-    cards = await list_cards(session, member_id)
     total = 0
-    for card in cards:
-        await ensure_statements_current(
+    for card in await list_cards(session, member_id):
+        total += await outstanding_minor(
             session, card, await _today(session, card.household_id)
         )
-        total += await outstanding_minor(session, card.id)
     return total
 
 
