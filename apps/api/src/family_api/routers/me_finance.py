@@ -51,7 +51,11 @@ from family_api.services import finance_summary as finance_summary_service
 from family_api.services import savings as savings_service
 from family_api.services import transactions as transaction_service
 from family_api.services.members import CurrentMember
-from family_api.services.transactions import CategoryKindMismatchError
+from family_api.services.transactions import (
+    CategoryKindMismatchError,
+    MalformedCursorError,
+    Position,
+)
 
 router = APIRouter(prefix="/me", tags=["own-finance"])
 SessionDep = Annotated[AsyncSession, Depends(get_session)]
@@ -77,12 +81,23 @@ async def list_transactions(
     period: str | None = None,
     category_id: UUID | None = None,
     limit: int = 50,
+    cursor: str | None = None,
 ) -> TransactionListResponse:
+    try:
+        after = None if cursor is None else transaction_service.decode_cursor(cursor)
+    except MalformedCursorError:
+        raise HTTPException(status_code=422, detail="Malformed cursor") from None
+    page = min(limit, 200)
     start, end = parse_period(period, await _timezone(session, member.household_id))
     currency = await _currency(session, member.household_id)
     rows = await transaction_service.list_transactions(
-        session, member.id, member.household_id, kind, start, end, category_id, min(limit, 200)
+        session, member.id, member.household_id, kind, start, end, category_id,
+        page + 1, after,
     )
+    # The extra row only tells whether there is more.
+    more = len(rows) > page
+    rows = rows[:page]
+    last = rows[-1][0] if more and rows else None
     return TransactionListResponse(
         items=[
             TransactionResponse(
@@ -95,7 +110,11 @@ async def list_transactions(
             )
             for t, categories in rows
         ],
-        next_cursor=None,
+        next_cursor=(
+            None
+            if last is None
+            else transaction_service.encode_cursor(Position(last.occurred_on, last.id))
+        ),
     )
 
 
