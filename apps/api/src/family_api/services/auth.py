@@ -67,6 +67,12 @@ async def login(session: AsyncSession, email: str, password: str) -> TokenPair:
     if user is None or not verify_password(password, user.password_hash):
         # Identical for unknown email and wrong password (H-08).
         raise InvalidCredentialsError
+    # Locked only now, so wrong guesses never hold the owner's row. A password
+    # change that finished meanwhile closed every session: do not open another.
+    checked_hash = user.password_hash
+    user = await lock_user(session, user.id)
+    if user.password_hash != checked_hash:
+        raise InvalidCredentialsError
     return await _issue_pair(session, user.id, new_id())
 
 
