@@ -125,12 +125,15 @@ export function PaymentPanel({
   today,
   onPay,
   onBuy,
+  onOpening,
   onCompare,
 }: {
   card: CreditCard;
   today: string;
   onPay?: () => void;
   onBuy?: () => void;
+  /** Adds what was owed before the card was here. */
+  onOpening?: () => void;
   onCompare?: () => void;
 }) {
   const statement = card.latest_statement;
@@ -178,6 +181,15 @@ export function PaymentPanel({
             Agregar compra
           </Button>
         </div>
+      ) : null}
+      {!statement && onOpening ? (
+        <button
+          type="button"
+          onClick={onOpening}
+          className="hub-press -my-1 min-h-11 text-sm font-semibold text-brand"
+        >
+          ¿Ya debías algo? Agrégalo
+        </button>
       ) : null}
       {statement ? (
         <div className="flex flex-col divide-y divide-border border-t border-border [&>*]:py-1">

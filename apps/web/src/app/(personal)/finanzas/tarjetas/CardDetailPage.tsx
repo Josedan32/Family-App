@@ -10,6 +10,7 @@ import {
   StatementsTab,
 } from "@/components/creditCards/ActivityLists";
 import { BilledSheet } from "@/components/creditCards/BilledSheet";
+import { ConfirmSheet } from "@/components/creditCards/ConfirmSheet";
 import { PaymentForm } from "@/components/creditCards/PaymentForm";
 import { PurchaseForm } from "@/components/creditCards/PurchaseForm";
 import { StandingPill } from "@/components/creditCards/StandingPill";
@@ -20,7 +21,7 @@ import { Tabs } from "@/components/ui/Tabs";
 import { clientFetch } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import type { CreditCardDetail, CreditCardStatement } from "@/lib/creditCards";
-import { formatDayMonthYear, todayLocal } from "@/lib/dates";
+import { formatDayMonth, formatDayMonthYear, todayLocal } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
 import { pushToast } from "@/lib/toast";
 
@@ -37,11 +38,15 @@ type Billed = {
   statement: CreditCardStatement;
 };
 
+/** What the member is being asked about before it goes. */
+type Deleting = { kind: "purchase" | "payment"; id: string; title: string; amountMinor: number };
+
 export function CardDetailPage({ id }: { id: string }) {
   const today = todayLocal();
   const queryClient = useQueryClient();
   const [tab, setTab] = useState<TabId>("purchases");
   const [sheet, setSheet] = useState<"purchase" | "payment" | null>(null);
+  const [deleting, setDeleting] = useState<Deleting | null>(null);
   const [billed, setBilled] = useState<Billed | null>(null);
 
   const card = useQuery({
@@ -146,6 +151,21 @@ export function CardDetailPage({ id }: { id: string }) {
   const data = card.data;
   const editable = data.status !== "cancelled";
   const closeSheet = () => setSheet(null);
+  const askPurchase = (purchaseId: string) => {
+    const purchase = data.purchases.find((p) => p.id === purchaseId);
+    if (!purchase) return;
+    setDeleting({
+      kind: "purchase", id: purchaseId, title: purchase.description, amountMinor: purchase.amount_minor,
+    });
+  };
+  const askPayment = (paymentId: string) => {
+    const payment = data.payments.find((p) => p.id === paymentId);
+    if (!payment) return;
+    setDeleting({
+      kind: "payment", id: paymentId, title: `Pago del ${formatDayMonth(payment.paid_on)}`,
+      amountMinor: payment.amount_minor,
+    });
+  };
   const listProps = { card: data, today, editable };
 
   return (
@@ -176,9 +196,9 @@ export function CardDetailPage({ id }: { id: string }) {
 
       <div role="tabpanel">
         {tab === "purchases" ? (
-          <PurchasesTab {...listProps} onDelete={(pid) => removePurchase.mutate(pid)} />
+          <PurchasesTab {...listProps} onDelete={askPurchase} />
         ) : tab === "payments" ? (
-          <PaymentsTab {...listProps} onDelete={(pid) => removePayment.mutate(pid)} />
+          <PaymentsTab {...listProps} onDelete={askPayment} />
         ) : (
           <div className="flex flex-col gap-3">
             <StatementsTab card={data} today={today} />
@@ -205,7 +225,7 @@ export function CardDetailPage({ id }: { id: string }) {
       ) : null}
 
       {sheet === "purchase" ? (
-        <Sheet open onClose={closeSheet} title="Registrar compra">
+        <Sheet open onClose={closeSheet} title="Agregar a la tarjeta">
           <PurchaseForm card={data} onDone={closeSheet} />
         </Sheet>
       ) : null}
@@ -213,6 +233,24 @@ export function CardDetailPage({ id }: { id: string }) {
         <Sheet open onClose={closeSheet} title="Registrar pago">
           <PaymentForm card={data} onDone={closeSheet} />
         </Sheet>
+      ) : null}
+
+      {deleting ? (
+        <ConfirmSheet
+          title={deleting.kind === "purchase" ? "¿Borrar esta compra?" : "¿Borrar este pago?"}
+          confirmLabel="Sí, borrar"
+          onClose={() => setDeleting(null)}
+          onConfirm={() => {
+            setDeleting(null);
+            if (deleting.kind === "purchase") removePurchase.mutate(deleting.id);
+            else removePayment.mutate(deleting.id);
+          }}
+        >
+          <p>
+            {deleting.title}, {formatMoney(deleting.amountMinor, data.currency)}. No se puede
+            deshacer.
+          </p>
+        </ConfirmSheet>
       ) : null}
 
       {billed ? (

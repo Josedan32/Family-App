@@ -106,7 +106,39 @@ afterEach(() => {
   clientFetch.mockReset();
 });
 
+/** Presses delete and accepts the question. */
+async function deleteAndConfirm(name: string | RegExp) {
+  fireEvent.click(await screen.findByRole("button", { name }));
+  fireEvent.click(
+    within(await screen.findByRole("dialog", { name: /^¿Borrar/ })).getByRole("button", {
+      name: "Sí, borrar",
+    }),
+  );
+}
+
 describe("CardDetailPage", () => {
+  it.each([
+    ["Compras", "Borrar compra Almacenes Éxito", "¿Borrar esta compra?", "Almacenes Éxito", "/purchases/p-open"],
+    ["Pagos", "Borrar pago del 20 sep", "¿Borrar este pago?", "Pago del 20 sep", "/payments/pay-open"],
+  ])("asks before deleting (%s)", async (tab, button, question, what, path) => {
+    const deletes = () => clientFetch.mock.calls.filter(([, init]) => init?.method === "DELETE");
+    respondWith({
+      ...detail,
+      payments: [{ id: "pay-open", amount_minor: 90_000, paid_on: "2026-09-20", counts_on: "2026-09-20", note: null }],
+    });
+    render(<Wrapped><CardDetailPage id="c1" /></Wrapped>);
+    fireEvent.click(await screen.findByRole("tab", { name: tab }));
+    fireEvent.click(screen.getByRole("button", { name: button }));
+    const dialog = screen.getByRole("dialog", { name: question });
+    expect(dialog).toHaveTextContent(what);
+    fireEvent.click(within(dialog).getByRole("button", { name: "No, volver" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(deletes()).toEqual([]);
+    await deleteAndConfirm(button);
+    await waitFor(() => expect(deletes()).toHaveLength(1));
+    expect(deletes()[0][0]).toBe(`/me/credit-cards/c1${path}`);
+  });
+
   it("lists open-cycle purchases as deletable and billed ones as locked", async () => {
     respondWith(detail);
     render(<Wrapped><CardDetailPage id="c1" /></Wrapped>);
@@ -139,7 +171,7 @@ describe("CardDetailPage", () => {
       "purchase_already_billed",
     );
     render(<Wrapped><CardDetailPage id="c1" /></Wrapped>);
-    fireEvent.click(await screen.findByRole("button", { name: "Borrar compra Tiquetes Medellín" }));
+    await deleteAndConfirm("Borrar compra Tiquetes Medellín");
     const dialog = await screen.findByRole("alertdialog");
     expect(dialog).toHaveTextContent("16 sep – 15 oct 2026");
   });
@@ -183,7 +215,7 @@ describe("CardDetailPage", () => {
   it("opens the billed sheet on the refetched statement that holds the entry", async () => {
     respondStale(detail, withOctStatement, "purchase_already_billed");
     render(<Wrapped><CardDetailPage id="c1" /></Wrapped>);
-    fireEvent.click(await screen.findByRole("button", { name: "Borrar compra Almacenes Éxito" }));
+    await deleteAndConfirm("Borrar compra Almacenes Éxito");
     const dialog = await screen.findByRole("alertdialog", { name: /ya está en un extracto cerrado/ });
     expect(dialog.textContent).toContain("16 sep – 15 oct 2026");
     expect(clientFetch).toHaveBeenCalledWith(
@@ -197,7 +229,7 @@ describe("CardDetailPage", () => {
     const cached = { ...detail, latest_statement: null, statements: [], outstanding_minor: 0, remaining_minimum_minor: 0 };
     respondStale(cached, withOctStatement, "purchase_already_billed");
     render(<Wrapped><CardDetailPage id="c1" /></Wrapped>);
-    fireEvent.click(await screen.findByRole("button", { name: "Borrar compra Almacenes Éxito" }));
+    await deleteAndConfirm("Borrar compra Almacenes Éxito");
     const dialog = await screen.findByRole("alertdialog");
     expect(dialog.textContent).toContain("16 sep – 15 oct 2026");
   });
@@ -207,7 +239,7 @@ describe("CardDetailPage", () => {
     const unsubscribe = subscribeToast((toast) => toasts.push(toast));
     respondStale(detail, detail, "purchase_already_billed");
     render(<Wrapped><CardDetailPage id="c1" /></Wrapped>);
-    fireEvent.click(await screen.findByRole("button", { name: "Borrar compra Almacenes Éxito" }));
+    await deleteAndConfirm("Borrar compra Almacenes Éxito");
     await waitFor(() => expect(toasts).toHaveLength(1));
     unsubscribe();
     expect(toasts[0]).toMatchObject({
@@ -226,7 +258,7 @@ describe("CardDetailPage", () => {
     render(<Wrapped><CardDetailPage id="c1" /></Wrapped>);
     await screen.findByText("Colchón Spring");
     fireEvent.click(screen.getByRole("tab", { name: "Pagos" }));
-    fireEvent.click(screen.getByRole("button", { name: /Borrar pago/ }));
+    await deleteAndConfirm(/Borrar pago/);
     expect(
       await screen.findByRole("alertdialog", { name: /Este pago ya está en un extracto cerrado/ }),
     ).toBeInTheDocument();
@@ -240,7 +272,7 @@ describe("CardDetailPage", () => {
   it("switches to statements from the billed sheet and closes it", async () => {
     respondStale(detail, withOctStatement, "purchase_already_billed");
     render(<Wrapped><CardDetailPage id="c1" /></Wrapped>);
-    fireEvent.click(await screen.findByRole("button", { name: "Borrar compra Almacenes Éxito" }));
+    await deleteAndConfirm("Borrar compra Almacenes Éxito");
     const dialog = await screen.findByRole("alertdialog");
     fireEvent.click(within(dialog).getByRole("button", { name: "Ver extracto" }));
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
@@ -295,7 +327,7 @@ describe("CardDetailPage", () => {
     respondWith(detail);
     render(<Wrapped><CardDetailPage id="c1" /></Wrapped>);
     fireEvent.click(await screen.findByRole("button", { name: "Registrar compra" }));
-    expect(await screen.findByRole("dialog", { name: "Registrar compra" })).toBeInTheDocument();
+    expect(await screen.findByRole("dialog", { name: "Agregar a la tarjeta" })).toBeInTheDocument();
   });
 
   it("shows a retryable error line when the card cannot be loaded", async () => {

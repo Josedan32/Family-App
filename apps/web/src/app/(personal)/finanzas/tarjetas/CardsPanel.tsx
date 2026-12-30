@@ -26,7 +26,10 @@ import { todayLocal } from "@/lib/dates";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 import { setViewMode, useViewMode } from "@/lib/viewMode";
 
-type OpenSheet = { kind: "new" | "purchase" | "payment" | "compare"; cardId?: string };
+type OpenSheet = {
+  kind: "new" | "purchase" | "opening" | "payment" | "compare";
+  cardId?: string;
+};
 
 export function CardsPanel() {
   const today = todayLocal();
@@ -119,6 +122,7 @@ export function CardsPanel() {
               today={today}
               onPay={() => setSheet({ kind: "payment", cardId: selected.id })}
               onBuy={() => setSheet({ kind: "purchase", cardId: selected.id })}
+              onOpening={() => setSheet({ kind: "opening", cardId: selected.id })}
               onCompare={() => setSheet({ kind: "compare", cardId: selected.id })}
             />
             <CreditPanel card={selected} />
@@ -137,9 +141,9 @@ export function CardsPanel() {
       <Sheet open={sheet?.kind === "new"} onClose={closeSheet} title="Nueva tarjeta de crédito">
         <CardForm onDone={closeSheet} />
       </Sheet>
-      {sheetCard && sheet?.kind === "purchase" ? (
-        <Sheet open onClose={closeSheet} title="Registrar compra">
-          <PurchaseForm card={sheetCard} onDone={closeSheet} />
+      {sheetCard && (sheet?.kind === "purchase" || sheet?.kind === "opening") ? (
+        <Sheet open onClose={closeSheet} title="Agregar a la tarjeta">
+          <PurchaseForm card={sheetCard} initialKind={sheet.kind} onDone={closeSheet} />
         </Sheet>
       ) : null}
       {sheetCard && sheet?.kind === "payment" ? (

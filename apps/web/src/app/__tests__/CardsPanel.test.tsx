@@ -113,6 +113,14 @@ describe("CardsPanel", () => {
     );
   });
 
+  it("starts a debt from before on a card with no statement yet", async () => {
+    respond([makeCard({ latest_statement: null, remaining_minimum_minor: 0 })]);
+    renderPanel();
+    fireEvent.click(await screen.findByRole("button", { name: "¿Ya debías algo? Agrégalo" }));
+    const dialog = screen.getByRole("dialog", { name: "Agregar a la tarjeta" });
+    expect(within(dialog).getByRole("radio", { name: "Deuda que ya tenía" })).toBeChecked();
+  });
+
   it("lists what is being paid in installments and how much is left", async () => {
     respond([base], makeDetail({
       purchases: [
@@ -178,7 +186,7 @@ describe("CardsPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Registrar pago" }));
     fireEvent.click(screen.getByRole("group", { name: "Mastercard Mercado" }));
     const dialog = screen.getByRole("dialog", { name: "Registrar pago" });
-    fireEvent.click(within(dialog).getByRole("button", { name: /Registrar pago|Guardar pago/ }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Guardar pago" }));
     await waitFor(() =>
       expect(clientFetch).toHaveBeenCalledWith(
         "/me/credit-cards/c1/payments",

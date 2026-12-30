@@ -1,6 +1,6 @@
 import type { components } from "@/lib/api/generated/schema";
 
-import { addDays, daysBetween, nextCutoffOn } from "./dates";
+import { daysBetween } from "./dates";
 import { formatMoney } from "./money";
 
 type Schemas = components["schemas"];
@@ -9,6 +9,7 @@ export type CreditCardDetail = Schemas["CreditCardDetailResponse"];
 export type CreditCardStatement = Schemas["CreditCardStatementResponse"];
 export type CreditCardPurchase = Schemas["CreditCardPurchaseResponse"];
 export type CreditCardPayment = Schemas["CreditCardPaymentResponse"];
+export type CreditCardQuote = Schemas["CreditCardQuoteResponse"];
 export type CreditCardSummary = Schemas["CreditCardSummaryResponse"];
 
 export type CardStanding = "cancelled" | "new" | "paid" | "overdue" | "due_soon" | "due";
@@ -88,22 +89,6 @@ export function bankDifference(
   const total = moneyGap(bank.totalMinor, statement.closing_balance_minor);
   if (total !== 0) return `El total de tu banco es ${versus(total)}`;
   return bank.dueOn === statement.payment_due_on ? null : "Mismo valor, con la fecha de tu banco.";
-}
-
-const later = (a: string, b: string) => (a > b ? a : b);
-
-/** The cutoff closing the cycle an entry of this date counts in. A date from a
- *  closed cycle counts in the open one: the one that starts after the latest
- *  statement or, before any, the one running today. */
-export function cutoffCounting(
-  card: Pick<CreditCard, "statement_cutoff_day" | "latest_statement">,
-  entryDate: string,
-  today: string,
-): string {
-  const openFrom = card.latest_statement
-    ? addDays(card.latest_statement.cycle_ends_on, 1)
-    : today;
-  return nextCutoffOn(card.statement_cutoff_day, later(entryDate, openFrom));
 }
 
 /** A purchase or payment that counts on or before the latest cutoff sits

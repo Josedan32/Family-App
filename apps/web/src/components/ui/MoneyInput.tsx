@@ -17,6 +17,7 @@ interface Props {
    * amounts are never signed, they just carry their module's color.
    */
   kind?: Kind;
+  helperText?: string;
   /** Feedback before submit, not only after a failed request. */
   error?: string;
   onBlur?: () => void;
@@ -38,6 +39,7 @@ export function MoneyInput({
   currency,
   required,
   kind,
+  helperText,
   error,
   onBlur,
   inputRef,
@@ -46,6 +48,7 @@ export function MoneyInput({
   const tone = kind ? TONE[kind] : "";
   const sign = kind ? (SIGN[kind] ?? "") : "";
   const errorId = error ? `${id}-error` : undefined;
+  const helperId = helperText ? `${id}-helper` : undefined;
 
   return (
     <div className="flex flex-col gap-1">
@@ -65,7 +68,7 @@ export function MoneyInput({
           inputMode="numeric"
           autoComplete="off"
           required={required}
-          aria-describedby={errorId}
+          aria-describedby={errorId ?? helperId}
           aria-invalid={error ? true : undefined}
           value={value === 0 ? "" : groupDigits(value, currency)}
           onChange={(event) => onChange(parseAmountInput(event.target.value))}
@@ -78,6 +81,10 @@ export function MoneyInput({
       {error ? (
         <span id={errorId} role="alert" className="text-xs font-medium text-danger">
           {error}
+        </span>
+      ) : helperText ? (
+        <span id={helperId} className="text-xs text-text-muted">
+          {helperText}
         </span>
       ) : null}
     </div>
