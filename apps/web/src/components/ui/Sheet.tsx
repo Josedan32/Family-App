@@ -9,6 +9,23 @@ const EXIT_MS = 300;
 /** The sheets on screen, the top one last: Escape is for that one alone. */
 const openSheets: object[] = [];
 
+const FOCUSABLE =
+  'a[href], button, input:not([type="hidden"]), select, textarea, summary, [tabindex="0"]';
+
+/** Keeps Tab going round inside the sheet: behind it, nothing can be used. */
+function holdTab(event: KeyboardEvent, sheet: HTMLElement) {
+  const stops = [...sheet.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
+    // checkVisibility is missing in jsdom and in Safari before 17.4.
+    (el) => !el.matches(":disabled, [tabindex='-1']") && (el.checkVisibility?.() ?? true),
+  );
+  const edge = event.shiftKey ? stops[0] : stops.at(-1);
+  const active = document.activeElement;
+  if (active !== edge && active !== sheet && sheet.contains(active)) return;
+  if (active === sheet && !event.shiftKey) return;
+  event.preventDefault();
+  (event.shiftKey ? stops.at(-1) : stops[0])?.focus();
+}
+
 function prefersReducedMotion(): boolean {
   return (
     typeof window.matchMedia === "function" &&
@@ -52,7 +69,9 @@ export function Sheet({
     const sheet = {};
     const opener = document.activeElement;
     function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape" && openSheets.at(-1) === sheet) onCloseRef.current();
+      if (openSheets.at(-1) !== sheet) return;
+      if (event.key === "Escape") onCloseRef.current();
+      if (event.key === "Tab" && ref.current) holdTab(event, ref.current);
     }
     openSheets.push(sheet);
     document.addEventListener("keydown", onKey);
