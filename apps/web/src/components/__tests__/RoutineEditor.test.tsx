@@ -1,0 +1,182 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, waitForElementToBeRemoved, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const push = vi.fn();
+vi.mock("next/navigation", async () => ({
+  useRouter: () => ({ push }),
+  useSearchParams: (await import("@/test/browserSearch")).useBrowserSearch,
+}));
+
+import { RoutinePage } from "../gym/RoutinePage";
+import { gymServer } from "@/test/gymServer";
+import { user } from "@/test/gymUser";
+
+
+const visit = (search: string) =>
+  window.history.pushState(null, "", `/personal/gym/rutinas/r1${search}`);
+
+function open(id = "r1") {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={client}>
+      <RoutinePage id={id} />
+    </QueryClientProvider>,
+  );
+}
+
+async function pick(...names: string[]) {
+  await user.click(await screen.findByRole("button", { name: "Agregar ejercicios" }));
+  const sheet = await screen.findByRole("dialog", { name: "Agregar ejercicios" });
+  for (const name of names) await user.click(await within(sheet).findByRole("button", { name: new RegExp(`^${name}`) }));
+  await user.click(within(sheet).getByRole("button", { name: /^Agregar \d+ ejercicio/ }));
+}
+
+const lines = () => within(screen.getByRole("list", { name: "Ejercicios de la rutina" })).getAllByRole("listitem");
+const line = (name: RegExp) => lines().find((li) => name.test(li.textContent ?? ""))!;
+
+describe("the routine editor", () => {
+  beforeEach(() => {
+    push.mockReset();
+    visit("?nueva=1&dia=0");
+  });
+
+  it("creates a routine with several exercises and opens it again as it was", async () => {
+    const server = gymServer();
+    const first = open();
+    await user.type(await screen.findByLabelText("Nombre"), "Empuje");
+    expect(screen.getByLabelText("Día")).toHaveValue("0");
+    await pick("Curl", "Press de banca", "Plancha");
+    expect(lines().map((li) => li.textContent)).toEqual([
+      expect.stringContaining("Curl"), expect.stringContaining("Press"), expect.stringContaining("Plancha"),
+    ]);
+
+    await user.click(within(line(/Curl/)).getByRole("button", { name: /^Curl/ }));
+    const curl = within(line(/Curl/));
+    expect(curl.getByText("El de una sola mancuerna")).toBeInTheDocument();
+    await user.clear(curl.getByLabelText("Series"));
+    await user.type(curl.getByLabelText("Series"), "4");
+    await user.type(curl.getByLabelText("Repeticiones, mínimo"), "8");
+    await user.type(curl.getByLabelText("Repeticiones, máximo"), "12");
+    await user.type(curl.getByLabelText("Peso (lb)"), "17,5");
+    await user.type(curl.getByLabelText("Nota"), "Sin balanceo");
+    await user.click(within(line(/Plancha/)).getByRole("button", { name: "Subir Plancha abdominal" }));
+    await user.click(screen.getByRole("button", { name: "Guardar rutina" }));
+
+    await vi.waitFor(() => expect(push).toHaveBeenCalledWith("/personal/gym"));
+    expect(server.routines).toHaveLength(1);
+    expect(server.routines[0]).toMatchObject({ id: "r1", name: "Empuje", weekday: 0 });
+
+    first.unmount();
+    visit("");
+    open();
+    expect(await screen.findByLabelText("Nombre")).toHaveValue("Empuje");
+    expect(lines().map((li) => li.textContent)).toEqual([
+      expect.stringContaining("4 × 8–12 · 17,5 lb"), expect.stringContaining("Plancha"),
+      expect.stringContaining("Press"),
+    ]);
+  });
+
+  it.each([
+    ["the network fails", "offline" as const, /Revisa tu conexión/],
+    ["the day is taken", { status: 409, type: "weekday_taken", title: "Ese día ya tiene una rutina" }, /Ese día ya tiene una rutina/],
+  ])("loses nothing when %s", async (_, failure, message) => {
+    const server = gymServer();
+    open();
+    await user.type(await screen.findByLabelText("Nombre"), "Empuje");
+    await pick("Curl");
+    server.fail = failure;
+    await user.click(screen.getByRole("button", { name: "Guardar rutina" }));
+
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(push).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("Nombre")).toHaveValue("Empuje");
+    expect(lines()).toHaveLength(1);
+
+    server.fail = null;
+    await user.click(screen.getByRole("button", { name: "Guardar rutina" }));
+    await vi.waitFor(() => expect(push).toHaveBeenCalled());
+    expect(server.routines).toHaveLength(1);
+  });
+
+  it("sends nothing while something is wrong, and opens the exercise that has it", async () => {
+    const server = gymServer();
+    open();
+    await pick("Curl");
+    await user.click(within(line(/Curl/)).getByRole("button", { name: /^Curl/ }));
+    await user.type(within(line(/Curl/)).getByLabelText("Peso (lb)"), "mucho");
+    await user.click(within(line(/Curl/)).getByRole("button", { name: /^Curl/ }));
+    await user.click(screen.getByRole("button", { name: "Guardar rutina" }));
+    expect(screen.getByText("Escribe un nombre")).toBeInTheDocument();
+    expect(screen.getByText("Escribe un peso como 17,5")).toBeInTheDocument();
+    expect(server.calls.some((c) => c.method === "PUT")).toBe(false);
+  });
+
+  it("goes back from the catalog to the routine, with what was typed", async () => {
+    gymServer();
+    open();
+    await user.type(await screen.findByLabelText("Nombre"), "Empuje");
+    await user.click(screen.getByRole("button", { name: "Agregar ejercicios" }));
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    window.history.back();
+    await waitForElementToBeRemoved(() => screen.queryByRole("dialog"));
+    expect(screen.getByLabelText("Nombre")).toHaveValue("Empuje");
+    expect(window.location.search).toBe("?nueva=1&dia=0");
+  });
+
+  it("duplicates and removes an exercise", async () => {
+    gymServer();
+    open();
+    await pick("Curl");
+    await user.click(within(lines()[0]).getByRole("button", { name: /^Curl/ }));
+    await user.click(screen.getByRole("button", { name: "Duplicar" }));
+    expect(lines()).toHaveLength(2);
+    await user.click(screen.getByRole("button", { name: "Quitar" }));
+    expect(lines()).toHaveLength(1);
+  });
+
+  it("keeps the focus on the exercise that moves", async () => {
+    gymServer();
+    open();
+    await pick("Curl", "Press de banca", "Plancha");
+    await user.click(screen.getByRole("button", { name: "Subir Plancha abdominal" }));
+    expect(screen.getByRole("button", { name: "Subir Plancha abdominal" })).toHaveFocus();
+    await user.click(document.activeElement as HTMLElement);
+    // At the top there is only one way to go.
+    expect(screen.getByRole("button", { name: "Bajar Plancha abdominal" })).toHaveFocus();
+    expect(screen.getByText("Plancha abdominal, puesto 1 de 3")).toBeInTheDocument();
+  });
+
+  it("creates an own exercise from the picker and leaves it chosen", async () => {
+    const server = gymServer();
+    open();
+    await user.click(await screen.findByRole("button", { name: "Agregar ejercicios" }));
+    const picker = await screen.findByRole("dialog", { name: "Agregar ejercicios" });
+    await user.type(await within(picker).findByRole("searchbox"), "remo raro");
+    await user.click(within(picker).getByRole("button", { name: "Crear ejercicio" }));
+    const form = await screen.findByRole("dialog", { name: "Crear ejercicio" });
+    expect(within(form).getByLabelText("Nombre")).toHaveValue("remo raro");
+    await user.selectOptions(within(form).getByLabelText("Músculo principal"), "middle_back");
+    await user.click(within(form).getByRole("button", { name: "Crear" }));
+    await user.click(await within(picker).findByRole("button", { name: "Agregar 1 ejercicio" }));
+    expect(lines()[0]).toHaveTextContent("remo raro");
+    expect(server.custom).toHaveLength(1);
+  });
+
+  it("deletes a routine after asking", async () => {
+    const server = gymServer({ routines: [{ id: "r1", name: "Vieja", weekday: null, notes: null, exercises: [] }] });
+    visit("");
+    open();
+    await user.click(await screen.findByRole("button", { name: "Eliminar rutina" }));
+    await user.click(screen.getByRole("button", { name: "Sí, eliminar" }));
+    await vi.waitFor(() => expect(push).toHaveBeenCalledWith("/personal/gym"));
+    expect(server.routines).toEqual([]);
+  });
+
+  it("says when the routine does not exist", async () => {
+    visit("");
+    gymServer();
+    open("nope");
+    expect(await screen.findByText("Esta rutina no existe.")).toBeInTheDocument();
+  });
+});

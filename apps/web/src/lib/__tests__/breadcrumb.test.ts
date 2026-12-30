@@ -55,6 +55,16 @@ describe("deriveBreadcrumb", () => {
     );
   });
 
+  it.each([
+    ["/personal/gym/ejercicios", "Ejercicios"],
+    ["/personal/gym/rutinas/r1", "Rutina"],
+  ])("leads from %s back to the gym", (pathname, label) => {
+    expect(deriveBreadcrumb(pathname)).toEqual([
+      { href: "/personal/gym", label: "Gym" },
+      { href: pathname, label },
+    ]);
+  });
+
   it("leads from absences back to the chores they belong to", () => {
     expect(deriveBreadcrumb("/ajustes/ausencias")).toEqual([
       { href: "/tareas", label: "Tareas" },

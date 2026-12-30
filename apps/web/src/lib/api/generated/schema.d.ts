@@ -759,6 +759,95 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/hub/gym/exercises": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Exercises */
+        get: operations["list_exercises_api_v1_me_hub_gym_exercises_get"];
+        put?: never;
+        /** Create Exercise */
+        post: operations["create_exercise_api_v1_me_hub_gym_exercises_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/hub/gym/exercises/{exercise_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Archive Exercise */
+        delete: operations["archive_exercise_api_v1_me_hub_gym_exercises__exercise_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Exercise */
+        patch: operations["update_exercise_api_v1_me_hub_gym_exercises__exercise_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/me/hub/gym/routines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Routines */
+        get: operations["list_routines_api_v1_me_hub_gym_routines_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/hub/gym/routines/{routine_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Routine */
+        put: operations["save_routine_api_v1_me_hub_gym_routines__routine_id__put"];
+        post?: never;
+        /** Archive Routine */
+        delete: operations["archive_routine_api_v1_me_hub_gym_routines__routine_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/hub/gym/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Gym Settings */
+        get: operations["get_gym_settings_api_v1_me_hub_gym_settings_get"];
+        /** Save Gym Settings */
+        put: operations["save_gym_settings_api_v1_me_hub_gym_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/loans": {
         parameters: {
             query?: never;
@@ -1518,6 +1607,35 @@ export interface components {
             /** Over Minor */
             over_minor: number;
         };
+        /** CatalogExerciseResponse */
+        CatalogExerciseResponse: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Name En */
+            name_en: string;
+            /** Aliases */
+            aliases: string[];
+            /** Primary Muscles */
+            primary_muscles: ("abdominals" | "abductors" | "adductors" | "biceps" | "calves" | "chest" | "forearms" | "glutes" | "hamstrings" | "lats" | "lower_back" | "middle_back" | "neck" | "quadriceps" | "shoulders" | "traps" | "triceps")[];
+            /** Secondary Muscles */
+            secondary_muscles: ("abdominals" | "abductors" | "adductors" | "biceps" | "calves" | "chest" | "forearms" | "glutes" | "hamstrings" | "lats" | "lower_back" | "middle_back" | "neck" | "quadriceps" | "shoulders" | "traps" | "triceps")[];
+            /**
+             * Equipment
+             * @enum {string}
+             */
+            equipment: "bands" | "barbell" | "body_only" | "cable" | "dumbbell" | "exercise_ball" | "ez_bar" | "foam_roll" | "kettlebells" | "machine" | "medicine_ball" | "other";
+            /** Category */
+            category: string;
+            /** Level */
+            level: string;
+            /**
+             * Measure
+             * @enum {string}
+             */
+            measure: "reps" | "time";
+        };
         /** CategoryRef */
         CategoryRef: {
             /**
@@ -1785,6 +1903,31 @@ export interface components {
             advance_rate_monthly_pct?: number | null;
             /** Management Fee Minor */
             management_fee_minor?: number | null;
+        };
+        /** CreateCustomExerciseRequest */
+        CreateCustomExerciseRequest: {
+            /** Name */
+            name: string;
+            /**
+             * Primary Muscle
+             * @enum {string}
+             */
+            primary_muscle: "abdominals" | "abductors" | "adductors" | "biceps" | "calves" | "chest" | "forearms" | "glutes" | "hamstrings" | "lats" | "lower_back" | "middle_back" | "neck" | "quadriceps" | "shoulders" | "traps" | "triceps";
+            /**
+             * Secondary Muscles
+             * @default []
+             */
+            secondary_muscles: ("abdominals" | "abductors" | "adductors" | "biceps" | "calves" | "chest" | "forearms" | "glutes" | "hamstrings" | "lats" | "lower_back" | "middle_back" | "neck" | "quadriceps" | "shoulders" | "traps" | "triceps")[];
+            /**
+             * Equipment
+             * @enum {string}
+             */
+            equipment: "bands" | "barbell" | "body_only" | "cable" | "dumbbell" | "exercise_ball" | "ez_bar" | "foam_roll" | "kettlebells" | "machine" | "medicine_ball" | "other";
+            /**
+             * Measure
+             * @enum {string}
+             */
+            measure: "reps" | "time";
         };
         /** CreateCycleRequest */
         CreateCycleRequest: {
@@ -2273,6 +2416,36 @@ export interface components {
             /** Currency */
             currency: string;
         };
+        /** CustomExerciseResponse */
+        CustomExerciseResponse: {
+            /** Name */
+            name: string;
+            /**
+             * Primary Muscle
+             * @enum {string}
+             */
+            primary_muscle: "abdominals" | "abductors" | "adductors" | "biceps" | "calves" | "chest" | "forearms" | "glutes" | "hamstrings" | "lats" | "lower_back" | "middle_back" | "neck" | "quadriceps" | "shoulders" | "traps" | "triceps";
+            /**
+             * Secondary Muscles
+             * @default []
+             */
+            secondary_muscles: ("abdominals" | "abductors" | "adductors" | "biceps" | "calves" | "chest" | "forearms" | "glutes" | "hamstrings" | "lats" | "lower_back" | "middle_back" | "neck" | "quadriceps" | "shoulders" | "traps" | "triceps")[];
+            /**
+             * Equipment
+             * @enum {string}
+             */
+            equipment: "bands" | "barbell" | "body_only" | "cable" | "dumbbell" | "exercise_ball" | "ez_bar" | "foam_roll" | "kettlebells" | "machine" | "medicine_ball" | "other";
+            /**
+             * Measure
+             * @enum {string}
+             */
+            measure: "reps" | "time";
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+        };
         /** CycleResponse */
         CycleResponse: {
             /**
@@ -2469,6 +2642,13 @@ export interface components {
             /** Members */
             members: components["schemas"]["EffortBalanceRow"][];
         };
+        /** ExercisesResponse */
+        ExercisesResponse: {
+            /** Catalog */
+            catalog: components["schemas"]["CatalogExerciseResponse"][];
+            /** Custom */
+            custom: components["schemas"]["CustomExerciseResponse"][];
+        };
         /** FinanceOverviewResponse */
         FinanceOverviewResponse: {
             /** Period */
@@ -2494,6 +2674,14 @@ export interface components {
              * Format: email
              */
             email: string;
+        };
+        /** GymSettingsBody */
+        GymSettingsBody: {
+            /**
+             * Weight Unit
+             * @enum {string}
+             */
+            weight_unit: "lb" | "kg";
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -2999,6 +3187,104 @@ export interface components {
             /** New Password */
             new_password: string;
         };
+        /** RoutineExerciseBody */
+        RoutineExerciseBody: {
+            /** Exercise Key */
+            exercise_key?: string | null;
+            /** Custom Exercise Id */
+            custom_exercise_id?: string | null;
+            /** Sets */
+            sets: number;
+            /** Target Min */
+            target_min?: number | null;
+            /** Target Max */
+            target_max?: number | null;
+            /** Rir Min */
+            rir_min?: number | null;
+            /** Rir Max */
+            rir_max?: number | null;
+            /**
+             * Failure Sets
+             * @default 0
+             */
+            failure_sets: number;
+            /** Rest Seconds */
+            rest_seconds?: number | null;
+            /** Start Weight G */
+            start_weight_g?: number | null;
+            /** Note */
+            note?: string | null;
+        };
+        /**
+         * RoutineExerciseResponse
+         * @description `name`, `measure` and `equipment` come from the exercise, archived or not.
+         */
+        RoutineExerciseResponse: {
+            /** Exercise Key */
+            exercise_key: string | null;
+            /** Custom Exercise Id */
+            custom_exercise_id: string | null;
+            /** Name */
+            name: string;
+            /**
+             * Measure
+             * @enum {string}
+             */
+            measure: "reps" | "time";
+            /**
+             * Equipment
+             * @enum {string}
+             */
+            equipment: "bands" | "barbell" | "body_only" | "cable" | "dumbbell" | "exercise_ball" | "ez_bar" | "foam_roll" | "kettlebells" | "machine" | "medicine_ball" | "other";
+            /** Sets */
+            sets: number;
+            /** Target Min */
+            target_min: number | null;
+            /** Target Max */
+            target_max: number | null;
+            /** Rir Min */
+            rir_min: number | null;
+            /** Rir Max */
+            rir_max: number | null;
+            /** Failure Sets */
+            failure_sets: number;
+            /** Rest Seconds */
+            rest_seconds: number | null;
+            /** Start Weight G */
+            start_weight_g: number | null;
+            /** Note */
+            note: string | null;
+        };
+        /** RoutineResponse */
+        RoutineResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Weekday */
+            weekday: number | null;
+            /** Notes */
+            notes: string | null;
+            /** Exercises */
+            exercises: components["schemas"]["RoutineExerciseResponse"][];
+        };
+        /** SaveRoutineRequest */
+        SaveRoutineRequest: {
+            /** Name */
+            name: string;
+            /**
+             * Weekday
+             * @description 0 is Monday
+             */
+            weekday?: number | null;
+            /** Notes */
+            notes?: string | null;
+            /** Exercises */
+            exercises: components["schemas"]["RoutineExerciseBody"][];
+        };
         /** SavingsEntryResponse */
         SavingsEntryResponse: {
             /**
@@ -3199,6 +3485,22 @@ export interface components {
             interest_from_purchase?: boolean | null;
             /** Status */
             status?: ("active" | "cancelled") | null;
+        };
+        /**
+         * UpdateCustomExerciseRequest
+         * @description Only the fields sent change, and none accepts null.
+         */
+        UpdateCustomExerciseRequest: {
+            /** Name */
+            name?: string | null;
+            /** Primary Muscle */
+            primary_muscle?: ("abdominals" | "abductors" | "adductors" | "biceps" | "calves" | "chest" | "forearms" | "glutes" | "hamstrings" | "lats" | "lower_back" | "middle_back" | "neck" | "quadriceps" | "shoulders" | "traps" | "triceps") | null;
+            /** Secondary Muscles */
+            secondary_muscles?: ("abdominals" | "abductors" | "adductors" | "biceps" | "calves" | "chest" | "forearms" | "glutes" | "hamstrings" | "lats" | "lower_back" | "middle_back" | "neck" | "quadriceps" | "shoulders" | "traps" | "triceps")[] | null;
+            /** Equipment */
+            equipment?: ("bands" | "barbell" | "body_only" | "cable" | "dumbbell" | "exercise_ball" | "ez_bar" | "foam_roll" | "kettlebells" | "machine" | "medicine_ball" | "other") | null;
+            /** Measure */
+            measure?: ("reps" | "time") | null;
         };
         /**
          * UpdateHouseholdExpenseRequest
@@ -5394,6 +5696,305 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NoticeSettings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_exercises_api_v1_me_hub_gym_exercises_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExercisesResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_exercise_api_v1_me_hub_gym_exercises_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCustomExerciseRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomExerciseResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    archive_exercise_api_v1_me_hub_gym_exercises__exercise_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                exercise_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_exercise_api_v1_me_hub_gym_exercises__exercise_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                exercise_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCustomExerciseRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomExerciseResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_routines_api_v1_me_hub_gym_routines_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoutineResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_routine_api_v1_me_hub_gym_routines__routine_id__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                routine_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveRoutineRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoutineResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    archive_routine_api_v1_me_hub_gym_routines__routine_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                routine_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_gym_settings_api_v1_me_hub_gym_settings_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GymSettingsBody"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_gym_settings_api_v1_me_hub_gym_settings_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GymSettingsBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GymSettingsBody"];
                 };
             };
             /** @description Validation Error */
