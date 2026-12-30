@@ -16,6 +16,7 @@ from family_api.db.models.debt import Debt, DebtPayment
 from family_api.db.models.household import Household, HouseholdMember, InviteCode
 from family_api.db.models.household_expense import HouseholdExpense
 from family_api.db.models.loan import MemberLoan, MemberLoanPayment
+from family_api.db.models.notice import NoticeLog
 from family_api.db.models.savings import SavingsEntry, SavingsGoal
 from family_api.db.models.seeded import Category, VisibilitySetting
 from family_api.db.models.transaction import Transaction
@@ -27,6 +28,6 @@ __all__ = [
     "Contribution", "ContributionPeriod", "ContributionPledge", "Debt", "DebtPayment",
     "EffortAdjustment", "Household", "HouseholdExpense", "HouseholdMember",
     "InviteCode", "MemberAbsence", "MemberLoan", "MemberLoanPayment",
-    "PasswordResetToken", "RefreshToken", "SavingsEntry", "SavingsGoal", "Transaction",
+    "NoticeLog", "PasswordResetToken", "RefreshToken", "SavingsEntry", "SavingsGoal", "Transaction",
     "TransactionCategory", "User", "VisibilitySetting",
 ]

@@ -86,6 +86,7 @@ erDiagram
 | `photo_url` | `TEXT NULL` | |
 | `birth_date` | `DATE NULL` | Age is **derived**, never stored (FR-M1-06). |
 | `personal_hub_enabled` | `BOOLEAN NOT NULL DEFAULT true` | Everyone has the personal hub. `scripts/personal_hub.py` closes it for one person; no endpoint writes it. |
+| `notice_emails_enabled` | `BOOLEAN NOT NULL DEFAULT false` | Whether to email this person their notices. Each one turns it on for themselves; the notices in the app do not depend on it. |
 | `created_at`, `updated_at` | `TIMESTAMPTZ` | |
 
 ### `households`
@@ -691,6 +692,24 @@ The personal hub's monthly limits. Each member sees only their own.
   card purchases, in full, by purchase date. The `opening` and `advance` kinds
   are not spending.
 
+### `notice_log`
+
+What was emailed and what was dismissed. **Never the notices themselves**: they
+are derived on every read, so one is gone as soon as the payment is recorded.
+
+| Column | Type | Notes |
+| ------ | ---- | ----- |
+| `id` | `UUID PK` | |
+| `household_id` | `UUID NOT NULL REFERENCES households ON DELETE CASCADE` | |
+| `member_id` | `UUID NOT NULL REFERENCES household_members ON DELETE CASCADE` | |
+| `notice_key` | `VARCHAR(120) NOT NULL` | Kind, id and due date or month: `card_payment:<id>:2026-12-30`, `budget_near:<id>:2026-12`. |
+| `stage` | `VARCHAR(10) NOT NULL` | `soon` / `tomorrow` / `overdue` / `exceeded` when emailed, `dismissed` when hidden in the app. |
+| `created_at` | `TIMESTAMPTZ NOT NULL DEFAULT now()` | |
+
+- Unique: `(member_id, notice_key, stage)`
+- An emailed stage is written only after the email was accepted, with the
+  member's row locked, so two runs at once send one email.
+
 ---
 
 ## 9. Migration order
@@ -719,6 +738,7 @@ Alembic revisions, in dependency order. One concern per revision.
 20. `category_budgets`
 21. `password_reset_tokens`
 22. `card_plans` — `credit_card_minimum_method`, `credit_card_purchase_kind`, purchase plans, fees and the bank's figures
+23. `notices` — `users.notice_emails_enabled`, `notice_log`
 
 Every revision must have a working `downgrade()`. Every revision is applied and
 rolled back once in CI against an empty database before it is considered done.

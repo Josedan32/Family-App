@@ -60,6 +60,7 @@ Related: `docs/visibility-rules.md`, `docs/data-model.md`
 | `cycle_exists` | 409 | A chore cycle already starts on that date. |
 | `duplicate_category` | 409 | Same name and kind already exists in the household. |
 | `validation_error` | 422 | Field-level validation. |
+| `notice_overdue` | 409 | An overdue payment's notice cannot be dismissed. |
 | `rate_limited` | 429 | Carries `Retry-After`. |
 
 ---
@@ -162,6 +163,27 @@ route here answers them `404 not_found`.
 | `GET` | `/me/hub/finance-overview?period=YYYY-MM` | The whole finance page in one read: `summary` (same body as `/me/monthly-summary`), `categories` (by primary category, tail grouped as "Otras"), `months` (six, ending in `period`), `budgets`, `uncategorized_card_minor`, `category_usage`. `422` for a malformed period. |
 | `PUT` | `/me/hub/budgets/{category_id}` | `{amount_minor}` → creates or replaces the monthly limit. `422` for an income category. |
 | `DELETE` | `/me/hub/budgets/{category_id}` | `204`, whether or not there was a limit. |
+| `GET` | `/me/hub/notices` | `{notices: [...]}`, most urgent first, without the dismissed ones. Each has `key`, `kind` (`card_payment`, `debt_installment`, `budget`), `state` (`overdue`, `soon`, `exceeded`, `near`), `subject_id` (the card, the debt or the category), `name`, `due_on`, `days_left` and `can_dismiss`. No amounts. Payments warn from 5 days before, budgets from 80 %. |
+| `POST` | `/me/hub/notices/dismiss` | `{key}` → `204`, also when repeated. `409 notice_overdue` for an overdue payment; one dismissed earlier comes back when it is overdue. `404` for a key that is not the caller's. |
+| `GET` / `PUT` | `/me/hub/notices/settings` | `{emails_enabled}`. Off by default. |
+
+#### The daily email
+
+`POST /internal/notices/send`, with the header `X-Job-Secret`, emails everyone
+who asked for it and answers counts only: `{sent, skipped, failed}`. Without the
+right `NOTICES_JOB_SECRET` it answers the `404` of a route that does not exist.
+The web calls it from `/api/cron/notices`, which Vercel starts at 12:00 and
+14:00 UTC with `CRON_SECRET`; the second run covers a failure of the first.
+
+- At most one email a day per person, with everything pending. No amounts.
+- The subject is "Tienes un pago por vencer" only when a payment is still
+  coming; with just overdue payments or budgets it is "Tienes avisos pendientes
+  en Family Hub".
+- Payments: 5 days before, 1 day before and once overdue. Budgets: only when
+  exceeded, once a month per category. A stage missed one day is not made up:
+  the next email carries the stage in force.
+- Dismissing a notice hides it in the app only.
+- At most 60 emails per run; whoever does not fit counts as `failed`.
 
 ---
 

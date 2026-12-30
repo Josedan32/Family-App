@@ -22,9 +22,13 @@ def month_bounds(period: str) -> tuple[date, date]:
     return date(year, month, 1), date(year, month, last_day)
 
 
+def now_in(timezone: str) -> datetime:
+    return datetime.now(ZoneInfo(timezone))
+
+
 def today_in(timezone: str) -> date:
     """The day it is *for this household*, not for the server."""
-    return datetime.now(ZoneInfo(timezone)).date()
+    return now_in(timezone).date()
 
 
 def current_period(timezone: str) -> str:

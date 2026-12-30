@@ -2,7 +2,8 @@
 
 Resend's HTTPS API, never SMTP: the host blocks the SMTP ports on its free
 plan. A sender never raises and never logs who an email was for or what it
-said, so a failed email cannot undo the work that caused it.
+said, so a failed email cannot undo the work that caused it. It answers
+whether the email was accepted, for whoever has to try again.
 """
 
 import asyncio
@@ -35,7 +36,7 @@ class EmailMessage:
 
 
 class EmailSender(Protocol):
-    async def send(self, message: EmailMessage) -> None: ...
+    async def send(self, message: EmailMessage) -> bool: ...
 
 
 class ResendSender:
@@ -50,7 +51,7 @@ class ResendSender:
         self._sender = sender
         self._transport = transport
 
-    async def send(self, message: EmailMessage) -> None:
+    async def send(self, message: EmailMessage) -> bool:
         try:
             # httpx times each phase separately; this bounds the whole send.
             async with (
@@ -74,9 +75,10 @@ class ResendSender:
         except Exception as error:
             # The type only: the message of an exception may quote the request.
             logger.warning("Email not sent: %s", type(error).__name__)
-            return
+            return False
         if not response.is_success:
             logger.warning("Email not sent: status %s", response.status_code)
+        return response.is_success
 
 
 class FakeSender:
@@ -86,10 +88,11 @@ class FakeSender:
         self.sent: deque[EmailMessage] = deque(maxlen=100)
         self._echo = echo
 
-    async def send(self, message: EmailMessage) -> None:
+    async def send(self, message: EmailMessage) -> bool:
         self.sent.append(message)
         if self._echo:
             print(f"[email] {message.subject}\n{message.text}", flush=True)
+        return True
 
 
 def build_sender(settings: Settings) -> EmailSender | None:
@@ -150,5 +153,26 @@ def password_changed_email(
         subject="Tu contraseña cambió",
         text="\n\n".join([*paragraphs, f"Recuperar mi cuenta: {link}"]),
         html=_html(paragraphs, link, "Recuperar mi cuenta"),
+        idempotency_key=idempotency_key,
+    )
+
+
+def notices_email(
+    *, to: str, lines: list[str], payment_is_coming: bool, web_base_url: str,
+    idempotency_key: str,
+) -> EmailMessage:
+    """The subject never names what is inside: it shows on a locked phone."""
+    link = f"{web_base_url.rstrip('/')}/ajustes/avisos"
+    link_text = "Dejar de recibir estos correos"
+    paragraphs = ["Esto es lo que tienes pendiente en Family Hub:", *lines]
+    return EmailMessage(
+        to=to,
+        subject=(
+            "Tienes un pago por vencer"
+            if payment_is_coming
+            else "Tienes avisos pendientes en Family Hub"
+        ),
+        text="\n\n".join([*paragraphs, f"{link_text}: {link}"]),
+        html=_html(paragraphs, link, link_text),
         idempotency_key=idempotency_key,
     )
