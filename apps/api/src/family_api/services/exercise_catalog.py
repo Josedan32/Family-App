@@ -10,19 +10,21 @@ from dataclasses import dataclass
 from functools import lru_cache
 from importlib import resources
 from types import MappingProxyType
-from typing import Any, Literal
+from typing import Any, Literal, get_args
 
 Measure = Literal["reps", "time"]
 
-MUSCLES = frozenset({
+Muscle = Literal[
     "abdominals", "abductors", "adductors", "biceps", "calves", "chest", "forearms",
     "glutes", "hamstrings", "lats", "lower_back", "middle_back", "neck", "quadriceps",
     "shoulders", "traps", "triceps",
-})
-EQUIPMENT = frozenset({
+]
+Equipment = Literal[
     "bands", "barbell", "body_only", "cable", "dumbbell", "exercise_ball", "ez_bar",
     "foam_roll", "kettlebells", "machine", "medicine_ball", "other",
-})
+]
+MUSCLES: frozenset[str] = frozenset(get_args(Muscle))
+EQUIPMENT: frozenset[str] = frozenset(get_args(Equipment))
 
 
 @dataclass(frozen=True)
@@ -31,9 +33,9 @@ class CatalogExercise:
     name: str
     name_en: str
     aliases: tuple[str, ...]
-    primary_muscles: tuple[str, ...]
-    secondary_muscles: tuple[str, ...]
-    equipment: str
+    primary_muscles: tuple[Muscle, ...]
+    secondary_muscles: tuple[Muscle, ...]
+    equipment: Equipment
     category: str
     level: str
     measure: Measure
