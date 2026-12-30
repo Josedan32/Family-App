@@ -9,6 +9,7 @@ import { MonthStepper } from "@/components/ui/MonthStepper";
 import { Sheet } from "@/components/ui/Sheet";
 import { isMonth } from "@/lib/months";
 import { useMediaQuery } from "@/lib/useMediaQuery";
+import { useViewMode } from "@/lib/viewMode";
 
 import { BudgetsCard } from "./BudgetsCard";
 import { CategoryDonut } from "./CategoryDonut";
@@ -37,6 +38,7 @@ export function FinanceDashboard({
   const asked = useSearchParams().get("mes");
   const month = isMonth(asked) ? asked : thisMonth;
   const wide = useMediaQuery("(min-width: 768px)", true);
+  const asTable = useViewMode() === "table";
   const [entryOpen, setEntryOpen] = useState(false);
   const entry = useRef<HTMLDivElement>(null);
 
@@ -85,7 +87,10 @@ export function FinanceDashboard({
           </div>
         </div>
 
-        <div className="hub-dense grid items-start gap-4 md:grid-cols-[280px_minmax(0,1fr)] xl:grid-cols-[280px_minmax(0,1fr)_320px] xl:items-stretch">
+        <div className={`hub-dense grid items-start gap-4 md:grid-cols-[280px_minmax(0,1fr)] xl:items-stretch ${
+            asTable ? "" : "xl:grid-cols-[280px_minmax(0,1fr)_320px]"
+          }`}
+        >
           <div ref={entry} className="hub-card hidden p-4 md:block xl:py-3">
             {wide ? quickEntry : null}
           </div>
@@ -103,11 +108,18 @@ export function FinanceDashboard({
             <BudgetsCard {...panel} month={month} />
           </div>
 
-          {/* From xl it takes its height from its neighbours and scrolls inside. */}
-          <div className="min-w-0 md:col-span-2 xl:relative xl:col-span-1 xl:min-h-[32rem]">
+          {/* As cards, from xl it takes its height from its neighbours and scrolls
+              inside. A table does not fit there: it goes below, at full width. */}
+          <div
+            className={`min-w-0 md:col-span-2 ${
+              asTable ? "xl:col-span-2" : "xl:relative xl:col-span-1 xl:min-h-[32rem]"
+            }`}
+          >
             <MovementsPanel
               month={month}
-              className="md:max-xl:max-h-[36rem] xl:absolute xl:inset-0"
+              className={
+                asTable ? "md:max-h-[36rem]" : "md:max-xl:max-h-[36rem] xl:absolute xl:inset-0"
+              }
               onAdd={() => {
                 if (wide) entry.current?.querySelector("input")?.focus();
                 else setEntryOpen(true);

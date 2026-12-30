@@ -18,7 +18,7 @@ import { derivedSource } from "./transactionSource";
  * under the name. A row opens the same detail page its card does.
  */
 
-function methodLabel(method: string): string {
+export function methodLabel(method: string): string {
   return PAYMENT_METHOD_LABEL[method as keyof typeof PAYMENT_METHOD_LABEL] ?? method;
 }
 
@@ -26,19 +26,25 @@ function categoryNames(transaction: Transaction): string {
   return transaction.categories.map((c) => c.name).join(" · ");
 }
 
+const TRANSACTIONS_CAPTION = { income: "Ingresos", expense: "Gastos", all: "Movimientos" };
+
 export function TransactionsTable({
   kind,
   transactions,
+  rowAction,
 }: {
-  kind: "income" | "expense";
+  kind: keyof typeof TRANSACTIONS_CAPTION;
   transactions: Transaction[];
+  /** What opening a row does, instead of leading to the movement's own page. */
+  rowAction?: (transaction: Transaction) => (() => void) | undefined;
 }) {
   return (
     <DataTable
-      caption={kind === "income" ? "Ingresos" : "Gastos"}
+      caption={TRANSACTIONS_CAPTION[kind]}
       rows={transactions}
       rowKey={(t) => t.id}
       rowHref={(t) => `/finanzas/movimientos/${t.id}`}
+      rowAction={rowAction}
       rowClassName={(t) => (derivedSource(t.source) ? "bg-surface-sunken" : "")}
       mobileDetail={(t) => {
         const derived = derivedSource(t.source);

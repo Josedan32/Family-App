@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
@@ -59,6 +59,26 @@ describe("TransactionsTable", () => {
       "href",
       "/finanzas/movimientos/t1",
     );
+  });
+
+  it("runs an action instead, where the caller gives one", () => {
+    const opened = vi.fn();
+    withClient(
+      <TransactionsTable
+        kind="all"
+        transactions={[expense, { ...expense, id: "t2", name: "Pendiente" }]}
+        rowAction={(t) => (t.id === "t2" ? undefined : () => opened(t.id))}
+      />,
+    );
+    expect(screen.getByRole("table", { name: "Movimientos" })).toBeInTheDocument();
+    expect(screen.queryByRole("link")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Mercado" }));
+    fireEvent.click(screen.getByText("Comida", { selector: "tr:first-child td span" }));
+    fireEvent.click(screen.getByText("Pendiente"));
+
+    expect(opened.mock.calls).toEqual([["t1"], ["t1"]]);
+    expect(screen.queryByRole("button", { name: "Pendiente" })).toBeNull();
   });
 
   it("keeps only name and amount as columns on a phone", () => {
