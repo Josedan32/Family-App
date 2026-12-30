@@ -39,6 +39,18 @@ async function overflows(page: Page): Promise<boolean> {
   );
 }
 
+async function expectAccessible(page: Page) {
+  for (const theme of ["light", "dark"]) {
+    await page.evaluate((value) => {
+      document.documentElement.dataset.theme = value;
+    }, theme);
+    // Colours cross-fade; measure them once they have settled.
+    await page.waitForTimeout(400);
+    const { violations } = await new AxeBuilder({ page }).analyze();
+    expect(violations.map((v) => [v.id, v.nodes.map((n) => n.html)]), theme).toEqual([]);
+  }
+}
+
 // Fail fast on a missing element instead of using up the whole test.
 test.use({ actionTimeout: 10_000 });
 
@@ -91,21 +103,68 @@ test("a new member records an expense and sees a budget exceeded", async ({ page
     expect(cut, `amounts wider than their card at ${width}px`).toEqual([]);
   }
 
-  for (const theme of ["light", "dark"]) {
-    await page.evaluate((value) => {
-      document.documentElement.dataset.theme = value;
-    }, theme);
-    // Colours cross-fade; measure them once they have settled.
-    await page.waitForTimeout(400);
-    const { violations } = await new AxeBuilder({ page }).analyze();
-    expect(violations.map((v) => [v.id, v.nodes.map((n) => n.html)]), theme).toEqual([]);
-  }
+  await expectAccessible(page);
 
   for (const [module, heading] of [["gym", "Gym"], ["viajes", "Viajes"]]) {
     await page.goto(`/personal/${module}`);
     await expect(page.getByRole("heading", { name: heading })).toBeVisible();
     await expect(page.getByText("Próximamente")).toBeVisible();
   }
+});
+
+test("a month of several pages can be searched, filtered and read as a table", async ({
+  page,
+}, info) => {
+  test.setTimeout(120_000);
+  await register(page, `mes-${info.project.name}-${Date.now()}@example.com`, "Daniel");
+  await createHousehold(page);
+  const categories = await (await page.request.get("/api/proxy/categories?kind=expense")).json();
+  const food = categories.find((c: { name: string }) => c.name === "Comida").id;
+  const today = new Date();
+  const month = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
+  const record = async (name: string, payment_method: string) => {
+    const saved = await page.request.post("/api/proxy/me/transactions", {
+      data: {
+        kind: "expense", category_ids: [food], amount_minor: 987_654_321,
+        occurred_on: `${month}-01`, name, payment_method,
+      },
+    });
+    expect(saved.status()).toBe(201);
+  };
+  await record("Café viejo", "nequi");
+  for (let done = 0; done < 200; done += 20) {
+    await Promise.all(Array.from({ length: 20 }, (_, i) => record(`Compra ${done + i}`, "cash")));
+  }
+
+  await page.goto("/personal/finanzas", { waitUntil: "networkidle" });
+  const movements = page.getByRole("region", { name: "Movimientos" });
+  const search = movements.getByRole("searchbox", { name: "Buscar" });
+  await search.fill("cafe viejo");
+  await expect(movements.getByText("1 de 201 movimientos")).toBeVisible();
+  await search.fill("");
+
+  await movements.getByRole("button", { name: "Filtros" }).click();
+  const sheet = page.getByRole("dialog", { name: "Filtros" });
+  await sheet.getByRole("button", { name: "Comida" }).click();
+  await sheet.getByRole("button", { name: "Nequi" }).click();
+  await expectAccessible(page);
+  await sheet.getByRole("button", { name: "Ver 1 resultado" }).click();
+  await expect(movements.getByRole("button", { name: /^Café viejo/ })).toBeVisible();
+  await expectAccessible(page);
+
+  await page.evaluate(() => window.localStorage.setItem("fh-view-mode", "table"));
+  await page.reload({ waitUntil: "networkidle" });
+  const table = movements.getByRole("table", { name: "Movimientos" });
+  await expect(table.getByRole("row")).toHaveCount(202);
+  await search.fill("cafe viejo");
+  await expectAccessible(page);
+
+  await table.getByRole("button", { name: "Café viejo" }).click();
+  const movement = page.getByRole("dialog", { name: "Movimiento" });
+  await movement.getByRole("button", { name: "Eliminar" }).click();
+  await movement.getByRole("button", { name: "Sí, eliminar" }).click();
+  await expect(movements.getByText("0 de 200 movimientos")).toBeVisible();
+  expect(new URL(page.url()).pathname).toBe("/personal/finanzas");
 });
 
 test("every member has the hub until it is closed for them", async ({ page }, info) => {

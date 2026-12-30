@@ -23,8 +23,8 @@ export interface Column<Row> {
  * `hideOnMobile` and summarized under the title by `mobileDetail` — so it
  * never needs sideways scrolling there.
  *
- * A row either opens its detail page (`rowHref`) or, where there is no page,
- * unfolds its card underneath (`renderExpanded`).
+ * A row either opens its detail page (`rowHref`), runs an action of the
+ * caller's (`rowAction`) or unfolds its card underneath (`renderExpanded`).
  */
 export function DataTable<Row>({
   caption,
@@ -32,6 +32,7 @@ export function DataTable<Row>({
   rows,
   rowKey,
   rowHref,
+  rowAction,
   renderExpanded,
   mobileDetail,
   rowClassName,
@@ -42,6 +43,8 @@ export function DataTable<Row>({
   rows: Row[];
   rowKey: (row: Row) => string;
   rowHref?: (row: Row) => string;
+  /** Takes the place of `rowHref`. A row that gets none does not open. */
+  rowAction?: (row: Row) => (() => void) | undefined;
   renderExpanded?: (row: Row) => React.ReactNode;
   mobileDetail?: (row: Row) => React.ReactNode;
   rowClassName?: (row: Row) => string;
@@ -50,7 +53,8 @@ export function DataTable<Row>({
   const router = useRouter();
   const [openKey, setOpenKey] = useState<string | null>(null);
   const hidden = (column: Column<Row>) => (column.hideOnMobile ? "hidden md:table-cell" : "");
-  const span = columns.length + (rowHref ? 1 : 0);
+  const opens = Boolean(rowHref || rowAction);
+  const span = columns.length + (opens ? 1 : 0);
 
   return (
     <div className="overflow-hidden rounded-2xl border border-border bg-surface md:overflow-x-auto">
@@ -69,29 +73,31 @@ export function DataTable<Row>({
                 {column.header}
               </th>
             ))}
-            {rowHref ? <th aria-hidden="true" className="w-6" /> : null}
+            {opens ? <th aria-hidden="true" className="w-6" /> : null}
           </tr>
         </thead>
         <tbody>
           {rows.map((row) => {
             const key = rowKey(row);
             const open = openKey === key;
-            const href = rowHref?.(row);
+            const action = rowAction?.(row);
+            const href = rowAction ? undefined : rowHref?.(row);
+            const openRow = action ?? (href ? () => router.push(href) : undefined);
             return (
               <Fragment key={key}>
                 <tr
                   style={rowStyle?.(row)}
                   onClick={
-                    href
+                    openRow
                       ? (event) => {
-                          // The link in the first cell handles its own click.
+                          // The link or button in the first cell handles its own click.
                           if ((event.target as HTMLElement).closest("a, button")) return;
-                          router.push(href);
+                          openRow();
                         }
                       : undefined
                   }
                   className={`border-b border-border last:border-b-0 ${
-                    href ? "cursor-pointer active:bg-surface-sunken md:hover:bg-surface-sunken" : ""
+                    openRow ? "cursor-pointer active:bg-surface-sunken md:hover:bg-surface-sunken" : ""
                   } ${rowClassName?.(row) ?? ""}`}
                 >
                   {columns.map((column, index) => (
@@ -107,6 +113,15 @@ export function DataTable<Row>({
                             <Link href={href} className="font-semibold">
                               {column.cell(row)}
                             </Link>
+                          ) : action ? (
+                            <button
+                              type="button"
+                              onClick={action}
+                              // Its touch height would otherwise stretch the row.
+                              className="-my-2.5 text-left font-semibold md:-my-1.5"
+                            >
+                              {column.cell(row)}
+                            </button>
                           ) : renderExpanded ? (
                             <button
                               type="button"
@@ -130,9 +145,9 @@ export function DataTable<Row>({
                       )}
                     </td>
                   ))}
-                  {href ? (
+                  {opens ? (
                     <td aria-hidden="true" className="w-6 pr-2 text-text-muted">
-                      <IconChevronRight />
+                      {openRow ? <IconChevronRight /> : null}
                     </td>
                   ) : null}
                 </tr>

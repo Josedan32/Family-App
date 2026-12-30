@@ -1,3 +1,4 @@
+import { STATUS_COPY } from "@/components/finance/MonthlySummaryCard";
 import { formatMoney } from "@/lib/money";
 
 import type { FinanceOverview } from "./useFinanceOverview";
@@ -6,12 +7,14 @@ function Kpi({
   label,
   amount,
   detail,
+  status,
   accent = false,
   className = "",
 }: {
   label: string;
   amount: string | undefined;
   detail?: string[];
+  status?: { label: string; className: string };
   accent?: boolean;
   className?: string;
 }) {
@@ -22,7 +25,12 @@ function Kpi({
       aria-busy={amount === undefined || undefined}
       className={`hub-card min-h-[5.75rem] min-w-0 px-4 py-3 ${className}`}
     >
-      <p className="text-[0.8125rem] font-medium text-text-muted">{label}</p>
+      <div className="flex items-baseline justify-between gap-2 text-[0.8125rem]">
+        <p className="font-medium text-text-muted">{label}</p>
+        {status ? (
+          <p className={`whitespace-nowrap font-semibold ${status.className}`}>{status.label}</p>
+        ) : null}
+      </div>
       {amount === undefined ? (
         <div aria-hidden="true" className="mt-1.5 h-7 w-32 animate-pulse rounded-lg bg-surface-sunken" />
       ) : (
@@ -65,6 +73,7 @@ export function KpiRow({ overview }: { overview: FinanceOverview | undefined }) 
           label="Te queda"
           className="col-span-2 @min-[35rem]:col-span-1"
           amount={money(summary?.remaining_minor)}
+          status={summary && STATUS_COPY[summary.status]}
           accent={summary !== undefined && summary.remaining_minor < 0}
           detail={
             summary
