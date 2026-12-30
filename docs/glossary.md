@@ -18,6 +18,7 @@ a synonym in passing.
 | Miembro | `member` / `household_member` | A person **within** a household. |
 | Usuario | `user` | An authentication account. A user *has* a membership; they are not the same thing. |
 | Código de invitación | `invite_code` | |
+| Enlace de recuperación | `reset_link` / `password_reset_token` | Emailed to someone who forgot their password. The token is what the link carries. |
 | Rol | `role` | |
 | Administrador | `admin` | Logistics role. **Not** a superuser. |
 | Adulto | `adult` | |

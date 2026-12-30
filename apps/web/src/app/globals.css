@@ -228,6 +228,11 @@ a[role="button"] {
   display: none;
 }
 
+/* Edge draws its own show-password button next to ours (PasswordInput). */
+::-ms-reveal {
+  display: none;
+}
+
 :focus-visible {
   outline: 2px solid var(--brand);
   outline-offset: 2px;

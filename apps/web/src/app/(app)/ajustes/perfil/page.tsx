@@ -19,9 +19,13 @@ export default async function ProfilePage() {
     <div className="flex flex-col gap-5">
       <h1 className="text-2xl font-bold">Ajustes</h1>
       <SettingsTabs />
+      <h2 className="text-lg font-semibold">Perfil</h2>
       <div className="flex flex-col gap-1">
-        <h2 className="text-lg font-semibold">Perfil</h2>
-        <p className="text-sm text-text-muted">{me.email}</p>
+        <span className="text-sm font-medium text-text-muted">Correo de la cuenta</span>
+        <span className="break-all">{me.email}</span>
+        <span className="text-xs text-text-muted">
+          Comprueba que sea real: ahí llega el enlace si olvidas tu contraseña.
+        </span>
       </div>
       <ProfileForm initial={me} />
     </div>

@@ -5,6 +5,7 @@ import { Suspense, useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { PasswordInput } from "@/components/ui/PasswordInput";
 import { pushToast } from "@/lib/toast";
 
 export default function LoginPage() {
@@ -69,15 +70,20 @@ function LoginForm() {
             onChange={(e) => setEmail(e.target.value)}
             aria-invalid={error ? true : undefined}
           />
-          <Input
+          <PasswordInput
             label="Contraseña"
-            type="password"
             autoComplete="current-password"
             required
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             aria-invalid={error ? true : undefined}
           />
+          <a
+            href="/recuperar"
+            className="inline-flex min-h-11 items-center self-start text-sm font-semibold text-brand"
+          >
+            ¿Olvidaste tu contraseña?
+          </a>
         </div>
         {error ? (
           <div
