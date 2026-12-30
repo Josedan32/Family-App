@@ -54,4 +54,19 @@ describe("deriveBreadcrumb", () => {
       trail.map(([label, href = pathname]) => ({ href, label })),
     );
   });
+
+  it("leads from absences back to the chores they belong to", () => {
+    expect(deriveBreadcrumb("/ajustes/ausencias")).toEqual([
+      { href: "/tareas", label: "Tareas" },
+      { href: "/ajustes/ausencias", label: "Ausencias" },
+    ]);
+  });
+
+  it("leads from a member's cards back to that member", () => {
+    expect(deriveBreadcrumb("/hogar/miembros/m1/tarjetas")).toEqual([
+      { href: "/hogar", label: "Hogar" },
+      { href: "/hogar/miembros/m1", label: "Perfil" },
+      { href: "/hogar/miembros/m1/tarjetas", label: "Tarjetas" },
+    ]);
+  });
 });

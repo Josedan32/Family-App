@@ -1,11 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 
 import { CardCarousel } from "@/components/creditCards/CardCarousel";
 import { StatementSummary } from "@/components/creditCards/StatementSummary";
 import { MoneyDisplay } from "@/components/finance/MoneyDisplay";
+import { PageHeader } from "@/components/layout/PageHeader";
 import { VisibilityBadge } from "@/components/privacy/VisibilityBadge";
 import { Card } from "@/components/ui/Card";
 import { IconLock } from "@/components/ui/Icons";
@@ -91,17 +91,16 @@ function LockedPanel({ memberName }: { memberName: string }) {
 }
 
 export function MemberCards(props: MemberCardsProps) {
-  const { memberId, memberName } = props;
+  const { memberName } = props;
   const level = props.state === "detail" ? "public" : props.state;
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-4">
+      <PageHeader />
       <div className="flex items-end gap-2">
         <div className="flex flex-1 flex-col">
-          <Link href={`/hogar/miembros/${memberId}`} className="text-[0.8125rem] text-text-muted">
-            ‹ {memberName}
-          </Link>
-          <h1 className="text-2xl font-bold tracking-tight">Tarjetas de crédito</h1>
+          <span className="text-sm text-text-muted">{memberName}</span>
+          <h1 className="text-[1.75rem] font-bold tracking-tight">Tarjetas de crédito</h1>
         </div>
         <VisibilityBadge level={level} />
       </div>

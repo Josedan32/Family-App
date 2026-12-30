@@ -27,6 +27,12 @@ function renderButton() {
 }
 
 describe("ContributeButton", () => {
+  it("stays in the page's flow, so it never covers another button", () => {
+    renderButton();
+    const button = screen.getByRole("button", { name: "Registrar mi aporte" });
+    expect(button.closest(".fixed")).toBeNull();
+  });
+
   it("shows no error before the user touches the amount field", () => {
     renderButton();
     fireEvent.click(screen.getByText("Registrar mi aporte"));

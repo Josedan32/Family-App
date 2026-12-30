@@ -1,3 +1,5 @@
+import { formatDayMonthYear } from "@/lib/dates";
+
 import { MoneyDisplay } from "./MoneyDisplay";
 
 interface Props {
@@ -8,6 +10,8 @@ interface Props {
   next_installment_amount_minor: number | null;
   is_overdue: boolean | null;
   currency: string;
+  /** On a card that already says when the next payment is, and that it is late. */
+  quiet?: boolean;
 }
 
 export function InstallmentSummary(props: Props) {
@@ -24,7 +28,7 @@ export function InstallmentSummary(props: Props) {
         <span className="text-text-muted">
           Cuota {props.installments_paid} de {props.installments_total}
         </span>
-        {props.is_overdue ? (
+        {props.is_overdue && !props.quiet ? (
           <span className="font-medium text-danger">En mora</span>
         ) : null}
       </div>
@@ -42,12 +46,14 @@ export function InstallmentSummary(props: Props) {
         <span className="text-xs text-success">Plan completado</span>
       ) : (
         <span className="text-xs text-text-muted">
-          Próxima:{" "}
+          {props.quiet ? "Próxima cuota" : "Próxima"}:{" "}
           <MoneyDisplay
             amountMinor={props.next_installment_amount_minor ?? 0}
             currency={props.currency}
-          />{" "}
-          · {props.next_installment_on}
+          />
+          {props.next_installment_on && !props.quiet
+            ? ` · ${formatDayMonthYear(props.next_installment_on)}`
+            : null}
         </span>
       )}
     </div>

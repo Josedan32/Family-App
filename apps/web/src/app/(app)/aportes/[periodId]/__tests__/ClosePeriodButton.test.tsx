@@ -56,6 +56,8 @@ describe("ClosePeriodButton", () => {
     expect(screen.queryByText("Solo un administrador puede cerrar el periodo")).toBeNull();
 
     fireEvent.click(button);
+    expect(fetch).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Sí, cerrar" }));
 
     await waitFor(() => expect(refresh).toHaveBeenCalled());
   });

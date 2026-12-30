@@ -6,7 +6,7 @@ import { IconAlertCircle } from "@/components/ui/Icons";
  *  so reloading or opening one from a shared link never lands here. */
 export default function NotFound() {
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center gap-3 bg-bg px-4 text-center">
+    <main className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-bg px-4 text-center">
       <span className="text-text-muted">
         <IconAlertCircle />
       </span>
@@ -16,7 +16,7 @@ export default function NotFound() {
       </p>
       <Link
         href="/"
-        className="rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-brand-contrast active:bg-brand-pressed"
+        className="flex min-h-11 items-center rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-brand-contrast active:bg-brand-pressed"
       >
         Volver al inicio
       </Link>

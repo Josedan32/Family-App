@@ -52,7 +52,7 @@ export function CatalogueEditor({
       ) : (
         <ul className="flex flex-col gap-2 rounded-xl border border-border p-2">
           {items.map((item, index) => (
-            <li key={index} className="flex items-center gap-1.5">
+            <li key={index} className="flex items-center gap-2">
               <input
                 value={item}
                 maxLength={120}
@@ -95,7 +95,7 @@ export function CatalogueEditor({
         <button
           type="button"
           onClick={() => onChange([...items, ""])}
-          className="flex min-h-11 items-center gap-1.5 self-start text-sm font-semibold text-brand"
+          className="flex min-h-11 items-center gap-2 self-start text-sm font-semibold text-brand"
         >
           <IconPlus />
           {addLabel}

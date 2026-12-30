@@ -56,11 +56,11 @@ function LoginForm() {
         <div className="flex h-11 w-11 items-center justify-center rounded-[13px] bg-brand text-base font-bold text-brand-contrast">
           FH
         </div>
-        <h1 className="mt-2 text-[2rem] font-bold tracking-tight">Family Hub</h1>
+        <h1 className="mt-2 text-[1.75rem] font-bold tracking-tight">Family Hub</h1>
         <p className="text-text-muted">Las finanzas de la casa, en un solo lugar.</p>
       </div>
-      <form onSubmit={submit} className="flex flex-col gap-5">
-        <div className="flex flex-col gap-3">
+      <form onSubmit={submit} className="flex flex-col gap-4">
+        <div className="flex flex-col gap-4">
           <Input
             label="Correo"
             type="email"
@@ -88,7 +88,7 @@ function LoginForm() {
         {error ? (
           <div
             role="alert"
-            className="flex items-start gap-2.5 rounded-xl border border-danger bg-surface-sunken p-3.5"
+            className="flex items-start gap-2 rounded-xl border border-danger bg-surface-sunken p-4"
           >
             <span
               aria-hidden="true"
@@ -108,11 +108,11 @@ function LoginForm() {
           <Button type="submit" disabled={busy}>
             {busy ? "Entrando…" : "Entrar"}
           </Button>
-          <div className="flex justify-center gap-1.5 text-sm text-text-muted">
+          <div className="flex flex-wrap items-center justify-center gap-x-2 text-sm text-text-muted">
             <span>¿No tienes cuenta?</span>
             <a
               href={code ? `/registro?code=${encodeURIComponent(code)}` : "/registro"}
-              className="font-semibold text-brand"
+              className="flex min-h-11 items-center font-semibold text-brand"
             >
               Crear cuenta
             </a>

@@ -6,9 +6,12 @@ import { useState } from "react";
 
 import { CatalogueEditor } from "@/components/chores/CatalogueEditor";
 import { EffortSlider } from "@/components/chores/EffortSlider";
+import { AddButton } from "@/components/ui/AddButton";
 import { Button } from "@/components/ui/Button";
-import { IconLock, IconPlus } from "@/components/ui/Icons";
+import { ConfirmButton } from "@/components/ui/ConfirmButton";
+import { IconLock, IconChevronRight } from "@/components/ui/Icons";
 import { Input } from "@/components/ui/Input";
+import { Segmented } from "@/components/ui/Segmented";
 import { Sheet } from "@/components/ui/Sheet";
 import { clientFetch } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
@@ -120,7 +123,7 @@ function ChoreForm({
 
   return (
     <form
-      className="flex flex-col gap-5"
+      className="flex flex-col gap-4"
       onSubmit={(event) => {
         event.preventDefault();
         setFormError(null);
@@ -141,7 +144,7 @@ function ChoreForm({
           rows={2}
           value={form.description}
           onChange={(event) => setForm({ ...form, description: event.target.value })}
-          className="rounded-xl border border-outline bg-surface px-3.5 py-2.5 text-base"
+          className="rounded-xl border border-outline bg-surface px-4 py-2 text-base"
         />
       </label>
 
@@ -149,27 +152,15 @@ function ChoreForm({
         <span className="text-xs font-semibold uppercase tracking-wide text-text-muted">
           Frecuencia
         </span>
-        <div role="radiogroup" aria-label="Frecuencia" className="grid grid-cols-2 gap-2">
-          {FREQUENCIES.map((value) => (
-            <button
-              key={value}
-              type="button"
-              role="radio"
-              aria-checked={form.frequency === value}
-              onClick={() => setForm({ ...form, frequency: value })}
-              className={`min-h-[48px] rounded-xl border px-1 text-sm font-medium ${
-                form.frequency === value
-                  ? "border-brand bg-brand-contrast font-bold text-brand"
-                  : "border-border bg-surface text-text"
-              }`}
-            >
-              {FREQUENCY_LABEL[value]}
-            </button>
-          ))}
-        </div>
+        <Segmented
+          label="Frecuencia"
+          options={FREQUENCIES.map((value) => ({ value, label: FREQUENCY_LABEL[value] }))}
+          value={form.frequency}
+          onChange={(frequency) => setForm({ ...form, frequency })}
+        />
       </div>
 
-      <label className="flex items-center gap-2.5 rounded-xl border border-border p-3.5 text-sm font-medium">
+      <label className="flex items-center gap-2 rounded-xl border border-border p-4 text-sm font-medium">
         <input
           type="checkbox"
           checked={form.applies_to_all}
@@ -213,7 +204,7 @@ function ChoreForm({
           maxLength={500}
           value={form.expectation}
           onChange={(event) => setForm({ ...form, expectation: event.target.value })}
-          className="rounded-xl border border-outline bg-surface px-3.5 py-2.5 text-base"
+          className="rounded-xl border border-outline bg-surface px-4 py-2 text-base"
         />
       </label>
 
@@ -228,15 +219,14 @@ function ChoreForm({
       </Button>
 
       {choreId ? (
-        <Button
-          type="button"
-          variant="secondary"
-          className="!text-danger"
-          disabled={remove.isPending}
-          onClick={() => remove.mutate()}
-        >
-          {remove.isPending ? "Eliminando…" : "Eliminar tarea"}
-        </Button>
+        <ConfirmButton
+          label="Eliminar tarea"
+          pendingLabel="Eliminando…"
+          question="¿Eliminar esta tarea del catálogo?"
+          confirmLabel="Sí, eliminar"
+          pending={remove.isPending}
+          onConfirm={() => remove.mutate()}
+        />
       ) : null}
     </form>
   );
@@ -247,9 +237,15 @@ export function ChoreAdminClient({ chores, isAdmin }: { chores: Chore[]; isAdmin
 
   return (
     <>
+      {isAdmin ? (
+        <div className="self-start">
+          <AddButton label="Nueva tarea" onClick={() => setEditing("new")}>Nueva tarea</AddButton>
+        </div>
+      ) : null}
+
       <ul className="flex flex-col gap-2">
         {!isAdmin ? (
-          <li className="flex items-start gap-2.5 rounded-2xl border border-border bg-surface-sunken p-3.5">
+          <li className="flex items-start gap-2 rounded-2xl border border-border bg-surface-sunken p-4">
             <span aria-hidden="true" className="mt-0.5 flex-none text-text-muted">
               <IconLock />
             </span>
@@ -262,7 +258,7 @@ export function ChoreAdminClient({ chores, isAdmin }: { chores: Chore[]; isAdmin
 
         {chores.map((chore) => {
           const row = (
-            <div className="flex items-center gap-3.5">
+            <div className="flex items-center gap-2">
               <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="font-semibold">{chore.name}</span>
                 <span className="text-xs text-text-muted">
@@ -271,17 +267,15 @@ export function ChoreAdminClient({ chores, isAdmin }: { chores: Chore[]; isAdmin
                 </span>
               </div>
               <div className="flex flex-none flex-col items-center gap-px">
-                <span className="tabular text-xl font-bold text-brand">
+                <span className="tabular text-lg font-bold text-brand">
                   {chore.effort_points}
                 </span>
-                <span className="text-[0.625rem] uppercase tracking-wide text-text-muted">
+                <span className="text-xs uppercase tracking-wide text-text-muted">
                   {chore.effort_points === 1 ? "pt" : "pts"}
                 </span>
               </div>
               {isAdmin ? (
-                <span aria-hidden="true" className="flex-none text-text-muted">
-                  ›
-                </span>
+                <IconChevronRight className="flex-none text-text-muted" />
               ) : null}
             </div>
           );
@@ -291,7 +285,7 @@ export function ChoreAdminClient({ chores, isAdmin }: { chores: Chore[]; isAdmin
               <button
                 type="button"
                 onClick={() => setEditing(chore)}
-                className="min-h-[64px] w-full rounded-2xl border border-border bg-surface p-3.5 text-left active:bg-surface-sunken"
+                className="hub-card min-h-[64px] w-full p-4 text-left active:bg-surface-sunken"
               >
                 {row}
               </button>
@@ -299,7 +293,7 @@ export function ChoreAdminClient({ chores, isAdmin }: { chores: Chore[]; isAdmin
           ) : (
             <li
               key={chore.id}
-              className="min-h-[64px] rounded-2xl border border-border bg-surface p-3.5"
+              className="hub-card min-h-[64px] p-4"
             >
               {row}
             </li>
@@ -308,30 +302,20 @@ export function ChoreAdminClient({ chores, isAdmin }: { chores: Chore[]; isAdmin
       </ul>
 
       {isAdmin ? (
-        <>
-          <button
-            aria-label="Nueva tarea"
-            onClick={() => setEditing("new")}
-            className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-4 z-10 flex h-14 w-14 items-center justify-center rounded-full bg-brand text-2xl text-brand-contrast shadow-lg active:bg-brand-pressed md:bottom-6"
-          >
-            <IconPlus />
-          </button>
-
-          <Sheet
-            open={editing !== null}
-            onClose={() => setEditing(null)}
-            title={editing === "new" ? "Nueva tarea" : (editing?.name ?? "")}
-          >
-            {editing !== null ? (
-              <ChoreForm
-                key={editing === "new" ? "new" : editing.id}
-                initial={formFor(editing)}
-                choreId={editing === "new" ? null : editing.id}
-                onDone={() => setEditing(null)}
-              />
-            ) : null}
-          </Sheet>
-        </>
+        <Sheet
+          open={editing !== null}
+          onClose={() => setEditing(null)}
+          title={editing === "new" ? "Nueva tarea" : (editing?.name ?? "")}
+        >
+          {editing !== null ? (
+            <ChoreForm
+              key={editing === "new" ? "new" : editing.id}
+              initial={formFor(editing)}
+              choreId={editing === "new" ? null : editing.id}
+              onDone={() => setEditing(null)}
+            />
+          ) : null}
+        </Sheet>
       ) : null}
     </>
   );

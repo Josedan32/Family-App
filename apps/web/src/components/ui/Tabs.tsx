@@ -13,6 +13,7 @@ interface Props {
   onChange: (id: string) => void;
   /** The `id` of the element they change; it takes its name from `tabId`. */
   panelId?: string;
+  label?: string;
 }
 
 const STEP: Record<string, number> = { ArrowRight: 1, ArrowLeft: -1 };
@@ -21,7 +22,7 @@ export function tabId(panelId: string, tab: string): string {
   return `${panelId}-${tab}`;
 }
 
-export function Tabs({ tabs, active, onChange, panelId }: Props) {
+export function Tabs({ tabs, active, onChange, panelId, label }: Props) {
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
 
   function onKeyDown(event: React.KeyboardEvent, index: number) {
@@ -36,7 +37,8 @@ export function Tabs({ tabs, active, onChange, panelId }: Props) {
   return (
     <div
       role="tablist"
-      className="flex gap-1 rounded-2xl border border-border bg-surface-sunken p-1"
+      aria-label={label}
+      className="flex flex-wrap gap-1 rounded-2xl border border-border bg-surface-sunken p-1"
     >
       {tabs.map((tab, index) => {
         const selected = tab.id === active;
@@ -53,7 +55,7 @@ export function Tabs({ tabs, active, onChange, panelId }: Props) {
             aria-selected={selected}
             onClick={() => onChange(tab.id)}
             onKeyDown={(event) => onKeyDown(event, index)}
-            className={`min-h-[44px] flex-1 rounded-[10px] text-sm font-medium ${
+            className={`min-h-[44px] !min-w-fit flex-1 rounded-[10px] px-1 text-sm font-medium ${
               selected ? "bg-surface text-brand shadow-sm" : "text-text-muted"
             }`}
           >

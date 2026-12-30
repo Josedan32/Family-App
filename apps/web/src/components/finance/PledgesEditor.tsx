@@ -33,7 +33,7 @@ export function PledgesEditor({
   currency: string;
 }) {
   return (
-    <fieldset className="flex flex-col gap-3">
+    <fieldset className="flex flex-col gap-4">
       <legend className="mb-1 text-xs font-semibold uppercase tracking-wide text-text-muted">
         Cuota de cada miembro (opcional)
       </legend>

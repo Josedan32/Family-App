@@ -23,11 +23,17 @@ export default async function HouseholdLedgerPage() {
     pageFetch<HouseholdExpense[]>("/household-expenses"),
   ]);
 
+  const newExpense = (first: boolean) => (
+    <NewExpenseButton currency={pot.currency} potBalanceMinor={pot.balance_minor} first={first} />
+  );
+
   return (
-    // The extra space keeps the last row clear of the floating button.
-    <div className="relative flex flex-col gap-4 pb-12 md:pb-0">
+    <div className="flex flex-col gap-4">
       <PotTabs />
-      <h1 className="text-[1.75rem] font-bold tracking-tight">Gastos del hogar</h1>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-[1.75rem] font-bold tracking-tight">Gastos del hogar</h1>
+        {expenses.length ? newExpense(false) : null}
+      </div>
 
       <PotBalanceCard
         collectedMinor={pot.collected_minor}
@@ -42,10 +48,9 @@ export default async function HouseholdLedgerPage() {
         <EmptyState
           icon={<IconWallet />}
           message="Aún no hay gastos del hogar"
+          action={newExpense(true)}
         />
       )}
-
-      <NewExpenseButton currency={pot.currency} potBalanceMinor={pot.balance_minor} />
     </div>
   );
 }

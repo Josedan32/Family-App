@@ -194,6 +194,24 @@ textarea {
   font-size: 16px;
 }
 
+/* One field for the whole app: sunken, so it reads as a place to write in. */
+/* `.field-bare` is for one inside a box that already is the field. */
+:is(input, select, textarea):not([type="checkbox"], [type="radio"], .field-bare) {
+  border-radius: 12px;
+  background: var(--surface-sunken);
+}
+
+/* One card for the whole app. In a layer, so a class next to it can still
+   change its padding or its edge. */
+@layer components {
+  .hub-card {
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    background: var(--surface);
+    box-shadow: var(--card-shadow);
+  }
+}
+
 /* Columns of amounts visibly jitter without this. */
 .tabular {
   font-variant-numeric: tabular-nums;

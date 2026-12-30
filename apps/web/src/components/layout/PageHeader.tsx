@@ -17,19 +17,19 @@ export function PageHeader() {
   const crumbs = deriveBreadcrumb(pathname);
 
   return (
-    <div className="mb-4 flex items-center gap-2">
+    <div className="flex items-center gap-2">
       <button
         type="button"
         onClick={() => router.back()}
         aria-label="Volver"
-        className="flex h-9 w-9 flex-none items-center justify-center rounded-full text-text-muted active:bg-surface-sunken active:text-text"
+        className="flex h-11 w-11 flex-none items-center justify-center rounded-full text-text-muted active:bg-surface-sunken active:text-text"
       >
         <IconArrowLeft />
       </button>
       {crumbs.length ? (
         <nav
           aria-label="Ruta de navegación"
-          className="flex min-w-0 items-center gap-1 truncate text-sm"
+          className="flex min-w-0 flex-wrap items-center gap-x-1 text-sm"
         >
           {crumbs.map((crumb, index) => {
             const isLast = index === crumbs.length - 1;
@@ -43,7 +43,10 @@ export function PageHeader() {
                 {isLast ? (
                   <span className="font-medium text-text">{crumb.label}</span>
                 ) : (
-                  <Link href={crumb.href} className="text-text-muted active:text-brand">
+                  <Link
+                    href={crumb.href}
+                    className="flex min-h-11 min-w-11 items-center justify-center text-text-muted active:text-brand"
+                  >
                     {crumb.label}
                   </Link>
                 )}

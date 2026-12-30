@@ -6,7 +6,7 @@ import { Card } from "@/components/ui/Card";
 import { IconCalendarX, IconListChecks, IconSettings } from "@/components/ui/Icons";
 import { ApiError } from "@/lib/api/errors";
 import { pageFetch } from "@/lib/api/server";
-import { todayIn } from "@/lib/dates";
+import { formatDateRange, todayIn } from "@/lib/dates";
 
 import { GenerateCycleButton } from "./GenerateCycleButton";
 import { TareasClient } from "./TareasClient";
@@ -43,13 +43,6 @@ async function fetchCurrentCycle(): Promise<Cycle | null> {
   }
 }
 
-const MONTHS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
-
-function formatDay(isoDate: string): string {
-  const [, month, day] = isoDate.split("-");
-  return `${day} ${MONTHS[Number(month) - 1]}`;
-}
-
 export default async function TareasPage() {
   // FR-M8-15: chores carry no visibility rules at all, so nothing here is
   // wrapped in PrivateBlock — everyone in the household sees the same data.
@@ -64,18 +57,44 @@ export default async function TareasPage() {
   const assignableMembers = household.members.filter((m) => m.role !== "guest");
 
   return (
-    <div className="flex flex-col gap-5">
-      <div className="flex items-baseline justify-between gap-3">
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-2">
         <h1 className="text-[1.75rem] font-bold tracking-tight">Tareas</h1>
         {cycle ? (
-          <span className="whitespace-nowrap text-xs text-text-muted">
-            {formatDay(cycle.starts_on)} – {formatDay(cycle.ends_on)}
+          <span className="text-xs text-text-muted">
+            {formatDateRange(cycle.starts_on, cycle.ends_on)}
           </span>
         ) : null}
       </div>
 
+      {cycle ? (
+        <>
+          <TareasClient
+            cycle={cycle}
+            members={assignableMembers}
+            myMemberId={household.my_member_id}
+            isAdmin={isAdmin}
+            today={todayIn(household.timezone)}
+          />
+          <EffortBalanceBar rows={balances.members} windowDays={balances.window_days} />
+        </>
+      ) : (
+        <div className="flex flex-col items-center gap-4 py-12 text-center">
+          <span className="text-[2.5rem] text-text-muted" aria-hidden="true">
+            <IconListChecks />
+          </span>
+          <p className="text-lg font-bold">No hay un ciclo activo</p>
+          <p className="max-w-xs text-sm text-text-muted">
+            {isAdmin
+              ? "Sin ciclo no se reparten tareas ni se acumulan puntos de esfuerzo. Genera uno para repartir las de este mes."
+              : "Sin ciclo no se reparten tareas ni se acumulan puntos de esfuerzo. Cuando el administrador abra el siguiente, aparecerá aquí."}
+          </p>
+          {isAdmin ? <GenerateCycleButton /> : null}
+        </div>
+      )}
+
       <Link href="/tareas/admin">
-        <Card className="flex items-center gap-3">
+        <Card className="flex items-center gap-2">
           <span aria-hidden="true" className="flex-none text-brand">
             <IconSettings />
           </span>
@@ -89,7 +108,7 @@ export default async function TareasPage() {
       </Link>
 
       <Link href="/ajustes/ausencias">
-        <Card className="flex items-center gap-3">
+        <Card className="flex items-center gap-2">
           <span aria-hidden="true" className="flex-none text-brand">
             <IconCalendarX />
           </span>
@@ -101,32 +120,6 @@ export default async function TareasPage() {
           </div>
         </Card>
       </Link>
-
-      {cycle ? (
-        <>
-          <EffortBalanceBar rows={balances.members} />
-          <TareasClient
-            cycle={cycle}
-            members={assignableMembers}
-            myMemberId={household.my_member_id}
-            isAdmin={isAdmin}
-            today={todayIn(household.timezone)}
-          />
-        </>
-      ) : (
-        <div className="flex flex-col items-center gap-3 py-12 text-center">
-          <span className="text-4xl text-text-muted" aria-hidden="true">
-            <IconListChecks />
-          </span>
-          <p className="text-lg font-bold">No hay un ciclo activo</p>
-          <p className="max-w-xs text-sm text-text-muted">
-            {isAdmin
-              ? "Sin ciclo no se reparten tareas ni se acumulan puntos de esfuerzo. El administrador del hogar abre el siguiente."
-              : "Sin ciclo no se reparten tareas ni se acumulan puntos de esfuerzo. Cuando el administrador abra el siguiente, aparecerá aquí."}
-          </p>
-          {isAdmin ? <GenerateCycleButton /> : null}
-        </div>
-      )}
     </div>
   );
 }

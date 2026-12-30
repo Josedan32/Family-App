@@ -19,7 +19,7 @@ export function ContributionProgress({
   const percent = Math.round(progress * 100);
   return (
     <Card className="flex flex-col gap-2">
-      <div className="flex items-baseline justify-between gap-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-2">
         <span className="text-sm font-medium text-text-muted">
           Aporte del hogar{month ? ` · ${monthLabel(month)}` : ""}
         </span>
@@ -29,7 +29,7 @@ export function ContributionProgress({
         <MoneyDisplay
           amountMinor={collectedMinor}
           currency={currency}
-          className="text-[2rem] font-bold"
+          className="text-[1.75rem] font-bold"
         />
         <span className="text-sm text-text-muted">
           recaudado de{" "}

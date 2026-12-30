@@ -3,7 +3,10 @@ import { render, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 
 vi.mock("@/lib/api/server", () => ({ pageFetch: async () => [] }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/ajustes/ausencias",
+  useRouter: () => ({ refresh: vi.fn() }),
+}));
 
 import AbsencesPage from "../(app)/ajustes/ausencias/page";
 

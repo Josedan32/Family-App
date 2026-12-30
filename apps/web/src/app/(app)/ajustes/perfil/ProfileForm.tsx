@@ -92,14 +92,14 @@ export function ProfileForm({ initial }: { initial: Profile }) {
   });
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-4">
       <AvatarUpload
         displayName={displayName}
         photoUrl={photoUrl}
         onUpdated={setPhotoUrl}
       />
 
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-4">
         <Input
           label="Nombre"
           type="text"
@@ -122,7 +122,7 @@ export function ProfileForm({ initial }: { initial: Profile }) {
         {save.isPending ? "Guardando…" : "Guardar cambios"}
       </Button>
 
-      <div className="flex flex-col gap-3 border-t border-border pt-5">
+      <div className="flex flex-col gap-4 border-t border-border pt-4">
         <h2 className="text-lg font-semibold">Cambiar contraseña</h2>
         <PasswordInput
           label="Contraseña actual"

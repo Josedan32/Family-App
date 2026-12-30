@@ -1,12 +1,4 @@
-const MONTHS_ES = [
-  "ene", "feb", "mar", "abr", "may", "jun",
-  "jul", "ago", "sep", "oct", "nov", "dic",
-];
-
-function formatShortDate(iso: string): string {
-  const date = new Date(iso);
-  return `${date.getUTCDate()} ${MONTHS_ES[date.getUTCMonth()]}`;
-}
+import { formatDayMonth } from "@/lib/dates";
 
 interface Props {
   installments_paid: number | null;
@@ -29,7 +21,7 @@ export function InstallmentLine({
 
   return (
     <span className="text-xs text-text-muted">
-      {formatShortDate(next_installment_on)} · {installments_paid} de {installments_total}
+      {formatDayMonth(next_installment_on)} · {installments_paid} de {installments_total}
     </span>
   );
 }

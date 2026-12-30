@@ -15,7 +15,7 @@ import { MoneyInput } from "@/components/ui/MoneyInput";
 import { Sheet } from "@/components/ui/Sheet";
 import { Tabs } from "@/components/ui/Tabs";
 import { clientFetch } from "@/lib/api/client";
-import { todayLocal } from "@/lib/dates";
+import { formatDayMonthYear, todayLocal } from "@/lib/dates";
 import { pushToast } from "@/lib/toast";
 
 type Filter = "all" | "lender" | "borrower";
@@ -74,7 +74,7 @@ function LoanForm({ onDone }: { onDone: () => void }) {
 
   return (
     <form
-      className="flex flex-col gap-5"
+      className="flex flex-col gap-4"
       onSubmit={(event) => {
         event.preventDefault();
         setAmountTouched(true);
@@ -92,7 +92,7 @@ function LoanForm({ onDone }: { onDone: () => void }) {
           required
           value={lenderId}
           onChange={(event) => setLenderId(event.target.value)}
-          className="min-h-[52px] rounded-xl border border-outline bg-surface px-3.5 text-base"
+          className="min-h-[52px] rounded-xl border border-outline bg-surface px-4 text-base"
         >
           <option value="">Selecciona…</option>
           {memberOptions.map((member) => (
@@ -111,7 +111,7 @@ function LoanForm({ onDone }: { onDone: () => void }) {
           required
           value={borrowerId}
           onChange={(event) => setBorrowerId(event.target.value)}
-          className="min-h-[52px] rounded-xl border border-outline bg-surface px-3.5 text-base"
+          className="min-h-[52px] rounded-xl border border-outline bg-surface px-4 text-base"
         >
           <option value="">Selecciona…</option>
           {memberOptions.map((member) => (
@@ -201,24 +201,24 @@ function LoanDetail({ loan }: { loan: Loan }) {
   });
 
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-border bg-surface-sunken p-3.5">
+    <div className="hub-card flex flex-col gap-4 p-4">
       <div className="flex flex-col gap-1 text-sm">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center justify-between gap-2">
           <span className="text-text-muted">Prestado</span>
           <MoneyDisplay amountMinor={loan.amount_minor} currency={loan.currency} />
         </div>
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center justify-between gap-2">
           <span className="text-text-muted">Pendiente</span>
           <MoneyDisplay amountMinor={loan.outstanding_minor} currency={loan.currency} />
         </div>
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center justify-between gap-2">
           <span className="text-text-muted">Fecha del préstamo</span>
-          <span>{loan.lent_on}</span>
+          <span>{formatDayMonthYear(loan.lent_on)}</span>
         </div>
         {loan.due_on ? (
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center justify-between gap-2">
             <span className="text-text-muted">Vence</span>
-            <span>{loan.due_on}</span>
+            <span>{formatDayMonthYear(loan.due_on)}</span>
           </div>
         ) : null}
         {loan.note ? (
@@ -229,17 +229,17 @@ function LoanDetail({ loan }: { loan: Loan }) {
         ) : null}
       </div>
 
-      <div className="flex flex-col gap-2 border-t border-border pt-3">
+      <div className="flex flex-col gap-2 border-t border-border pt-4">
         <span className="text-xs font-semibold uppercase tracking-wide text-text-muted">
           Pagos registrados
         </span>
         {detail.isLoading ? null : !detail.data ? (
           <LoadError onRetry={() => void detail.refetch()} />
         ) : detail.data.payments.length ? (
-          <ul className="flex flex-col gap-1.5">
+          <ul className="flex flex-col gap-2">
             {detail.data.payments.map((payment) => (
-              <li key={payment.id} className="flex items-center justify-between text-sm">
-                <span className="text-text-muted">{payment.paid_on}</span>
+              <li key={payment.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                <span className="text-text-muted">{formatDayMonthYear(payment.paid_on)}</span>
                 <MoneyDisplay amountMinor={payment.amount_minor} currency={loan.currency} />
               </li>
             ))}
@@ -251,7 +251,7 @@ function LoanDetail({ loan }: { loan: Loan }) {
 
       {canPay ? (
         <form
-          className="flex flex-col gap-3 border-t border-border pt-3"
+          className="flex flex-col gap-4 border-t border-border pt-4"
           onSubmit={(event) => {
             event.preventDefault();
             pay.mutate();
@@ -280,7 +280,7 @@ function LoanDetail({ loan }: { loan: Loan }) {
       ) : null}
 
       {canCancel ? (
-        <div className="flex flex-col gap-2 border-t border-border pt-3">
+        <div className="flex flex-col gap-2 border-t border-border pt-4">
           {cancel.isError ? (
             <p role="alert" className="text-sm text-danger">
               {(cancel.error as Error).message}
@@ -333,17 +333,23 @@ export default function PrestamosPage() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader />
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-[1.75rem] font-bold tracking-tight">Préstamos</h1>
         <Button onClick={() => setSheetOpen(true)}>Registrar</Button>
       </div>
 
       <Tabs tabs={TABS} active={filter} onChange={(id) => setFilter(id as Filter)} />
 
-      {loans.isLoading ? null : !loans.data ? (
+      {loans.isLoading ? (
+        <div
+          role="status"
+          aria-label="Cargando préstamos"
+          className="h-40 animate-pulse rounded-[20px] bg-surface-sunken"
+        />
+      ) : !loans.data ? (
         <LoadError onRetry={() => void loans.refetch()} />
       ) : loans.data.length ? (
-        <div className="flex flex-col gap-2.5">
+        <div className="flex flex-col gap-2">
           {loans.data.map((loan) => (
             <div key={loan.id} className="flex flex-col gap-2">
               <button

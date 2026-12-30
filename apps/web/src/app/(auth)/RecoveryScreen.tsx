@@ -14,7 +14,7 @@ export function RecoveryScreen({
         <div className="flex h-11 w-11 items-center justify-center rounded-[13px] bg-brand text-base font-bold text-brand-contrast">
           FH
         </div>
-        <h1 className="mt-2 text-[2rem] font-bold leading-tight tracking-tight">{title}</h1>
+        <h1 className="mt-2 text-[1.75rem] font-bold leading-tight tracking-tight">{title}</h1>
         <p className="text-text-muted">{subtitle}</p>
       </div>
       {children}

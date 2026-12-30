@@ -27,8 +27,8 @@ export function MemberCard({
   currency: string;
 }) {
   return (
-    <Card className="flex h-full flex-col gap-3">
-      <div className="flex items-center gap-3">
+    <Card className="flex h-full flex-col gap-4">
+      <div className="flex items-center gap-2">
         <Avatar displayName={member.display_name} photoUrl={member.photo_url} seed={member.member_id} />
         <div className="min-w-0">
           <p className="font-semibold">{member.display_name}</p>
@@ -39,7 +39,7 @@ export function MemberCard({
       </div>
 
       {contribution && month ? (
-        <div className="flex flex-col gap-0.5 border-t border-border pt-3">
+        <div className="flex flex-col gap-0.5 border-t border-border pt-4">
           <span className="text-xs text-text-muted">
             Aporte de {monthLabel(month).toLowerCase()}
           </span>
@@ -48,7 +48,7 @@ export function MemberCard({
             currency={currency}
             className="text-lg font-bold"
           />
-          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
+          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
             <span className="text-xs text-text-muted">
               de{" "}
               <MoneyDisplay
