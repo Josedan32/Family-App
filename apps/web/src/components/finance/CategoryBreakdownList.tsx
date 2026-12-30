@@ -32,7 +32,7 @@ export function CategoryBreakdownList({
           </div>
           <div className="h-1.5 w-full rounded-full bg-surface-sunken">
             <div
-              className="h-full rounded-full bg-expense"
+              className="h-full rounded-full bg-brand"
               style={{ width: `${max > 0 ? (row.amount_minor / max) * 100 : 0}%` }}
             />
           </div>

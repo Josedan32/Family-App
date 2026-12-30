@@ -35,7 +35,7 @@ export const STANDING_LOOK: Record<Standing, StandingLook> = {
   },
   paid: {
     label: "Pagada",
-    pill: "bg-success/15 text-success",
+    pill: "bg-surface text-success",
     tint: wash("--success", 8),
     edge: "var(--success)",
   },

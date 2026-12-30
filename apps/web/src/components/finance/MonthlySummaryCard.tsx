@@ -21,7 +21,7 @@ export interface MonthlySummary {
 }
 
 export const STATUS_COPY: Record<MonthlySummary["status"], { label: string; className: string }> = {
-  healthy: { label: "Saludable", className: "text-savings" },
+  healthy: { label: "Saludable", className: "text-success" },
   tight: { label: "Ajustado", className: "text-warning" },
   overspent: { label: "En descubierto", className: "text-danger" },
 };

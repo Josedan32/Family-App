@@ -20,9 +20,9 @@ const VIEWS = [
 ] as const;
 
 const PLOT_HEIGHT = 96;
-const EXPENSES = { key: "expenses_minor", label: "Gastos", color: "bg-brand" } as const;
-const INCOME = { key: "income_minor", label: "Ingresos", color: "bg-text-muted" } as const;
-const SAVINGS = { key: "savings_balance_minor", label: "Ahorro acumulado", color: "bg-brand" } as const;
+const EXPENSES = { key: "expenses_minor", label: "Gastos", color: "bg-expense" } as const;
+const INCOME = { key: "income_minor", label: "Ingresos", color: "bg-income" } as const;
+const SAVINGS = { key: "savings_balance_minor", label: "Ahorro acumulado", color: "bg-savings" } as const;
 const SERIES = { expenses: [EXPENSES], compare: [INCOME, EXPENSES], savings: [SAVINGS] } as const;
 
 function SavingsLine({ months, selected }: { months: Month[]; selected: string }) {
@@ -41,7 +41,7 @@ function SavingsLine({ months, selected }: { months: Month[]; selected: string }
         <polyline
           points={points.map(({ x, y }) => `${x},${y}`).join(" ")}
           fill="none"
-          stroke="var(--brand)"
+          stroke="var(--savings)"
           strokeWidth="2"
           strokeLinejoin="round"
           vectorEffect="non-scaling-stroke"
@@ -50,7 +50,7 @@ function SavingsLine({ months, selected }: { months: Month[]; selected: string }
       {points.map(({ x, y }, i) => (
         <span
           key={months[i].period}
-          className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-surface bg-brand ${
+          className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-surface bg-savings ${
             months[i].period === selected ? "h-4 w-4" : "h-2.5 w-2.5"
           }`}
           style={{ left: `${x}%`, top: y }}
