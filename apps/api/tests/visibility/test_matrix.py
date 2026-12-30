@@ -167,6 +167,14 @@ async def test_credit_cards_matrix(client: AsyncClient, viewer_role: str, level:
         assert response.status_code == 200
         assert isinstance(response.json(), list)
         assert len(response.json()) == 1
+        assert set(response.json()[0]) == {
+            "id", "nickname", "bank_label", "credit_limit_minor",
+            "interest_rate_monthly_pct", "minimum_payment_pct",
+            "minimum_payment_floor_minor", "statement_cutoff_day", "payment_due_days",
+            "status", "currency", "outstanding_minor", "remaining_minimum_minor",
+            "current_cycle_balance_minor", "deferred_minor", "available_minor",
+            "credit_used_ratio", "latest_statement",
+        }
 
 
 @pytest.mark.asyncio

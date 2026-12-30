@@ -93,8 +93,14 @@ class CreditCardResponse(BaseModel):
     payment_due_days: int
     status: str
     currency: str
+    # Left to pay of the latest statement and of its minimum payment.
     outstanding_minor: int
+    remaining_minimum_minor: int
+    # New charges of the open cycle; the statement's balance is not in here.
     current_cycle_balance_minor: int
+    # Capital of installment purchases that has not fallen due yet.
+    deferred_minor: int
+    available_minor: int
     credit_used_ratio: float
     latest_statement: CreditCardStatementResponse | None
 

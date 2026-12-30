@@ -164,13 +164,8 @@ async def member_credit_cards(
     today = today_in(household.timezone)
     responses = []
     for card in cards:
-        await credit_card_service.ensure_statements_current(session, card, today)
-        outstanding = await credit_card_service.outstanding_minor(session, card.id)
-        current_cycle = await credit_card_service.current_cycle_balance(session, card, today)
-        last = await credit_card_service.latest_statement(session, card.id)
-        responses.append(
-            credit_card_response(card, outstanding, current_cycle, last, household.currency)
-        )
+        figures = await credit_card_service.card_figures(session, card, today)
+        responses.append(credit_card_response(card, figures, household.currency))
     return responses
 
 
