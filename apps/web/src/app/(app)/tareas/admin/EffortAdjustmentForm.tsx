@@ -36,12 +36,12 @@ export function EffortAdjustmentForm({ members }: { members: Member[] }) {
   });
 
   return (
-    <Card className="flex flex-col gap-3">
+    <Card className="flex flex-col gap-4">
       <h2 className="text-xs font-semibold uppercase tracking-wide text-text-muted">
         Ajuste manual de esfuerzo
       </h2>
       <form
-        className="flex flex-col gap-3"
+        className="flex flex-col gap-4"
         onSubmit={(event) => {
           event.preventDefault();
           create.mutate();
@@ -52,7 +52,7 @@ export function EffortAdjustmentForm({ members }: { members: Member[] }) {
           <select
             value={memberId}
             onChange={(event) => setMemberId(event.target.value)}
-            className="min-h-[52px] rounded-xl border border-outline bg-surface px-3.5 text-base"
+            className="min-h-[52px] rounded-xl border border-outline bg-surface px-4 text-base"
           >
             {members.map((member) => (
               <option key={member.id} value={member.id}>

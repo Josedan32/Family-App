@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApiError } from "@/lib/api/errors";
@@ -74,6 +74,24 @@ describe("the pot", () => {
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Aportes");
   });
 
+  it("offers the first expense where the list would be", async () => {
+    await show(HouseholdLedgerPage, "/hogar/gastos");
+    expect(screen.getAllByRole("button", { name: /gasto/ })).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Registrar el primer gasto del hogar" })).toBeInTheDocument();
+  });
+
+  it("offers an administrator to open a period when there is none", async () => {
+    await show(AportesPage, "/aportes");
+    expect(screen.queryByRole("button", { name: "Crear periodo" })).toBeNull();
+    cleanup();
+
+    routes["/households/current"] = {
+      ...(routes["/households/current"] as object), my_role: "admin", currency: "COP",
+    };
+    await show(AportesPage, "/aportes");
+    expect(screen.getByRole("button", { name: "Crear periodo" })).toBeInTheDocument();
+  });
+
   it("is no longer listed inside the household page", async () => {
     await show(HogarPage, "/hogar");
     expect(screen.queryByText("Gastos del hogar")).toBeNull();
@@ -111,7 +129,7 @@ describe("the home page", () => {
     routes["/chore-cycles/current"] = { starts_on: "", ends_on: "", seen: false };
     await show(DashboardPage, "/");
     const order = [
-      screen.getByText("Hay un sorteo nuevo"),
+      screen.getByText("Hay un ciclo de tareas nuevo"),
       screen.getByRole("link", { name: /Aporte del hogar/ }),
       screen.getByRole("link", { name: /Pozo/ }),
       screen.getByText("Gastos del hogar por categoría"),
@@ -120,6 +138,14 @@ describe("the home page", () => {
     for (let i = 1; i < order.length; i++) expect(before(order[i - 1], order[i])).toBe(true);
     expect(order[1]).toHaveAttribute("href", "/aportes");
     expect(order[2]).toHaveAttribute("href", "/hogar/gastos");
+  });
+
+  it("names the month and counts people in plain words", async () => {
+    routes["/dashboard"] = { ...(routes["/dashboard"] as object), members: [member("m1", "Daniel")] };
+    await show(DashboardPage, "/");
+    expect(screen.getByText("Diciembre 2026")).toBeInTheDocument();
+    expect(screen.getByText("1 persona")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Pozo del hogar.*Gastos del hogar/ })).toBeInTheDocument();
   });
 
   it("shows nobody's personal money", async () => {

@@ -64,7 +64,7 @@ export function AvatarUpload({ displayName, photoUrl, onUpdated }: Props) {
   }
 
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex items-center gap-2">
       <Avatar displayName={displayName} photoUrl={photoUrl} size="lg" />
       <div className="flex flex-col gap-1">
         <Button

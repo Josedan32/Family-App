@@ -22,7 +22,7 @@ export function Toast({
   return (
     <div
       role={urgent ? "alert" : "status"}
-      className={`flex w-full max-w-sm items-start gap-3 rounded-xl border-l-4 bg-surface p-3.5 shadow-lg ${className}`}
+      className={`flex w-full max-w-sm items-start gap-2 rounded-xl border-l-4 bg-surface p-4 shadow-lg ${className}`}
     >
       <span className="mt-0.5 flex-none">
         <Icon />

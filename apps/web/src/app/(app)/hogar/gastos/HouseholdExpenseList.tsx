@@ -11,7 +11,7 @@ import { useViewMode } from "@/lib/viewMode";
 export function HouseholdExpenseList({ expenses }: { expenses: HouseholdExpense[] }) {
   if (useViewMode() === "table") return <HouseholdExpensesTable expenses={expenses} />;
   return (
-    <ul className="flex flex-col gap-2.5">
+    <ul className="flex flex-col gap-2">
       {expenses.map((expense) => (
         <HouseholdExpenseRow key={expense.id} expense={expense} />
       ))}

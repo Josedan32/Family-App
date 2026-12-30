@@ -13,7 +13,8 @@ export function Segmented<Value extends string>({
 }: {
   label: string;
   options: readonly { value: Value; label: string }[];
-  value: Value;
+  /** Null until it is known: nothing is marked, and Tab still gets in. */
+  value: Value | null;
   onChange: (value: Value) => void;
 }) {
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
@@ -44,10 +45,10 @@ export function Segmented<Value extends string>({
             type="button"
             role="radio"
             aria-checked={selected}
-            tabIndex={selected ? 0 : -1}
+            tabIndex={selected || (value === null && index === 0) ? 0 : -1}
             onClick={() => onChange(option.value)}
             onKeyDown={(event) => onKeyDown(event, index)}
-            className={`hub-press min-h-[44px] flex-1 rounded-[10px] px-3 text-sm font-semibold ${
+            className={`hub-press min-h-[44px] !min-w-fit flex-1 rounded-[10px] px-3 text-sm font-semibold ${
               selected ? "bg-surface text-brand shadow-sm" : "text-text-muted"
             }`}
           >

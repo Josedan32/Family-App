@@ -187,7 +187,7 @@ export function AssignmentWheel({
   const done = index >= assignments.length;
 
   return (
-    <section className="flex flex-col items-center gap-3 rounded-2xl border border-border bg-surface p-4">
+    <section className="hub-card flex flex-col items-center gap-4 p-4">
       <div className="flex w-full items-baseline justify-between">
         <h2 className="text-base font-bold">El sorteo</h2>
         {!done ? (

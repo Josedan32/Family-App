@@ -22,7 +22,7 @@ export function ToastStack() {
   if (toasts.length === 0) return null;
 
   return (
-    <div className="safe-top pointer-events-none fixed inset-x-0 top-0 z-50 flex flex-col items-center gap-2 p-3 sm:inset-x-auto sm:right-4 sm:items-end">
+    <div className="safe-top pointer-events-none fixed inset-x-0 top-0 z-50 flex flex-col items-center gap-2 p-4 sm:inset-x-auto sm:right-4 sm:items-end">
       {toasts.map((toast) => (
         <div key={toast.id} className="pointer-events-auto w-full sm:w-auto">
           <Toast

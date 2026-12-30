@@ -55,6 +55,46 @@ describe("Sheet", () => {
   });
 });
 
+describe("Tab inside a sheet", () => {
+  function open() {
+    render(
+      <>
+        <button>Detrás</button>
+        <Sheet open onClose={() => undefined} title="Hoja">
+          <input aria-label="Monto" />
+          <button disabled>Apagado</button>
+          <button>Guardar</button>
+          <button disabled>También apagado</button>
+        </Sheet>
+      </>,
+    );
+  }
+
+  it("goes from the last control back to the first", () => {
+    open();
+    screen.getByText("Guardar").focus();
+    fireEvent.keyDown(screen.getByText("Guardar"), { key: "Tab" });
+    expect(screen.getByRole("button", { name: "Cerrar" })).toHaveFocus();
+  });
+
+  it("goes from the first control, or the sheet itself, back to the last", () => {
+    open();
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Tab", shiftKey: true });
+    expect(screen.getByText("Guardar")).toHaveFocus();
+
+    screen.getByRole("button", { name: "Cerrar" }).focus();
+    fireEvent.keyDown(document.activeElement!, { key: "Tab", shiftKey: true });
+    expect(screen.getByText("Guardar")).toHaveFocus();
+  });
+
+  it("returns when the focus had been left behind the sheet", () => {
+    open();
+    screen.getByText("Detrás").focus();
+    fireEvent.keyDown(screen.getByText("Detrás"), { key: "Tab" });
+    expect(screen.getByRole("button", { name: "Cerrar" })).toHaveFocus();
+  });
+});
+
 describe("Sheets on top of each other", () => {
   const pair = (inner: boolean, closeOuter: () => void, closeInner: () => void) => (
     <>

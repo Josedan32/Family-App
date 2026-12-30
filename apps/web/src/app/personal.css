@@ -1,18 +1,11 @@
 /*
- * The personal hub's surfaces, fields and motion. Colors are not defined here:
- * both spaces share the tokens in globals.css. Everything is scoped to
+ * The personal hub's glass and motion. Colors, cards and fields are not defined
+ * here: both spaces share the ones in globals.css. Everything is scoped to
  * [data-space="personal"], so the family space never changes.
  */
 
 [data-space="personal"] {
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-[data-space="personal"] .hub-card {
-  border: 1px solid var(--border);
-  border-radius: 20px;
-  background: var(--surface);
-  box-shadow: var(--card-shadow);
 }
 
 [data-space="personal"] .hub-glass {
@@ -36,11 +29,6 @@
 /* Every text field, shared ones included. An invalid one keeps its own edge. */
 [data-space="personal"] :is(input, select, textarea):not([type="checkbox"], [aria-invalid="true"]) {
   border-color: var(--outline);
-  border-radius: 12px;
-}
-
-[data-space="personal"] :is(input, select, textarea) {
-  background: var(--surface-sunken);
 }
 
 [data-space="personal"] .hub-press {

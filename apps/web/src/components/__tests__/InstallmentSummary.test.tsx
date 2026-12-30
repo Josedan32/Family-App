@@ -26,7 +26,7 @@ describe("InstallmentSummary", () => {
     render(<InstallmentSummary {...plan} />);
     expect(screen.getByText(`$${NBSP}100.000`)).toBeInTheDocument();
     expect(screen.getByText(/Próxima:/)).toBeInTheDocument();
-    expect(screen.getByText(/2026-12-15/)).toBeInTheDocument();
+    expect(screen.getByText(/15 dic 2026/)).toBeInTheDocument();
   });
 
   it("flags an overdue installment", () => {

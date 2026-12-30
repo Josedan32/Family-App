@@ -94,8 +94,8 @@ function ResetForm({ token, onDeadLink }: { token: string; onDeadLink: () => voi
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-5">
-      <div className="flex flex-col gap-3">
+    <form onSubmit={submit} className="flex flex-col gap-4">
+      <div className="flex flex-col gap-4">
         <PasswordInput
           label="Contraseña nueva"
           autoComplete="new-password"

@@ -42,33 +42,42 @@ export function DebtStandingBadge({ standing }: { standing: string }) {
   );
 }
 
-export function DebtCard({ debt }: { debt: Debt }) {
+export function DebtCard({
+  debt,
+  titleAs: Title = "span",
+}: {
+  debt: Debt;
+  /** "h1" on the debt's own page, which has no other title. */
+  titleAs?: "span" | "h1";
+}) {
   const look = standingLook(debt.standing);
   const paid = debt.standing === "paid";
   const percent = Math.min(Math.round(debt.progress * 100), 100);
 
   return (
     <Card
-      className="flex flex-col gap-2.5 border-l-4"
+      className="flex flex-col gap-2 border-l-4"
       style={{ backgroundColor: look.tint, borderLeftColor: look.edge }}
     >
       <div className="flex items-start justify-between gap-2">
         <div className="flex min-w-0 flex-col">
-          <span className="truncate font-bold">{debt.name}</span>
+          <Title className="line-clamp-2 font-bold [overflow-wrap:anywhere]">{debt.name}</Title>
           {debt.creditor_label !== debt.name ? (
-            <span className="truncate text-xs text-text-muted">{debt.creditor_label}</span>
+            <span className="line-clamp-2 text-xs text-text-muted [overflow-wrap:anywhere]">
+              {debt.creditor_label}
+            </span>
           ) : null}
         </div>
         <DebtStandingBadge standing={debt.standing} />
       </div>
 
-      <div className="flex items-end justify-between gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-2">
         <div className="flex flex-col">
           <span className="text-xs text-text-muted">{paid ? "Deuda saldada" : "Saldo pendiente"}</span>
           <MoneyDisplay
             amountMinor={paid ? debt.principal_minor : debt.outstanding_minor}
             currency={debt.currency}
-            className={`whitespace-nowrap text-2xl font-bold ${paid ? "text-success" : "text-debt"}`}
+            className={`whitespace-nowrap text-[min(1.375rem,9vw)] font-bold ${paid ? "text-success" : "text-debt"}`}
           />
         </div>
         {debt.annual_interest_rate !== null ? (
@@ -90,7 +99,7 @@ export function DebtCard({ debt }: { debt: Debt }) {
             style={{ width: `${percent}%` }}
           />
         </div>
-        <div className="flex items-center justify-between gap-3 text-xs text-text-muted">
+        <div className="flex flex-wrap items-center justify-between gap-x-2 text-xs text-text-muted">
           <span>
             Abonado{" "}
             <MoneyDisplay amountMinor={debt.paid_total_minor} currency={debt.currency} className="text-xs" />
@@ -123,6 +132,7 @@ export function DebtCard({ debt }: { debt: Debt }) {
             next_installment_amount_minor={debt.next_installment_amount_minor}
             is_overdue={debt.is_overdue}
             currency={debt.currency}
+            quiet={debt.next_installment_on === debt.next_due_on}
           />
         </div>
       ) : null}

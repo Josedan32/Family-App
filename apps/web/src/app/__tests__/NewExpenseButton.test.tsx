@@ -75,4 +75,9 @@ describe("NewExpenseButton", () => {
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toBe("No hay un periodo de aportes abierto este mes.");
   });
+
+  it("stays in the page's flow, so it never covers an amount", () => {
+    renderButton();
+    expect(screen.getByLabelText("Agregar gasto del hogar")).not.toHaveClass("fixed");
+  });
 });

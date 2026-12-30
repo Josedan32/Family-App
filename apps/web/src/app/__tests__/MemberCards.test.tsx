@@ -37,7 +37,7 @@ describe("MemberCards", () => {
       <MemberCards state="detail" memberId="m1" memberName="Mamá" cards={[card]} today="2026-09-30" />,
     );
     const hrefs = screen.getAllByRole("link").map((link) => link.getAttribute("href"));
-    expect(hrefs).toEqual(["/hogar/miembros/m1"]);
+    expect(hrefs).toEqual(["/hogar", "/hogar/miembros/m1"]);
   });
 
   it("summary: only the total, no cards, purchases, payments or statements", () => {

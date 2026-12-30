@@ -16,8 +16,8 @@ export default async function ProfilePage() {
   const me = await pageFetch<Me>("/auth/me");
 
   return (
-    <div className="flex flex-col gap-5">
-      <h1 className="text-2xl font-bold">Ajustes</h1>
+    <div className="flex flex-col gap-4">
+      <h1 className="text-[1.75rem] font-bold">Ajustes</h1>
       <SettingsTabs />
       <h2 className="text-lg font-semibold">Perfil</h2>
       <div className="flex flex-col gap-1">

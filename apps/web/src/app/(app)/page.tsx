@@ -10,6 +10,7 @@ import { IconListChecks } from "@/components/ui/Icons";
 import { ApiError } from "@/lib/api/errors";
 import { pageFetch } from "@/lib/api/server";
 import { currentPeriod } from "@/lib/currentPeriod";
+import { monthLabel } from "@/lib/months";
 
 interface Dashboard {
   period: string;
@@ -47,20 +48,20 @@ export default async function DashboardPage() {
   const contributions = new Map(period?.members.map((share) => [share.member_id, share]));
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-4">
       <div className="flex items-baseline justify-between gap-4">
-        <h1 className="text-[2rem] font-bold tracking-tight">Inicio</h1>
-        <span className="text-xs text-text-muted">{data.period}</span>
+        <h1 className="text-[1.75rem] font-bold tracking-tight">Inicio</h1>
+        <span className="text-xs text-text-muted">{monthLabel(data.period)}</span>
       </div>
 
       {cycle ? (
         <Link href="/tareas">
-          <Card className="flex items-center gap-3">
+          <Card className="flex items-center gap-2">
             <span aria-hidden="true" className="flex-none text-brand">
               <IconListChecks />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="font-semibold">Hay un sorteo nuevo</p>
+              <p className="font-semibold">Hay un ciclo de tareas nuevo</p>
               <p className="text-xs text-text-muted">Mira qué tareas te tocaron esta vez</p>
             </div>
           </Card>
@@ -86,16 +87,16 @@ export default async function DashboardPage() {
       )}
 
       <Link href="/hogar/gastos">
-        <Card className="flex items-center gap-3">
-          <span className="min-w-0 flex-1 truncate text-[0.9375rem] font-semibold tabular">
-            Pozo: <MoneyDisplay amountMinor={data.pot.balance_minor} currency={data.currency} />
+        <Card className="flex flex-wrap items-center gap-x-2">
+          <span className="flex-auto text-base font-semibold tabular">
+            Pozo del hogar: <MoneyDisplay amountMinor={data.pot.balance_minor} currency={data.currency} />
           </span>
-          <span className="flex-none text-sm text-text-muted">Libro del hogar</span>
+          <span className="flex-none text-sm text-text-muted">Gastos del hogar</span>
         </Card>
       </Link>
 
       <Card>
-        <p className="mb-3.5 text-sm font-medium text-text-muted">
+        <p className="mb-4 text-sm font-medium text-text-muted">
           Gastos del hogar por categoría
         </p>
         <CategoryBreakdownList
@@ -104,10 +105,10 @@ export default async function DashboardPage() {
         />
       </Card>
 
-      <section className="mt-1 flex flex-col gap-3">
+      <section className="mt-1 flex flex-col gap-4">
         <div className="flex items-baseline justify-between gap-4">
-          <h2 className="text-xl font-semibold">Miembros</h2>
-          <span className="text-xs text-text-muted">{data.members.length} personas</span>
+          <h2 className="text-lg font-semibold">Miembros</h2>
+          <span className="text-xs text-text-muted">{data.members.length} {data.members.length === 1 ? "persona" : "personas"}</span>
         </div>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {data.members.map((member) => (

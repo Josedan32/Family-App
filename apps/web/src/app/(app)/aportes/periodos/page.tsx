@@ -52,12 +52,12 @@ export default async function PeriodListPage() {
       {periods.length === 0 ? (
         <EmptyState icon={<IconCoins />} message="Aún no hay periodos de aportes" />
       ) : (
-        <Card className="flex flex-col divide-y divide-border p-0">
+        <Card flush className="flex flex-col divide-y divide-border">
           {periods.map((period) => (
             <Link
               key={period.id}
               href={`/aportes/${period.id}`}
-              className="flex items-center justify-between gap-3 p-3.5 active:bg-surface-sunken"
+              className="flex items-center justify-between gap-2 p-4 active:bg-surface-sunken"
             >
               <div className="flex flex-col gap-0.5">
                 <span className="font-bold">{monthLabel(period.period_month)}</span>

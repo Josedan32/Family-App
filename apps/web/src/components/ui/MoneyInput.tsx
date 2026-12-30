@@ -56,7 +56,7 @@ export function MoneyInput({
         {label}
       </label>
       <div className={`relative flex items-center ${tone}`}>
-        <span aria-hidden="true" className="pointer-events-none absolute left-3 text-xl">
+        <span aria-hidden="true" className="pointer-events-none absolute left-3 text-lg">
           {sign}${" "}
         </span>
         <input
@@ -73,7 +73,7 @@ export function MoneyInput({
           value={value === 0 ? "" : groupDigits(value, currency)}
           onChange={(event) => onChange(parseAmountInput(event.target.value))}
           onBlur={onBlur}
-          className={`tabular w-full rounded-lg border bg-surface py-3 pr-3 text-xl ${
+          className={`tabular w-full rounded-lg border bg-surface py-3 pr-3 text-lg ${
             error ? "border-danger" : "border-outline"
           } ${kind ? "pl-9" : "pl-7"}`}
         />

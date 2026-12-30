@@ -7,12 +7,18 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { LoadError } from "@/components/ui/LoadError";
 import { MoneyInput } from "@/components/ui/MoneyInput";
+import { Segmented } from "@/components/ui/Segmented";
 import { clientFetch } from "@/lib/api/client";
-import { todayLocal } from "@/lib/dates";
+import { formatDayMonthYear, todayLocal } from "@/lib/dates";
 import { pushToast } from "@/lib/toast";
 
 import { MoneyDisplay } from "./MoneyDisplay";
 import type { Goal } from "./GoalCard";
+
+const KINDS = [
+  { value: "deposit", label: "Abonar" },
+  { value: "withdrawal", label: "Retirar" },
+] as const;
 
 interface Entry {
   id: string;
@@ -38,10 +44,10 @@ function ActivityList({ goalId }: { goalId: string }) {
   return (
     <ul className="flex flex-col gap-2">
       {entries.data.map((entry) => (
-        <li key={entry.id} className="flex items-center justify-between gap-3 text-sm">
+        <li key={entry.id} className="flex items-center justify-between gap-2 text-sm">
           <div className="flex flex-col">
             <span>{entry.kind === "deposit" ? "Abono" : "Retiro"}</span>
-            <span className="text-xs text-text-muted">{entry.occurred_on}</span>
+            <span className="text-xs text-text-muted">{formatDayMonthYear(entry.occurred_on)}</span>
             {entry.note ? <span className="text-xs text-text-muted">{entry.note}</span> : null}
           </div>
           <MoneyDisplay
@@ -112,9 +118,9 @@ export function GoalDetail({
   });
 
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-border bg-surface-sunken p-3.5">
+    <div className="hub-card flex flex-col gap-4 p-4">
       {goal.state === "completado" ? (
-        <div className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-3">
+        <div className="flex flex-col gap-2 rounded-xl bg-surface-sunken p-4">
           <p className="text-sm">
             ¿Ya usaste este ahorro para lo que era? Márcalo y dejará de contar como ahorro.
           </p>
@@ -129,7 +135,7 @@ export function GoalDetail({
       ) : null}
 
       {goal.state === "usada" ? (
-        <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-surface p-3">
+        <div className="flex items-center justify-between gap-2 rounded-xl bg-surface-sunken p-4">
           <p className="text-sm text-text-muted">
             Esta meta ya se usó. No recibe abonos ni retiros.
           </p>
@@ -144,40 +150,18 @@ export function GoalDetail({
         </div>
       ) : (
         <form
-          className="flex flex-col gap-3"
+          className="flex flex-col gap-4"
           onSubmit={(event) => {
             event.preventDefault();
             addEntry.mutate();
           }}
         >
-          <div
-            role="radiogroup"
-            aria-label="Tipo de movimiento"
-            className="grid grid-cols-2 gap-1 rounded-xl border border-border bg-surface p-1"
-          >
-            <button
-              type="button"
-              role="radio"
-              aria-checked={kind === "deposit"}
-              onClick={() => setKind("deposit")}
-              className={`min-h-[44px] rounded-lg text-sm font-semibold ${
-                kind === "deposit" ? "bg-brand text-brand-contrast" : "text-text-muted"
-              }`}
-            >
-              Abonar
-            </button>
-            <button
-              type="button"
-              role="radio"
-              aria-checked={kind === "withdrawal"}
-              onClick={() => setKind("withdrawal")}
-              className={`min-h-[44px] rounded-lg text-sm font-semibold ${
-                kind === "withdrawal" ? "bg-brand text-brand-contrast" : "text-text-muted"
-              }`}
-            >
-              Retirar
-            </button>
-          </div>
+          <Segmented
+            label="Tipo de movimiento"
+            options={KINDS}
+            value={kind}
+            onChange={setKind}
+          />
           <MoneyInput
             label="Monto"
             value={amount}
@@ -203,7 +187,7 @@ export function GoalDetail({
         </form>
       )}
 
-      <div className="flex flex-col gap-2 border-t border-border pt-3">
+      <div className="flex flex-col gap-2 border-t border-border pt-4">
         <button
           type="button"
           onClick={() => setShowActivity((v) => !v)}

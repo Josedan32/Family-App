@@ -87,4 +87,22 @@ describe("DebtCard", () => {
     render(<DebtCard debt={debtWithPlan} />);
     expect(screen.getByRole("progressbar", { name: /Abonado/ })).toHaveAttribute("aria-valuenow", "17");
   });
+
+  it("says it is overdue, and when, only once", () => {
+    render(<DebtCard debt={{ ...debtWithPlan, standing: "overdue", is_overdue: true }} />);
+    expect(screen.getAllByText("En mora")).toHaveLength(1);
+    expect(screen.getAllByText(/15 dic 2026/)).toHaveLength(1);
+    expect(screen.getByText(/Próxima cuota/)).toHaveTextContent("100.000");
+  });
+
+  it("keeps the installment's date when it is not the next payment's", () => {
+    render(<DebtCard debt={{ ...debtWithPlan, next_due_on: "2026-12-05" }} />);
+    expect(screen.getByText(/Próxima/, { selector: "span.text-xs" })).toBeInTheDocument();
+    expect(screen.getByText(/15 dic 2026/)).toBeInTheDocument();
+  });
+
+  it("never cuts a long name to one line", () => {
+    render(<DebtCard debt={{ ...debtWithPlan, name: "Crédito de libre inversión del banco" }} />);
+    expect(screen.getByText(/libre inversión/)).not.toHaveClass("truncate");
+  });
 });
