@@ -129,10 +129,10 @@ export function MemberList({
       <Card flush className="flex flex-col divide-y divide-border">
         {members.map((member) => (
           <div key={member.id} className="flex flex-col gap-2 p-4">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Link
                 href={`/hogar/miembros/${member.id}`}
-                className="flex min-h-11 min-w-0 flex-1 items-center gap-2"
+                className="flex min-h-11 min-w-40 flex-1 items-center gap-2"
               >
                 <Avatar displayName={member.display_name} photoUrl={member.photo_url} seed={member.id} />
                 <div className="min-w-0 flex-1">

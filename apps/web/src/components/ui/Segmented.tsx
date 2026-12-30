@@ -48,7 +48,7 @@ export function Segmented<Value extends string>({
             tabIndex={selected || (value === null && index === 0) ? 0 : -1}
             onClick={() => onChange(option.value)}
             onKeyDown={(event) => onKeyDown(event, index)}
-            className={`hub-press min-h-[44px] flex-1 rounded-[10px] px-3 text-sm font-semibold ${
+            className={`hub-press min-h-[44px] !min-w-fit flex-1 rounded-[10px] px-3 text-sm font-semibold ${
               selected ? "bg-surface text-brand shadow-sm" : "text-text-muted"
             }`}
           >

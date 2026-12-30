@@ -9,7 +9,7 @@ export function LinkTabs({ tabs }: { tabs: readonly { href: string; label: strin
   const pathname = usePathname();
 
   return (
-    <div role="tablist" className="flex gap-1 rounded-2xl border border-border bg-bg p-1">
+    <div role="tablist" className="flex flex-wrap gap-1 rounded-2xl border border-border bg-surface-sunken p-1">
       {tabs.map((tab) => {
         const selected = pathname.startsWith(tab.href);
         return (
@@ -18,7 +18,7 @@ export function LinkTabs({ tabs }: { tabs: readonly { href: string; label: strin
             href={tab.href}
             role="tab"
             aria-selected={selected}
-            className={`flex min-h-[44px] flex-1 items-center justify-center rounded-[10px] text-sm font-medium ${
+            className={`flex min-h-[44px] flex-1 items-center justify-center rounded-[10px] px-1 text-sm font-medium ${
               selected ? "bg-surface text-brand shadow-sm" : "text-text-muted"
             }`}
           >
