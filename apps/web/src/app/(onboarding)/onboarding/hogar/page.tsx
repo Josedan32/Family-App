@@ -5,7 +5,7 @@ import { Suspense, useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
-import { Tabs } from "@/components/ui/Tabs";
+import { Tabs, tabId } from "@/components/ui/Tabs";
 import { ApiError, toProblem } from "@/lib/api/errors";
 import { pushToast } from "@/lib/toast";
 
@@ -107,50 +107,53 @@ function OnboardingForm() {
           { id: "join", label: "Unirme con código" },
         ]}
         active={mode}
+        panelId="household"
         onChange={(id) => {
           setMode(id as Mode);
           setError(null);
         }}
       />
 
-      <form onSubmit={submit} role="tabpanel" className="flex flex-col gap-6">
-        {mode === "create" ? (
-          <Input
-            label="Nombre del hogar"
-            type="text"
-            placeholder="Familia Hernández"
-            required
-            maxLength={120}
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            helperText="Serás el administrador de este hogar."
-          />
-        ) : (
-          <Input
-            label="Código del hogar"
-            type="text"
-            inputMode="text"
-            autoCapitalize="characters"
-            autoComplete="one-time-code"
-            maxLength={CODE_LENGTH}
-            required
-            value={code}
-            onChange={(e) => setCode(e.target.value.toUpperCase().slice(0, CODE_LENGTH))}
-            aria-invalid={error ? true : undefined}
-            className="text-center text-[1.375rem] font-bold tabular tracking-[0.22em] uppercase"
-          />
-        )}
+      <div id="household" role="tabpanel" aria-labelledby={tabId("household", mode)}>
+        <form onSubmit={submit} className="flex flex-col gap-6">
+          {mode === "create" ? (
+            <Input
+              label="Nombre del hogar"
+              type="text"
+              placeholder="Familia Hernández"
+              required
+              maxLength={120}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              helperText="Serás el administrador de este hogar."
+            />
+          ) : (
+            <Input
+              label="Código del hogar"
+              type="text"
+              inputMode="text"
+              autoCapitalize="characters"
+              autoComplete="one-time-code"
+              maxLength={CODE_LENGTH}
+              required
+              value={code}
+              onChange={(e) => setCode(e.target.value.toUpperCase().slice(0, CODE_LENGTH))}
+              aria-invalid={error ? true : undefined}
+              className="text-center text-[1.375rem] font-bold tabular tracking-[0.22em] uppercase"
+            />
+          )}
 
-        {error ? (
-          <p role="alert" className="text-sm text-danger">
-            {error}
-          </p>
-        ) : null}
+          {error ? (
+            <p role="alert" className="text-sm text-danger">
+              {error}
+            </p>
+          ) : null}
 
-        <Button type="submit" disabled={busy}>
-          {mode === "create" ? "Crear" : "Unirme"}
-        </Button>
-      </form>
+          <Button type="submit" disabled={busy}>
+            {mode === "create" ? "Crear" : "Unirme"}
+          </Button>
+        </form>
+      </div>
     </main>
   );
 }

@@ -7,6 +7,7 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { IconChevronRight } from "@/components/ui/Icons";
 import { LoadError } from "@/components/ui/LoadError";
 import { Sheet } from "@/components/ui/Sheet";
 import { clientFetch } from "@/lib/api/client";
@@ -163,8 +164,12 @@ export function TransactionDetailView({
       {derived ? (
         <Card className="flex flex-col gap-4">
           <p className="text-sm text-text-muted">{derived.explanation}</p>
-          <Link href={derived.href} className="text-sm font-semibold text-brand">
+          <Link
+            href={derived.href}
+            className="flex min-h-11 items-center gap-1 text-sm font-semibold text-brand"
+          >
             {derived.linkLabel}
+            <IconChevronRight />
           </Link>
         </Card>
       ) : confirmingDelete ? (

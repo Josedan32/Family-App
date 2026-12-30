@@ -1,5 +1,8 @@
 const PALETTE_SIZE = 8;
 
+/** Orange on its own light orange stops at 4.27:1; this one reaches 6.6. */
+const INK: Record<number, number> = { 8: 1 };
+
 /** Deterministic: the same member always lands on the same color, and two
  * members never look the same purely by luck of the initial letter. */
 export function avatarColorIndex(seed: string): number {
@@ -58,7 +61,7 @@ export function Avatar({
       className={`flex flex-none items-center justify-center rounded-full font-semibold ${SIZE_CLASSES[size]} ${className}`}
       style={{
         backgroundColor: `var(--avatar-${colorIndex}-bg)`,
-        color: `var(--avatar-${colorIndex}-fg)`,
+        color: `var(--avatar-${INK[colorIndex] ?? colorIndex}-fg)`,
       }}
     >
       {avatarInitials(displayName)}

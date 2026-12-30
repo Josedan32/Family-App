@@ -108,11 +108,11 @@ function LoginForm() {
           <Button type="submit" disabled={busy}>
             {busy ? "Entrando…" : "Entrar"}
           </Button>
-          <div className="flex justify-center gap-2 text-sm text-text-muted">
+          <div className="flex flex-wrap items-center justify-center gap-x-2 text-sm text-text-muted">
             <span>¿No tienes cuenta?</span>
             <a
               href={code ? `/registro?code=${encodeURIComponent(code)}` : "/registro"}
-              className="font-semibold text-brand"
+              className="flex min-h-11 items-center font-semibold text-brand"
             >
               Crear cuenta
             </a>

@@ -195,7 +195,8 @@ textarea {
 }
 
 /* One field for the whole app: sunken, so it reads as a place to write in. */
-:is(input, select, textarea):not([type="checkbox"], [type="radio"]) {
+/* `.field-bare` is for one inside a box that already is the field. */
+:is(input, select, textarea):not([type="checkbox"], [type="radio"], .field-bare) {
   border-radius: 12px;
   background: var(--surface-sunken);
 }

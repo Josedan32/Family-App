@@ -16,7 +16,7 @@ export default function NotFound() {
       </p>
       <Link
         href="/"
-        className="rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-brand-contrast active:bg-brand-pressed"
+        className="flex min-h-11 items-center rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-brand-contrast active:bg-brand-pressed"
       >
         Volver al inicio
       </Link>

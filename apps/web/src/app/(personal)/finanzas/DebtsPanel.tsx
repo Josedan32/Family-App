@@ -134,7 +134,7 @@ export function DebtsPanel({ onCreate }: { onCreate: () => void }) {
           <select
             value={filters.sort}
             onChange={(event) => setFilters({ ...filters, sort: event.target.value as DebtSort })}
-            className="min-w-0 flex-1 bg-transparent font-semibold outline-none"
+            className="field-bare min-h-11 min-w-0 flex-1 bg-transparent font-semibold outline-none"
           >
             {Object.entries(SORT_LABEL).map(([value, label]) => (
               <option key={value} value={value}>

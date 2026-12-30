@@ -105,7 +105,7 @@ function RegistroForm() {
           <div className="flex justify-center text-sm">
             <a
               href={code ? `/login?code=${encodeURIComponent(code)}` : "/login"}
-              className="font-semibold text-brand"
+              className="flex min-h-11 items-center font-semibold text-brand"
             >
               Ya tengo cuenta
             </a>
