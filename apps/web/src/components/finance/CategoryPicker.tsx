@@ -83,7 +83,7 @@ export function CategoryPicker(props: Props) {
       <span className="text-xs font-semibold uppercase tracking-wide text-text-muted">
         {props.label ?? `Categoría${multi ? " (elige una o más)" : ""}`}
       </span>
-      <div role={multi ? "group" : "radiogroup"} aria-label="Categoría" className="flex flex-wrap gap-1.5">
+      <div role={multi ? "group" : "radiogroup"} aria-label="Categoría" className="flex flex-wrap gap-2">
         {visible.map((category) => {
           const selected = isSelected(category.id);
           return (
@@ -94,7 +94,7 @@ export function CategoryPicker(props: Props) {
               aria-checked={multi ? undefined : selected}
               aria-pressed={multi ? selected : undefined}
               onClick={() => toggle(category.id)}
-              className={`min-h-9 rounded-full border px-3 text-sm font-medium ${
+              className={`min-h-11 rounded-full border px-3 md:min-h-9 text-sm font-medium ${
                 selected
                   ? "border-brand bg-brand font-bold text-brand-contrast"
                   : "border-border bg-surface text-text active:bg-surface-sunken"
@@ -108,7 +108,7 @@ export function CategoryPicker(props: Props) {
           <button
             type="button"
             onClick={() => setExpanded(true)}
-            className="min-h-9 rounded-full border border-dashed border-border px-3 text-sm font-medium text-brand"
+            className="min-h-11 rounded-full border border-dashed border-border px-3 md:min-h-9 text-sm font-medium text-brand"
           >
             +{hiddenCount} más
           </button>
@@ -117,7 +117,7 @@ export function CategoryPicker(props: Props) {
           <button
             type="button"
             onClick={() => setExpanded(false)}
-            className="min-h-9 rounded-full border border-dashed border-border px-3 text-sm font-medium text-text-muted"
+            className="min-h-11 rounded-full border border-dashed border-border px-3 md:min-h-9 text-sm font-medium text-text-muted"
           >
             Ver menos
           </button>

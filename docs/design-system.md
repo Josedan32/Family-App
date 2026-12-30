@@ -34,8 +34,9 @@ Mobile-first. Breakpoints are Tailwind defaults; only two matter in Phase 1.
 | `≥ 768px` | Two columns on the dashboard. Sidebar replaces the tab bar. Forms become centred modals, max width `32rem`. |
 | `≥ 1280px` | Content capped at `72rem` and centred. No third column — more columns would mean inventing content to fill them. |
 
-Content gutter `1rem` on mobile, `1.5rem` from `md` up. Vertical rhythm is a
-`0.25rem` scale; spacing values outside that scale are a mistake.
+Content gutter `1rem` on mobile, `1.5rem` from `md` up. Space goes in multiples
+of 8px. 4px is only for what reads as one thing: an icon and its text, or two
+lines of the same item.
 
 ---
 
@@ -82,8 +83,15 @@ must clear the tab bar.
 **Desktop:** the family space has a left sidebar with the same four tabs,
 labels always visible; the personal space has its tabs in the header.
 
-Primary create actions live in a floating action button above the tab bar on
-mobile, and inline in section headers on desktop.
+**Nothing floats over the content**: a button above the tab bar covers whatever
+amount is under it. In the personal space, recording a movement is the fourth
+item of the bottom bar, `Registrar movimiento`; it is an action, so it never
+marks a tab. It opens `?registrar=1` on `/personal/finanzas`. Creating a goal or
+a debt is a button next to the page's title.
+
+**A panel worth coming back to lives in the address** (`useUrlPanel` in
+`lib/urlPanel.ts`): `?ver=movimientos` and `?registrar=1`. Back closes it instead
+of leaving the page, and reloading keeps it. `?mes=` survives both.
 
 ---
 
@@ -118,7 +126,7 @@ Semantic names only — no component may reference a raw hex value.
 | `--danger` | `#B91C1C` | `#F87171` | Error, overdue, limit exceeded, delete |
 | `--warning` | `#8A5300` | `#FBBF24` | Needs attention, nothing failed |
 | `--success` | `#137333` | `#4ADE80` | Done, healthy, paid |
-| `--chart-neutral` | `#C9C9CF` | `#48484C` | Where the donut's accent ramp ends |
+| `--chart-neutral` | `#C9C9CF` | `#48484C` | Expenses in the split bar of the month |
 | `--glass` | `rgb(255 255 255 / 0.72)` | `rgb(28 28 30 / 0.72)` | Header, tab bar and sheets of the personal space |
 | `--card-shadow` | two soft layers | `none` | Cards of the personal space |
 
@@ -167,13 +175,19 @@ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
 
 | Token | Size / line-height | Use |
 | ----- | ------------------ | --- |
-| `display` | 2rem / 1.2, 700 | The one big number on a screen |
-| `title` | 1.25rem / 1.3, 600 | Section headers |
-| `body` | 1rem / 1.5, 400 | Everything |
-| `label` | 0.875rem / 1.4, 500 | Form labels, table headers |
-| `caption` | 0.75rem / 1.4, 400 | Timestamps, helper text |
+| `display` | 40px, 700 | The one number a screen is about |
+| `heading` | 28px, 700 | Page and sheet titles; `display` when the amount is long |
+| `figure` | 22px, 700 | A figure inside a card; icons of the tab bar |
+| `title` | 18px, 600 | A card that stands for one thing |
+| `body` | 16px, 400 | Reading text, fields, panel titles |
+| `label` | 14px, 500 | Rows of a list, buttons, form labels |
+| `caption` | 12px, 400 | Dates, helper text, tab labels |
 
-**Monetary figures use tabular numerals** (`font-variant-numeric: tabular-num`).
+No other size, and nothing below 12px. The personal finances page follows this;
+older screens move to it as they are touched. A long amount goes down a size:
+it is never cut.
+
+**Monetary figures use tabular numerals** (`font-variant-numeric: tabular-nums`).
 Without it, columns of amounts visibly jitter and comparison gets harder.
 
 ---
@@ -201,7 +215,7 @@ first-class components.
 | Level | Label | Icon | Color |
 | ----- | ----- | ---- | ----- |
 | `private` | Privado | lock | `--private` |
-| `summary` | Resumen | eye-off | `--text-muted` |
+| `summary` | Resumen | closed eye | `--text-muted` |
 | `public` | Público | eye | `--brand` |
 
 ### `<PrivateBlock member?>`
@@ -252,7 +266,21 @@ caller's perspective — receivable or payable from the same row), `MemberCard`,
 `MemberAvatarGroup`, `ContributionProgress`, `VisibilityBadge`,
 `VisibilitySettingsForm`, `PrivateBlock`, `PeriodSelector`.
 
-**Layout** — `AppShell`, `BottomTabBar`, `Sidebar`, `PageHeader`, `FAB`.
+**Layout** — `AppShell`, `BottomTabBar`, `Sidebar`, `PageHeader`.
+
+### Icons
+
+One set: [Phosphor](https://phosphoricons.com) 2.1.1 (MIT), copied as paths into
+`ui/Icons.tsx`; there is no icon package. Regular weight, `currentColor`, `1em`,
+`aria-hidden`. The active tab uses the `filled` weight.
+
+- An icon says what a thing is. A circle, square or diamond says nothing, so
+  none stands for a menu or a section. A small color dot in a legend is fine.
+- No two tabs share an icon: Finanzas wallet, Ahorros piggy bank, Deudas hand
+  with coins, Inicio house, Pozo coins, Tareas checklist, Hogar people.
+- `CategoryIcon` picks by the category's **name**, ignoring case and accents,
+  because movements and budgets come without an icon. A category someone made up
+  gets a tag.
 
 ---
 
@@ -290,7 +318,7 @@ decided.
 | Text inputs | 16 px minimum so Safari does not zoom on focus. |
 | Date input | Native iOS picker, displayed `d/m/aaaa` in `es-CO`. |
 | Money input | Dot grouping, no decimals, numeric keypad. |
-| Transaction rows | The kind carries a glyph **and** a word: `↑ Ingreso`, `↓ Gasto`, `● Deuda`, `◆ Ahorro`. Colour is the third signal, never the first. |
+| Transaction rows | The icon is the category's; the kind is in the sign (`+` or `−`) and, in a table with both kinds, in a word. Colour is the third signal, never the first. |
 | Debt rows | Show installment progress inline in the list — `2 sep · 14 de 36` — not only inside the expanded card. **Plan 5 task 10 puts `InstallmentSummary` in `DebtCard` only; the list row needs it too.** |
 | Error state | Two actions, not one: **Reintentar** and **Ver sin conexión**. |
 | Empty state | One sentence plus the action that fills it — e.g. "Todavía no hay movimientos en septiembre." / "Registrar el primero". |
@@ -317,7 +345,8 @@ rules of this document are relaxed, **only inside the hub**:
 - **Hover exists, as decoration.** It sits behind `@media (hover: hover)` and
   never reveals anything.
 - **One accent.** Income and expense use the text colour and differ by sign and
-  label. `--brand` marks the main action, selection, errors and exceeded budgets.
+  label. `--brand` marks the main action, selection and progress; an exceeded
+  budget is `--danger`.
 
 `--outline` is the edge of a control (3:1 or more). `--border` is decoration and
 is not enough for one. Motion uses `cubic-bezier(0.22, 1, 0.36, 1)`: 200ms press,
@@ -326,7 +355,25 @@ palette, contrast and scope.
 
 **Never render a sheet inside a `hub-glass` element.** `backdrop-filter` makes it
 the containing block of `position: fixed` children, so the sheet would be
-trapped inside it.
+trapped inside it. A sheet over another one is `stacked`: solid, because glass
+never lies on glass. Escape closes only the one on top.
+
+### The order of `/personal/finanzas`
+
+What matters first, the detail after:
+
+1. **Te queda este mes**: the remainder, its state in words, a bar split by the
+   server's own amounts, and what came in and went out. "Cómo se calcula"
+   explains it.
+2. **Presupuestos**: the most used first. Three on a phone, the rest in place.
+3. **Últimos movimientos**: five, and the whole month by day in a sheet.
+4. **En qué se fue**: Categorías and 6 meses, as two tabs.
+
+From 768px the quick entry is always in sight, categories and months are two
+panels above the budgets, and `Movimientos` is the whole searchable list.
+
+**Rankings are bars, not a pie.** Shades of one color cannot be told apart;
+lengths can.
 
 ---
 

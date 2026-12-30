@@ -23,7 +23,7 @@
 
 /* Behind a sheet is the dimmed page, not the page: at the header's opacity it
    would turn grey and take the contrast of the text with it. */
-[data-space="personal"] .hub-sheet {
+[data-space="personal"] .hub-sheet:where(.hub-glass) {
   background: color-mix(in srgb, var(--bg) 94%, transparent);
 }
 

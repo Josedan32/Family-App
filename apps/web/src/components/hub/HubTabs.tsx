@@ -1,14 +1,16 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 
-import { IconCircleFilled, IconDiamondFilled, IconWallet } from "@/components/ui/Icons";
+import { IconHandCoins, IconPiggyBank, IconPlus, IconWallet } from "@/components/ui/Icons";
+import { ENTRY_HREF, useEntryPanel } from "@/lib/urlPanel";
 import { useLocate } from "@/lib/useLocate";
 
 export const HUB_TABS = [
   { id: "finances", href: "/personal/finanzas", label: "Finanzas", Icon: IconWallet },
-  { id: "savings", href: "/finanzas?tab=savings", label: "Ahorros", Icon: IconDiamondFilled },
-  { id: "debts", href: "/finanzas?tab=debts", label: "Deudas", Icon: IconCircleFilled },
+  { id: "savings", href: "/finanzas?tab=savings", label: "Ahorros", Icon: IconPiggyBank },
+  { id: "debts", href: "/finanzas?tab=debts", label: "Deudas", Icon: IconHandCoins },
 ] as const;
 
 /** In the header from `md` up. */
@@ -27,12 +29,38 @@ export function HubTabs() {
               active ? "bg-brand-tint text-brand" : "text-text-muted"
             }`}
           >
-            <Icon />
+            <Icon filled={active} />
             {label}
           </Link>
         );
       })}
     </nav>
+  );
+}
+
+/** In place on the finances page, so the month stays; from anywhere else, by its address. */
+function RecordMovement() {
+  const onFinances = usePathname() === ENTRY_HREF.split("?")[0];
+  const entry = useEntryPanel();
+  const className = "hub-press flex h-full items-center justify-center";
+  const plus = (
+    <span className="flex h-11 w-11 items-center justify-center rounded-full bg-brand text-[1.375rem] text-brand-contrast">
+      <IconPlus />
+    </span>
+  );
+  return onFinances ? (
+    <button
+      type="button"
+      aria-label="Registrar movimiento"
+      onClick={entry.show}
+      className={`${className} w-full`}
+    >
+      {plus}
+    </button>
+  ) : (
+    <Link href={ENTRY_HREF} aria-label="Registrar movimiento" className={className}>
+      {plus}
+    </Link>
   );
 }
 
@@ -52,16 +80,19 @@ export function HubBottomBar() {
               <Link
                 href={href}
                 aria-current={active ? "page" : undefined}
-                className={`hub-press flex min-h-[52px] flex-col items-center justify-center gap-0.5 py-2 text-xs ${
+                className={`hub-press flex min-h-[52px] flex-col items-center justify-center gap-1 py-2 text-xs ${
                   active ? "text-brand" : "text-text-muted"
                 }`}
               >
-                <Icon className="text-lg" />
+                <Icon filled={active} className="text-[1.375rem]" />
                 {label}
               </Link>
             </li>
           );
         })}
+        <li className="flex-1">
+          <RecordMovement />
+        </li>
       </ul>
     </nav>
   );

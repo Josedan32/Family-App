@@ -55,6 +55,52 @@ describe("Sheet", () => {
   });
 });
 
+describe("Sheets on top of each other", () => {
+  const pair = (inner: boolean, closeOuter: () => void, closeInner: () => void) => (
+    <>
+      <Sheet open onClose={closeOuter} title="Movimientos">
+        <button>Filtros</button>
+      </Sheet>
+      <Sheet open={inner} onClose={closeInner} title="Filtros">
+        contenido
+      </Sheet>
+    </>
+  );
+
+  it("close one at a time with Escape, the top one first", () => {
+    const outer = vi.fn();
+    const inner = vi.fn();
+    const { rerender } = render(pair(true, outer, inner));
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(inner).toHaveBeenCalledOnce();
+    expect(outer).not.toHaveBeenCalled();
+
+    rerender(pair(false, outer, inner));
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(inner).toHaveBeenCalledOnce();
+    expect(outer).toHaveBeenCalledOnce();
+  });
+
+  it("give the focus back to what opened them", () => {
+    const { rerender } = render(pair(false, vi.fn(), vi.fn()));
+    const opener = screen.getByRole("button", { name: "Filtros" });
+    opener.focus();
+    rerender(pair(true, vi.fn(), vi.fn()));
+    expect(screen.getByRole("dialog", { name: "Filtros" })).toHaveFocus();
+    rerender(pair(false, vi.fn(), vi.fn()));
+    expect(opener).toHaveFocus();
+  });
+
+  it("never lay glass on glass", () => {
+    render(
+      <Sheet open animated stacked onClose={vi.fn()} title="Filtros">
+        contenido
+      </Sheet>,
+    );
+    expect(screen.getByRole("dialog")).not.toHaveClass("hub-glass");
+  });
+});
+
 describe("Sheet closing", () => {
   function setReducedMotion(reduced: boolean) {
     vi.stubGlobal("matchMedia", (query: string) => ({

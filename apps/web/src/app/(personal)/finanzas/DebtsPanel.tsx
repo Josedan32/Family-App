@@ -16,7 +16,12 @@ import {
   FilterChip,
   FilterSection,
 } from "@/components/ui/filters";
-import { IconChevronRight, IconCircleFilled } from "@/components/ui/Icons";
+import {
+  IconChevronRight,
+  IconCreditCard,
+  IconHandCoins,
+  IconHandshake,
+} from "@/components/ui/Icons";
 import { LoadError } from "@/components/ui/LoadError";
 import { Sheet } from "@/components/ui/Sheet";
 import { clientFetch } from "@/lib/api/client";
@@ -37,18 +42,19 @@ const SORT_LABEL: Record<DebtSort, string> = {
 };
 
 const ELSEWHERE = [
-  { href: "/finanzas/tarjetas", label: "Tarjetas de crédito" },
-  { href: "/finanzas/prestamos", label: "Préstamos" },
+  { href: "/finanzas/tarjetas", label: "Tarjetas de crédito", Icon: IconCreditCard },
+  { href: "/finanzas/prestamos", label: "Préstamos", Icon: IconHandshake },
 ];
 
 /** What a member also owes, or is owed, but keeps on pages of its own. */
 function OtherDebts() {
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
-      {ELSEWHERE.map(({ href, label }) => (
+    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+      {ELSEWHERE.map(({ href, label, Icon }) => (
         <Link key={href} href={href} className="block">
-          <Card className="flex min-h-11 items-center gap-3 active:bg-surface-sunken">
-            <p className="min-w-0 flex-1 font-semibold">{label}</p>
+          <Card className="flex min-h-11 items-center gap-2 active:bg-surface-sunken">
+            <Icon className="flex-none text-[1.375rem] text-debt" />
+            <p className="min-w-0 flex-1 font-semibold [overflow-wrap:anywhere]">{label}</p>
             <span aria-hidden="true" className="text-text-muted">
               <IconChevronRight />
             </span>
@@ -87,7 +93,7 @@ export function DebtsPanel({ onCreate }: { onCreate: () => void }) {
       <div className="flex flex-col gap-3">
         <OtherDebts />
         <EmptyState
-          icon={<IconCircleFilled />}
+          icon={<IconHandCoins />}
           message="Registra lo que debes para llevar el saldo pendiente."
           action={<Button onClick={onCreate}>Registrar una deuda</Button>}
         />

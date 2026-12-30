@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApiError } from "@/lib/api/errors";
@@ -108,6 +108,16 @@ describe("personal space layout", () => {
       }
     }
     expect(screen.queryByRole("link", { name: "Gym" })).toBeNull();
+    // Recording is an action, not a section: only the bar under the thumb has it.
+    const bar = screen.getAllByRole("navigation", { name: "Módulos" })[1];
+    const add = within(bar).getByRole(path === "/personal/finanzas" ? "button" : "link", {
+      name: "Registrar movimiento",
+    });
+    expect(within(bar).getAllByRole("listitem")).toHaveLength(4);
+    expect(add).not.toHaveAttribute("aria-current");
+    if (path !== "/personal/finanzas") {
+      expect(add).toHaveAttribute("href", "/personal/finanzas?registrar=1");
+    }
     expect(screen.queryByRole("link", { name: "Viajes" })).toBeNull();
   });
 });

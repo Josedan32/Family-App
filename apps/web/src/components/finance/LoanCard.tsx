@@ -1,5 +1,11 @@
 import { Card } from "@/components/ui/Card";
-import { IconCheck, IconCircleFilled, IconClose, IconSquareFilled } from "@/components/ui/Icons";
+import {
+  IconCheck,
+  IconClock,
+  IconClose,
+  IconCoins,
+  type IconComponent,
+} from "@/components/ui/Icons";
 import { MoneyDisplay } from "./MoneyDisplay";
 
 export interface Loan {
@@ -20,11 +26,10 @@ export interface Loan {
   perspective: "lender" | "borrower" | "observer";
 }
 
-// Shape carries the state too, never color alone: filled circle, square,
-// checkmark, cross.
-const STATUS: Record<string, { label: string; Glyph: typeof IconCircleFilled; color: string }> = {
-  pending: { label: "Pendiente", Glyph: IconCircleFilled, color: "text-debt" },
-  partially_paid: { label: "Abonado", Glyph: IconSquareFilled, color: "text-savings" },
+// The drawing carries the state too, never color alone.
+const STATUS: Record<string, { label: string; Glyph: IconComponent; color: string }> = {
+  pending: { label: "Pendiente", Glyph: IconClock, color: "text-debt" },
+  partially_paid: { label: "Abonado", Glyph: IconCoins, color: "text-savings" },
   paid: { label: "Pagado", Glyph: IconCheck, color: "text-income" },
   cancelled: { label: "Cancelado", Glyph: IconClose, color: "text-text-muted" },
 };
@@ -39,7 +44,7 @@ export function LoanCard({ loan }: { loan: Loan }) {
 
   const status = STATUS[loan.status] ?? {
     label: loan.status,
-    Glyph: IconCircleFilled,
+    Glyph: IconClock,
     color: "text-text-muted",
   };
   const cancelled = loan.status === "cancelled";

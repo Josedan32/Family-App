@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { currentMonth, isMonth, monthLabel, shiftMonth } from "../months";
+import { currentMonth, isMonth, monthLabel, shiftMonth, shortMonthLabel } from "../months";
 
 describe("months", () => {
   it("reads the local month, not the UTC one", () => {
@@ -15,6 +15,7 @@ describe("months", () => {
 
   it("names the month in Spanish", () => {
     expect(monthLabel("2026-09")).toBe("Septiembre 2026");
+    expect(shortMonthLabel("2026-09")).toBe("Sep 2026");
   });
 
   it("accepts only YYYY-MM", () => {

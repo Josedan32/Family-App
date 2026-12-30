@@ -49,6 +49,12 @@ export function weekdayDayMonth(isoDate: string): string {
   return `${weekday} ${day} ${MONTHS_ES[month - 1]}`;
 }
 
+/** A day as the heading of a list: "Hoy", "Ayer" or "Sábado 26 dic". */
+export function dayLabel(isoDate: string, today: string): string {
+  if (isoDate === today) return "Hoy";
+  return isoDate === addDays(today, -1) ? "Ayer" : weekdayDayMonth(isoDate);
+}
+
 /** Whole days from `fromIso` to `toIso` (negative when `toIso` is earlier). */
 export function daysBetween(fromIso: string, toIso: string): number {
   const from = parse(fromIso);

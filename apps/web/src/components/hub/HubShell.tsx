@@ -13,7 +13,7 @@ export function HubShell({ children, user }: { children: React.ReactNode; user: 
   return (
     <div data-space="personal" className="min-h-[100dvh] bg-bg text-text">
       <header className="hub-glass safe-top sticky top-0 z-10 border-b border-border">
-        <div className="mx-auto flex min-h-[68px] max-w-[96rem] items-center gap-3 px-4 md:px-6">
+        <div className="mx-auto flex min-h-[68px] max-w-[96rem] flex-wrap items-center gap-x-3 px-4 md:px-6">
           <SpaceSwitcher />
           <div className="flex flex-1 justify-center">
             <HubTabs />
@@ -21,7 +21,7 @@ export function HubShell({ children, user }: { children: React.ReactNode; user: 
           <ProfileLink user={user} />
         </div>
       </header>
-      <main className="mx-auto w-full max-w-[96rem] px-4 pb-28 pt-4 md:px-6 md:pb-6 xl:pb-4">
+      <main className="mx-auto w-full max-w-[96rem] px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] pt-4 md:px-6 md:pb-6 xl:pb-4">
         {children}
       </main>
       <HubBottomBar />

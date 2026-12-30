@@ -6,7 +6,7 @@ import { PledgeStatusLine } from "@/components/finance/PledgeStatusLine";
 import { PotTabs } from "@/components/layout/PotTabs";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { IconHandshake } from "@/components/ui/Icons";
+import { IconCoins } from "@/components/ui/Icons";
 import { currentPeriod } from "@/lib/currentPeriod";
 
 import { ContributeButton } from "./ContributeButton";
@@ -20,7 +20,7 @@ export default async function AportesPage() {
       <div className="flex flex-col gap-4">
         <PotTabs />
         <h1 className="text-[1.75rem] font-bold tracking-tight">Aportes</h1>
-        <EmptyState icon={<IconHandshake />} message="No hay un periodo abierto" />
+        <EmptyState icon={<IconCoins />} message="No hay un periodo abierto" />
         <Link href="/aportes/periodos" className="self-center text-sm font-semibold text-brand">
           Ver periodos anteriores
         </Link>

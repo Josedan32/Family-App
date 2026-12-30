@@ -9,7 +9,7 @@ import { GoalsTable } from "@/components/finance/tables";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ChipChoice } from "@/components/ui/filters";
-import { IconDiamondFilled } from "@/components/ui/Icons";
+import { IconPiggyBank } from "@/components/ui/Icons";
 import { LoadError } from "@/components/ui/LoadError";
 import { clientFetch } from "@/lib/api/client";
 import { filterGoals, type GoalStateFilter } from "@/lib/financeFilters";
@@ -33,7 +33,7 @@ export function SavingsPanel({ onCreate }: { onCreate: () => void }) {
   if (!all.length) {
     return (
       <EmptyState
-        icon={<IconDiamondFilled />}
+        icon={<IconPiggyBank />}
         message="Crea una meta y sigue tu progreso hacia ella."
         action={<Button onClick={onCreate}>Crear una meta</Button>}
       />

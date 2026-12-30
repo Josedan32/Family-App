@@ -4,7 +4,7 @@ import { MoneyDisplay } from "@/components/finance/MoneyDisplay";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { IconHandshake } from "@/components/ui/Icons";
+import { IconCoins } from "@/components/ui/Icons";
 import { pageFetch } from "@/lib/api/server";
 
 import { CreatePeriodButton } from "./CreatePeriodButton";
@@ -50,7 +50,7 @@ export default async function PeriodListPage() {
       </div>
 
       {periods.length === 0 ? (
-        <EmptyState icon={<IconHandshake />} message="Aún no hay periodos de aportes" />
+        <EmptyState icon={<IconCoins />} message="Aún no hay periodos de aportes" />
       ) : (
         <Card className="flex flex-col divide-y divide-border p-0">
           {periods.map((period) => (
