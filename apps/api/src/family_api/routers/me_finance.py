@@ -184,11 +184,9 @@ async def update_transaction(
     except CategoryKindMismatchError:
         raise HTTPException(status_code=422, detail="Category kind mismatch") from None
     await session.commit()
-    rows = await transaction_service.list_transactions(
-        session, member.id, member.household_id, transaction.kind,
-        transaction.occurred_on, transaction.occurred_on,
+    transaction, categories = await transaction_service.get_own_transaction(
+        session, member, transaction_id
     )
-    categories = next(c for t, c in rows if t.id == transaction.id)
     return TransactionResponse(
         id=transaction.id, kind=transaction.kind,
         categories=[CategoryRef(id=cid, name=cname) for cid, cname in categories],
