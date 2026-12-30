@@ -6,7 +6,7 @@ const push = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push, back: vi.fn() }) }));
 
 import { TransactionDetailView } from "../finance/TransactionDetailView";
-import type { Transaction } from "../finance/TransactionRow";
+import type { Transaction } from "../finance/transaction";
 
 const expense: Transaction = {
   id: "t1",
@@ -64,7 +64,7 @@ describe("TransactionDetailView", () => {
     expect(screen.getByRole("button", { name: "Eliminar" })).toBeInTheDocument();
   });
 
-  it("goes back to that month's list after deleting", async () => {
+  it("goes back to the personal finances of that month after deleting", async () => {
     push.mockClear();
     const fetchMock = renderView(expense);
     await waitFor(() => expect(screen.getByText("Naty Papas")).toBeInTheDocument());
@@ -72,7 +72,7 @@ describe("TransactionDetailView", () => {
     fireEvent.click(screen.getByRole("button", { name: "Eliminar" }));
     fireEvent.click(screen.getByRole("button", { name: "Sí, eliminar" }));
 
-    await waitFor(() => expect(push).toHaveBeenCalledWith("/finanzas?tab=expense&mes=2026-09"));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/personal/finanzas?mes=2026-09"));
     expect(
       fetchMock.mock.calls.some(([, init]) => (init as RequestInit | undefined)?.method === "DELETE"),
     ).toBe(true);
@@ -84,6 +84,7 @@ describe("TransactionDetailView", () => {
     ["savings_withdrawal", /Ver ahorros/, "/finanzas?tab=savings"],
     ["loan", /Ver préstamos/, "/finanzas/prestamos"],
     ["loan_payment", /Ver préstamos/, "/finanzas/prestamos"],
+    ["something_new", /Ver finanzas/, "/personal/finanzas"],
   ])("sends a %s row to where it is managed, with no edit", async (source, link, href) => {
     renderView({ ...expense, source });
     await waitFor(() => expect(screen.getByText("Naty Papas")).toBeInTheDocument());

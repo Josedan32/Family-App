@@ -7,7 +7,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 
 import { VIEW_MODE_STORAGE_KEY } from "@/lib/viewMode";
 
-import type { Transaction } from "../finance/TransactionRow";
+import type { Transaction } from "../finance/transaction";
 import { MovementsPanel } from "../personalFinance/MovementsPanel";
 
 const movement = (over: Partial<Transaction>): Transaction => ({

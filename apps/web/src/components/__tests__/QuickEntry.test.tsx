@@ -14,7 +14,7 @@ const EXPENSE = [category("c1", "Comida"), category("c2", "Transporte"), categor
 const INCOME = [category("i1", "Salario", "income")];
 
 let client: QueryClient;
-let post: Mock<(body: unknown) => Promise<unknown>>;
+let post: Mock<(body: unknown, url: string) => Promise<unknown>>;
 let toasts: string[];
 let unsubscribe: () => void;
 
@@ -46,7 +46,7 @@ beforeEach(() => {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string, init?: RequestInit) => {
-      if (init?.method === "POST") return post(JSON.parse(String(init.body)));
+      if (init?.method === "POST") return post(JSON.parse(String(init.body)), String(url));
       const list = String(url).includes("kind=income") ? INCOME : EXPENSE;
       return { ok: true, status: 200, json: async () => list };
     }),
@@ -248,5 +248,131 @@ describe("QuickEntry", () => {
     fireEvent.click(screen.getByRole("button", { name: "Más opciones" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getByLabelText("Nombre (opcional)")).toBeInTheDocument();
+  });
+
+  describe("as my contribution", () => {
+    const box = () => screen.getByRole("checkbox", { name: /Fue mi aporte al hogar/ });
+    const rejected = (type: string, title: string) => ({
+      ok: false, status: 409, json: async () => ({ type, title, status: 409 }),
+    });
+
+    it("is offered for an expense, not for an income", async () => {
+      setup();
+      expect(box()).not.toBeChecked();
+      expect(screen.getByText("Cuenta para tu cuota y lo ve tu familia")).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("radio", { name: "Ingreso" }));
+      expect(screen.queryByRole("checkbox")).toBeNull();
+    });
+
+    it("sends only a household expense, once on a double tap, and unticks", async () => {
+      setup();
+      await fill("80000");
+      fireEvent.change(screen.getByLabelText("Nota (opcional)"), { target: { value: "Mercado" } });
+      fireEvent.click(box());
+      act(() => {
+        const button = screen.getByRole("button", { name: "Agregar" });
+        button.click();
+        button.click();
+      });
+
+      expect(box()).not.toBeChecked();
+      await waitFor(() => expect(toasts).toContain("Movimiento guardado"));
+      expect(post.mock.calls).toEqual([
+        [
+          {
+            category_id: "c1", amount_minor: 80_000, occurred_on: "2026-08-31", note: "Mercado",
+            payment_method: "cash", funding: "member", counts_as_contribution: true,
+          },
+          "/api/proxy/household-expenses",
+        ],
+      ]);
+    });
+
+    it("is a household expense in the list from the first moment", async () => {
+      post.mockReturnValue(new Promise(() => undefined));
+      client.setQueryData<MovementList>(movementsKey("2026-08"), { items: [], next_cursor: null });
+      setup();
+      await fill();
+      fireEvent.click(box());
+      submit();
+      await waitFor(() =>
+        expect(client.getQueryData<MovementList>(movementsKey("2026-08"))?.items).toMatchObject([
+          { amount_minor: 15_000, kind: "expense", source: "household_expense" },
+        ]),
+      );
+    });
+
+    it("unticks when switching to Ingreso", async () => {
+      setup();
+      fireEvent.click(box());
+      fireEvent.click(screen.getByRole("radio", { name: "Ingreso" }));
+      fireEvent.click(screen.getByRole("radio", { name: "Gasto" }));
+      expect(box()).not.toBeChecked();
+    });
+
+    it("explains a missing period and gives back everything typed", async () => {
+      post.mockResolvedValue(rejected("no_open_period", "Sin periodo"));
+      setup();
+      await fill();
+      fireEvent.change(screen.getByLabelText("Nota (opcional)"), { target: { value: "Pan" } });
+      fireEvent.click(box());
+      submit();
+
+      const alert = await screen.findByRole("alert");
+      expect(alert).toHaveTextContent(
+        "15.000. No hay un periodo de aportes abierto. Ábrelo en Aportes o desmarca la casilla.",
+      );
+      expect(alert).not.toHaveTextContent("conexión");
+      expect(toasts).toEqual([]);
+      expect(box()).toBeChecked();
+      expect(screen.getByLabelText("Monto")).toHaveValue("15.000");
+      expect(screen.getByLabelText("Nota (opcional)")).toHaveValue("Pan");
+    });
+
+    it("a failed one does not tick the next movement, already begun", async () => {
+      let failNow: (reason: Error) => void = () => undefined;
+      post.mockReturnValueOnce(new Promise((_, reject) => (failNow = reject)));
+      setup();
+      await fill();
+      fireEvent.click(box());
+      submit();
+      await waitFor(() => expect(post).toHaveBeenCalledOnce());
+      fireEvent.change(screen.getByLabelText("Monto"), { target: { value: "12" } });
+      failNow(new TypeError("Failed to fetch"));
+
+      expect(await screen.findByRole("alert")).toHaveTextContent("Revisa tu conexión");
+      expect(box()).not.toBeChecked();
+    });
+
+    it("stays ticked in the full form", async () => {
+      setup();
+      await fill();
+      fireEvent.click(box());
+      fireEvent.click(screen.getByRole("button", { name: "Más opciones" }));
+
+      const full = within(screen.getByRole("dialog", { name: "Nuevo gasto" }));
+      expect(full.getByRole("checkbox", { name: /Este gasto fue mi aporte/ })).toBeChecked();
+      fireEvent.click(full.getByRole("button", { name: "Guardar" }));
+      await waitFor(() =>
+        expect(post).toHaveBeenCalledWith(
+          expect.objectContaining({ category_id: "c1", counts_as_contribution: true }),
+          "/api/proxy/household-expenses",
+        ),
+      );
+      await waitFor(() => expect(box()).not.toBeChecked());
+    });
+  });
+
+  it("shows the API's own message when it rejects the movement", async () => {
+    post.mockResolvedValue({
+      ok: false, status: 409,
+      json: async () => ({ type: "other", title: "La categoría ya no existe", status: 409 }),
+    });
+    setup();
+    await fill();
+    submit();
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("La categoría ya no existe");
+    expect(alert).not.toHaveTextContent("conexión");
   });
 });

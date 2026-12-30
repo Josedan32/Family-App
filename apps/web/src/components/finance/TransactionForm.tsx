@@ -8,8 +8,11 @@ import { MoneyInput } from "@/components/ui/MoneyInput";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { clientFetch } from "@/lib/api/client";
+import { ApiError } from "@/lib/api/errors";
 import { todayLocal } from "@/lib/dates";
 import { pushToast } from "@/lib/toast";
+
+import { rejectionMessage, saveMemberContribution } from "./memberContribution";
 
 export interface Category {
   id: string;
@@ -37,6 +40,7 @@ export interface TransactionDraft {
   occurred_on: string;
   note: string;
   payment_method: PaymentMethod;
+  as_contribution: boolean;
 }
 
 const FREQUENCIES = ["monthly", "once", "biweekly"] as const;
@@ -104,7 +108,9 @@ export function TransactionForm({
   // Only when creating an expense: it becomes a household expense the member
   // paid, which counts toward their quota in the open period (FR-M4-12).
   const canBeContribution = !transaction && kind === "expense";
-  const [asContribution, setAsContribution] = useState(false);
+  const [asContribution, setAsContribution] = useState(
+    canBeContribution && (initial?.as_contribution ?? false),
+  );
 
   const amountError =
     amountTouched && amount <= 0 ? "Ingresa un monto mayor a cero" : undefined;
@@ -120,19 +126,14 @@ export function TransactionForm({
   const save = useMutation({
     mutationFn: () =>
       asContribution
-        ? clientFetch("/household-expenses", {
-            method: "POST",
-            body: JSON.stringify({
-              // Household expenses carry exactly one category.
-              category_id: categoryIds[0],
-              amount_minor: amount,
-              occurred_on: occurredOn,
-              name: name || null,
-              note: note || null,
-              funding: "member",
-              counts_as_contribution: true,
-              payment_method: paymentMethod,
-            }),
+        ? saveMemberContribution({
+            // Household expenses carry exactly one category.
+            category_id: categoryIds[0],
+            amount_minor: amount,
+            occurred_on: occurredOn,
+            name: name || null,
+            note: note || null,
+            payment_method: paymentMethod,
           })
         : transaction
         ? clientFetch(`/me/transactions/${transaction.id}`, {
@@ -164,7 +165,6 @@ export function TransactionForm({
           }),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["transactions"] });
-      await queryClient.invalidateQueries({ queryKey: ["monthly-summary"] });
       await queryClient.invalidateQueries({ queryKey: ["personal-finance"] });
       if (asContribution) {
         pushToast({ message: "Gasto registrado como tu aporte", type: "success" });
@@ -329,7 +329,7 @@ export function TransactionForm({
 
       {save.isError ? (
         <p role="alert" className="text-sm text-danger">
-          {(save.error as Error).message}
+          {save.error instanceof ApiError ? rejectionMessage(save.error) : save.error.message}
         </p>
       ) : null}
 
