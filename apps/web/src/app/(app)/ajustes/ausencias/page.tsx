@@ -16,7 +16,7 @@ export default async function AbsencesPage() {
         >
           ‹ Volver a Tareas
         </Link>
-        <h1 className="text-2xl font-bold">Ausencias</h1>
+        <h1 className="text-[1.75rem] font-bold">Ausencias</h1>
         <p className="text-sm text-text-muted">
           Mientras estás ausente no se te asignan tareas; al volver, el sistema te asigna
           más hasta emparejarte con el resto.

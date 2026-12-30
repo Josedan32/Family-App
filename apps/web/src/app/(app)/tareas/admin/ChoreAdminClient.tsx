@@ -271,10 +271,10 @@ export function ChoreAdminClient({ chores, isAdmin }: { chores: Chore[]; isAdmin
                 </span>
               </div>
               <div className="flex flex-none flex-col items-center gap-px">
-                <span className="tabular text-xl font-bold text-brand">
+                <span className="tabular text-lg font-bold text-brand">
                   {chore.effort_points}
                 </span>
-                <span className="text-[0.625rem] uppercase tracking-wide text-text-muted">
+                <span className="text-xs uppercase tracking-wide text-text-muted">
                   {chore.effort_points === 1 ? "pt" : "pts"}
                 </span>
               </div>
@@ -312,7 +312,7 @@ export function ChoreAdminClient({ chores, isAdmin }: { chores: Chore[]; isAdmin
           <button
             aria-label="Nueva tarea"
             onClick={() => setEditing("new")}
-            className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-4 z-10 flex h-14 w-14 items-center justify-center rounded-full bg-brand text-2xl text-brand-contrast shadow-lg active:bg-brand-pressed md:bottom-6"
+            className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-4 z-10 flex h-14 w-14 items-center justify-center rounded-full bg-brand text-[1.375rem] text-brand-contrast shadow-lg active:bg-brand-pressed md:bottom-6"
           >
             <IconPlus />
           </button>

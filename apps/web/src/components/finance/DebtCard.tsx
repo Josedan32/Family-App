@@ -68,7 +68,7 @@ export function DebtCard({ debt }: { debt: Debt }) {
           <MoneyDisplay
             amountMinor={paid ? debt.principal_minor : debt.outstanding_minor}
             currency={debt.currency}
-            className={`whitespace-nowrap text-2xl font-bold ${paid ? "text-success" : "text-debt"}`}
+            className={`whitespace-nowrap text-[1.375rem] font-bold ${paid ? "text-success" : "text-debt"}`}
           />
         </div>
         {debt.annual_interest_rate !== null ? (

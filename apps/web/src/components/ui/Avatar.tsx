@@ -21,7 +21,7 @@ export function avatarInitials(displayName: string): string {
 const SIZE_CLASSES = {
   sm: "h-8 w-8 text-xs",
   md: "h-10 w-10 text-sm",
-  lg: "h-16 w-16 text-xl",
+  lg: "h-16 w-16 text-lg",
 } as const;
 
 export function Avatar({

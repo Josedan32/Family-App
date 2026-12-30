@@ -115,7 +115,7 @@ export default async function TareasPage() {
         </>
       ) : (
         <div className="flex flex-col items-center gap-3 py-12 text-center">
-          <span className="text-4xl text-text-muted" aria-hidden="true">
+          <span className="text-[2.5rem] text-text-muted" aria-hidden="true">
             <IconListChecks />
           </span>
           <p className="text-lg font-bold">No hay un ciclo activo</p>

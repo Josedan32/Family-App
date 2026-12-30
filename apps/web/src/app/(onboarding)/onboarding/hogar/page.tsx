@@ -97,7 +97,7 @@ function OnboardingForm() {
   return (
     <main className="mx-auto flex min-h-[100dvh] max-w-sm flex-col justify-center gap-8 px-6">
       <div className="flex flex-col gap-2">
-        <h1 className="text-[2rem] font-bold tracking-tight">Tu hogar</h1>
+        <h1 className="text-[1.75rem] font-bold tracking-tight">Tu hogar</h1>
         <p className="text-text-muted">{SUBTITLES[mode]}</p>
       </div>
 
@@ -137,7 +137,7 @@ function OnboardingForm() {
             value={code}
             onChange={(e) => setCode(e.target.value.toUpperCase().slice(0, CODE_LENGTH))}
             aria-invalid={error ? true : undefined}
-            className="text-center text-2xl font-bold tabular tracking-[0.22em] uppercase"
+            className="text-center text-[1.375rem] font-bold tabular tracking-[0.22em] uppercase"
           />
         )}
 

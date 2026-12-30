@@ -29,7 +29,7 @@ export function ContributionProgress({
         <MoneyDisplay
           amountMinor={collectedMinor}
           currency={currency}
-          className="text-[2rem] font-bold"
+          className="text-[1.75rem] font-bold"
         />
         <span className="text-sm text-text-muted">
           recaudado de{" "}

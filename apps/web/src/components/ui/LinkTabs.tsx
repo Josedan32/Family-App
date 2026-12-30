@@ -18,7 +18,7 @@ export function LinkTabs({ tabs }: { tabs: readonly { href: string; label: strin
             href={tab.href}
             role="tab"
             aria-selected={selected}
-            className={`flex min-h-[44px] flex-1 items-center justify-center rounded-[10px] text-[0.9375rem] font-medium ${
+            className={`flex min-h-[44px] flex-1 items-center justify-center rounded-[10px] text-sm font-medium ${
               selected ? "bg-surface text-brand shadow-sm" : "text-text-muted"
             }`}
           >

@@ -125,7 +125,7 @@ export function TransactionDetailView({
           amountMinor={transaction.amount_minor}
           currency={transaction.currency}
           kind={transaction.kind}
-          className="text-[2.25rem] font-bold leading-tight"
+          className="text-[min(2.5rem,11.5vw)] font-bold leading-tight"
         />
         <h1 className="text-lg font-semibold">{transactionTitle(transaction)}</h1>
         <span className="text-sm text-text-muted">

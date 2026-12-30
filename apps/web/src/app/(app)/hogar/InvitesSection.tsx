@@ -180,7 +180,7 @@ export function InvitesSection() {
         {create.isSuccess ? (
           <div className="flex gap-2">
             <div className="flex-1 rounded-xl border border-brand bg-surface-sunken p-3 text-center">
-              <p data-testid="invite-code" className="tabular text-2xl font-bold tracking-[0.14em]">
+              <p data-testid="invite-code" className="tabular text-[1.375rem] font-bold tracking-[0.14em]">
                 {(create.data as Invite).code}
               </p>
             </div>

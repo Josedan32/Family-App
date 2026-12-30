@@ -61,7 +61,7 @@ function RegistroForm() {
         <div className="flex h-11 w-11 items-center justify-center rounded-[13px] bg-brand text-base font-bold text-brand-contrast">
           FH
         </div>
-        <h1 className="mt-2 text-[2rem] font-bold tracking-tight">Crear cuenta</h1>
+        <h1 className="mt-2 text-[1.75rem] font-bold tracking-tight">Crear cuenta</h1>
         <p className="text-text-muted">Únete al hogar y empieza a registrar aportes.</p>
       </div>
       <form onSubmit={submit} className="flex flex-col gap-5">

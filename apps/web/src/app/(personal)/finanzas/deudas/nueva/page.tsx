@@ -11,7 +11,7 @@ export default function NewDebtPage() {
   return (
     <div className="flex flex-col gap-5">
       <PageHeader />
-      <h1 className="text-2xl font-bold">Nueva deuda</h1>
+      <h1 className="text-[1.75rem] font-bold">Nueva deuda</h1>
       <DebtForm
         onDone={() => {
           router.push("/finanzas?tab=debts");

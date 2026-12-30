@@ -108,7 +108,7 @@ function Figure({
       <MoneyDisplay
         amountMinor={amountMinor}
         currency={currency}
-        className="text-[2.5rem] font-bold"
+        className="text-[min(2.5rem,11.5vw)] font-bold"
       />
     </div>
   );
@@ -224,7 +224,7 @@ export default async function MemberProfilePage({
           size="lg"
         />
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">{member?.display_name ?? "—"}</h1>
+          <h1 className="text-[1.75rem] font-bold tracking-tight">{member?.display_name ?? "—"}</h1>
           <p className="text-sm text-text-muted">
             {member?.relationship}
             {member?.age !== null && member?.age !== undefined ? ` · ${member.age} años` : ""}
@@ -321,7 +321,7 @@ export default async function MemberProfilePage({
 
       <Link
         href={`/hogar/miembros/${id}/tarjetas`}
-        className="flex items-center gap-3 rounded-2xl border border-border bg-surface px-4 py-3.5 text-[0.9375rem] font-medium active:bg-surface-sunken"
+        className="flex items-center gap-3 rounded-2xl border border-border bg-surface px-4 py-3.5 text-base font-medium active:bg-surface-sunken"
       >
         <IconCreditCard className="flex-none text-[1.375rem] text-debt" />
         <span className="min-w-0 flex-1">Tarjetas de crédito</span>
@@ -330,7 +330,7 @@ export default async function MemberProfilePage({
 
       {contribution ? (
         <div className="flex items-baseline justify-between gap-3 rounded-2xl border border-border bg-surface-sunken px-4 py-3.5">
-          <span className="text-[0.9375rem] font-medium">Aporte al hogar</span>
+          <span className="text-base font-medium">Aporte al hogar</span>
           <MoneyDisplay
             amountMinor={contribution.contributed_minor}
             currency={period!.currency}

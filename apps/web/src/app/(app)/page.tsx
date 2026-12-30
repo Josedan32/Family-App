@@ -49,7 +49,7 @@ export default async function DashboardPage() {
   return (
     <div className="flex flex-col gap-5">
       <div className="flex items-baseline justify-between gap-4">
-        <h1 className="text-[2rem] font-bold tracking-tight">Inicio</h1>
+        <h1 className="text-[1.75rem] font-bold tracking-tight">Inicio</h1>
         <span className="text-xs text-text-muted">{data.period}</span>
       </div>
 
@@ -87,7 +87,7 @@ export default async function DashboardPage() {
 
       <Link href="/hogar/gastos">
         <Card className="flex items-center gap-3">
-          <span className="min-w-0 flex-1 truncate text-[0.9375rem] font-semibold tabular">
+          <span className="min-w-0 flex-1 truncate text-base font-semibold tabular">
             Pozo: <MoneyDisplay amountMinor={data.pot.balance_minor} currency={data.currency} />
           </span>
           <span className="flex-none text-sm text-text-muted">Libro del hogar</span>
@@ -106,7 +106,7 @@ export default async function DashboardPage() {
 
       <section className="mt-1 flex flex-col gap-3">
         <div className="flex items-baseline justify-between gap-4">
-          <h2 className="text-xl font-semibold">Miembros</h2>
+          <h2 className="text-lg font-semibold">Miembros</h2>
           <span className="text-xs text-text-muted">{data.members.length} personas</span>
         </div>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">

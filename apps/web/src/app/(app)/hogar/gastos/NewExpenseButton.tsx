@@ -223,7 +223,7 @@ export function NewExpenseButton({
       <button
         aria-label="Agregar gasto del hogar"
         onClick={() => setOpen(true)}
-        className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-4 z-10 flex h-14 w-14 items-center justify-center rounded-full bg-brand text-2xl text-brand-contrast shadow-lg active:bg-brand-pressed md:bottom-6"
+        className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-4 z-10 flex h-14 w-14 items-center justify-center rounded-full bg-brand text-[1.375rem] text-brand-contrast shadow-lg active:bg-brand-pressed md:bottom-6"
       >
         <IconPlus />
       </button>

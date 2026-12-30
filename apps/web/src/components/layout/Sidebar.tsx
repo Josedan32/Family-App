@@ -48,7 +48,7 @@ export function Sidebar({ user }: { user: CurrentUser }) {
               <Link
                 href={tab.href}
                 aria-current={active ? "page" : undefined}
-                className={`flex min-h-[44px] items-center gap-3 rounded-[10px] px-3 text-[0.9375rem] font-medium ${
+                className={`flex min-h-[44px] items-center gap-3 rounded-[10px] px-3 text-base font-medium ${
                   active ? "bg-surface-sunken text-brand" : "text-text-muted"
                 }`}
               >

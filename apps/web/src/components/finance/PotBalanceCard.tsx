@@ -17,7 +17,7 @@ export function PotBalanceCard({
       <MoneyDisplay
         amountMinor={balanceMinor}
         currency={currency}
-        className="text-[2.75rem] font-bold leading-none tracking-tight"
+        className="text-[min(2.5rem,11.5vw)] font-bold leading-none tracking-tight"
       />
       <span className="mt-1 whitespace-nowrap text-xs text-text-muted">
         Recaudado <MoneyDisplay amountMinor={collectedMinor} currency={currency} className="text-xs" /> ·
