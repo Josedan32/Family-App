@@ -1,12 +1,8 @@
-import { ComingSoon } from "@/components/hub/ComingSoon";
-import { IconDumbbell } from "@/components/ui/Icons";
+import { GymHome } from "@/components/gym/GymHome";
+import { apiFetch } from "@/lib/api/server";
+import { todayIn } from "@/lib/dates";
 
-export default function GymPage() {
-  return (
-    <ComingSoon
-      title="Gym"
-      icon={<IconDumbbell />}
-      description="Aquí registrarás tus rutinas, series y pesos, y verás tu progreso."
-    />
-  );
+export default async function GymPage() {
+  const household = await apiFetch<{ timezone: string }>("/households/current");
+  return <GymHome today={todayIn(household.timezone)} />;
 }

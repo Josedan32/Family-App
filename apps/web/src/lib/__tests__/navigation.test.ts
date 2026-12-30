@@ -15,6 +15,7 @@ describe("locate", () => {
     ["debts", ["/finanzas?tab=debts", "/finanzas/deudas/d1", "/finanzas/deudas/nueva",
       "/finanzas/tarjetas", "/finanzas/tarjetas/c1", "/finanzas/tarjetas/c1/extractos",
       "/finanzas/prestamos"]],
+    ["gym", ["/personal/gym", "/personal/gym/ejercicios", "/personal/gym/rutinas/r1"]],
   ])("marks %s in the personal space", (tab, urls) => {
     for (const url of urls) expect(at(url), url).toEqual({ space: "personal", tab });
   });
@@ -34,11 +35,12 @@ describe("locate", () => {
   );
 
   it("marks the space alone on a page no menu leads to", () => {
-    expect(at("/personal/gym")).toEqual({ space: "personal", tab: null });
+    expect(at("/personal/viajes")).toEqual({ space: "personal", tab: null });
   });
 
   it("does not take a longer word for a section", () => {
     expect(at("/finanzas/ahorros-viejos").tab).not.toBe("savings");
     expect(at("/hogares").tab).toBeNull();
+    expect(at("/personal/gymnasio").tab).toBeNull();
   });
 });

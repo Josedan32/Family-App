@@ -92,6 +92,7 @@ describe("personal space layout", () => {
     ["/personal/finanzas", "", "Finanzas"],
     ["/finanzas", "tab=savings", "Ahorros"],
     ["/finanzas/tarjetas/c1", "", "Deudas"],
+    ["/personal/gym/ejercicios", "", "Gym"],
   ])("marks only its section on %s?%s", async (path, query, current) => {
     pathname = path;
     search = query;
@@ -99,7 +100,7 @@ describe("personal space layout", () => {
     render(await PersonalLayout({ children: null }));
 
     // Once in the header, once in the bottom bar.
-    for (const label of ["Finanzas", "Ahorros", "Deudas"]) {
+    for (const label of ["Finanzas", "Ahorros", "Deudas", "Gym"]) {
       const links = screen.getAllByRole("link", { name: label });
       expect(links).toHaveLength(2);
       for (const link of links) {
@@ -107,13 +108,12 @@ describe("personal space layout", () => {
         else expect(link).not.toHaveAttribute("aria-current");
       }
     }
-    expect(screen.queryByRole("link", { name: "Gym" })).toBeNull();
     // Recording is an action, not a section: only the bar under the thumb has it.
     const bar = screen.getAllByRole("navigation", { name: "Módulos" })[1];
     const add = within(bar).getByRole(path === "/personal/finanzas" ? "button" : "link", {
       name: "Registrar movimiento",
     });
-    expect(within(bar).getAllByRole("listitem")).toHaveLength(4);
+    expect(within(bar).getAllByRole("listitem")).toHaveLength(5);
     expect(add).not.toHaveAttribute("aria-current");
     if (path !== "/personal/finanzas") {
       expect(add).toHaveAttribute("href", "/personal/finanzas?registrar=1");
