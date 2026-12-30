@@ -21,7 +21,7 @@ export interface MonthlySummary {
 }
 
 export const STATUS_COPY: Record<MonthlySummary["status"], { label: string; className: string }> = {
-  healthy: { label: "Saludable", className: "text-savings" },
+  healthy: { label: "Saludable", className: "text-success" },
   tight: { label: "Ajustado", className: "text-warning" },
   overspent: { label: "En descubierto", className: "text-danger" },
 };
@@ -98,7 +98,7 @@ export function MonthlySummaryCard({
               type="month"
               value={period}
               onChange={(event) => setOwnPeriod(event.target.value)}
-              className="min-h-[36px] rounded-lg border border-border bg-surface px-2 text-xs"
+              className="min-h-[36px] rounded-lg border border-outline bg-surface px-2 text-xs"
             />
           </label>
         ) : summary.data && !expanded ? (

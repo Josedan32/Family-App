@@ -58,7 +58,7 @@ export function CatalogueEditor({
                 maxLength={120}
                 aria-label={`${label} ${index + 1}`}
                 onChange={(event) => replace(index, event.target.value)}
-                className="min-h-11 min-w-0 flex-1 rounded-xl border border-border bg-surface px-3 text-base"
+                className="min-h-11 min-w-0 flex-1 rounded-xl border border-outline bg-surface px-3 text-base"
               />
               <button
                 type="button"

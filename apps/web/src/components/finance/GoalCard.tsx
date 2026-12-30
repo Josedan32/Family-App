@@ -34,10 +34,10 @@ const PRIORITY_LABEL: Record<Goal["priority"], string> = {
  */
 function displayPriority(goal: Goal): { label: string; className: string } {
   if (goal.state === "completado") {
-    return { label: "Baja", className: "bg-success/15 text-success" };
+    return { label: "Baja", className: "bg-surface text-success" };
   }
   if (goal.is_overdue) {
-    return { label: PRIORITY_LABEL[goal.priority], className: "bg-danger/15 text-danger" };
+    return { label: PRIORITY_LABEL[goal.priority], className: "bg-surface text-danger" };
   }
   return { label: PRIORITY_LABEL[goal.priority], className: "bg-surface-sunken text-text-muted" };
 }

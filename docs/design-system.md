@@ -81,85 +81,65 @@ mobile, and inline in section headers on desktop.
 
 ## 4. Color tokens
 
-Defined as CSS custom properties on `:root`, overridden under
-`@media (prefers-color-scheme: dark)`. Semantic names only — no component may
-reference a raw hex value.
+One palette for the whole app: Personal and Familia use the same colors, in
+light and dark. The tokens are CSS custom properties in
+`apps/web/src/app/globals.css`, in three blocks: `:root`, the system's dark
+scheme, and `[data-theme="dark"]` for the choice made in Ajustes. The two dark
+blocks are identical. `personal.css` defines no color.
 
-**These are the names the code actually uses**, verified against
-`apps/web/src/app/globals.css`. An earlier revision of this document renamed
-them to `--sunken`, `--brand-on`, `--private-panel` and `--skeleton` after
-reading the published style sheet. **That rename never happened in the code**,
-and the mismatch shipped two dead classes — `bg-brand-pressed` in four files
-and `bg-brand-tint` in one — which Tailwind silently compiled to nothing, so
-those buttons had no pressed state at all.
+Semantic names only — no component may reference a raw hex value.
+
+| Token | Light | Dark | Use |
+| ----- | ----- | ---- | --- |
+| `--bg` | `#F5F5F7` | `#0B0B0D` | Page background |
+| `--surface` | `#FFFFFF` | `#1C1C1E` | Cards and panels |
+| `--surface-sunken` | `#EFEFF2` | `#141416` | Wells, tracks, the private block |
+| `--border` | `rgb(0 0 0 / 0.07)` | `rgb(255 255 255 / 0.08)` | Decoration: card edges, dividers |
+| `--outline` | `#7F7F85` | `#7C7C82` | The edge of an input, select or textarea |
+| `--text` | `#1D1D1F` | `#F5F5F7` | |
+| `--text-muted` | `#66666B` | `#A1A1A6` | |
+| `--brand` | `#0F766E` | `#2DD4BF` | Action or progress |
+| `--brand-contrast` | `#FFFFFF` | `#0B0B0D` | Text on brand, brand-pressed and danger |
+| `--brand-pressed` | `#0B5B55` | `#14B8A6` | :active; there is no hover state |
+| `--brand-tint` | `#E1F2F0` | `#12332F` | Quiet wash behind pills and chips |
+| `--income` | `#137333` | `#4ADE80` | Money in |
+| `--expense` | `#1D1D1F` | `#F5F5F7` | Money out: normal, so it reads as text |
+| `--savings` | `#1D4ED8` | `#60A5FA` | |
+| `--debt` | `#9333B0` | `#D58CF0` | Debt only |
+| `--private` | `#66666B` | `#A1A1A6` | The locked state, deliberately grey |
+| `--danger` | `#B91C1C` | `#F87171` | Error, overdue, limit exceeded, delete |
+| `--warning` | `#8A5300` | `#FBBF24` | Needs attention, nothing failed |
+| `--success` | `#137333` | `#4ADE80` | Done, healthy, paid |
+| `--chart-neutral` | `#C9C9CF` | `#48484C` | Where the donut's accent ramp ends |
+| `--glass` | `rgb(255 255 255 / 0.72)` | `rgb(28 28 30 / 0.72)` | Header, tab bar and sheets of the personal space |
+| `--card-shadow` | two soft layers | `none` | Cards of the personal space |
+
+Each block also sets `color-scheme`, so native date pickers and selects follow
+the theme.
+
+**Each color has one meaning:**
+
+- `brand` is an action or progress, never a problem.
+- `danger` is an error, something overdue, a limit exceeded, or deleting.
+- `warning` asks for attention when nothing has failed.
+- `debt` is only for debt.
+- An ordinary expense is never red.
+- `outline` is the edge of a field; cards and buttons keep `border`.
+- A label on a tinted card sits on `surface`: on the tint it falls below 4.5:1.
 
 There is no `--private-panel` and no `--skeleton`: the private block paints on
 `--surface-sunken`, and skeletons are deliberately rejected for that state
-(§7).
-
-```css
-:root {
-  --bg:              #FAFAF9;
-  --surface:         #FFFFFF;
-  --surface-sunken:  #F5F5F4;
-  --border:          #E7E5E4;
-  --text:            #1C1917;
-  --text-muted:      #78716C;
-
-  --brand:           #0F766E;
-  --brand-contrast:  #FFFFFF;
-  --brand-pressed:   #0B5B55;   /* :active — there is no hover state */
-  --brand-tint:      #E0F2F0;   /* quiet wash behind pills and chips */
-
-  --income:          #15803D;
-  --expense:         #B91C1C;
-  --savings:         #1D4ED8;
-  --debt:            #C2410C;
-
-  --private:         #78716C;   /* the locked state, deliberately grey */
-
-  --danger:          #B91C1C;
-  --warning:         #A16207;
-  --success:         #15803D;
-}
-
-:root[data-theme="dark"] {
-  --bg:              #1C1917;
-  --surface:         #292524;
-  --surface-sunken:  #211E1B;
-  --border:          #44403C;
-  --text:            #FAFAF9;
-  --text-muted:      #A8A29E;
-
-  --brand:           #2DD4BF;
-  --brand-contrast:  #1C1917;
-  --brand-pressed:   #14B8A6;
-  --brand-tint:      #134E4A;
-
-  --income:          #4ADE80;
-  --expense:         #F87171;
-  --savings:         #60A5FA;
-  --debt:            #FB923C;
-
-  --private:         #A8A29E;
-
-  --danger:          #F87171;
-  --warning:         #FBBF24;
-  --success:         #4ADE80;
-}
-```
-
-The dark `--surface-sunken` is `#211E1B`, **not** the same value as `--bg`.
-They were identical until the design caught it, which made every sunken panel
-invisible in dark mode. `tokens.test.ts` now asserts they differ.
+(§7). The dark `--surface-sunken` must differ from `--bg`, or every sunken
+panel disappears.
 
 Tailwind v4 reads these from CSS through `@theme inline`, so **a class whose
 token is missing compiles to nothing and fails silently.** `tokens.test.ts`
 scans every `.tsx` for semantic colour classes and fails if any lacks a token —
-that guard exists because this exact defect shipped once.
+that guard exists because this exact defect shipped once. It also checks the
+table above.
 
 **Every pairing must hit WCAG AA 4.5:1 for text and 3:1 for UI boundaries, in
-both schemes.** This is checked, not assumed.
+both schemes.** `tokens.test.ts` checks it.
 
 Color never carries meaning alone: income and expense also differ by sign,
 icon, and label, because roughly 1 in 12 men has a color vision deficiency and

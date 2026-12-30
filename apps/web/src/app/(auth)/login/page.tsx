@@ -82,16 +82,16 @@ function LoginForm() {
         {error ? (
           <div
             role="alert"
-            className="flex items-start gap-2.5 rounded-xl border border-expense bg-surface-sunken p-3.5"
+            className="flex items-start gap-2.5 rounded-xl border border-danger bg-surface-sunken p-3.5"
           >
             <span
               aria-hidden="true"
-              className="flex h-[22px] w-[22px] flex-none items-center justify-center rounded-full border-2 border-expense text-sm font-bold text-expense"
+              className="flex h-[22px] w-[22px] flex-none items-center justify-center rounded-full border-2 border-danger text-sm font-bold text-danger"
             >
               !
             </span>
             <div className="min-w-0">
-              <div className="text-sm font-semibold text-expense">{error}</div>
+              <div className="text-sm font-semibold text-danger">{error}</div>
               <div className="text-xs text-text-muted">
                 Revisa los dos campos e inténtalo otra vez.
               </div>

@@ -71,7 +71,7 @@ export function MoneyInput({
           onChange={(event) => onChange(parseAmountInput(event.target.value))}
           onBlur={onBlur}
           className={`tabular w-full rounded-lg border bg-surface py-3 pr-3 text-xl ${
-            error ? "border-danger" : "border-border"
+            error ? "border-danger" : "border-outline"
           } ${kind ? "pl-9" : "pl-7"}`}
         />
       </div>

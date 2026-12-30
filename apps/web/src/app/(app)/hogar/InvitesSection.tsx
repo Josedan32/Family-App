@@ -228,7 +228,7 @@ export function InvitesSection() {
                   variant="secondary"
                   onClick={() => revoke.mutate(invite.id)}
                   disabled={revoke.isPending}
-                  className="!text-expense"
+                  className="!text-danger"
                 >
                   Revocar
                 </Button>

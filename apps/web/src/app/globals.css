@@ -2,31 +2,44 @@
 @import "./personal.css";
 
 :root {
-  --bg: #FAFAF9;
-  --surface: #FFFFFF;
-  --surface-sunken: #F5F5F4;
-  --border: #E7E5E4;
-  --text: #1C1917;
-  --text-muted: #78716C;
+  color-scheme: light;
 
+  --bg: #F5F5F7;
+  --surface: #FFFFFF;
+  --surface-sunken: #EFEFF2;
+  --border: rgb(0 0 0 / 0.07);
+  /* The edge of something you type into. --border is decoration and far below
+     the 3:1 a control needs. */
+  --outline: #7F7F85;
+  --text: #1D1D1F;
+  --text-muted: #66666B;
+
+  /* Action or progress, never a problem. */
   --brand: #0F766E;
   --brand-contrast: #FFFFFF;
   /* :active only — this is a touch app and there is no hover state. */
   --brand-pressed: #0B5B55;
   /* Quiet brand wash behind pills and selected chips. */
-  --brand-tint: #E0F2F0;
+  --brand-tint: #E1F2F0;
 
-  --income: #15803D;
-  --expense: #B91C1C;
+  /* Spending is normal: it reads as text, and red stays for real problems. */
+  --income: #137333;
+  --expense: #1D1D1F;
   --savings: #1D4ED8;
-  --debt: #C2410C;
+  --debt: #9333B0;
 
   /* The locked state. Deliberately grey: privacy is not an error. */
-  --private: #78716C;
+  --private: #66666B;
 
   --danger: #B91C1C;
-  --warning: #A16207;
-  --success: #15803D;
+  --warning: #8A5300;
+  --success: #137333;
+
+  /* Where the donut's accent ramp ends. */
+  --chart-neutral: #C9C9CF;
+
+  --glass: rgb(255 255 255 / 0.72);
+  --card-shadow: 0 1px 2px rgb(0 0 0 / 0.03), 0 8px 24px rgb(0 0 0 / 0.05);
 
   /* Deterministic per-member avatar background, picked by hashing the
      member id (see Avatar.tsx) — never role or amount, so it stays stable
@@ -48,30 +61,38 @@
  */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #1C1917;
-    --surface: #292524;
+    color-scheme: dark;
+
+    --bg: #0B0B0D;
+    --surface: #1C1C1E;
     /* NOT the same as --bg: a sunken panel that matches the background is
        an invisible sunken panel. */
-    --surface-sunken: #211E1B;
-    --border: #44403C;
-    --text: #FAFAF9;
-    --text-muted: #A8A29E;
+    --surface-sunken: #141416;
+    --border: rgb(255 255 255 / 0.08);
+    --outline: #7C7C82;
+    --text: #F5F5F7;
+    --text-muted: #A1A1A6;
 
     --brand: #2DD4BF;
-    --brand-contrast: #1C1917;
+    --brand-contrast: #0B0B0D;
     --brand-pressed: #14B8A6;
-    --brand-tint: #134E4A;
+    --brand-tint: #12332F;
 
     --income: #4ADE80;
-    --expense: #F87171;
+    --expense: #F5F5F7;
     --savings: #60A5FA;
-    --debt: #FB923C;
+    --debt: #D58CF0;
 
-    --private: #A8A29E;
+    --private: #A1A1A6;
 
     --danger: #F87171;
     --warning: #FBBF24;
     --success: #4ADE80;
+
+    --chart-neutral: #48484C;
+
+    --glass: rgb(28 28 30 / 0.72);
+    --card-shadow: none;
 
     --avatar-1-bg: #4C1D2E; --avatar-1-fg: #FDA4AF;
     --avatar-2-bg: #4A3110; --avatar-2-fg: #FBBF67;
@@ -85,28 +106,36 @@
 }
 
 :root[data-theme="dark"] {
-  --bg: #1C1917;
-  --surface: #292524;
-  --surface-sunken: #211E1B;
-  --border: #44403C;
-  --text: #FAFAF9;
-  --text-muted: #A8A29E;
+  color-scheme: dark;
+
+  --bg: #0B0B0D;
+  --surface: #1C1C1E;
+  --surface-sunken: #141416;
+  --border: rgb(255 255 255 / 0.08);
+  --outline: #7C7C82;
+  --text: #F5F5F7;
+  --text-muted: #A1A1A6;
 
   --brand: #2DD4BF;
-  --brand-contrast: #1C1917;
+  --brand-contrast: #0B0B0D;
   --brand-pressed: #14B8A6;
-  --brand-tint: #134E4A;
+  --brand-tint: #12332F;
 
   --income: #4ADE80;
-  --expense: #F87171;
+  --expense: #F5F5F7;
   --savings: #60A5FA;
-  --debt: #FB923C;
+  --debt: #D58CF0;
 
-  --private: #A8A29E;
+  --private: #A1A1A6;
 
   --danger: #F87171;
   --warning: #FBBF24;
   --success: #4ADE80;
+
+  --chart-neutral: #48484C;
+
+  --glass: rgb(28 28 30 / 0.72);
+  --card-shadow: none;
 
   --avatar-1-bg: #4C1D2E; --avatar-1-fg: #FDA4AF;
   --avatar-2-bg: #4A3110; --avatar-2-fg: #FBBF67;
@@ -124,6 +153,7 @@
   --color-surface: var(--surface);
   --color-surface-sunken: var(--surface-sunken);
   --color-border: var(--border);
+  --color-outline: var(--outline);
   --color-text: var(--text);
   --color-text-muted: var(--text-muted);
   --color-brand: var(--brand);

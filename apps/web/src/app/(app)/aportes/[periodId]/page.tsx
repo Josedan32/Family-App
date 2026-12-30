@@ -114,7 +114,7 @@ export default async function PeriodDetailPage({
                       Completó su cuota
                     </span>
                   ) : status === "pending" ? (
-                    <span className="flex items-center gap-1 text-xs font-semibold text-debt">
+                    <span className="flex items-center gap-1 text-xs font-semibold text-warning">
                       Le faltan{" "}
                       <MoneyDisplay
                         amountMinor={member.missing_minor}

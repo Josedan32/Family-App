@@ -228,7 +228,7 @@ export function TareasClient({
               value={memberFilter}
               disabled={isAdmin && adminScope === "mine"}
               onChange={(event) => setMemberFilter(event.target.value)}
-              className="min-h-9 rounded-lg border border-border bg-surface px-2 text-xs font-semibold text-text disabled:opacity-50"
+              className="min-h-9 rounded-lg border border-outline bg-surface px-2 text-xs font-semibold text-text disabled:opacity-50"
             >
               <option value="all">Todos</option>
               {members.map((m) => (
@@ -248,7 +248,7 @@ export function TareasClient({
             <select
               value={statusFilter}
               onChange={(event) => setStatusFilter(event.target.value)}
-              className="min-h-9 rounded-lg border border-border bg-surface px-2 text-xs font-semibold text-text"
+              className="min-h-9 rounded-lg border border-outline bg-surface px-2 text-xs font-semibold text-text"
             >
               <option value="all">Todos</option>
               {Object.entries(STATUS_LABELS).map(([value, label]) => (
@@ -270,7 +270,7 @@ export function TareasClient({
               onChange={(event) =>
                 setMinPoints(event.target.value === "" ? null : Number(event.target.value))
               }
-              className="min-h-9 w-14 rounded-lg border border-border bg-surface px-2 text-xs font-semibold text-text"
+              className="min-h-9 w-14 rounded-lg border border-outline bg-surface px-2 text-xs font-semibold text-text"
             />
             –
             <input
@@ -283,7 +283,7 @@ export function TareasClient({
               onChange={(event) =>
                 setMaxPoints(event.target.value === "" ? null : Number(event.target.value))
               }
-              className="min-h-9 w-14 rounded-lg border border-border bg-surface px-2 text-xs font-semibold text-text"
+              className="min-h-9 w-14 rounded-lg border border-outline bg-surface px-2 text-xs font-semibold text-text"
             />
           </label>
         </div>

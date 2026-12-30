@@ -141,7 +141,7 @@ function ChoreForm({
           rows={2}
           value={form.description}
           onChange={(event) => setForm({ ...form, description: event.target.value })}
-          className="rounded-xl border border-border bg-surface px-3.5 py-2.5 text-base"
+          className="rounded-xl border border-outline bg-surface px-3.5 py-2.5 text-base"
         />
       </label>
 
@@ -213,7 +213,7 @@ function ChoreForm({
           maxLength={500}
           value={form.expectation}
           onChange={(event) => setForm({ ...form, expectation: event.target.value })}
-          className="rounded-xl border border-border bg-surface px-3.5 py-2.5 text-base"
+          className="rounded-xl border border-outline bg-surface px-3.5 py-2.5 text-base"
         />
       </label>
 
