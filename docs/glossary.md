@@ -69,10 +69,16 @@ Hermana, Abuelo, Abuela, Tío, Tía, Otro.
 | Recurrente | `is_recurring` | Whether a transaction repeats. |
 | Frecuencia (movimiento) | `frequency` (on `Transaction`) | `monthly` / `once` / `biweekly`, shown as Mensual / Único / Quincenal. Set only when `is_recurring` is true. **Not** the same enum as "Frecuencia (tarea)" in §5B — see the disambiguation note there. |
 | Tarjeta de crédito | `credit_card` | A revolving debt with a statement cycle. Its own module — not a row in `debts`. |
-| Extracto | `statement` (`credit_card_statements`) | The frozen monthly snapshot: balance, interest charged, minimum payment. Never recomputed once generated. The UI says "extracto". |
+| Extracto | `statement` (`credit_card_statements`) | The frozen monthly snapshot: balance, interest charged, minimum payment. Never recomputed once generated; the bank's own figures can be added beside it. The UI says "extracto". |
 | Corte | `statement_cutoff_day` | The day of the month a statement closes. "Corte" names the date, never the statement itself. |
 | Compra | `purchase` (`credit_card_purchases`) | Increases the card's balance only. Never an expense until paid (see `debt` vs `member_loan` note above, same principle). |
-| Diferido / cuotas | `installments_total` / `installment_amount_minor` on a purchase | A fixed monthly due amount, independent of the card's revolving interest rate. |
+| Diferido / cuotas | `installments_total` / `installment_amount_minor` on a purchase | Capital in equal parts, with interest on what is pending at the rate of the day it was recorded. Without a rate, a fixed monthly amount. |
+| Avance | `advance` (purchase kind) | Cash from the card. Pays interest from its first day. |
+| Cargo | `charge` (purchase kind) | Insurance or a commission. |
+| Cuota de manejo | `management_fee_minor` | Charged in every statement. |
+| Deuda que ya tenía | `opening` (purchase kind) | What the card owed before it was recorded. Not spending. |
+| Saldo a favor | `credit_balance_minor` | Paid over everything billed. It lowers the next statement. |
+| Deuda total | `total_debt_minor` | Everything owed on a card, installments to come included. Derived. |
 | Pago mínimo | `minimum_payment_minor` | Derived once per statement, frozen. What is left of it today is `remaining_minimum_minor`; at 0 the UI says "cubierto". |
 | Cupo disponible | `available_minor` | What is left of the card's limit. Derived. |
 | Capital por cobrar | `deferred_minor` | The part of installment purchases that has not fallen due yet. It takes up credit limit. Derived. |

@@ -25,7 +25,7 @@ JANUARY_CLOSED = date(2026, 1, 16)
 CARD = {
     "nickname": "Principal", "bank_label": "Banco", "credit_limit_minor": 5_000_000,
     "interest_rate_monthly_pct": 2, "minimum_payment_pct": 5,
-    "statement_cutoff_day": 15, "payment_due_days": 15,
+    "statement_cutoff_day": 15, "payment_due_days": 15, "minimum_method": "percentage",
 }
 
 

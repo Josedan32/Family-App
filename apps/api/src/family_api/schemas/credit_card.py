@@ -1,7 +1,11 @@
-from datetime import date
+from datetime import date, datetime
+from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel, Field, model_validator
+
+MinimumMethod = Literal["installments", "percentage"]
+PurchaseKind = Literal["purchase", "advance", "charge", "opening"]
 
 
 class CreateCreditCardRequest(BaseModel):
@@ -11,8 +15,90 @@ class CreateCreditCardRequest(BaseModel):
     interest_rate_monthly_pct: float = Field(ge=0, le=999.99)
     minimum_payment_pct: float = Field(ge=0, le=999.99)
     minimum_payment_floor_minor: int | None = Field(default=None, gt=0)
-    statement_cutoff_day: int = Field(ge=1, le=28)
+    statement_cutoff_day: int = Field(ge=1, le=31)
     payment_due_days: int = Field(default=15, gt=0)
+    minimum_method: MinimumMethod = "installments"
+    interest_from_purchase: bool = False
+    advance_rate_monthly_pct: float | None = Field(default=None, ge=0, le=999.99)
+    management_fee_minor: int | None = Field(default=None, gt=0)
+
+
+class UpdateCreditCardRequest(BaseModel):
+    """Only the fields sent change. The nullable ones accept null."""
+
+    nickname: str | None = Field(default=None, min_length=1, max_length=120)
+    bank_label: str | None = Field(default=None, min_length=1, max_length=120)
+    credit_limit_minor: int | None = Field(default=None, gt=0)
+    interest_rate_monthly_pct: float | None = Field(default=None, ge=0, le=999.99)
+    advance_rate_monthly_pct: float | None = Field(default=None, ge=0, le=999.99)
+    statement_cutoff_day: int | None = Field(default=None, ge=1, le=31)
+    payment_due_days: int | None = Field(default=None, gt=0)
+    minimum_method: MinimumMethod | None = None
+    minimum_payment_pct: float | None = Field(default=None, ge=0, le=999.99)
+    minimum_payment_floor_minor: int | None = Field(default=None, gt=0)
+    management_fee_minor: int | None = Field(default=None, gt=0)
+    interest_from_purchase: bool | None = None
+    status: Literal["active", "cancelled"] | None = None
+
+    @model_validator(mode="after")
+    def only_optional_terms_are_cleared(self) -> "UpdateCreditCardRequest":
+        clearable = {
+            "advance_rate_monthly_pct", "management_fee_minor", "minimum_payment_floor_minor",
+        }
+        for name in self.model_fields_set - clearable:
+            if getattr(self, name) is None:
+                raise ValueError(f"{name} cannot be null")
+        return self
+
+
+def _assert_plan_fits(kind: str, amount_minor: int, installments_total: int | None) -> None:
+    if installments_total is None:
+        return
+    if kind == "charge" and installments_total > 1:
+        raise ValueError("A charge is billed whole, in one installment")
+    if installments_total > amount_minor:
+        raise ValueError("The amount does not reach for that many installments")
+
+
+class QuoteCreditCardPurchaseRequest(BaseModel):
+    card_id: UUID
+    amount_minor: int = Field(gt=0)
+    kind: PurchaseKind = "purchase"
+    purchased_on: date
+    installments_total: int = Field(default=1, gt=0, le=60)
+
+    @model_validator(mode="after")
+    def plan_fits(self) -> "QuoteCreditCardPurchaseRequest":
+        _assert_plan_fits(self.kind, self.amount_minor, self.installments_total)
+        return self
+
+
+class QuotedInstallmentResponse(BaseModel):
+    number: int
+    due_on: date
+    capital_minor: int
+    interest_minor: int
+    total_minor: int
+
+
+class CreditCardQuoteResponse(BaseModel):
+    monthly_rate_pct: float
+    installments: list[QuotedInstallmentResponse]
+    total_interest_minor: int
+    total_minor: int
+    currency: str
+
+
+class BankFiguresRequest(BaseModel):
+    minimum_payment_minor: int = Field(ge=0)
+    total_payment_minor: int = Field(ge=0)
+    payment_due_on: date
+
+    @model_validator(mode="after")
+    def total_covers_the_minimum(self) -> "BankFiguresRequest":
+        if self.total_payment_minor < self.minimum_payment_minor:
+            raise ValueError("The total payment cannot be below the minimum")
+        return self
 
 
 class CreateCreditCardPurchaseRequest(BaseModel):
@@ -20,22 +106,26 @@ class CreateCreditCardPurchaseRequest(BaseModel):
     category_id: UUID | None = None
     amount_minor: int = Field(gt=0)
     purchased_on: date
+    kind: PurchaseKind = "purchase"
     installments_total: int | None = Field(default=None, gt=0, le=60)
     installment_amount_minor: int | None = Field(default=None, gt=0)
     first_installment_on: date | None = None
 
     @model_validator(mode="after")
-    def plan_is_all_or_nothing(self) -> "CreateCreditCardPurchaseRequest":
-        provided = [
-            self.installments_total,
-            self.installment_amount_minor,
-            self.first_installment_on,
-        ]
-        if any(v is not None for v in provided) and not all(v is not None for v in provided):
-            raise ValueError(
-                "An installment plan needs installments_total, "
-                "installment_amount_minor and first_installment_on together"
-            )
+    def plan_is_whole(self) -> "CreateCreditCardPurchaseRequest":
+        """Either only `installments_total`, and the server works out the rest,
+        or the three fields of a plan without a rate."""
+        fixed = [self.installment_amount_minor, self.first_installment_on]
+        if any(v is not None for v in fixed):
+            if self.installments_total is None or any(v is None for v in fixed):
+                raise ValueError(
+                    "installment_amount_minor and first_installment_on go together "
+                    "with installments_total"
+                )
+            if self.kind != "purchase":
+                raise ValueError("Only a purchase can fix its installments")
+            return self
+        _assert_plan_fits(self.kind, self.amount_minor, self.installments_total)
         return self
 
 
@@ -43,6 +133,7 @@ class CreateCreditCardPaymentRequest(BaseModel):
     amount_minor: int = Field(gt=0)
     paid_on: date
     note: str | None = None
+    settles_all: bool = False
 
 
 class CreditCardPurchaseResponse(BaseModel):
@@ -57,6 +148,12 @@ class CreditCardPurchaseResponse(BaseModel):
     # The day it counts toward a cycle: later than `purchased_on` when that
     # cycle had already closed.
     counts_on: date
+    kind: str
+    # Null: it bills a fixed amount, with no interest on top.
+    monthly_rate_pct: float | None
+    # Capital no statement has billed yet.
+    remaining_minor: int
+    installments_billed: int
 
 
 class CreditCardPaymentResponse(BaseModel):
@@ -79,6 +176,14 @@ class CreditCardStatementResponse(BaseModel):
     closing_balance_minor: int
     minimum_payment_minor: int
     payment_due_on: date
+    fees_total_minor: int
+    # Paid over everything billed. It lowers the next statement.
+    credit_balance_minor: int
+    # The bank's own figures, when they were confirmed.
+    confirmed_minimum_minor: int | None
+    confirmed_total_minor: int | None
+    confirmed_due_on: date | None
+    confirmed_at: datetime | None
 
 
 class CreditCardResponse(BaseModel):
@@ -92,6 +197,10 @@ class CreditCardResponse(BaseModel):
     statement_cutoff_day: int
     payment_due_days: int
     status: str
+    minimum_method: str
+    interest_from_purchase: bool
+    advance_rate_monthly_pct: float | None
+    management_fee_minor: int | None
     currency: str
     # Left to pay of the latest statement and of its minimum payment.
     outstanding_minor: int
@@ -102,6 +211,13 @@ class CreditCardResponse(BaseModel):
     deferred_minor: int
     available_minor: int
     credit_used_ratio: float
+    # Left to pay, the open cycle and the deferred capital, less any credit.
+    total_debt_minor: int
+    # The bank's limit date when it was confirmed, or the statement's.
+    payment_due_on: date | None
+    next_cutoff_on: date
+    # What the next statement will add if nothing else is bought.
+    next_statement_minor: int
     latest_statement: CreditCardStatementResponse | None
 
 
