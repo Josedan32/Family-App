@@ -93,7 +93,7 @@ function LoanForm({ onDone }: { onDone: () => void }) {
           required
           value={lenderId}
           onChange={(event) => setLenderId(event.target.value)}
-          className="min-h-[52px] rounded-xl border border-border bg-surface px-3.5 text-base"
+          className="min-h-[52px] rounded-xl border border-outline bg-surface px-3.5 text-base"
         >
           <option value="">Selecciona…</option>
           {memberOptions.map((member) => (
@@ -112,7 +112,7 @@ function LoanForm({ onDone }: { onDone: () => void }) {
           required
           value={borrowerId}
           onChange={(event) => setBorrowerId(event.target.value)}
-          className="min-h-[52px] rounded-xl border border-border bg-surface px-3.5 text-base"
+          className="min-h-[52px] rounded-xl border border-outline bg-surface px-3.5 text-base"
         >
           <option value="">Selecciona…</option>
           {memberOptions.map((member) => (

@@ -62,7 +62,7 @@ export function VisibilitySettingsForm({ initial }: { initial: VisibilitySetting
             aria-label={label}
             value={levels[key]}
             onChange={(event) => setLevels({ ...levels, [key]: event.target.value as Level })}
-            className="min-h-[44px] rounded-lg border border-border bg-surface px-3 py-2"
+            className="min-h-[44px] rounded-lg border border-outline bg-surface px-3 py-2"
           >
             {OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>

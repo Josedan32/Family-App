@@ -228,7 +228,7 @@ export function AssignmentRow({
               aria-label="Reasignar a"
               value={target}
               onChange={(event) => setTarget(event.target.value)}
-              className="min-h-11 rounded-xl border border-border bg-surface px-3 text-sm"
+              className="min-h-11 rounded-xl border border-outline bg-surface px-3 text-sm"
             >
               {members?.map((member) => (
                 <option key={member.id} value={member.id}>

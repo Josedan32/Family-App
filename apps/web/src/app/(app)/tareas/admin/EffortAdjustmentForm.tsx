@@ -52,7 +52,7 @@ export function EffortAdjustmentForm({ members }: { members: Member[] }) {
           <select
             value={memberId}
             onChange={(event) => setMemberId(event.target.value)}
-            className="min-h-[52px] rounded-xl border border-border bg-surface px-3.5 text-base"
+            className="min-h-[52px] rounded-xl border border-outline bg-surface px-3.5 text-base"
           >
             {members.map((member) => (
               <option key={member.id} value={member.id}>
