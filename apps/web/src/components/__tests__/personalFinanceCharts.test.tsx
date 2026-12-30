@@ -15,26 +15,88 @@ const text = (element: HTMLElement) => element.textContent ?? "";
 const base = financeOverview();
 
 describe("KpiRow", () => {
-  it("shows the server's figures and what else left the account", () => {
+  const summary = (over: Partial<typeof base.summary>) => ({
+    ...base, summary: { ...base.summary, ...over },
+  });
+  const card = () => screen.getByRole("region", { name: "Te queda este mes" });
+  const amounts = () => screen.getAllByTestId("kpi-amount").map(text);
+  const parts = (container: HTMLElement) =>
+    [...container.querySelectorAll<HTMLElement>("[data-part]")].map((part) => [
+      part.dataset.part, part.style.flexGrow,
+    ]);
+
+  it("leads with what is left, then what came in and what went out", () => {
     render(<KpiRow overview={base} />);
-    const left = screen.getByRole("group", { name: "Te queda" });
-    expect(text(left)).toContain(cop(3_500_000));
-    expect(text(left)).toContain(`Ahorro ${cop(300_000)} · Deudas ${cop(200_000)}`);
-    expect(within(left).getByTestId("kpi-amount")).not.toHaveClass("text-danger");
-    expect(text(screen.getByRole("group", { name: "Ingresos" }))).toContain(cop(5_000_000));
-    expect(text(screen.getByRole("group", { name: "Gastos" }))).toContain(cop(1_000_000));
+    expect(amounts()).toEqual([
+      cop(3_500_000), cop(5_000_000), `−${cop(1_000_000)}`, `−${cop(300_000)}`, `−${cop(200_000)}`,
+    ]);
+    expect(within(card()).getAllByRole("term").map(text)).toEqual([
+      "Entró", "Gastos", "Ahorro", "Deudas y tarjetas",
+    ]);
+    expect(screen.getAllByTestId("kpi-amount")[0]).not.toHaveClass("text-danger");
+  });
+
+  it("does not take nothing away", () => {
+    render(<KpiRow overview={summary({ saved_minor: 0 })} />);
+    expect(amounts()[3]).toBe(cop(0));
+  });
+
+  it.each([
+    ["healthy", "Saludable"],
+    ["tight", "Ajustado"],
+    ["overspent", "En descubierto"],
+  ] as const)("says how the month is going with a drawing and a word (%s)", (status, label) => {
+    render(<KpiRow overview={summary({ status })} />);
+    expect(within(card()).getByText(label).querySelector("svg")).toBeInTheDocument();
+  });
+
+  it("splits the bar with the server's amounts, for the eyes only", () => {
+    const { container } = render(<KpiRow overview={base} />);
+    expect(parts(container)).toEqual([
+      ["expenses", "1000000"], ["saved", "300000"], ["debts", "200000"], ["left", "3500000"],
+    ]);
+    expect(container.querySelector("[data-part]")!.closest("[aria-hidden='true']")).not.toBeNull();
+  });
+
+  it.each([0, -10_000])("leaves nothing in the bar when nothing is left (%i)", (remaining_minor) => {
+    const { container } = render(<KpiRow overview={summary({ remaining_minor })} />);
+    expect(parts(container).map(([part]) => part)).toEqual(["expenses", "saved", "debts"]);
   });
 
   it("marks a negative remainder as a problem", () => {
-    render(
-      <KpiRow overview={{ ...base, summary: { ...base.summary, remaining_minor: -10_000 } }} />,
-    );
-    expect(screen.getAllByTestId("kpi-amount")[2]).toHaveClass("text-danger");
+    render(<KpiRow overview={summary({ remaining_minor: -10_000 })} />);
+    expect(screen.getAllByTestId("kpi-amount")[0]).toHaveClass("text-danger");
+  });
+
+  it.each([
+    [1_589_800, "text-[2.5rem]"],
+    [999_999_999, "text-[1.75rem]"],
+    [-123_456_789, "text-[1.75rem]"],
+  ])("shrinks a long amount instead of cutting it (%i)", (remaining_minor, size) => {
+    render(<KpiRow overview={summary({ remaining_minor })} />);
+    expect(screen.getAllByTestId("kpi-amount")[0]).toHaveClass(size);
+    expect(screen.getAllByTestId("kpi-amount")[0]).not.toHaveClass("truncate");
+  });
+
+  it("explains where the figure comes from", () => {
+    render(<KpiRow overview={base} />);
+    fireEvent.click(screen.getByRole("button", { name: "Cómo se calcula" }));
+    const sheet = text(screen.getByRole("dialog", { name: "Cómo se calcula" }));
+    for (const sentence of [
+      "Lo que entró, menos gastos, ahorro y pagos de deudas, es lo que te queda.",
+      "Lo que registraste este mes y tus aportes al hogar.",
+      "No resta al comprar, sino cuando pagas la tarjeta.",
+      "te queda al menos el 10 % de lo que entró",
+    ]) {
+      expect(sheet.replace(/\u00a0/g, " ")).toContain(sentence);
+    }
   });
 
   it("holds its place while loading", () => {
     render(<KpiRow overview={undefined} />);
-    expect(screen.getByRole("group", { name: "Ingresos" })).toHaveAttribute("aria-busy", "true");
+    expect(card()).toHaveAttribute("aria-busy", "true");
+    expect(screen.queryByTestId("kpi-amount")).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
   });
 });
 

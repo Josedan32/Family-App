@@ -21,6 +21,12 @@ export function monthLabel(month: string): string {
   return `${MONTH_NAMES[monthNumber - 1]} ${year}`;
 }
 
+/** "2026-12" → "Dic 2026", for where the whole name does not fit. */
+export function shortMonthLabel(month: string): string {
+  const [name, year] = monthLabel(month).split(" ");
+  return `${name.slice(0, 3)} ${year}`;
+}
+
 export function isMonth(value: string | null | undefined): value is string {
   return !!value && /^\d{4}-(0[1-9]|1[0-2])$/.test(value);
 }

@@ -120,7 +120,7 @@ describe("FinanceDashboard", () => {
     overview = financeOverview();
     overview.summary.status = status;
     show({ wide: true });
-    const left = screen.getByRole("group", { name: "Te queda" });
+    const left = screen.getByRole("region", { name: "Te queda este mes" });
     expect(await within(left).findByText(label)).toBeInTheDocument();
   });
 

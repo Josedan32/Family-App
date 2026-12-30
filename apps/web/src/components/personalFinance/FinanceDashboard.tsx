@@ -53,10 +53,10 @@ export function FinanceDashboard({
 
   return (
     <>
-      <div className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <h1 className="text-[1.75rem] font-bold leading-9 tracking-tight">Finanzas</h1>
-          <div className="w-full sm:w-80">
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h1 className="flex-none text-[1.75rem] font-bold leading-9 tracking-tight">Finanzas</h1>
+          <div className="max-w-full grow sm:w-80 sm:grow-0">
             {/* The browser's own history: a router navigation would wait for the server. */}
             <MonthStepper
               value={month}
