@@ -23,3 +23,19 @@ def test_every_hub_route_requires_hub_access() -> None:
     assert routes, "no hub routes found: this guard would pass vacuously"
     offenders = [r.path for r in routes if not _is_guarded(r.dependant)]
     assert offenders == []
+
+
+def test_the_guard_sees_every_gym_route() -> None:
+    gym = "/api/v1/me/hub/gym"
+    found = {
+        (method, r.path.removeprefix(gym))
+        for r in _effective_routes() if r.path.startswith(gym)
+        for method in r.methods
+    }
+    assert found == {
+        ("GET", "/exercises"), ("POST", "/exercises"),
+        ("PATCH", "/exercises/{exercise_id}"), ("DELETE", "/exercises/{exercise_id}"),
+        ("GET", "/routines"),
+        ("PUT", "/routines/{routine_id}"), ("DELETE", "/routines/{routine_id}"),
+        ("GET", "/settings"), ("PUT", "/settings"),
+    }

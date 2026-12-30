@@ -208,6 +208,81 @@ in any place where they might appear together (e.g. this glossary), use
 
 ---
 
+## 5C. Gym (personal hub)
+
+| Spanish (UI) | English (code) | Notes |
+| ------------ | -------------- | ----- |
+| Ejercicio | `exercise` | From the catalog (`exercise_key`) or the member's own. |
+| Catálogo | `exercise catalog` | A file of the API package, not a table. |
+| Ejercicio propio | `gym_custom_exercise` | Made up by a member; only they see it. |
+| Rutina | `gym_routine` | What a member plans to train, on one weekday or on none. |
+| Serie | `set` / `sets` | |
+| Repeticiones / Tiempo | `measure`: `reps` / `time` | How a set is measured. Time is in seconds. |
+| Objetivo | `target_min` / `target_max` | Reps or seconds, by the exercise's `measure`. |
+| RIR | `rir_min` / `rir_max` | Reps in reserve. The same letters in both languages. |
+| Al fallo | `failure_sets` | How many of the last sets go to failure. |
+| Descanso | `rest_seconds` | |
+| Peso inicial | `start_weight_g` | Integer grams. Shown in lb or kg. |
+| Unidad de peso | `weight_unit` | `lb` / `kg`. |
+
+**What weight is written down:** with a barbell, the total including the bar;
+with dumbbells, one of them; on a machine or cable, what it marks.
+
+### Muscles
+
+| Spanish (UI) | Key |
+| ------------ | --- |
+| Abdomen | `abdominals` |
+| Abductores | `abductors` |
+| Aductores | `adductors` |
+| Bíceps | `biceps` |
+| Pantorrillas | `calves` |
+| Pecho | `chest` |
+| Antebrazos | `forearms` |
+| Glúteos | `glutes` |
+| Femorales | `hamstrings` |
+| Dorsales | `lats` |
+| Espalda baja | `lower_back` |
+| Espalda media | `middle_back` |
+| Cuello | `neck` |
+| Cuádriceps | `quadriceps` |
+| Hombros | `shoulders` |
+| Trapecio | `traps` |
+| Tríceps | `triceps` |
+
+### Equipment
+
+| Spanish (UI) | Key |
+| ------------ | --- |
+| Banda | `bands` |
+| Barra | `barbell` |
+| Sin equipo | `body_only` |
+| Polea | `cable` |
+| Mancuerna | `dumbbell` |
+| Balón | `exercise_ball` |
+| Barra Z | `ez_bar` |
+| Rodillo de espuma | `foam_roll` |
+| Kettlebell | `kettlebells` |
+| Máquina | `machine` |
+| Balón medicinal | `medicine_ball` |
+| Otro | `other` |
+
+### Exercise types
+
+`category` in code, "Tipo" in the UI.
+
+| Spanish (UI) | Key |
+| ------------ | --- |
+| Fuerza | `strength` |
+| Estiramiento | `stretching` |
+| Pliometría | `plyometrics` |
+| Powerlifting | `powerlifting` |
+| Halterofilia | `olympic_weightlifting` |
+| Cardio | `cardio` |
+| Strongman | `strongman` |
+
+---
+
 ## 6. Terms with no translation
 
 Kept in Spanish everywhere, code included:

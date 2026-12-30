@@ -59,6 +59,8 @@ Related: `docs/visibility-rules.md`, `docs/data-model.md`
 | `immutable_field` | 409 | Amount or funding on an existing household expense. |
 | `cycle_exists` | 409 | A chore cycle already starts on that date. |
 | `duplicate_category` | 409 | Same name and kind already exists in the household. |
+| `weekday_taken` | 409 | The member already has an active gym routine on that weekday. |
+| `unknown_exercise` | 422 | A gym routine names an exercise that is not in the catalog and is not the member's own. Uniform for both. |
 | `validation_error` | 422 | Field-level validation. |
 | `notice_overdue` | 409 | An overdue payment's notice cannot be dismissed. |
 | `rate_limited` | 429 | Carries `Retry-After`. |
@@ -184,6 +186,26 @@ The web calls it from `/api/cron/notices`, which Vercel starts at 12:00 and
   the next email carries the stage in force.
 - Dismissing a notice hides it in the app only.
 - At most 60 emails per run; whoever does not fit counts as `failed`.
+
+### 5.2 Gym
+
+Under `/me/hub/gym`, with the rules of §5.1. Someone else's id answers
+`404 not_found`, like one that does not exist. Weights are integer grams;
+weekdays go from 0 (Monday) to 6.
+
+| Method | Path | Notes |
+| ------ | ---- | ----- |
+| `GET` | `/me/hub/gym/exercises` | `{catalog, custom}`: the whole catalog, and the member's own active exercises. |
+| `POST` | `/me/hub/gym/exercises` | Creates one of their own. |
+| `PATCH` | `/me/hub/gym/exercises/{id}` | Only the fields sent. `404` if archived. |
+| `DELETE` | `/me/hub/gym/exercises/{id}` | Archives it. The routines that use it keep it. |
+| `GET` | `/me/hub/gym/routines` | Active ones with their exercises, Monday first, those without a day last. Each exercise carries its `name`, `measure` and `equipment`. |
+| `PUT` | `/me/hub/gym/routines/{id}` | Creates or replaces the whole routine; the client generates the id. All or nothing. `422 unknown_exercise`, `409 weekday_taken`, `404` if archived. |
+| `DELETE` | `/me/hub/gym/routines/{id}` | Archives it and frees its day. |
+| `GET`, `PUT` | `/me/hub/gym/settings` | `{weight_unit}`: `lb` (the default) or `kg`. |
+
+An archived exercise can stay in a routine that already has it, but cannot be
+added to another.
 
 ---
 
