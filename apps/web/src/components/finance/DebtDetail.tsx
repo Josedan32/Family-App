@@ -119,7 +119,7 @@ export function DebtDetail({ debt, onDeleted }: { debt: Debt; onDeleted: () => v
         ) : null}
         {debt.due_day ? (
           <div className="flex items-center justify-between gap-3">
-            <span className="text-text-muted">Día de corte</span>
+            <span className="text-text-muted">Día de pago</span>
             <span>{debt.due_day}</span>
           </div>
         ) : null}

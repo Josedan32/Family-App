@@ -117,7 +117,7 @@ export function DebtForm({ onDone }: { onDone: () => void }) {
         onChange={(e) => setInterestRate(e.target.value)}
       />
       <Input
-        label="Día de corte (opcional)"
+        label="Día de pago (opcional)"
         type="number"
         min={1}
         max={31}
