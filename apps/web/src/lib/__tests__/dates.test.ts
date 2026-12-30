@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  dayLabel,
   addDays,
   addMonths,
   daysBetween,
@@ -61,5 +62,18 @@ describe("card date helpers", () => {
   it("clamps a cutoff on day 31 to the last day of a short month", () => {
     expect(nextCutoffOn(31, "2026-02-10")).toBe("2026-02-28");
     expect(nextCutoffOn(30, "2026-01-31")).toBe("2026-02-28");
+  });
+});
+
+describe("dayLabel", () => {
+  it.each([
+    ["2026-12-27", "Hoy"],
+    ["2026-12-26", "Ayer"],
+    ["2026-12-25", "Viernes 25 dic"],
+    ["2026-12-28", "Lunes 28 dic"],
+  ])("%s is %s", (day, label) => expect(dayLabel(day, "2026-12-27")).toBe(label));
+
+  it("knows yesterday across a year", () => {
+    expect(dayLabel("2026-12-31", "2027-01-01")).toBe("Ayer");
   });
 });

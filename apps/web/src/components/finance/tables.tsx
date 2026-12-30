@@ -1,5 +1,6 @@
 "use client";
 
+import { CategoryIcon } from "@/components/ui/CategoryIcon";
 import { DataTable } from "@/components/ui/DataTable";
 import { formatDayMonthYear } from "@/lib/dates";
 
@@ -9,7 +10,7 @@ import type { Goal } from "./GoalCard";
 import { HouseholdExpenseRow, type HouseholdExpense } from "./HouseholdExpenseRow";
 import { MoneyDisplay } from "./MoneyDisplay";
 import { PAYMENT_METHOD_LABEL } from "./TransactionForm";
-import { transactionTitle, type Transaction } from "./transaction";
+import { mainCategory, transactionTitle, type Transaction } from "./transaction";
 import { derivedSource } from "./transactionSource";
 
 /**
@@ -51,7 +52,15 @@ export function TransactionsTable({
         return `${formatDayMonthYear(t.occurred_on)} · ${derived ? derived.pill : categoryNames(t)}`;
       }}
       columns={[
-        { header: "Detalle", cell: (t) => transactionTitle(t) },
+        {
+          header: "Detalle",
+          cell: (t) => (
+            <span className="flex items-center gap-2">
+              <CategoryIcon name={mainCategory(t)} className="flex-none text-lg text-text-muted" />
+              {transactionTitle(t)}
+            </span>
+          ),
+        },
         {
           header: "Monto",
           align: "end",
@@ -80,7 +89,7 @@ export function TransactionsTable({
               <span className="flex flex-wrap items-center gap-1.5">
                 {categoryNames(t)}
                 {derived && derived.pill !== t.categories[0]?.name ? (
-                  <span className="whitespace-nowrap rounded-full border border-brand px-1.5 py-0.5 text-[0.625rem] font-bold uppercase tracking-wide text-brand">
+                  <span className="whitespace-nowrap rounded-full border border-brand px-1.5 py-0.5 text-xs font-bold uppercase tracking-wide text-brand">
                     {derived.pill}
                   </span>
                 ) : null}

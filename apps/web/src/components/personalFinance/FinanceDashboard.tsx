@@ -7,6 +7,7 @@ import { IconPlus } from "@/components/ui/Icons";
 import { MonthStepper } from "@/components/ui/MonthStepper";
 import { Sheet } from "@/components/ui/Sheet";
 import { isMonth } from "@/lib/months";
+import { addressWith } from "@/lib/urlPanel";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 import { useViewMode } from "@/lib/viewMode";
 
@@ -14,7 +15,7 @@ import { BudgetsCard } from "./BudgetsCard";
 import { CategoryDonut } from "./CategoryDonut";
 import { KpiRow } from "./KpiRow";
 import { MonthlyTrend } from "./MonthlyTrend";
-import { MovementsPanel } from "./MovementsPanel";
+import { MovementsPanel, RecentMovements } from "./MovementsPanel";
 import { Panel } from "./Panel";
 import { QuickEntry } from "./QuickEntry";
 import { useFinanceOverview } from "./useFinanceOverview";
@@ -60,7 +61,7 @@ export function FinanceDashboard({
             {/* The browser's own history: a router navigation would wait for the server. */}
             <MonthStepper
               value={month}
-              onChange={(mes) => window.history.replaceState(null, "", `?mes=${mes}`)}
+              onChange={(mes) => window.history.replaceState(null, "", addressWith({ mes }))}
             />
           </div>
         </div>
@@ -93,16 +94,17 @@ export function FinanceDashboard({
               asTable ? "xl:col-span-2" : "xl:relative xl:col-span-1 xl:min-h-[32rem]"
             }`}
           >
-            <MovementsPanel
-              month={month}
-              className={
-                asTable ? "md:max-h-[36rem]" : "md:max-xl:max-h-[36rem] xl:absolute xl:inset-0"
-              }
-              onAdd={() => {
-                if (wide) entry.current?.querySelector("input")?.focus();
-                else setEntryOpen(true);
-              }}
-            />
+            {wide ? (
+              <MovementsPanel
+                month={month}
+                className={
+                  asTable ? "md:max-h-[36rem]" : "md:max-xl:max-h-[36rem] xl:absolute xl:inset-0"
+                }
+                onAdd={() => entry.current?.querySelector("input")?.focus()}
+              />
+            ) : (
+              <RecentMovements month={month} onAdd={() => setEntryOpen(true)} />
+            )}
           </div>
         </div>
       </div>

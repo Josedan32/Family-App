@@ -16,3 +16,8 @@ export interface Transaction {
 export function transactionTitle(transaction: Transaction): string {
   return transaction.name || transaction.categories.map((c) => c.name).join(" · ");
 }
+
+/** The one it counts under: the API lists it first. */
+export function mainCategory(transaction: Transaction): string {
+  return transaction.categories[0]?.name ?? "";
+}

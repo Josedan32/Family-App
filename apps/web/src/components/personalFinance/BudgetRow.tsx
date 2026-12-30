@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 
+import { CategoryIcon } from "@/components/ui/CategoryIcon";
+import { IconAlertCircle, IconAlertTriangle, IconPencil } from "@/components/ui/Icons";
 import { formatMoney, groupDigits, parseAmountInput } from "@/lib/money";
 
 import type { FinanceOverview } from "./useFinanceOverview";
@@ -58,9 +60,38 @@ function LimitField({
           event.stopPropagation();
           close();
         }}
-        className="tabular min-h-[36px] w-32 border px-2.5 text-right text-base md:text-sm"
+        className="tabular min-h-[44px] w-36 border px-2 text-right text-base md:text-sm"
       />
     </form>
+  );
+}
+
+/** From here to the limit there is still time to stop. */
+const NEAR_BP = 9_000;
+
+export function isNear(line: BudgetLine): boolean {
+  return !line.exceeded && line.used_bp !== null && line.used_bp >= NEAR_BP;
+}
+
+function Standing({ line, currency }: { line: BudgetLine; currency: string }) {
+  if (line.limit_minor === null) return <p className="text-text-muted">Sin límite</p>;
+  if (line.exceeded) {
+    return (
+      <p className="flex items-center gap-1 font-semibold text-danger">
+        <IconAlertCircle className="flex-none text-base" />
+        Superado por {formatMoney(line.over_minor, currency)}
+      </p>
+    );
+  }
+  // A limit just typed: how much of it is used is the server's to say.
+  if (line.used_bp === null) return <p />;
+  const used = `${Math.floor(line.used_bp / 100)}\u00a0%`;
+  if (!isNear(line)) return <p className="text-text-muted">{used} usado</p>;
+  return (
+    <p className="flex items-center gap-1 font-semibold text-warning">
+      <IconAlertTriangle className="flex-none text-base" />
+      {used} · cerca del límite
+    </p>
   );
 }
 
@@ -83,9 +114,31 @@ export function BudgetRow({
   const percent = Math.min(line.used_bp ?? 0, 10_000) / 100;
 
   return (
-    <li aria-label={line.name} className="flex min-w-0 flex-col gap-1">
-      <div className="flex min-h-[24px] items-center justify-between gap-2 text-[0.8125rem]">
-        <span className="min-w-0 truncate font-medium">{line.name}</span>
+    <li aria-label={line.name} className="flex min-w-0 flex-col gap-2">
+      <div className="flex items-center gap-2 text-sm">
+        <CategoryIcon name={line.name} className="flex-none text-lg text-text-muted" />
+        <span className="min-w-0 flex-1 truncate font-medium">{line.name}</span>
+        <span className="tabular flex-none whitespace-nowrap font-semibold">{spent}</span>
+      </div>
+      {limited ? (
+        <div
+          role="progressbar"
+          aria-label={`Usado de ${line.name}`}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.floor(percent)}
+          className="h-2 overflow-hidden rounded-full bg-surface-sunken"
+        >
+          <div
+            className={`h-full rounded-full transition-[width] duration-300 ${
+              line.exceeded ? "bg-danger" : "bg-brand"
+            }`}
+            style={{ width: `${percent}%` }}
+          />
+        </div>
+      ) : null}
+      <div className="tabular flex min-h-6 flex-wrap items-center justify-between gap-x-2 text-xs">
+        <Standing line={line} currency={currency} />
         {editing ? (
           <LimitField
             line={line}
@@ -105,44 +158,19 @@ export function BudgetRow({
                 ? `Cambiar límite de ${line.name}. ${spent} de ${formatMoney(line.limit_minor!, currency)}`
                 : `Poner límite a ${line.name}. ${spent} gastados`
             }
-            className="hub-press tabular -mr-1 min-h-[36px] flex-none whitespace-nowrap rounded-lg px-1"
+            // As tall as a finger needs, without spreading the rows apart.
+            className={`hub-press -my-3 ml-auto flex flex-none items-center gap-1 whitespace-nowrap xl:-my-1 ${
+              limited ? "text-text-muted" : "font-semibold text-brand"
+            }`}
           >
-            {spent}{" "}
-            {limited ? (
-              <span className="text-text-muted">de {formatMoney(line.limit_minor!, currency)}</span>
-            ) : (
-              <span className="text-brand">· Poner límite</span>
-            )}
+            {limited ? `de ${formatMoney(line.limit_minor!, currency)}` : "Poner límite"}
+            {limited ? <IconPencil className="text-sm" /> : null}
           </button>
         )}
       </div>
-      {limited ? (
-        <div
-          role="progressbar"
-          aria-label={`Usado de ${line.name}`}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={Math.floor(percent)}
-          className="h-1.5 overflow-hidden rounded-full bg-surface-sunken"
-        >
-          <div
-            className={`h-full rounded-full transition-[width] duration-300 ${
-              line.exceeded ? "bg-danger" : "bg-brand"
-            }`}
-            style={{ width: `${percent}%` }}
-          />
-        </div>
-      ) : null}
-      {line.exceeded || line.card_spent_minor > 0 ? (
-        <p className="tabular flex flex-wrap gap-x-2 text-xs text-text-muted">
-          {line.exceeded ? (
-            <span className="font-semibold text-danger">
-              Superaste por {formatMoney(line.over_minor, currency)}
-            </span>
-          ) : null}
-          {line.card_spent_minor > 0 ? (
-            <span>Incluye {formatMoney(line.card_spent_minor, currency)} con tarjeta</span>
-          ) : null}
+      {line.card_spent_minor > 0 ? (
+        <p className="tabular text-xs text-text-muted">
+          Incluye {formatMoney(line.card_spent_minor, currency)} con tarjeta
         </p>
       ) : null}
     </li>

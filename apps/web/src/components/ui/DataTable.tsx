@@ -66,7 +66,7 @@ export function DataTable<Row>({
               <th
                 key={column.header}
                 scope="col"
-                className={`whitespace-nowrap px-3 py-2 text-[0.6875rem] font-semibold uppercase tracking-wide text-text-muted ${
+                className={`whitespace-nowrap px-3 py-2 text-xs font-semibold uppercase tracking-wide text-text-muted ${
                   column.align === "end" ? "text-right" : ""
                 } ${hidden(column)}`}
               >

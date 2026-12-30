@@ -1,14 +1,15 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useId, useState } from "react";
 
 import { clientFetch } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import { formatMoney } from "@/lib/money";
 import { pushToast } from "@/lib/toast";
+import { useMediaQuery } from "@/lib/useMediaQuery";
 
-import { BudgetRow, type BudgetLine } from "./BudgetRow";
+import { BudgetRow, isNear, type BudgetLine } from "./BudgetRow";
 import { Panel } from "./Panel";
 import { overviewKey, PERSONAL_FINANCE_KEY, type FinanceOverview } from "./useFinanceOverview";
 
@@ -57,6 +58,21 @@ function useSetLimit(month: string) {
   });
 }
 
+/** How many rows a phone shows before "Ver los N presupuestos". */
+const ON_A_PHONE = 3;
+
+/** "1 superado · 2 cerca", or nothing when all is well. */
+function attention(lines: BudgetLine[]): string {
+  const exceeded = lines.filter((line) => line.exceeded).length;
+  const near = lines.filter(isNear).length;
+  return [
+    exceeded > 0 ? `${exceeded} ${exceeded === 1 ? "superado" : "superados"}` : null,
+    near > 0 ? `${near} cerca` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
 export function BudgetsCard({
   overview,
   month,
@@ -71,16 +87,26 @@ export function BudgetsCard({
   const setLimit = useSetLimit(month);
   const [adding, setAdding] = useState(false);
   const [draftId, setDraftId] = useState<string | null>(null);
+  const [expanded, setExpanded] = useState(false);
+  const wide = useMediaQuery("(min-width: 768px)", true);
+  const listId = useId();
 
   const lines = overview?.budgets ?? [];
   const isIdle = (line: BudgetLine) => line.limit_minor === null && line.spent_minor === 0;
-  const shown = lines.filter((line) => !isIdle(line));
+  // The most used first; what has no limit goes last, in the server's order.
+  const active = lines
+    .filter((line) => !isIdle(line))
+    .sort((a, b) => (b.used_bp ?? -1) - (a.used_bp ?? -1));
+  const shown = wide || expanded ? active : active.slice(0, ON_A_PHONE);
+  const limited = active.filter((line) => line.limit_minor !== null).length;
+  const unlimited = active.length - limited;
   const idle = lines.filter(isIdle);
   const draft = idle.find((line) => line.category_id === draftId);
 
   return (
     <Panel
-      title="Presupuestos del mes"
+      title="Presupuestos"
+      note={attention(active)}
       loading={!overview}
       error={error && !overview}
       onRetry={onRetry}
@@ -91,9 +117,10 @@ export function BudgetsCard({
             type="button"
             aria-expanded={adding}
             onClick={() => setAdding((open) => !open)}
-            className="hub-press min-h-[36px] rounded-full bg-brand-tint px-3 text-[0.8125rem] font-semibold text-brand"
+            aria-label="Agregar presupuesto"
+            className="hub-press min-h-[44px] rounded-full bg-brand-tint px-4 text-sm font-semibold text-brand"
           >
-            Agregar presupuesto
+            {wide ? "Agregar presupuesto" : "Agregar"}
           </button>
         ) : null
       }
@@ -101,7 +128,7 @@ export function BudgetsCard({
       {overview ? (
         <>
           {adding ? (
-            <div role="group" aria-label="Elige una categoría" className="hub-enter-fast flex flex-wrap gap-1.5">
+            <div role="group" aria-label="Elige una categoría" className="hub-enter-fast flex flex-wrap gap-2">
               {idle.map((line) => (
                 <button
                   key={line.category_id}
@@ -110,7 +137,7 @@ export function BudgetsCard({
                     setDraftId(line.category_id);
                     setAdding(false);
                   }}
-                  className="hub-press min-h-[36px] max-w-full truncate rounded-full border border-border bg-surface-sunken px-3 text-[0.8125rem] font-medium"
+                  className="hub-press min-h-[44px] max-w-full truncate rounded-full border border-border bg-surface-sunken px-4 text-sm font-medium"
                 >
                   {line.name}
                 </button>
@@ -122,14 +149,18 @@ export function BudgetsCard({
               Ponle un límite mensual a una categoría y verás aquí cuánto llevas.
             </p>
           ) : (
-            <ul className="grid gap-x-6 gap-y-2 lg:grid-cols-2">
+            <ul id={listId} className="grid gap-x-8 gap-y-4 lg:grid-cols-2">
               {draft ? (
                 <BudgetRow
                   key={`draft-${draft.category_id}`}
                   line={draft}
                   currency={overview.currency}
                   startEditing
-                  onLimit={(amount) => setLimit.mutate({ line: draft, amount })}
+                  onLimit={(amount) => {
+                    setLimit.mutate({ line: draft, amount });
+                    // It starts with little used, so among the last ones.
+                    setExpanded(true);
+                  }}
                   onClose={() => setDraftId(null)}
                 />
               ) : null}
@@ -143,6 +174,21 @@ export function BudgetsCard({
               ))}
             </ul>
           )}
+          {!wide && active.length > ON_A_PHONE ? (
+            <button
+              type="button"
+              aria-expanded={expanded}
+              aria-controls={listId}
+              onClick={() => setExpanded((all) => !all)}
+              className="hub-press -my-2 min-h-[44px] text-sm font-semibold text-brand"
+            >
+              {expanded
+                ? "Ver menos"
+                : limited > ON_A_PHONE
+                  ? `Ver los ${limited} presupuestos`
+                  : `Ver ${unlimited} sin límite`}
+            </button>
+          ) : null}
           {overview.uncategorized_card_minor > 0 ? (
             <p className="tabular text-xs text-text-muted">
               {formatMoney(overview.uncategorized_card_minor, overview.currency)} en compras con
