@@ -71,9 +71,9 @@ export function CardsTable({
           align: "end",
           nowrap: true,
           cell: (card) =>
-            card.latest_statement && card.outstanding_minor > 0 ? (
+            card.remaining_minimum_minor > 0 ? (
               <MoneyDisplay
-                amountMinor={card.latest_statement.minimum_payment_minor}
+                amountMinor={card.remaining_minimum_minor}
                 currency={card.currency}
               />
             ) : (
@@ -87,6 +87,18 @@ export function CardsTable({
             card.latest_statement && card.outstanding_minor > 0
               ? formatDayMonth(card.latest_statement.payment_due_on)
               : "—",
+        },
+        {
+          header: "Cupo disponible",
+          hideOnMobile: true,
+          align: "end",
+          nowrap: true,
+          cell: (card) =>
+            card.status === "cancelled" ? (
+              <span className="text-text-muted">—</span>
+            ) : (
+              <MoneyDisplay amountMinor={card.available_minor} currency={card.currency} />
+            ),
         },
         {
           header: "Cupo usado",

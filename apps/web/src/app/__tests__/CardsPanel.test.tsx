@@ -38,7 +38,10 @@ const base: CreditCard = {
   status: "active",
   currency: "COP",
   outstanding_minor: 1_842_300,
+  remaining_minimum_minor: 184_230,
   current_cycle_balance_minor: 624_900,
+  deferred_minor: 0,
+  available_minor: 5_532_800,
   credit_used_ratio: 0.31,
   latest_statement: {
     id: "s1",
@@ -91,7 +94,7 @@ describe("CardsPanel", () => {
       ...base,
       id: "c2",
       nickname: "Mastercard Mercado",
-      outstanding_minor: 0,
+      outstanding_minor: 0, remaining_minimum_minor: 0,
       current_cycle_balance_minor: 312_000,
     };
     clientFetch.mockResolvedValue([base, second]);
@@ -118,7 +121,7 @@ describe("CardsPanel", () => {
       id: "c9",
       nickname: "Amex antigua",
       status: "cancelled",
-      outstanding_minor: 0,
+      outstanding_minor: 0, remaining_minimum_minor: 0,
     };
     clientFetch.mockResolvedValue([base, cancelled]);
     renderPanel();
@@ -137,7 +140,7 @@ describe("CardsPanel", () => {
     const cancelled: CreditCard = {
       ...base,
       status: "cancelled",
-      outstanding_minor: 0,
+      outstanding_minor: 0, remaining_minimum_minor: 0,
     };
     clientFetch.mockResolvedValue([cancelled]);
     renderPanel();
@@ -264,7 +267,7 @@ describe("CardsPanel", () => {
     const sortable: CreditCard[] = [
       { ...base, id: "s1", nickname: "Beta", outstanding_minor: 500, latest_statement: due("2099-10-02") },
       { ...base, id: "s2", nickname: "Alfa", outstanding_minor: 900, latest_statement: due("2099-11-10") },
-      { ...base, id: "s3", nickname: "Ñandú", outstanding_minor: 0, latest_statement: null },
+      { ...base, id: "s3", nickname: "Ñandú", outstanding_minor: 0, remaining_minimum_minor: 0, latest_statement: null },
       { ...base, id: "s4", nickname: "Oso", outstanding_minor: 300, latest_statement: due("2099-12-01") },
     ];
     const NAMES = sortable.map((card) => card.nickname);

@@ -26,7 +26,10 @@ const card: CreditCard = {
   status: "active",
   currency: "COP",
   outstanding_minor: 1_842_300,
+  remaining_minimum_minor: 184_230,
   current_cycle_balance_minor: 624_900,
+  deferred_minor: 0,
+  available_minor: 5_532_800,
   credit_used_ratio: 0.31,
   latest_statement: {
     id: "s1",

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   NO_CARD_FILTERS,
   cardStanding,
+  cardStandingLook,
   cardStatusCounts,
   filterCards,
   installmentsBilled,
@@ -42,7 +43,10 @@ const card: CreditCard = {
   status: "active",
   currency: "COP",
   outstanding_minor: 1_842_300,
+  remaining_minimum_minor: 184_230,
   current_cycle_balance_minor: 624_900,
+  deferred_minor: 0,
+  available_minor: 5_532_800,
   credit_used_ratio: 0.31,
   latest_statement: statement,
 };
@@ -61,8 +65,17 @@ describe("cardStanding", () => {
     expect(cardStanding(card, "2026-10-03")).toBe("overdue");
   });
 
-  it("is up to date with nothing outstanding, even past the limit date", () => {
-    expect(cardStanding({ ...card, outstanding_minor: 0 }, "2026-12-01")).toBe("up_to_date");
+  it("is paid with nothing left of its statement, even past the limit date", () => {
+    const paid = { ...card, outstanding_minor: 0, remaining_minimum_minor: 0 };
+    expect(cardStanding(paid, "2026-09-30")).toBe("paid");
+    expect(cardStanding(paid, "2026-12-01")).toBe("paid");
+    expect(cardStandingLook("paid").label).toBe("Pagada");
+  });
+
+  it("is up to date once the minimum is covered, even past the limit date", () => {
+    const covered = { ...card, outstanding_minor: 1_658_070, remaining_minimum_minor: 0 };
+    expect(cardStanding(covered, "2026-09-30")).toBe("up_to_date");
+    expect(cardStanding(covered, "2026-10-03")).toBe("up_to_date");
   });
 
   it("is up to date before any statement exists", () => {
@@ -75,7 +88,7 @@ describe("cardStanding", () => {
 });
 
 describe("filtering", () => {
-  const cancelled: CreditCard = { ...card, id: "c2", status: "cancelled", outstanding_minor: 0 };
+  const cancelled: CreditCard = { ...card, id: "c2", status: "cancelled", outstanding_minor: 0, remaining_minimum_minor: 0 };
   const overdue: CreditCard = {
     ...card,
     id: "c3",
@@ -94,6 +107,15 @@ describe("filtering", () => {
     });
   });
 
+  it("counts a paid card as active only", () => {
+    const paid = { ...overdue, outstanding_minor: 0, remaining_minimum_minor: 0 };
+    expect(cardStatusCounts([paid], "2026-09-30")).toMatchObject({
+      active: 1,
+      due_soon: 0,
+      overdue: 0,
+    });
+  });
+
   it("shows active cards by default, nearest limit date first", () => {
     const ids = filterCards(all, NO_CARD_FILTERS, "2026-09-30").map((c) => c.id);
     expect(ids).toEqual(["c3", "c1"]);
@@ -108,7 +130,7 @@ describe("filtering", () => {
   });
 
   it("puts cards without a statement last when sorting by limit date", () => {
-    const fresh = { ...card, id: "c5", latest_statement: null, outstanding_minor: 0 };
+    const fresh = { ...card, id: "c5", latest_statement: null, outstanding_minor: 0, remaining_minimum_minor: 0 };
     const ids = filterCards([fresh, card], { status: "all", sort: "due" }, "2026-09-30").map(
       (c) => c.id,
     );
