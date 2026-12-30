@@ -17,13 +17,13 @@ const wash = (token: string, percent: number) =>
 export const STANDING_LOOK: Record<Standing, StandingLook> = {
   overdue: {
     label: "En mora",
-    pill: "bg-danger/15 text-danger",
+    pill: "bg-surface text-danger",
     tint: wash("--danger", 9),
     edge: "var(--danger)",
   },
   due_soon: {
     label: "Vence pronto",
-    pill: "bg-warning/15 text-warning",
+    pill: "bg-surface text-warning",
     tint: wash("--warning", 9),
     edge: "var(--warning)",
   },

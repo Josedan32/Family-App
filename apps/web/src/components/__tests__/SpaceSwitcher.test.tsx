@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/",
+  useSearchParams: () => new URLSearchParams(),
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
 }));
 
@@ -18,7 +19,7 @@ const user = (enabled?: boolean) => ({
 
 describe("SpaceSwitcher", () => {
   it("leads to each space and marks the current one", () => {
-    render(<SpaceSwitcher active="family" />);
+    render(<SpaceSwitcher />);
 
     const personal = screen.getByRole("link", { name: "Personal" });
     const family = screen.getByRole("link", { name: "Familia" });

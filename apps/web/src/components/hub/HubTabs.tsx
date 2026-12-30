@@ -1,26 +1,26 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 
-import { IconDumbbell, IconMap, IconWallet } from "@/components/ui/Icons";
+import { IconCircleFilled, IconDiamondFilled, IconWallet } from "@/components/ui/Icons";
+import { useLocate } from "@/lib/useLocate";
 
 export const HUB_TABS = [
-  { href: "/personal/finanzas", label: "Finanzas", Icon: IconWallet },
-  { href: "/personal/gym", label: "Gym", Icon: IconDumbbell },
-  { href: "/personal/viajes", label: "Viajes", Icon: IconMap },
+  { id: "finances", href: "/personal/finanzas", label: "Finanzas", Icon: IconWallet },
+  { id: "savings", href: "/finanzas?tab=savings", label: "Ahorros", Icon: IconDiamondFilled },
+  { id: "debts", href: "/finanzas?tab=debts", label: "Deudas", Icon: IconCircleFilled },
 ] as const;
 
 /** In the header from `md` up. */
 export function HubTabs() {
-  const pathname = usePathname();
+  const { tab } = useLocate();
   return (
     <nav aria-label="Módulos" className="hidden gap-1 md:flex">
-      {HUB_TABS.map(({ href, label, Icon }) => {
-        const active = pathname.startsWith(href);
+      {HUB_TABS.map(({ id, href, label, Icon }) => {
+        const active = tab === id;
         return (
           <Link
-            key={href}
+            key={id}
             href={href}
             aria-current={active ? "page" : undefined}
             className={`hub-press flex min-h-[44px] items-center gap-2 rounded-full px-4 text-sm font-medium ${
@@ -38,17 +38,17 @@ export function HubTabs() {
 
 /** Below `md`, where thumbs are. */
 export function HubBottomBar() {
-  const pathname = usePathname();
+  const { tab } = useLocate();
   return (
     <nav
       aria-label="Módulos"
       className="hub-glass safe-bottom fixed inset-x-0 bottom-0 z-10 border-t border-border md:hidden"
     >
       <ul className="flex justify-around">
-        {HUB_TABS.map(({ href, label, Icon }) => {
-          const active = pathname.startsWith(href);
+        {HUB_TABS.map(({ id, href, label, Icon }) => {
+          const active = tab === id;
           return (
-            <li key={href} className="flex-1">
+            <li key={id} className="flex-1">
               <Link
                 href={href}
                 aria-current={active ? "page" : undefined}

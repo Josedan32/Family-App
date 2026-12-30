@@ -25,8 +25,7 @@ export function toProblem(body: unknown, status: number): Problem {
 }
 
 /**
- * The session could not be renewed because the API gave no answer. Says
- * nothing about whether the session is valid.
+ * The API gave no answer. Says nothing about whether the session is valid.
  */
 export const UNAVAILABLE: Problem = {
   type: "unavailable",

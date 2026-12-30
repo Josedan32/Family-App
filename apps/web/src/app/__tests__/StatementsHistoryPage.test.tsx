@@ -7,7 +7,7 @@ vi.mock("@/lib/api/client", () => ({
   clientFetch: (...args: unknown[]) => clientFetch(...args),
 }));
 
-import { StatementsHistoryPage } from "@/app/(app)/finanzas/tarjetas/StatementsHistoryPage";
+import { StatementsHistoryPage } from "@/app/(personal)/finanzas/tarjetas/StatementsHistoryPage";
 import type { CreditCardDetail, CreditCardStatement } from "@/lib/creditCards";
 
 const statement: CreditCardStatement = {

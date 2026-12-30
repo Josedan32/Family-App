@@ -1,4 +1,5 @@
 import { SettingsTabs } from "../SettingsTabs";
+import { ThemeSettings } from "./ThemeSettings";
 import { ViewModeSettings } from "./ViewModeSettings";
 
 export default function VisualizationPage() {
@@ -14,6 +15,11 @@ export default function VisualizationPage() {
         </p>
       </div>
       <ViewModeSettings />
+      <div className="flex flex-col gap-1">
+        <h2 className="text-lg font-semibold">Apariencia</h2>
+        <p className="text-sm text-text-muted">Se guarda en este dispositivo.</p>
+      </div>
+      <ThemeSettings />
     </div>
   );
 }

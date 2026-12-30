@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import { LoanCard, type Loan } from "@/components/finance/LoanCard";
 import { MoneyDisplay } from "@/components/finance/MoneyDisplay";
+import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { IconHandshake } from "@/components/ui/Icons";
@@ -334,6 +335,7 @@ export default function PrestamosPage() {
 
   return (
     <div className="flex flex-col gap-4">
+      <PageHeader />
       <div className="flex items-center justify-between gap-4">
         <h1 className="text-[1.75rem] font-bold tracking-tight">Préstamos</h1>
         <Button onClick={() => setSheetOpen(true)}>Registrar</Button>

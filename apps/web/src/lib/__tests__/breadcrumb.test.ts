@@ -38,4 +38,21 @@ describe("deriveBreadcrumb", () => {
       { href: "/hogar/gastos", label: "Gastos" },
     ]);
   });
+
+  it.each([
+    ["/finanzas/ahorros/g1", [["Ahorros", "/finanzas?tab=savings"], ["Detalle"]]],
+    ["/finanzas/deudas/d1", [["Deudas", "/finanzas?tab=debts"], ["Detalle"]]],
+    ["/finanzas/deudas/nueva", [["Deudas", "/finanzas?tab=debts"], ["Nueva"]]],
+    ["/finanzas/tarjetas", [["Deudas", "/finanzas?tab=debts"], ["Tarjetas"]]],
+    ["/finanzas/tarjetas/c1", [["Deudas", "/finanzas?tab=debts"], ["Tarjetas", "/finanzas/tarjetas"], ["Detalle"]]],
+    ["/finanzas/tarjetas/c1/extractos", [["Deudas", "/finanzas?tab=debts"], ["Tarjetas", "/finanzas/tarjetas"], ["Detalle", "/finanzas/tarjetas/c1"], ["Extractos"]]],
+    ["/finanzas/prestamos", [["Deudas", "/finanzas?tab=debts"], ["Préstamos"]]],
+    ["/finanzas/movimientos/t1", [["Finanzas", "/personal/finanzas"], ["Detalle"]]],
+    ["/finanzas/nuevo", [["Finanzas", "/personal/finanzas"], ["Nuevo"]]],
+  ])("leads from %s back to its menu section", (pathname, trail) => {
+    // The last crumb is the page itself, so it carries its own address.
+    expect(deriveBreadcrumb(pathname)).toEqual(
+      trail.map(([label, href = pathname]) => ({ href, label })),
+    );
+  });
 });

@@ -44,7 +44,7 @@
 /*
  * Dark tokens apply when the system prefers dark AND the user hasn't
  * explicitly picked light, or when the user explicitly picked dark —
- * so the toggle in ThemeToggle.tsx wins over the OS setting either way.
+ * so the choice in Ajustes (lib/theme.ts) wins over the OS setting either way.
  */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -201,32 +201,6 @@ a[role="button"] {
 :focus-visible {
   outline: 2px solid var(--brand);
   outline-offset: 2px;
-}
-
-/*
- * Which half of ThemeToggle shows is decided in CSS, not React state: both
- * icons always render, so there is nothing for server and client to
- * disagree on. Shows the moon (switch to dark) by default; the sun (switch
- * to light) shows once dark applies, by either path above.
- */
-.theme-toggle-sun {
-  display: none;
-}
-
-:root[data-theme="dark"] .theme-toggle-sun {
-  display: inline-flex;
-}
-:root[data-theme="dark"] .theme-toggle-moon {
-  display: none;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .theme-toggle-sun {
-    display: inline-flex;
-  }
-  :root:not([data-theme="light"]) .theme-toggle-moon {
-    display: none;
-  }
 }
 
 /*

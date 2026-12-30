@@ -17,7 +17,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 import { ProfileForm } from "../(app)/ajustes/perfil/ProfileForm";
-import FinanzasPage from "../(app)/finanzas/page";
+import FinanzasPage from "../(personal)/finanzas/page";
 import { NewExpenseButton } from "../(app)/hogar/gastos/NewExpenseButton";
 import { MemberList } from "../(app)/hogar/MemberList";
 import { ChoreAdminClient } from "../(app)/tareas/admin/ChoreAdminClient";

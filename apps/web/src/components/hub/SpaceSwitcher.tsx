@@ -1,6 +1,9 @@
+"use client";
+
 import Link from "next/link";
 
-type Space = "personal" | "family";
+import type { Space } from "@/lib/navigation";
+import { useLocate } from "@/lib/useLocate";
 
 const SPACES: { id: Space; label: string; href: string }[] = [
   { id: "personal", label: "Personal", href: "/personal/finanzas" },
@@ -8,11 +11,12 @@ const SPACES: { id: Space; label: string; href: string }[] = [
 ];
 
 /** Render it only for a member whose personal hub is open. */
-export function SpaceSwitcher({ active }: { active: Space }) {
+export function SpaceSwitcher() {
+  const { space: active } = useLocate();
   return (
     <nav
       aria-label="Cambiar de espacio"
-      className="inline-flex rounded-full border border-border bg-surface-sunken p-0.5"
+      className="inline-flex rounded-full border border-border bg-bg p-0.5"
     >
       {SPACES.map((space) => (
         <Link

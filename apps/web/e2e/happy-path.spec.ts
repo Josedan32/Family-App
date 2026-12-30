@@ -29,23 +29,22 @@ test("register, create a household, invite, record, and verify visibility", asyn
   // refresh gets cancelled ("interrupted by another navigation to /").
 
   // 2. Daniel issues an invite.
-  await page.getByRole("link", { name: "Hogar" }).click();
+  await page.getByRole("link", { name: "Hogar", exact: true }).click();
   await page.getByRole("button", { name: "Crear invitación" }).click();
   const code = (await page.getByTestId("invite-code").textContent())?.trim() ?? "";
   expect(code).toHaveLength(8);
 
   // 3. Daniel records income. The category picker is a chip radiogroup, not
   // a <select> — the plan predates that design decision (Task 8).
-  await page.getByRole("link", { name: "Finanzas" }).click();
-  await page.getByRole("tab", { name: "Ingresos" }).click();
-  await page.getByRole("button", { name: "Registrar un ingreso" }).click();
+  await page.goto("/finanzas?tab=income", { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Registrar un ingreso" }).first().click();
   await page.getByLabel("Monto").fill("2000000");
   await page.getByRole("radio", { name: "Salario" }).click();
   await page.getByRole("button", { name: "Guardar" }).click();
   await expect(page.getByText("+$ 2.000.000")).toBeVisible();
 
   // 4. Daniel sets everything private.
-  await page.getByRole("link", { name: "Ajustes" }).click();
+  await page.getByRole("link", { name: "Tu perfil" }).click();
   for (const label of ["Ingresos", "Gastos", "Ahorros", "Deudas"]) {
     await page.getByLabel(label).selectOption("private");
   }

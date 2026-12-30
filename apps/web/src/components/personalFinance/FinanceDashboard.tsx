@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useRef, useState } from "react";
 
@@ -19,13 +18,6 @@ import { MovementsPanel } from "./MovementsPanel";
 import { Panel } from "./Panel";
 import { QuickEntry } from "./QuickEntry";
 import { useFinanceOverview } from "./useFinanceOverview";
-
-const LINKS = [
-  { href: "/finanzas?tab=savings", label: "Ahorros" },
-  { href: "/finanzas?tab=debts", label: "Deudas" },
-  { href: "/finanzas/tarjetas", label: "Tarjetas" },
-  { href: "/finanzas/prestamos", label: "Préstamos" },
-];
 
 export function FinanceDashboard({
   thisMonth,
@@ -64,20 +56,6 @@ export function FinanceDashboard({
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <h1 className="text-[1.75rem] font-bold leading-9 tracking-tight">Finanzas</h1>
-          <nav
-            aria-label="Más de tus finanzas"
-            className="order-last flex w-full gap-1 overflow-x-auto [scrollbar-width:none] md:order-none md:mr-auto md:w-auto"
-          >
-            {LINKS.map(({ href, label }) => (
-              <Link
-                key={href}
-                href={href}
-                className="hub-press flex min-h-[44px] flex-none items-center rounded-full px-3 text-sm font-medium text-text-muted"
-              >
-                {label}
-              </Link>
-            ))}
-          </nav>
           <div className="w-full sm:w-80">
             {/* The browser's own history: a router navigation would wait for the server. */}
             <MonthStepper
