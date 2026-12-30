@@ -106,4 +106,11 @@ describe("a member's profile", () => {
     expect(screen.getByText("Saldo pendiente").parentElement).toHaveTextContent("9.000");
     expect(screen.getAllByText("Total del mes")).toHaveLength(1);
   });
+
+  it("says so when a shared module has nothing in it", async () => {
+    render(await loadPage());
+
+    expect(screen.getByText("Aún no tiene metas de ahorro.")).toBeInTheDocument();
+    expect(screen.getByText("No tiene deudas registradas.")).toBeInTheDocument();
+  });
 });
