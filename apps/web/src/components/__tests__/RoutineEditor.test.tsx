@@ -20,6 +20,7 @@ function open(id = "r1") {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
+      <a href="/personal/finanzas">Finanzas</a>
       <RoutinePage id={id} />
     </QueryClientProvider>,
   );
@@ -178,5 +179,101 @@ describe("the routine editor", () => {
     gymServer();
     open("nope");
     expect(await screen.findByText("Esta rutina no existe.")).toBeInTheDocument();
+  });
+});
+
+describe("leaving the routine editor", () => {
+  const EDITOR = "/personal/gym/rutinas/r1";
+  const saved = { id: "r1", name: "Empuje", weekday: null, notes: null, exercises: [] };
+  const menuLink = () => screen.getByRole("link", { name: "Finanzas", hidden: true });
+  const question = () => screen.queryByRole("dialog", { name: "Cambios sin guardar" });
+  // jsdom cannot follow a link: what matters is whether the page let it through.
+  const followed = vi.fn();
+  const onClick = (event: MouseEvent) => {
+    if (!(event.target as Element).closest("a")) return;
+    event.preventDefault();
+    followed();
+  };
+
+  beforeEach(() => {
+    push.mockReset();
+    followed.mockClear();
+    document.addEventListener("click", onClick);
+    window.history.pushState(null, "", "/personal/gym");
+    visit("");
+    return () => document.removeEventListener("click", onClick);
+  });
+
+  it("asks before a link takes the changes away", async () => {
+    gymServer({ routines: [saved] });
+    open();
+    await user.type(await screen.findByLabelText("Nombre"), " A");
+    await user.click(menuLink());
+    expect(question()).toBeInTheDocument();
+    expect(followed).not.toHaveBeenCalled();
+    expect(push).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Seguir editando" }));
+    await vi.waitFor(() => expect(question()).toBeNull());
+    expect(screen.getByLabelText("Nombre")).toHaveValue("Empuje A");
+    expect(push).not.toHaveBeenCalled();
+
+    await user.click(menuLink());
+    await user.click(screen.getByRole("button", { name: "Salir sin guardar" }));
+    expect(push).toHaveBeenCalledWith("/personal/finanzas");
+  });
+
+  it("asks before going back, and goes back only when told to", async () => {
+    gymServer({ routines: [saved] });
+    open();
+    await user.type(await screen.findByLabelText("Nombre"), " A");
+    window.history.back();
+    expect(await screen.findByRole("dialog", { name: "Cambios sin guardar" })).toBeInTheDocument();
+    expect(window.location.pathname).toBe(EDITOR);
+
+    await user.click(screen.getByRole("button", { name: "Seguir editando" }));
+    expect(window.location.pathname).toBe(EDITOR);
+    expect(screen.getByLabelText("Nombre")).toHaveValue("Empuje A");
+
+    window.history.back();
+    await user.click(await screen.findByRole("button", { name: "Salir sin guardar" }));
+    await vi.waitFor(() => expect(window.location.pathname).toBe("/personal/gym"));
+  });
+
+  it("does not ask when nothing changed, or it was put back as it was", async () => {
+    gymServer({ routines: [saved] });
+    open();
+    const name = await screen.findByLabelText("Nombre");
+    await user.click(menuLink());
+    expect(followed).toHaveBeenCalledTimes(1);
+
+    await user.type(name, " A");
+    await user.clear(name);
+    await user.type(name, "Empuje");
+    await user.click(menuLink());
+    expect(followed).toHaveBeenCalledTimes(2);
+    expect(question()).toBeNull();
+  });
+
+  it("does not ask once the routine is saved", async () => {
+    gymServer({ routines: [saved] });
+    open();
+    await user.type(await screen.findByLabelText("Nombre"), " A");
+    await pick("Curl");
+    await user.click(screen.getByRole("button", { name: "Guardar rutina" }));
+    await vi.waitFor(() => expect(push).toHaveBeenCalledWith("/personal/gym"));
+    await user.click(menuLink());
+    expect(followed).toHaveBeenCalled();
+    expect(question()).toBeNull();
+  });
+
+  it("does not ask when going back only closes the catalog", async () => {
+    gymServer({ routines: [saved] });
+    open();
+    await user.type(await screen.findByLabelText("Nombre"), " A");
+    await user.click(screen.getByRole("button", { name: "Agregar ejercicios" }));
+    window.history.back();
+    await waitForElementToBeRemoved(() => screen.queryByRole("dialog", { name: "Agregar ejercicios" }));
+    expect(question()).toBeNull();
   });
 });

@@ -200,3 +200,46 @@ test("a member imports a routine from a csv, after reviewing it", async ({ page 
     "3 × 30–45 seg · 2 al fallo",
   );
 });
+
+test("leaving a routine with unsaved changes asks first", async ({ page }, info) => {
+  test.setTimeout(120_000);
+  await join(page, `gym-leave-${info.project.name}-${Date.now()}@example.com`);
+  const menu = page.getByRole("navigation", { name: "Módulos" }).filter({ visible: true });
+  await menu.getByRole("link", { name: "Gym" }).click();
+  await page.getByRole("button", { name: "Crear rutina" }).click();
+  const name = page.getByLabel("Nombre");
+  await name.fill("Piernas");
+  // A panel in the address, opened and closed, does not confuse the way back.
+  await page.getByRole("button", { name: "Agregar ejercicios" }).click();
+  await choose(page.getByRole("dialog"), "hip thrust", "Hip thrust con barra");
+  await page.getByRole("button", { name: "Agregar 1 ejercicio" }).click();
+  const editor = page.url();
+  const question = page.getByRole("dialog", { name: "Cambios sin guardar" });
+
+  const exits = [
+    () => menu.getByRole("link", { name: "Ahorros" }).click(),
+    () => page.getByRole("button", { name: "Volver" }).click(),
+    () => page.goBack({ waitUntil: "commit" }).then(() => undefined, () => undefined),
+  ];
+  for (const [index, leave] of exits.entries()) {
+    await leave();
+    await expect(question, `exit ${index}`).toBeVisible();
+    if (index === 0) await expectSound(page);
+    await question.getByRole("button", { name: "Seguir editando" }).click();
+    await expect(question).toHaveCount(0);
+    await expect(page).toHaveURL(editor);
+    await expect(name).toHaveValue("Piernas");
+    await expect(page.getByRole("list", { name: "Ejercicios de la rutina" })).toContainText("Hip thrust");
+  }
+
+  await page.getByRole("button", { name: "Volver" }).click();
+  await question.getByRole("button", { name: "Salir sin guardar" }).click();
+  await expect(page.getByText("Aún no tienes rutinas.")).toBeVisible();
+  await expect(page).toHaveURL(/\/personal\/gym$/);
+
+  await page.getByRole("button", { name: "Crear rutina" }).click();
+  await name.fill("Piernas");
+  await menu.getByRole("link", { name: "Ahorros" }).click();
+  await question.getByRole("button", { name: "Salir sin guardar" }).click();
+  await expect(page).toHaveURL(/tab=savings/);
+});

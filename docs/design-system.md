@@ -334,7 +334,7 @@ One set: [Phosphor](https://phosphoricons.com) 2.1.1 (MIT), copied as paths into
 | `/` | Family home — contribution progress, pot, household expenses by category, each member's contribution to the open period |
 | `/personal/finanzas` | Own income and expenses, with the quick entry (see §9C) |
 | `/personal/gym` | Today's routine and the week, Monday to Sunday; lb or kg |
-| `/personal/gym/rutinas/[id]` | Create or edit a routine and its exercises |
+| `/personal/gym/rutinas/[id]` | Create or edit a routine and its exercises. Leaving with unsaved changes asks first |
 | `/personal/gym/importar` | Reads a routine from a CSV, reviews it and only then saves it |
 | `/personal/gym/ejercicios` | The exercise catalog, and the member's own exercises |
 | `/finanzas?tab=savings`, `/finanzas?tab=debts` | Own savings goals; own debts, cards and loans |

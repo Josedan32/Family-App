@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { ConfirmButton } from "@/components/ui/ConfirmButton";
 import { IconPlus } from "@/components/ui/Icons";
 import { Input } from "@/components/ui/Input";
+import { Sheet } from "@/components/ui/Sheet";
 import { ApiError } from "@/lib/api/errors";
 import {
   addExercises,
@@ -23,6 +24,7 @@ import {
   type RoutineDraft,
 } from "@/lib/gym/routineDraft";
 import type { WeightUnit } from "@/lib/gym/weight";
+import { useLeaveGuard } from "@/lib/leaveGuard";
 import { pushToast } from "@/lib/toast";
 import { useUrlPanel } from "@/lib/urlPanel";
 
@@ -70,14 +72,8 @@ export function RoutineEditor({
   const errors = attempts ? checkDraft(draft, unit) : { lines: {} };
   const dayTaken = save.error instanceof ApiError && save.error.type === "weekday_taken";
   const failure = dayTaken ? null : (save.error ?? remove.error);
-  const unsaved = draft !== saved && !save.isSuccess && !remove.isSuccess;
-
-  useEffect(() => {
-    if (!unsaved) return;
-    const ask = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener("beforeunload", ask);
-    return () => window.removeEventListener("beforeunload", ask);
-  }, [unsaved]);
+  const changed = JSON.stringify(draft) !== JSON.stringify(saved);
+  const guard = useLeaveGuard(changed && !save.isSuccess && !remove.isSuccess);
 
   useEffect(() => {
     root.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
@@ -246,6 +242,19 @@ export function RoutineEditor({
           picker.hide();
         }}
       />
+      <Sheet open={guard.asking} onClose={guard.stay} title="Cambios sin guardar" animated>
+        <p className="text-sm text-text-muted">
+          Si sales ahora, se pierde lo que cambiaste en esta rutina.
+        </p>
+        <div className="mt-4 flex flex-wrap justify-end gap-2">
+          <Button type="button" variant="secondary" onClick={guard.stay}>
+            Seguir editando
+          </Button>
+          <Button type="button" variant="danger" onClick={guard.leave}>
+            Salir sin guardar
+          </Button>
+        </div>
+      </Sheet>
     </>
   );
 }
