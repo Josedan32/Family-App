@@ -227,6 +227,50 @@ test("a member's own finances never leave the personal space", async ({ page }, 
   }
 });
 
+test("the family has four places, and the theme lives in settings", async ({ page }, info) => {
+  test.setTimeout(90_000);
+  await register(page, `menu-${info.project.name}-${Date.now()}@example.com`, "Daniel");
+  await createHousehold(page);
+  const household = await (await page.request.get("/api/proxy/households/current")).json();
+  const categories = await (await page.request.get("/api/proxy/categories")).json();
+  const expense = await page.request.post("/api/proxy/household-expenses", {
+    data: {
+      category_id: categories.find((c: { kind: string }) => c.kind === "expense").id,
+      amount_minor: 45_000, occurred_on: "2026-12-01", name: "Mercado",
+      funding: "member", paid_by_member_id: household.my_member_id, payment_method: "cash",
+    },
+  });
+  expect(expense.ok()).toBe(true);
+  const phone = (page.viewportSize()?.width ?? 0) < 768;
+  const menu = page.getByRole("navigation", {
+    name: phone ? "Navegación principal" : "Navegación lateral",
+  });
+
+  for (const [url, label] of [
+    ["/", "Inicio"], ["/aportes", "Pozo"], ["/aportes/periodos", "Pozo"], ["/hogar/gastos", "Pozo"],
+    ["/tareas", "Tareas"], ["/ajustes/ausencias", "Tareas"], ["/hogar", "Hogar"],
+  ]) {
+    await page.goto(url, { waitUntil: "networkidle" });
+    await expect(menu.locator('[aria-current="page"]'), url).toHaveText(label);
+    await expect(page.getByRole("button", { name: /modo claro y oscuro/ })).toHaveCount(0);
+  }
+
+  await menu.getByRole("link", { name: "Pozo" }).click();
+  await expectAccessible(page);
+  await page.getByRole("tab", { name: "Gastos" }).click();
+  await expect(page.getByRole("heading", { name: "Gastos del hogar", level: 1 })).toBeVisible();
+  await expect(page.getByText("Mercado")).toBeVisible();
+  await expectAccessible(page);
+
+  await page.goto("/ajustes/visualizacion", { waitUntil: "networkidle" });
+  await expect(page.locator("[aria-current]")).toHaveCount(0);
+  await expectAccessible(page);
+  await page.getByRole("radio", { name: "Oscuro" }).click();
+  await page.reload({ waitUntil: "networkidle" });
+  await expect(page.getByRole("radio", { name: "Oscuro" })).toBeChecked();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+});
+
 test("every member has the hub until it is closed for them", async ({ page }, info) => {
   const email = `otro-${info.project.name}-${Date.now()}@example.com`;
   await register(page, email, "Otro");

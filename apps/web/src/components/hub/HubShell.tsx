@@ -12,9 +12,8 @@ import { SpaceSwitcher } from "./SpaceSwitcher";
 export function HubShell({ children, user }: { children: React.ReactNode; user: CurrentUser }) {
   return (
     <div data-space="personal" className="min-h-[100dvh] bg-bg text-text">
-      {/* pr-16 leaves room for ThemeToggle, fixed at the top right of every page. */}
       <header className="hub-glass safe-top sticky top-0 z-10 border-b border-border">
-        <div className="mx-auto flex min-h-[68px] max-w-[96rem] items-center gap-3 pl-4 pr-16 md:pl-6">
+        <div className="mx-auto flex min-h-[68px] max-w-[96rem] items-center gap-3 px-4 md:px-6">
           <SpaceSwitcher />
           <div className="flex flex-1 justify-center">
             <HubTabs />

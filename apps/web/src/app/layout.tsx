@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 import "./globals.css";
 
-import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { ToastStack } from "@/components/ui/ToastStack";
 import { THEME_STORAGE_KEY } from "@/lib/theme";
 
@@ -33,7 +32,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
           } catch (e) {}`}
         </Script>
-        <ThemeToggle />
         {children}
         <ToastStack />
       </body>
