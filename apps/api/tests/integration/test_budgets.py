@@ -106,6 +106,20 @@ async def test_a_card_purchase_counts_in_full_on_its_date(db_session, member) ->
 
 
 @pytest.mark.asyncio
+async def test_debt_the_card_had_and_advances_are_not_spending(db_session, member) -> None:
+    comida = await _category(db_session, member, "Comida")
+    card = await _card(db_session, member)
+    for kind in ("purchase", "charge", "opening", "advance"):
+        await credit_card_service.add_purchase(
+            db_session, member, card.id, "Compra", comida, 10_000, date(2026, 9, 10),
+            None, None, None, kind=kind,
+        )
+
+    line = await _line(db_session, member, "Comida")
+    assert line.card_spent_minor == 20_000
+
+
+@pytest.mark.asyncio
 async def test_a_cancelled_cards_purchases_still_count(db_session, member) -> None:
     comida = await _category(db_session, member, "Comida")
     card = await _card(db_session, member)

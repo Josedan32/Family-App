@@ -552,8 +552,12 @@ A revolving debt with a statement cycle. Deliberately **not** a row in `debts`
   statement or, before any, the household's day on which the card was
   created). Statements, the cycle balance and deletion follow it; budgets and
   the monthly summary follow `purchased_on`.
-- Each installment falls due on the later of its scheduled date and
+- With `monthly_rate_pct`, one installment is billed in each statement from the
+  cycle that includes `counts_on`; see *What a purchase bills*. Without it,
+  each installment falls due on the later of its scheduled date and
   `counts_on`, so several can fall in the same cycle.
+- `installments_total IS NULL` is a purchase billed whole. A request for one
+  installment is stored that way.
 - Increases the card's balance only. Never an expense until paid — see the
   `debt` vs `member_loan` note in `docs/glossary.md` §2, same principle.
 
@@ -607,30 +611,66 @@ A revolving debt with a statement cycle. Deliberately **not** a row in `debts`
   regenerated** (INV-D-14). Only the `confirmed_*` columns are added later. A
   purchase or payment already folded into a generated statement cannot be
   deleted (INV-D-15).
-- `interest_charged_minor` is the monthly rate on
+- `interest_charged_minor` is the installments' own interest plus the interest on
+  what was not paid on time: the card's monthly rate on
   `min(opening - previous interest, opening - paid on time)`, never below 0.
   *Previous interest* is what the previous statement charged. *Paid on time* is
   the sum of the payments counting in this cycle whose `paid_on` is on or
   before the previous statement's `payment_due_on`, whenever they were
   recorded. A statement paid in full and on time charges nothing.
+- `closing_balance_minor` − `credit_balance_minor` = opening + purchases +
+  installments + interest + fees − payments − the previous statement's
+  `credit_balance_minor`. At most one of the two is above 0.
+- `minimum_payment_minor` is the whole `closing_balance_minor` with the
+  `installments` method. With `percentage` it is the interest, the
+  installments and `minimum_payment_pct` of the rest, at least the floor.
+- With the bank's figures, the next statement opens with
+  `confirmed_minimum_minor` (`installments`), or with `confirmed_total_minor`
+  minus the installment capital not billed by that statement (`percentage`).
+  On time means by `confirmed_due_on`. Only the latest statement takes them.
+- A cycle ends on the first `statement_cutoff_day` from its start. When the day
+  has just moved and that is less than 20 days away, it ends a month later.
 - `opening_balance_minor` includes the interest of every earlier statement and
   only the latest one is deducted, so older unpaid interest still accrues.
+
+### What a purchase bills
+
+`services/credit_card_plans.py`, in whole minor units, rounded half up. A
+month is 30 days; *by days* is amount × rate × days from `purchased_on` to the
+cut-off ÷ 30.
+
+| Kind | Capital | Interest in its first statement | Interest afterwards |
+| ---- | ------- | ------------------------------- | ------------------- |
+| `purchase`, one installment | Whole | None; by days if `interest_from_purchase` | — |
+| `purchase`, several | Equal parts, the last with the remainder | None; by days if `interest_from_purchase` | Rate × capital pending before that installment |
+| `advance` | As a purchase | By days, always | As a purchase |
+| `opening` | As a purchase | A whole month; none in one installment | As a purchase |
+| `charge`, management fee | Whole, in `fees_total_minor` | None | — |
+
+A payment recorded with `settles_all` marks every purchase still pending with
+`settled_by_payment_id`. Their remaining capital is billed on the payment's
+date with no more interest; what falls on or before that date is billed as
+usual. Deleting the payment, while its cycle is open, brings the plans back.
 
 ### Derived card figures
 
 Never stored. `card_figures` in `services/credit_cards.py` computes them all,
 for every endpoint. *Paid* is the payments whose `counts_on` falls after the
-latest statement's `cycle_ends_on` and up to today.
+latest statement's `cycle_ends_on` and up to today, plus that statement's
+`credit_balance_minor`. *The statement* means the bank's figures when they were
+confirmed.
 
 | Figure | Rule (each at least 0) |
 | ------ | ---- |
-| `outstanding_minor` | Latest statement's `closing_balance_minor` − paid. |
-| `remaining_minimum_minor` | Latest statement's `minimum_payment_minor` − paid. |
-| `current_cycle_balance_minor` | Purchases and installments fallen due in the open cycle, minus what was paid over the statement's balance. |
-| `deferred_minor` | For each installment purchase, `amount_minor` × installments not fallen due ÷ `installments_total`, rounded down. |
-| `available_minor` | `credit_limit_minor` − (outstanding + open cycle + deferred). |
+| `outstanding_minor` | The statement's balance − paid. |
+| `remaining_minimum_minor` | The statement's minimum − paid. |
+| `current_cycle_balance_minor` | Purchases, installments, their interest and fees fallen due in the open cycle, minus what was paid over the statement's balance. |
+| `deferred_minor` | Installment capital not fallen due. Without a rate, `amount_minor` × installments not fallen due ÷ `installments_total`, rounded down. |
+| `total_debt_minor` | Outstanding + open cycle + deferred, minus what was paid over the first two. |
+| `available_minor` | `credit_limit_minor` − total debt. |
+| `next_statement_minor` | What the open cycle will add by `next_cutoff_on` if nothing else is bought. Leaves out what is still outstanding, but counts its interest once the limit date has passed. |
 
-`credit_used_ratio` is that same sum over the limit, and can exceed 1. Before
+`credit_used_ratio` is the total debt over the limit, and can exceed 1. Before
 the first statement its balance and minimum are 0.
 
 ### `category_budgets`
@@ -648,7 +688,8 @@ The personal hub's monthly limits. Each member sees only their own.
 
 - Unique: `(member_id, category_id)`
 - **No spent column.** Spending is the ledger's expenses by primary category plus
-  card purchases, in full, by purchase date.
+  card purchases, in full, by purchase date. The `opening` and `advance` kinds
+  are not spending.
 
 ---
 

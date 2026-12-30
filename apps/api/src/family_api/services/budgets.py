@@ -1,7 +1,8 @@
 """Monthly limits per category, and how much of each is used.
 
 Spending against a limit is the ledger's expenses plus card purchases, each
-purchase in full on the day it was made. The monthly summary counts a card
+purchase in full on the day it was made. Debt the card already had and cash
+advances are not spending, so they are left out. The monthly summary counts a card
 only when it is paid, so a budget can show more than the month's expenses:
 `card_spent_minor` is what explains the difference.
 """
@@ -118,6 +119,7 @@ async def _card_spending(
         .join(CreditCard, CreditCard.id == CreditCardPurchase.card_id)
         .where(
             CreditCard.member_id == member_id,
+            CreditCardPurchase.kind.not_in(("opening", "advance")),
             CreditCardPurchase.purchased_on >= start,
             CreditCardPurchase.purchased_on <= end,
         )
