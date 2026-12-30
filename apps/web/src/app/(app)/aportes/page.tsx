@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { ContributionProgress } from "@/components/finance/ContributionProgress";
 import { MoneyDisplay } from "@/components/finance/MoneyDisplay";
+import { PotTabs } from "@/components/layout/PotTabs";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { IconCheck, IconHandshake } from "@/components/ui/Icons";
@@ -46,6 +47,7 @@ export default async function AportesPage() {
   if (!period) {
     return (
       <div className="flex flex-col gap-4">
+        <PotTabs />
         <h1 className="text-[1.75rem] font-bold tracking-tight">Aportes</h1>
         <EmptyState icon={<IconHandshake />} message="No hay un periodo abierto" />
         <Link href="/aportes/periodos" className="self-center text-sm font-semibold text-brand">
@@ -57,6 +59,7 @@ export default async function AportesPage() {
 
   return (
     <div className="flex flex-col gap-4">
+      <PotTabs />
       <div className="flex items-center justify-between gap-4">
         <h1 className="text-[1.75rem] font-bold tracking-tight">Aportes</h1>
         <span className="rounded-full border border-brand px-2 py-1 text-xs font-bold uppercase tracking-wide text-brand">

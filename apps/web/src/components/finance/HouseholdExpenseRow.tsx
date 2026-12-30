@@ -23,7 +23,7 @@ export function HouseholdExpenseRow({ expense }: { expense: HouseholdExpense }) 
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="font-bold">{expense.name || expense.category_name}</span>
         {expense.name ? (
-          <span className="w-fit rounded-full border border-border bg-surface-sunken px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-text-muted">
+          <span className="w-fit rounded-full border border-border bg-bg px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-text-muted">
             {expense.category_name}
           </span>
         ) : null}
@@ -38,7 +38,7 @@ export function HouseholdExpenseRow({ expense }: { expense: HouseholdExpense }) 
           currency={expense.currency}
           className="whitespace-nowrap text-lg font-bold"
         />
-        <span className="rounded-full border border-border bg-surface-sunken px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-text-muted">
+        <span className="rounded-full border border-border bg-bg px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-text-muted">
           {expense.funding === "pot" ? "Del pozo" : `Pagó ${expense.paid_by_name}`}
         </span>
         {expense.contribution_id ? (
