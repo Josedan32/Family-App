@@ -225,6 +225,23 @@ describe("TransactionForm", () => {
       });
     });
 
+    it("says how to go on when no period is open", async () => {
+      renderCreate("expense", vi.fn(async (target: string) =>
+        target.includes("/categories")
+          ? jsonResponse(categories)
+          : jsonResponse({ type: "no_open_period", title: "Sin periodo", status: 409 }, 409),
+      ));
+      fireEvent.click(await screen.findByText("Comida"));
+      fireEvent.change(screen.getByLabelText("Monto"), { target: { value: "80.000" } });
+      fireEvent.click(screen.getByRole("checkbox", { name: /mi aporte/ }));
+      fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "No hay un periodo de aportes abierto. Ábrelo en Aportes o desmarca la casilla.",
+      );
+      expect(screen.getByLabelText("Monto")).toHaveValue("80.000");
+    });
+
     it("hides recurrence, which a contribution does not have", async () => {
       renderCreate("expense", vi.fn(async () => jsonResponse(categories)));
       await waitFor(() => expect(screen.getByText("Comida")).toBeInTheDocument());

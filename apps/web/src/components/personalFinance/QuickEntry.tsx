@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 
 import { CategoryPicker } from "@/components/finance/CategoryPicker";
+import { rejectionMessage, saveMemberContribution } from "@/components/finance/memberContribution";
 import {
   PAYMENT_METHOD_LABEL,
   PAYMENT_METHODS,
@@ -17,6 +18,7 @@ import { MoneyInput } from "@/components/ui/MoneyInput";
 import { Segmented } from "@/components/ui/Segmented";
 import { Sheet } from "@/components/ui/Sheet";
 import { clientFetch } from "@/lib/api/client";
+import { ApiError } from "@/lib/api/errors";
 import { todayLocal } from "@/lib/dates";
 import { readLastMethod, saveLastMethod } from "@/lib/lastPaymentMethod";
 import { formatMoney } from "@/lib/money";
@@ -36,6 +38,7 @@ interface Entry {
   /** The month on screen when it was sent. */
   viewed: string;
   categories: Category[];
+  asContribution: boolean;
   body: {
     kind: Kind;
     category_ids: string[];
@@ -47,6 +50,19 @@ interface Entry {
     frequency: null;
     payment_method: PaymentMethod;
   };
+}
+
+function send({ body, asContribution }: Entry) {
+  if (!asContribution) {
+    return clientFetch("/me/transactions", { method: "POST", body: JSON.stringify(body) });
+  }
+  return saveMemberContribution({
+    category_id: body.category_ids[0],
+    amount_minor: body.amount_minor,
+    occurred_on: body.occurred_on,
+    note: body.note,
+    payment_method: body.payment_method,
+  });
 }
 
 const subscribeNever = () => () => undefined;
@@ -90,6 +106,7 @@ export function QuickEntry({
   const [categoryId, setCategoryId] = useState("");
   const [typedDate, setTypedDate] = useState<string | null>(null);
   const [note, setNote] = useState("");
+  const [asContribution, setAsContribution] = useState(false);
   const [chosenMethod, setChosenMethod] = useState<PaymentMethod | null>(null);
   const [checked, setChecked] = useState(false);
   const [fullForm, setFullForm] = useState(false);
@@ -103,11 +120,12 @@ export function QuickEntry({
   // the answer arrives they may hold the next one. This is what they hold now.
   const latest = useRef({ kind, untouched: true });
   useEffect(() => {
-    latest.current = { kind, untouched: amount === 0 && note === "" };
-  }, [kind, amount, note]);
+    latest.current = { kind, untouched: amount === 0 && note === "" && !asContribution };
+  }, [kind, amount, note, asContribution]);
   const clear = () => {
     setAmount(0);
     setNote("");
+    setAsContribution(false);
     setChecked(false);
   };
 
@@ -119,9 +137,8 @@ export function QuickEntry({
   // Everything the handlers need travels in `entry`: by the time they run, the
   // fields and the month on screen may have changed.
   const save = useMutation({
-    mutationFn: ({ body }: Entry) =>
-      clientFetch("/me/transactions", { method: "POST", body: JSON.stringify(body) }),
-    onMutate: async ({ body, viewed, categories: chosen }: Entry) => {
+    mutationFn: send,
+    onMutate: async ({ body, viewed, categories: chosen, asContribution: contributed }: Entry) => {
       if (body.occurred_on.slice(0, 7) !== viewed) return undefined;
       const key = movementsKey(viewed);
       const id = unsavedId();
@@ -130,14 +147,18 @@ export function QuickEntry({
         key,
         (list) =>
           list &&
-          withMovement(list, { ...body, id, currency, categories: chosen, source: "manual" }),
+          withMovement(list, {
+            ...body, id, currency, categories: chosen,
+            source: contributed ? "household_expense" : "manual",
+          }),
       );
       return { key, id };
     },
-    onError: (_error, { body }, unsaved) => {
+    onError: (_error, { body, asContribution: contributed }, unsaved) => {
       if (latest.current.untouched && latest.current.kind === body.kind) {
         setAmount(body.amount_minor);
         setNote(body.note ?? "");
+        setAsContribution(contributed);
       }
       if (!unsaved) return;
       queryClient.setQueryData<MovementList>(
@@ -174,6 +195,7 @@ export function QuickEntry({
         occurred_on: date,
         note,
         payment_method: method,
+        as_contribution: asContribution,
       }}
       onDone={(paidWith) => {
         saveLastMethod(paidWith);
@@ -202,6 +224,7 @@ export function QuickEntry({
           const entry: Entry = {
             viewed: month,
             categories: (categories.data ?? []).filter((c) => c.id === categoryId),
+            asContribution,
             body: {
               kind, category_ids: [categoryId], amount_minor: amount, occurred_on: date,
               name: null, note: note || null, is_recurring: false, frequency: null,
@@ -226,6 +249,7 @@ export function QuickEntry({
             if (next === kind) return;
             setKind(next);
             setCategoryId("");
+            setAsContribution(false);
           }}
         />
         <MoneyInput
@@ -277,10 +301,28 @@ export function QuickEntry({
             ))}
           </select>
         </div>
+        {kind === "expense" ? (
+          <label className="flex items-start gap-3 rounded-xl border border-border bg-surface p-3.5">
+            <input
+              type="checkbox"
+              checked={asContribution}
+              onChange={(event) => setAsContribution(event.target.checked)}
+              className="mt-0.5 h-5 w-5 flex-none"
+            />
+            <span className="flex flex-col gap-0.5">
+              <span className="text-sm font-semibold">Fue mi aporte al hogar</span>
+              <span className="text-xs text-text-muted">
+                Cuenta para tu cuota y lo ve tu familia
+              </span>
+            </span>
+          </label>
+        ) : null}
         {save.isError ? (
           <p role="alert" className="text-sm text-danger">
-            No se guardó el movimiento de {formatMoney(save.variables.body.amount_minor, currency)}.
-            Revisa tu conexión e inténtalo de nuevo.
+            No se guardó el movimiento de {formatMoney(save.variables.body.amount_minor, currency)}.{" "}
+            {save.error instanceof ApiError
+              ? rejectionMessage(save.error)
+              : "Revisa tu conexión e inténtalo de nuevo."}
           </p>
         ) : null}
         <Button type="submit" disabled={save.isPending} className="hub-press !rounded-xl">
