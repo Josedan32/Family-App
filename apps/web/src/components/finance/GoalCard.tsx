@@ -36,10 +36,11 @@ function displayPriority(goal: Goal): { label: string; className: string } {
   if (goal.state === "completado") {
     return { label: "Baja", className: "bg-surface text-success" };
   }
-  if (goal.is_overdue) {
-    return { label: PRIORITY_LABEL[goal.priority], className: "bg-surface text-danger" };
-  }
-  return { label: PRIORITY_LABEL[goal.priority], className: "bg-surface-sunken text-text-muted" };
+  // How much it matters is not how it is going: a late goal says so below.
+  return {
+    label: PRIORITY_LABEL[goal.priority],
+    className: `${goal.is_overdue ? "bg-surface" : "bg-surface-sunken"} text-text-muted`,
+  };
 }
 
 function cardTint(goal: Goal): string {
@@ -80,14 +81,21 @@ function GoalDeadlineState({ goal }: { goal: Goal }) {
   return null;
 }
 
-export function GoalCard({ goal }: { goal: Goal }) {
+export function GoalCard({
+  goal,
+  titleAs: Title = "span",
+}: {
+  goal: Goal;
+  /** "h1" on the goal's own page, which has no other title. */
+  titleAs?: "span" | "h1";
+}) {
   // The API reports progress truthfully, including above 1. The bar caps.
   const percent = Math.round(goal.progress * 100);
   const priority = displayPriority(goal);
   return (
     <Card className="flex flex-col gap-2" style={{ backgroundColor: cardTint(goal) }}>
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <span className="font-bold">{goal.name}</span>
+        <Title className="min-w-0 font-bold [overflow-wrap:anywhere]">{goal.name}</Title>
         {goal.state === "usada" ? null : (
           <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${priority.className}`}>
             Prioridad {priority.label}
@@ -116,7 +124,7 @@ export function GoalCard({ goal }: { goal: Goal }) {
       >
         <div className="h-full bg-savings" style={{ width: `${Math.min(percent, 100)}%` }} />
       </div>
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-xs font-semibold tabular text-text-muted">
           {goal.state === "usada" ? "Ya no cuenta como ahorro" : `${percent}% de la meta`}
         </span>

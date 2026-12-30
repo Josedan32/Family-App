@@ -30,7 +30,7 @@ export function GoalDetailPage({ goalId }: { goalId: string }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <GoalCard goal={goal.data} />
+      <GoalCard goal={goal.data} titleAs="h1" />
       <GoalDetail goal={goal.data} activityOpen />
     </div>
   );

@@ -33,7 +33,7 @@ export function DebtDetailPage({ debtId }: { debtId: string }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <DebtCard debt={detail.data} />
+      <DebtCard debt={detail.data} titleAs="h1" />
       <DebtDetail debt={detail.data} onDeleted={() => router.push("/finanzas?tab=debts")} />
     </div>
   );

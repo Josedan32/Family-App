@@ -82,7 +82,7 @@ describe("labels on a tinted card sit on the surface", () => {
 
   it.each([
     [{ state: "completado" as const }, "text-success"],
-    [{ is_overdue: true }, "text-danger"],
+    [{ is_overdue: true }, "text-text-muted"],
   ])("goal %o", (over, color) => {
     render(<GoalCard goal={{ ...goal, ...over }} />);
     expect(screen.getByText(/Prioridad/)).toHaveClass("bg-surface", color);

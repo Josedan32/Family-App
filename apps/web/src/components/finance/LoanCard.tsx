@@ -48,15 +48,18 @@ export function LoanCard({ loan }: { loan: Loan }) {
     color: "text-text-muted",
   };
   const cancelled = loan.status === "cancelled";
+  const settled = loan.status === "paid";
   const amountTone =
     loan.perspective === "observer"
       ? ""
-      : loan.perspective === "lender"
-        ? "text-income"
-        : "text-debt";
+      : settled
+        ? "text-text-muted"
+        : loan.perspective === "lender"
+          ? "text-income"
+          : "text-debt";
 
   return (
-    <Card className="flex items-center justify-between gap-2">
+    <Card className="flex flex-wrap items-center justify-between gap-2">
       <div className="flex min-w-0 flex-col gap-2">
         <span className={`font-bold ${cancelled ? "text-text-muted" : ""}`}>{heading}</span>
         <span
