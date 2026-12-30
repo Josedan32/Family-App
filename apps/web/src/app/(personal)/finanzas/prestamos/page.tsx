@@ -15,7 +15,7 @@ import { MoneyInput } from "@/components/ui/MoneyInput";
 import { Sheet } from "@/components/ui/Sheet";
 import { Tabs } from "@/components/ui/Tabs";
 import { clientFetch } from "@/lib/api/client";
-import { todayLocal } from "@/lib/dates";
+import { formatDayMonthYear, todayLocal } from "@/lib/dates";
 import { pushToast } from "@/lib/toast";
 
 type Filter = "all" | "lender" | "borrower";
@@ -213,12 +213,12 @@ function LoanDetail({ loan }: { loan: Loan }) {
         </div>
         <div className="flex items-center justify-between gap-2">
           <span className="text-text-muted">Fecha del préstamo</span>
-          <span>{loan.lent_on}</span>
+          <span>{formatDayMonthYear(loan.lent_on)}</span>
         </div>
         {loan.due_on ? (
           <div className="flex items-center justify-between gap-2">
             <span className="text-text-muted">Vence</span>
-            <span>{loan.due_on}</span>
+            <span>{formatDayMonthYear(loan.due_on)}</span>
           </div>
         ) : null}
         {loan.note ? (
@@ -238,8 +238,8 @@ function LoanDetail({ loan }: { loan: Loan }) {
         ) : detail.data.payments.length ? (
           <ul className="flex flex-col gap-2">
             {detail.data.payments.map((payment) => (
-              <li key={payment.id} className="flex items-center justify-between text-sm">
-                <span className="text-text-muted">{payment.paid_on}</span>
+              <li key={payment.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                <span className="text-text-muted">{formatDayMonthYear(payment.paid_on)}</span>
                 <MoneyDisplay amountMinor={payment.amount_minor} currency={loan.currency} />
               </li>
             ))}
@@ -333,14 +333,20 @@ export default function PrestamosPage() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader />
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-[1.75rem] font-bold tracking-tight">Préstamos</h1>
         <Button onClick={() => setSheetOpen(true)}>Registrar</Button>
       </div>
 
       <Tabs tabs={TABS} active={filter} onChange={(id) => setFilter(id as Filter)} />
 
-      {loans.isLoading ? null : !loans.data ? (
+      {loans.isLoading ? (
+        <div
+          role="status"
+          aria-label="Cargando préstamos"
+          className="h-40 animate-pulse rounded-[20px] bg-surface-sunken"
+        />
+      ) : !loans.data ? (
         <LoadError onRetry={() => void loans.refetch()} />
       ) : loans.data.length ? (
         <div className="flex flex-col gap-2">

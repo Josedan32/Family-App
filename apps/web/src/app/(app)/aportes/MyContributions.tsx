@@ -13,6 +13,7 @@ import { LoadError } from "@/components/ui/LoadError";
 import { MoneyInput } from "@/components/ui/MoneyInput";
 import { Sheet } from "@/components/ui/Sheet";
 import { clientFetch } from "@/lib/api/client";
+import { formatDayMonthYear } from "@/lib/dates";
 import { pushToast } from "@/lib/toast";
 
 interface OwnContribution {
@@ -134,9 +135,9 @@ function ContributionRow({ contribution }: { contribution: OwnContribution }) {
   });
 
   return (
-    <div className="flex items-center gap-2 p-4">
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="text-xs tracking-wide text-text-muted">{contribution.paid_on}</span>
+    <div className="flex flex-wrap items-center gap-2 p-4">
+      <div className="flex min-w-24 flex-1 flex-col gap-0.5">
+        <span className="text-xs tracking-wide text-text-muted">{formatDayMonthYear(contribution.paid_on)}</span>
         {contribution.note ? (
           <span className="text-sm text-text-muted">{contribution.note}</span>
         ) : null}

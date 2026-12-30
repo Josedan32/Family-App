@@ -10,7 +10,7 @@ import { MoneyInput } from "@/components/ui/MoneyInput";
 import { Segmented } from "@/components/ui/Segmented";
 import { ApiError } from "@/lib/api/errors";
 import { clientFetch } from "@/lib/api/client";
-import { todayLocal } from "@/lib/dates";
+import { formatDayMonthYear, todayLocal } from "@/lib/dates";
 import { pushToast } from "@/lib/toast";
 
 import type { Debt } from "./DebtCard";
@@ -94,32 +94,32 @@ export function DebtDetail({ debt, onDeleted }: { debt: Debt; onDeleted: () => v
   return (
     <div className="hub-card flex flex-col gap-4 p-4">
       <div className="flex flex-col gap-1 text-sm">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-x-2">
           <span className="text-text-muted">Deuda original</span>
           <MoneyDisplay amountMinor={debt.principal_minor} currency={debt.currency} />
         </div>
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-x-2">
           <span className="text-text-muted">Saldo pendiente</span>
           <MoneyDisplay amountMinor={debt.outstanding_minor} currency={debt.currency} kind="debt" />
         </div>
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-x-2">
           <span className="text-text-muted">Total abonado</span>
           <MoneyDisplay amountMinor={debt.paid_total_minor} currency={debt.currency} />
         </div>
         {debt.annual_interest_rate !== null ? (
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-x-2">
             <span className="text-text-muted">Tasa de interés anual</span>
             <span>{debt.annual_interest_rate}%</span>
           </div>
         ) : null}
         {debt.minimum_payment_minor ? (
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-x-2">
             <span className="text-text-muted">Pago mínimo mensual</span>
             <MoneyDisplay amountMinor={debt.minimum_payment_minor} currency={debt.currency} />
           </div>
         ) : null}
         {debt.due_day ? (
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-x-2">
             <span className="text-text-muted">Día de pago</span>
             <span>{debt.due_day}</span>
           </div>
@@ -135,9 +135,9 @@ export function DebtDetail({ debt, onDeleted }: { debt: Debt; onDeleted: () => v
         ) : detail.data.payments.length ? (
           <ul className="flex flex-col gap-2">
             {detail.data.payments.map((payment) => (
-              <li key={payment.id} className="flex items-center justify-between text-sm">
+              <li key={payment.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
                 <span className="text-text-muted">
-                  {payment.paid_on} · {PAYMENT_METHOD_LABEL[payment.payment_method]}
+                  {formatDayMonthYear(payment.paid_on)} · {PAYMENT_METHOD_LABEL[payment.payment_method]}
                   {payment.note ? ` · ${payment.note}` : ""}
                 </span>
                 <MoneyDisplay amountMinor={payment.amount_minor} currency={debt.currency} />

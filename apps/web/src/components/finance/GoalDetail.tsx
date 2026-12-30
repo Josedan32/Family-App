@@ -9,7 +9,7 @@ import { LoadError } from "@/components/ui/LoadError";
 import { MoneyInput } from "@/components/ui/MoneyInput";
 import { Segmented } from "@/components/ui/Segmented";
 import { clientFetch } from "@/lib/api/client";
-import { todayLocal } from "@/lib/dates";
+import { formatDayMonthYear, todayLocal } from "@/lib/dates";
 import { pushToast } from "@/lib/toast";
 
 import { MoneyDisplay } from "./MoneyDisplay";
@@ -47,7 +47,7 @@ function ActivityList({ goalId }: { goalId: string }) {
         <li key={entry.id} className="flex items-center justify-between gap-2 text-sm">
           <div className="flex flex-col">
             <span>{entry.kind === "deposit" ? "Abono" : "Retiro"}</span>
-            <span className="text-xs text-text-muted">{entry.occurred_on}</span>
+            <span className="text-xs text-text-muted">{formatDayMonthYear(entry.occurred_on)}</span>
             {entry.note ? <span className="text-xs text-text-muted">{entry.note}</span> : null}
           </div>
           <MoneyDisplay

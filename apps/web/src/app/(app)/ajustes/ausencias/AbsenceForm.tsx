@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/Card";
 import { ConfirmButton } from "@/components/ui/ConfirmButton";
 import { Input } from "@/components/ui/Input";
 import { clientFetch } from "@/lib/api/client";
+import { formatDayMonthYear } from "@/lib/dates";
 import { pushToast } from "@/lib/toast";
 
 export interface Absence {
@@ -59,23 +60,25 @@ export function AbsenceForm({ initial }: { initial: Absence[] }) {
       {absences.length ? (
         <ul className="flex flex-col gap-2">
           {absences.map((absence) => (
-            <Card key={absence.id} className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-col">
-                <span className="text-sm font-semibold">
-                  {absence.starts_on} – {absence.ends_on}
-                </span>
-                {absence.reason ? (
-                  <span className="text-xs text-text-muted">{absence.reason}</span>
-                ) : null}
-              </div>
-              <ConfirmButton
-                label="Quitar"
-                question="¿Quitar esta ausencia?"
-                confirmLabel="Sí, quitar"
-                pending={remove.isPending}
-                onConfirm={() => remove.mutate(absence.id)}
-              />
-            </Card>
+            <li key={absence.id}>
+              <Card className="flex flex-wrap items-center justify-between gap-2">  
+                <div className="flex flex-col">
+                  <span className="text-sm font-semibold">
+                    {formatDayMonthYear(absence.starts_on)} – {formatDayMonthYear(absence.ends_on)}
+                  </span>
+                  {absence.reason ? (
+                    <span className="text-xs text-text-muted">{absence.reason}</span>
+                  ) : null}
+                </div>
+                <ConfirmButton
+                  label="Quitar"
+                  question="¿Quitar esta ausencia?"
+                  confirmLabel="Sí, quitar"
+                  pending={remove.isPending}
+                  onConfirm={() => remove.mutate(absence.id)}
+                />
+              </Card>
+            </li>
           ))}
         </ul>
       ) : null}
