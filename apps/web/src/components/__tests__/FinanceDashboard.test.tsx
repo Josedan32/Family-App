@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { VIEW_MODE_STORAGE_KEY } from "@/lib/viewMode";
 import { financeOverview } from "@/test/financeOverview";
 
 let search = "";
@@ -11,9 +12,11 @@ vi.mock("next/navigation", () => ({
 }));
 
 import { FinanceDashboard } from "../personalFinance/FinanceDashboard";
+import type { FinanceOverview } from "../personalFinance/useFinanceOverview";
 
 let requests: string[];
 let overviewFails: boolean;
+let overview: FinanceOverview;
 
 function show({ wide }: { wide: boolean }) {
   vi.stubGlobal("matchMedia", (query: string) => ({
@@ -34,6 +37,7 @@ beforeEach(() => {
   search = "";
   requests = [];
   overviewFails = false;
+  overview = financeOverview();
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string, init?: RequestInit) => {
@@ -43,7 +47,7 @@ beforeEach(() => {
         ok: status < 400, status, json: async () => body,
       });
       if (path.includes("finance-overview")) {
-        return overviewFails ? reply(500, null) : reply(200, financeOverview());
+        return overviewFails ? reply(500, null) : reply(200, overview);
       }
       if (path.startsWith("/categories")) {
         return reply(200, [
@@ -55,7 +59,10 @@ beforeEach(() => {
     }),
   );
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  window.localStorage.clear();
+});
 
 const reads = () => requests.filter((r) => /period=/.test(r)).sort();
 
@@ -98,6 +105,28 @@ describe("FinanceDashboard", () => {
     expect((await screen.findAllByRole("button", { name: "Reintentar" })).length).toBeGreaterThan(0);
     expect(screen.getByText("Aún no hay movimientos este mes.")).toBeInTheDocument();
     expect(screen.getByRole("form", { name: "Registrar movimiento" })).toBeInTheDocument();
+  });
+
+  it.each([
+    ["cards", "xl:col-span-1"],
+    ["table", "xl:col-span-2"],
+  ])("gives the movements the room their view needs (%s)", async (mode, span) => {
+    window.localStorage.setItem(VIEW_MODE_STORAGE_KEY, mode);
+    show({ wide: true });
+    const panel = await screen.findByRole("region", { name: "Movimientos" });
+    expect(panel.parentElement).toHaveClass(span);
+  });
+
+  it.each([
+    ["healthy", "Saludable"],
+    ["tight", "Ajustado"],
+    ["overspent", "En descubierto"],
+  ] as const)("says how the month is going (%s)", async (status, label) => {
+    overview = financeOverview();
+    overview.summary.status = status;
+    show({ wide: true });
+    const left = screen.getByRole("group", { name: "Te queda" });
+    expect(await within(left).findByText(label)).toBeInTheDocument();
   });
 
   it("mounts a single quick entry on a wide screen", () => {

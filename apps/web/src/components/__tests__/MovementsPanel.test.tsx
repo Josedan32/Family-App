@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const push = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 
+import { VIEW_MODE_STORAGE_KEY } from "@/lib/viewMode";
+
 import type { Transaction } from "../finance/TransactionRow";
 import { MovementsPanel } from "../personalFinance/MovementsPanel";
 
@@ -23,6 +25,7 @@ const MIXED = [
 
 let items: Transaction[];
 let broken: boolean;
+let laterPagesBroken: boolean;
 let requests: string[];
 
 function show(props: Partial<React.ComponentProps<typeof MovementsPanel>> = {}) {
@@ -38,6 +41,14 @@ const titles = () =>
   within(screen.getByRole("list", { name: "Movimientos" }))
     .getAllByRole("button")
     .map((b) => b.textContent);
+const search = (value: string) =>
+  fireEvent.change(screen.getByRole("searchbox"), { target: { value } });
+const choose = (...names: string[]) => {
+  fireEvent.click(screen.getByRole("button", { name: /^Filtros/ }));
+  const sheet = screen.getByRole("dialog", { name: "Filtros" });
+  for (const name of names) fireEvent.click(within(sheet).getByRole("button", { name }));
+  fireEvent.click(within(sheet).getByRole("button", { name: /^Ver \d+ resultados?$/ }));
+};
 const open = async (name: RegExp) => {
   fireEvent.click(await screen.findByRole("button", { name }));
   return screen.findByRole("dialog");
@@ -47,6 +58,7 @@ beforeEach(() => {
   push.mockClear();
   items = MIXED;
   broken = false;
+  laterPagesBroken = false;
   requests = [];
   vi.stubGlobal(
     "fetch",
@@ -62,13 +74,24 @@ beforeEach(() => {
         return reply(204, null);
       }
       if (path.startsWith("/categories")) return reply(200, []);
-      if (path.includes("?period=")) return reply(200, { items, next_cursor: null });
+      if (path.includes("?period=")) {
+        const from = Number(new URLSearchParams(path.split("?")[1]).get("cursor") ?? 0);
+        if (from && laterPagesBroken) return reply(500, null);
+        const next = from + 200;
+        return reply(200, {
+          items: items.slice(from, next),
+          next_cursor: next < items.length ? String(next) : null,
+        });
+      }
       const found = items.find((m) => path.endsWith(m.id));
       return found ? reply(200, found) : reply(404, null);
     }),
   );
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  window.localStorage.clear();
+});
 
 describe("MovementsPanel", () => {
   it("asks for the whole month", async () => {
@@ -77,7 +100,7 @@ describe("MovementsPanel", () => {
     expect(requests).toEqual(["GET /me/transactions?period=2026-09&limit=200"]);
   });
 
-  it("filters by kind and by category", async () => {
+  it("filters by kind", async () => {
     show();
     await screen.findByText("Mercado");
     expect(titles()).toHaveLength(3);
@@ -88,12 +111,87 @@ describe("MovementsPanel", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Gastos" }));
     expect(titles()).toHaveLength(2);
 
-    fireEvent.change(screen.getByLabelText("Filtrar por categoría"), { target: { value: "c2" } });
-    expect(titles()).toEqual([expect.stringContaining("Bus")]);
+  });
 
-    // Transporte has no income: the filter must not leave an empty list behind.
+  it("finds by name, note or category, whatever the accents", async () => {
+    items = [
+      movement({ id: "a", name: "Café" }),
+      movement({ id: "b", name: "Bus", note: "Ida al médico" }),
+      movement({ id: "c", name: "Uno", categories: [{ id: "c9", name: "Educación" }] }),
+    ];
+    show();
+    await screen.findByText("Café");
+
+    for (const [text, found] of [["cafe", "Café"], ["MEDICO", "Bus"], ["educacion", "Uno"]]) {
+      search(text);
+      expect(titles()).toEqual([expect.stringContaining(found)]);
+      expect(screen.getByText("1 de 3 movimientos")).toBeInTheDocument();
+    }
+  });
+
+  it("combines several methods with a category", async () => {
+    items = [
+      movement({ id: "a", name: "A", payment_method: "cash" }),
+      movement({ id: "b", name: "B", payment_method: "nequi" }),
+      movement({ id: "c", name: "C", payment_method: "bancolombia" }),
+      movement({
+        id: "d", name: "D", payment_method: "nequi", categories: [{ id: "c2", name: "Bus" }],
+      }),
+    ];
+    show();
+    await screen.findByText("A");
+
+    choose("Comida", "Efectivo", "Nequi");
+
+    expect(titles()).toEqual([expect.stringContaining("A"), expect.stringContaining("B")]);
+    expect(screen.getByText("2 de 4 movimientos")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Quitar filtro Comida" }));
+    expect(titles()).toHaveLength(3);
+  });
+
+  it("offers only what the month and the kind have", async () => {
+    show();
+    await screen.findByText("Mercado");
     fireEvent.click(screen.getByRole("radio", { name: "Ingresos" }));
+    fireEvent.click(screen.getByRole("button", { name: "Filtros" }));
+    const sheet = within(screen.getByRole("dialog", { name: "Filtros" }));
+    expect(sheet.getByRole("button", { name: "Salario" })).toBeInTheDocument();
+    expect(sheet.queryByRole("button", { name: "Comida" })).toBeNull();
+    expect(sheet.queryByRole("button", { name: "Nequi" })).toBeNull();
+  });
+
+  it("ignores a filter that the kind on screen does not have", async () => {
+    items = [...MIXED, movement({ id: "t4", name: "Taxi", payment_method: "nequi" })];
+    show();
+    await screen.findByText("Mercado");
+    choose("Transporte", "Nequi");
+    expect(screen.getByText("Nada con estos filtros.")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("radio", { name: "Ingresos" }));
+
     expect(titles()).toEqual([expect.stringContaining("Nómina")]);
+    expect(screen.queryByRole("button", { name: /Quitar filtro/ })).toBeNull();
+    expect(screen.getByRole("button", { name: "Filtros" })).toBeInTheDocument();
+  });
+
+  it("clears the filters when nothing matches", async () => {
+    show();
+    await screen.findByText("Mercado");
+    search("zzz");
+    expect(screen.getByText("0 de 3 movimientos")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Limpiar filtros" }));
+    expect(titles()).toHaveLength(3);
+    expect(screen.getByRole("searchbox")).toHaveValue("");
+  });
+
+  it("does not blame the filters when the kind has nothing", async () => {
+    items = [movement({})];
+    show();
+    await screen.findByText("Mercado");
+    fireEvent.click(screen.getByRole("radio", { name: "Ingresos" }));
+    expect(screen.getByText("No hay ingresos este mes.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Limpiar filtros" })).toBeNull();
   });
 
   it("opens a movement in a dialog", async () => {
@@ -132,18 +230,55 @@ describe("MovementsPanel", () => {
     expect(within(dialog).queryByRole("button", { name: "Eliminar" })).toBeNull();
   });
 
-  it("links to the full list when the month may not fit", async () => {
-    items = Array.from({ length: 200 }, (_, i) => movement({ id: `t${i}`, name: `M${i}` }));
+  it("brings a month of several pages whole", async () => {
+    items = Array.from({ length: 450 }, (_, i) => movement({ id: `t${i}`, name: `M${i}.` }));
     show();
-    expect(await screen.findByRole("link", { name: /Ver todos/ })).toHaveAttribute(
-      "href", "/finanzas?tab=expense&mes=2026-09",
-    );
+    await screen.findByText("M0.");
+    expect(requests).toEqual([
+      "GET /me/transactions?period=2026-09&limit=200",
+      "GET /me/transactions?period=2026-09&limit=200&cursor=200",
+      "GET /me/transactions?period=2026-09&limit=200&cursor=400",
+    ]);
+    expect(titles()).toHaveLength(450);
+
+    search("M449.");
+    expect(titles()).toEqual([expect.stringContaining("M449.")]);
+    expect(screen.queryByRole("link", { name: /Ver todos/ })).toBeNull();
   });
 
-  it("does not link anywhere when everything is here", async () => {
+  it("shows an error, never part of the month, when a page fails", async () => {
+    items = Array.from({ length: 201 }, (_, i) => movement({ id: `t${i}`, name: `M${i}.` }));
+    laterPagesBroken = true;
     show();
-    await screen.findByText("Mercado");
-    expect(screen.queryByRole("link", { name: /Ver todos/ })).toBeNull();
+    const retry = await screen.findByRole("button", { name: "Reintentar" });
+    expect(screen.queryByText("M0.")).toBeNull();
+
+    laterPagesBroken = false;
+    fireEvent.click(retry);
+    await screen.findByText("M0.");
+    expect(titles()).toHaveLength(201);
+  });
+
+  it("opens the same dialog from a row in table mode", async () => {
+    window.localStorage.setItem(VIEW_MODE_STORAGE_KEY, "table");
+    show();
+    const table = await screen.findByRole("table", { name: "Movimientos" });
+    expect(within(table).getAllByRole("row")).toHaveLength(4);
+    expect(within(table).queryByRole("link")).toBeNull();
+
+    const dialog = await open(/Mercado/);
+    expect(await within(dialog).findByText("4 sep 2026")).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Editar" })).toBeInTheDocument();
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("does not open an unsaved movement in table mode", async () => {
+    window.localStorage.setItem(VIEW_MODE_STORAGE_KEY, "table");
+    items = [movement({ id: "unsaved-1", name: "Recién" })];
+    show();
+    fireEvent.click(await screen.findByText("Recién"));
+    expect(screen.queryByRole("button", { name: "Recién" })).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("invites to record the first movement of an empty month", async () => {

@@ -3688,6 +3688,7 @@ export interface operations {
                 period?: string | null;
                 category_id?: string | null;
                 limit?: number;
+                cursor?: string | null;
             };
             header?: {
                 authorization?: string | null;

@@ -1,17 +1,33 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 
 import { MoneyDisplay } from "@/components/finance/MoneyDisplay";
+import { methodLabel, TransactionsTable } from "@/components/finance/tables";
 import { transactionTitle, type Transaction } from "@/components/finance/TransactionRow";
 import { derivedSource } from "@/components/finance/transactionSource";
+import { Button } from "@/components/ui/Button";
+import {
+  ActiveFilters,
+  FilterButton,
+  FilterChip,
+  FilterSection,
+  SearchField,
+} from "@/components/ui/filters";
 import { Segmented } from "@/components/ui/Segmented";
+import { Sheet } from "@/components/ui/Sheet";
 import { formatDayMonth } from "@/lib/dates";
+import {
+  filterTransactions,
+  hiddenFilterCount,
+  NO_TRANSACTION_FILTERS,
+  type TransactionFilters,
+} from "@/lib/financeFilters";
+import { useViewMode } from "@/lib/viewMode";
 
 import { MovementSheet } from "./MovementSheet";
 import { Panel } from "./Panel";
-import { isUnsaved, MOVEMENTS_LIMIT, useMovements } from "./useMovements";
+import { isUnsaved, useMovements } from "./useMovements";
 
 const KINDS = [
   { value: "all", label: "Todos" },
@@ -19,6 +35,16 @@ const KINDS = [
   { value: "income", label: "Ingresos" },
 ] as const;
 type KindFilter = (typeof KINDS)[number]["value"];
+
+const NONE_OF_KIND: Record<KindFilter, string> = {
+  all: "No hay movimientos este mes.",
+  expense: "No hay gastos este mes.",
+  income: "No hay ingresos este mes.",
+};
+
+function toggle(list: string[], value: string): string[] {
+  return list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
+}
 
 function MovementRow({ movement, onOpen }: { movement: Transaction; onOpen: () => void }) {
   const title = transactionTitle(movement);
@@ -62,8 +88,10 @@ export function MovementsPanel({
   className?: string;
 }) {
   const query = useMovements(month);
+  const asTable = useViewMode() === "table";
   const [kind, setKind] = useState<KindFilter>("all");
-  const [chosenCategory, setChosenCategory] = useState("");
+  const [chosen, setChosen] = useState<TransactionFilters>(NO_TRANSACTION_FILTERS);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
 
   const items = query.data?.items ?? [];
@@ -71,11 +99,35 @@ export function MovementsPanel({
   const categories = [
     ...new Map(ofKind.flatMap((m) => m.categories).map((c) => [c.id, c.name])),
   ].sort(([, a], [, b]) => a.localeCompare(b, "es"));
-  // Another month or kind may not have the chosen category: then it is no filter.
-  const category = categories.some(([id]) => id === chosenCategory) ? chosenCategory : "";
-  const visible = ofKind.filter(
-    (m) => !category || m.categories.some((c) => c.id === category),
-  );
+  const methods = [...new Set(ofKind.map((m) => m.payment_method))];
+  // Another month or kind may not have what was chosen: then it is no filter.
+  const filters: TransactionFilters = {
+    query: chosen.query,
+    categoryIds: chosen.categoryIds.filter((id) => categories.some(([known]) => known === id)),
+    methods: chosen.methods.filter((method) => methods.includes(method)),
+  };
+  const visible = filterTransactions(ofKind, filters);
+  const hidden = hiddenFilterCount(filters);
+  const filtering = filters.query.trim() !== "" || hidden > 0;
+
+  const clear = () => setChosen(NO_TRANSACTION_FILTERS);
+  const toggleCategory = (id: string) =>
+    setChosen({ ...chosen, categoryIds: toggle(chosen.categoryIds, id) });
+  const toggleMethod = (method: string) =>
+    setChosen({ ...chosen, methods: toggle(chosen.methods, method) });
+  const activeFilters = [
+    ...categories
+      .filter(([id]) => filters.categoryIds.includes(id))
+      .map(([id, label]) => ({ key: `c-${id}`, label, onRemove: () => toggleCategory(id) })),
+    ...filters.methods.map((method) => ({
+      key: `m-${method}`,
+      label: methodLabel(method),
+      onRemove: () => toggleMethod(method),
+    })),
+  ];
+  // Replays the entrance when the list changes for another, not at every letter.
+  const listKey = [kind, ...filters.categoryIds, ...filters.methods].join();
+  const scroller = "hub-enter-fast min-h-0 flex-1 overflow-y-auto overscroll-contain";
 
   return (
     <>
@@ -86,16 +138,6 @@ export function MovementsPanel({
         onRetry={() => void query.refetch()}
         minHeight="18rem"
         className={className}
-        action={
-          items.length >= MOVEMENTS_LIMIT ? (
-            <Link
-              href={`/finanzas?tab=expense&mes=${month}`}
-              className="hub-press flex min-h-[36px] items-center text-[0.8125rem] font-semibold text-brand"
-            >
-              Ver todos
-            </Link>
-          ) : null
-        }
       >
         {items.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-2 text-center">
@@ -111,27 +153,45 @@ export function MovementsPanel({
         ) : (
           <>
             <Segmented label="Tipo" options={KINDS} value={kind} onChange={setKind} />
-            <select
-              aria-label="Filtrar por categoría"
-              value={category}
-              onChange={(event) => setChosenCategory(event.target.value)}
-              className="min-h-[44px] flex-none border px-3 text-base md:text-sm"
-            >
-              <option value="">Todas las categorías</option>
-              {categories.map(([id, name]) => (
-                <option key={id} value={id}>
-                  {name}
-                </option>
-              ))}
-            </select>
+            <div className="flex flex-none items-center gap-2">
+              <SearchField
+                value={chosen.query}
+                onChange={(text) => setChosen({ ...chosen, query: text })}
+                placeholder="Buscar"
+              />
+              <FilterButton count={hidden} onClick={() => setFiltersOpen(true)} />
+            </div>
+            <ActiveFilters items={activeFilters} onClear={clear} />
+            {filtering ? (
+              <p className="text-xs text-text-muted" aria-live="polite">
+                {visible.length} de {ofKind.length} movimientos
+              </p>
+            ) : null}
             {visible.length === 0 ? (
-              <p className="py-8 text-center text-sm text-text-muted">Nada con este filtro.</p>
+              <div className="flex flex-col items-center gap-2 py-8 text-center">
+                <p className="text-sm text-text-muted">
+                  {filtering ? "Nada con estos filtros." : NONE_OF_KIND[kind]}
+                </p>
+                {filtering ? (
+                  <button
+                    type="button"
+                    onClick={clear}
+                    className="hub-press min-h-[44px] rounded-full bg-brand-tint px-4 text-sm font-semibold text-brand"
+                  >
+                    Limpiar filtros
+                  </button>
+                ) : null}
+              </div>
+            ) : asTable ? (
+              <div key={listKey} className={scroller}>
+                <TransactionsTable
+                  kind={kind}
+                  transactions={visible}
+                  rowAction={(m) => (isUnsaved(m) ? undefined : () => setOpenId(m.id))}
+                />
+              </div>
             ) : (
-              <ul
-                key={`${kind}-${category}`}
-                aria-label="Movimientos"
-                className="hub-enter-fast -mx-2 min-h-0 flex-1 overflow-y-auto overscroll-contain"
-              >
+              <ul key={listKey} aria-label="Movimientos" className={`-mx-2 ${scroller}`}>
                 {visible.map((movement) => (
                   <MovementRow
                     key={movement.id}
@@ -144,6 +204,43 @@ export function MovementsPanel({
           </>
         )}
       </Panel>
+      <Sheet animated open={filtersOpen} onClose={() => setFiltersOpen(false)} title="Filtros">
+        <div className="flex flex-col gap-6 pb-2">
+          <FilterSection title="Categoría">
+            {categories.map(([id, name]) => (
+              <FilterChip
+                key={id}
+                selected={filters.categoryIds.includes(id)}
+                onClick={() => toggleCategory(id)}
+              >
+                {name}
+              </FilterChip>
+            ))}
+          </FilterSection>
+          <FilterSection title="Método de pago">
+            {methods.map((method) => (
+              <FilterChip
+                key={method}
+                selected={filters.methods.includes(method)}
+                onClick={() => toggleMethod(method)}
+              >
+                {methodLabel(method)}
+              </FilterChip>
+            ))}
+          </FilterSection>
+          <div className="grid grid-cols-2 gap-2">
+            <Button
+              variant="secondary"
+              onClick={() => setChosen({ ...chosen, categoryIds: [], methods: [] })}
+            >
+              Limpiar
+            </Button>
+            <Button onClick={() => setFiltersOpen(false)}>
+              Ver {visible.length} {visible.length === 1 ? "resultado" : "resultados"}
+            </Button>
+          </div>
+        </div>
+      </Sheet>
       <MovementSheet id={openId} onClose={() => setOpenId(null)} />
     </>
   );

@@ -5,8 +5,8 @@ import { clientFetch } from "@/lib/api/client";
 
 import { PERSONAL_FINANCE_KEY } from "./useFinanceOverview";
 
-/** The most the API returns for one month. */
-export const MOVEMENTS_LIMIT = 200;
+/** The most the API returns at once. */
+const PAGE_SIZE = 200;
 
 export interface MovementList {
   items: Transaction[];
@@ -17,11 +17,25 @@ export function movementsKey(month: string) {
   return [...PERSONAL_FINANCE_KEY, "movements", month] as const;
 }
 
+/** The whole month as one list. A page that fails fails the month: never part of it. */
+async function fetchMonth(month: string): Promise<MovementList> {
+  const items: Transaction[] = [];
+  let cursor: string | null = null;
+  do {
+    const after: string = cursor === null ? "" : `&cursor=${encodeURIComponent(cursor)}`;
+    const page: MovementList = await clientFetch<MovementList>(
+      `/me/transactions?period=${month}&limit=${PAGE_SIZE}${after}`,
+    );
+    items.push(...page.items);
+    cursor = page.next_cursor;
+  } while (cursor !== null);
+  return { items, next_cursor: null };
+}
+
 export function useMovements(month: string) {
   return useQuery({
     queryKey: movementsKey(month),
-    queryFn: () =>
-      clientFetch<MovementList>(`/me/transactions?period=${month}&limit=${MOVEMENTS_LIMIT}`),
+    queryFn: () => fetchMonth(month),
   });
 }
 
