@@ -14,6 +14,10 @@ RUN apt-get update \
 # Copy only what pip needs to resolve dependencies first, so a source-only
 # change does not invalidate the dependency layer.
 COPY pyproject.toml ./
+# RepDB's exercises stay out of the repository. Failing here stops the release.
+COPY scripts/fetch_repdb.py ./scripts/
+COPY src/family_api/data/repdb_links.json ./src/family_api/data/
+RUN python scripts/fetch_repdb.py
 COPY src/ ./src/
 RUN pip wheel --wheel-dir /wheels .
 
@@ -29,7 +33,8 @@ WORKDIR /app
 
 COPY --from=build /wheels /wheels
 RUN pip install --no-index --find-links=/wheels family-api \
-    && rm -rf /wheels
+    && rm -rf /wheels \
+    && python -c "from family_api.services.exercise_catalog import load_catalog; load_catalog()"
 
 # Alembic and the seed script are not part of the installed package.
 COPY alembic.ini ./

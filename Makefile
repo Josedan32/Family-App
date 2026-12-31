@@ -1,4 +1,4 @@
-.PHONY: db api-dev web-dev test migrate seed lint api-types
+.PHONY: db api-dev web-dev test migrate seed lint api-types repdb
 
 # Raw: docker compose up -d db
 db:
@@ -7,6 +7,12 @@ db:
 # Raw: cd apps/api && uvicorn family_api.main:app --reload --port 8001
 api-dev:
 	cd apps/api && uvicorn family_api.main:app --reload --port 8001
+
+# RepDB's exercises and drawings, which git ignores. Needed once per checkout.
+# Raw: cd apps/api && python scripts/fetch_repdb.py; cd apps/web && npm run repdb
+repdb:
+	cd apps/api && python scripts/fetch_repdb.py
+	cd apps/web && npm run repdb
 
 # Raw: cd apps/api && pytest -v
 test:

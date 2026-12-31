@@ -725,6 +725,9 @@ never when stored.
 
 The exercise catalog is **not** a table. It is a file of the API package
 (`family_api/data/exercises.json`), so a name is corrected without a migration.
+RepDB's exercises join it when the API starts, from a file that every build
+downloads and git ignores: see `family_api/data/README.md`. Their keys start with
+`repdb-`; ours never change, because saved routines point to them.
 
 ### `gym_settings`
 

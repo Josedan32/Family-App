@@ -195,7 +195,8 @@ weekdays go from 0 (Monday) to 6.
 
 | Method | Path | Notes |
 | ------ | ---- | ----- |
-| `GET` | `/me/hub/gym/exercises` | `{catalog, custom}`: the whole catalog, and the member's own active exercises. |
+| `GET` | `/me/hub/gym/exercises` | `{catalog, custom}`: the whole catalog, and the member's own active exercises. `drawing` names the picture files the web serves, or is `null`; `poses` is 2 with a start and a finish. |
+| `GET` | `/me/hub/gym/exercises/{key}/guide` | `{instructions, tips}` of a catalog exercise, in Spanish. `404` if it has none. |
 | `POST` | `/me/hub/gym/exercises` | Creates one of their own. |
 | `PATCH` | `/me/hub/gym/exercises/{id}` | Only the fields sent. `404` if archived. |
 | `DELETE` | `/me/hub/gym/exercises/{id}` | Archives it. The routines that use it keep it. |
