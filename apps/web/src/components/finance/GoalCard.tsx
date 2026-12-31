@@ -30,23 +30,6 @@ const PRIORITY_LABEL: Record<Goal["priority"], string> = {
   baja: "Baja",
 };
 
-/**
- * The stored `priority` is genuine user input (docs/glossary.md §2) and is
- * never overwritten here — only its DISPLAY drops to "Baja" once the goal
- * is done, because a finished goal competing for attention with active ones
- * would misrepresent reality (docs/prueba-end-to-end.md).
- */
-function displayPriority(goal: Goal): { label: string; className: string } {
-  if (goal.state === "completado") {
-    return { label: "Baja", className: "bg-surface text-success" };
-  }
-  // How much it matters is not how it is going: a late goal says so below.
-  return {
-    label: PRIORITY_LABEL[goal.priority],
-    className: `${goal.is_overdue ? "bg-surface" : "bg-surface-sunken"} text-text-muted`,
-  };
-}
-
 function cardTint(goal: Goal): string {
   if (goal.state === "usada") return "var(--surface-sunken)";
   if (goal.state === "completado") return "color-mix(in srgb, var(--success) 8%, var(--surface))";
@@ -96,7 +79,6 @@ export function GoalCard({
   // The API reports progress truthfully, including above 1 and, when more was
   // taken out than put in, below 0. The bar caps.
   const percent = Math.round(goal.progress * 100);
-  const priority = displayPriority(goal);
   // createElement, not <Icon />: the icon is picked from a list, not made here.
   const purpose = createElement(goalIcon(goal.name));
   return (
@@ -106,11 +88,18 @@ export function GoalCard({
           {purpose}
         </span>
         <Title className="min-w-[8rem] flex-1 font-bold [overflow-wrap:anywhere]">{goal.name}</Title>
-        {goal.state === "usada" ? null : (
-          <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${priority.className}`}>
-            Prioridad {priority.label}
+        {/* A finished goal, reached or used, no longer competes for attention.
+            In an open one, how much it matters is not how it is going: a late
+            goal says so below. */}
+        {goal.state === "en_progreso" ? (
+          <span
+            className={`rounded-full px-2 py-0.5 text-xs font-semibold text-text-muted ${
+              goal.is_overdue ? "bg-surface" : "bg-surface-sunken"
+            }`}
+          >
+            Prioridad {PRIORITY_LABEL[goal.priority]}
           </span>
-        )}
+        ) : null}
       </div>
       <div className="flex flex-wrap items-baseline gap-2">
         <MoneyDisplay

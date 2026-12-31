@@ -80,12 +80,9 @@ describe("labels on a tinted card sit on the surface", () => {
     is_overdue: false, state: "en_progreso", used_on: null,
   };
 
-  it.each([
-    [{ state: "completado" as const }, "text-success"],
-    [{ is_overdue: true }, "text-text-muted"],
-  ])("goal %o", (over, color) => {
-    render(<GoalCard goal={{ ...goal, ...over }} />);
-    expect(screen.getByText(/Prioridad/)).toHaveClass("bg-surface", color);
+  it("late goal", () => {
+    render(<GoalCard goal={{ ...goal, is_overdue: true }} />);
+    expect(screen.getByText(/Prioridad/)).toHaveClass("bg-surface", "text-text-muted");
   });
 
   it("paid debt", () => expect(standingLook("paid").pill).toBe("bg-surface text-success"));

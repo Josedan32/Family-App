@@ -39,10 +39,12 @@ export function InstallPrompt() {
 
   if (dismissed) return null;
 
+  // Below every panel, and while one is open not there at all: neither a tap
+  // nor the focus reaches it. Closing the panel brings it back.
   return (
     <aside
       aria-label="Instalar la aplicación"
-      className="fixed inset-x-2 bottom-[calc(9.5rem+env(safe-area-inset-bottom,0px))] z-20 flex items-center justify-between gap-2 rounded-xl border border-border bg-surface p-4 shadow-lg md:hidden"
+      className="fixed inset-x-2 bottom-[calc(9.5rem+env(safe-area-inset-bottom,0px))] z-[5] flex items-center justify-between gap-2 rounded-xl border border-border bg-surface p-4 shadow-lg md:hidden [body:has([aria-modal=true])_&]:invisible"
     >
       <p className="text-sm">Añade Orbit a tu pantalla de inicio.</p>
       <button

@@ -15,6 +15,12 @@ export function isDataUrlTooLarge(dataUrl: string): boolean {
   return dataUrl.length > MAX_AVATAR_DATA_URL_LENGTH;
 }
 
+/** What the API takes as a photo (apps/api/src/family_api/photos.py). Anything
+ * else was stored before that rule, and could send the browser elsewhere. */
+export function isAllowedPhoto(value: string): boolean {
+  return /^data:image\/(jpeg|png|webp);base64,/.test(value);
+}
+
 /** Pure: the centered source rectangle for a square crop of an image. */
 export function squareCropRect(
   width: number,

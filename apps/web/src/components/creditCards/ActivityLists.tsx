@@ -93,8 +93,13 @@ function EntryRow({
 
 function useExpenseCategoryNames(): Map<string, string> {
   const categories = useQuery({
-    queryKey: ["categories", "expense"],
-    queryFn: () => clientFetch<{ id: string; name: string }[]>("/categories?kind=expense"),
+    // Its own key: the forms share ["categories", "expense"], and an archived
+    // one must not be offered there.
+    queryKey: ["categories", "expense", "with-archived"],
+    queryFn: () =>
+      clientFetch<{ id: string; name: string }[]>(
+        "/categories?kind=expense&include_archived=true",
+      ),
   });
   return new Map((categories.data ?? []).map((category) => [category.id, category.name]));
 }
