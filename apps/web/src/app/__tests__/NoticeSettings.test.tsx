@@ -36,10 +36,10 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("notice settings", () => {
-  it("sits with the other preferences, in the third section", async () => {
+  it("sits with the other preferences, in the last section", async () => {
     await show(false);
     expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual([
-      "Perfil", "Privacidad", "Preferencias",
+      "Perfil", "Módulos", "Privacidad", "Preferencias",
     ]);
     expect(screen.getByRole("tab", { selected: true })).toHaveTextContent("Preferencias");
   });

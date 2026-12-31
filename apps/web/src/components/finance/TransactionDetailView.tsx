@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { useModuleOff } from "@/components/layout/ModulesProvider";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { IconChevronRight } from "@/components/ui/Icons";
@@ -52,6 +53,7 @@ export function TransactionDetailView({
 }) {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const moduleOff = useModuleOff();
   const [editing, setEditing] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
 
@@ -94,6 +96,7 @@ export function TransactionDetailView({
 
   const transaction = query.data;
   const derived = derivedSource(transaction.source);
+  const sourceOff = moduleOff(derived?.module ?? null);
   const isIncome = transaction.kind === "income";
 
   const form = (
@@ -180,13 +183,15 @@ export function TransactionDetailView({
           {derived ? (
             <Card className="flex flex-col gap-4">
               <p className="text-sm text-text-muted">{derived.explanation}</p>
-              <Link
-                href={derived.href}
-                className="flex min-h-11 items-center gap-1 text-sm font-semibold text-brand"
-              >
-                {derived.linkLabel}
-                <IconChevronRight />
-              </Link>
+              {sourceOff ? null : (
+                <Link
+                  href={derived.href}
+                  className="flex min-h-11 items-center gap-1 text-sm font-semibold text-brand"
+                >
+                  {derived.linkLabel}
+                  <IconChevronRight />
+                </Link>
+              )}
             </Card>
           ) : confirmingDelete ? (
             <Card className="flex flex-col gap-4">

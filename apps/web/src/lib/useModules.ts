@@ -1,3 +1,5 @@
+import { useModuleOff } from "@/components/layout/ModulesProvider";
+
 import { modulesOf, type Module, type Space } from "./modules";
 
 /**
@@ -5,5 +7,6 @@ import { modulesOf, type Module, type Space } from "./modules";
  * else, so hiding a module takes a filter in this one place.
  */
 export function useModules(space: Space): readonly Module[] {
-  return modulesOf(space);
+  const off = useModuleOff();
+  return modulesOf(space).filter(({ id }) => !off(id));
 }
