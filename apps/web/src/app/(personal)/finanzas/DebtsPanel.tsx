@@ -104,38 +104,44 @@ export function DebtsPanel({ onCreate }: { onCreate: () => void }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <OtherDebts />
+      <div className="flex flex-col gap-4 xl:flex-row xl:items-center">
+        <div className="xl:order-last xl:w-48 xl:flex-none">
+          <OtherDebts />
+        </div>
 
-      <ChipChoice
-        label="Estado de la deuda"
-        value={filters.status}
-        onChange={(status) => setFilters({ ...filters, status })}
-        options={[
-          { value: "all", label: "Todas", count: counts.all },
-          { value: "active", label: "Activas", count: counts.active },
-          { value: "overdue", label: "En mora", count: counts.overdue },
-          { value: "paid", label: "Pagadas", count: counts.paid },
-        ]}
-      />
+        <div className="min-w-0 xl:flex-1">
+          <ChipChoice
+            label="Estado de la deuda"
+            value={filters.status}
+            onChange={(status) => setFilters({ ...filters, status })}
+            options={[
+              { value: "all", label: "Todas", count: counts.all },
+              { value: "active", label: "Activas", count: counts.active },
+              { value: "overdue", label: "En mora", count: counts.overdue },
+              { value: "paid", label: "Pagadas", count: counts.paid },
+            ]}
+          />
+        </div>
 
-      <div className="flex items-center gap-2">
-        <label className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-xl border border-border bg-surface px-3 text-sm">
-          <span className="whitespace-nowrap text-text-muted">Ordenar por</span>
-          <select
-            value={filters.sort}
-            onChange={(event) => setFilters({ ...filters, sort: event.target.value as DebtSort })}
-            className="field-bare min-h-11 min-w-0 flex-1 bg-transparent font-semibold outline-none"
-          >
-            {Object.entries(SORT_LABEL).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
-        {creditors.length > 1 ? (
-          <FilterButton count={filters.creditors.length} onClick={() => setSheetOpen(true)} />
-        ) : null}
+        <div className="flex items-center gap-2 xl:flex-none">
+          <label className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-xl border border-border bg-surface px-3 text-sm">
+            <span className="whitespace-nowrap text-text-muted">Ordenar por</span>
+            <select
+              value={filters.sort}
+              onChange={(event) => setFilters({ ...filters, sort: event.target.value as DebtSort })}
+              className="field-bare min-h-11 min-w-0 flex-1 bg-transparent font-semibold outline-none"
+            >
+              {Object.entries(SORT_LABEL).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+          {creditors.length > 1 ? (
+            <FilterButton count={filters.creditors.length} onClick={() => setSheetOpen(true)} />
+          ) : null}
+        </div>
       </div>
 
       <ActiveFilters
@@ -156,7 +162,7 @@ export function DebtsPanel({ onCreate }: { onCreate: () => void }) {
       ) : asTable ? (
         <DebtsTable debts={visible} />
       ) : (
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {visible.map((debt) => (
             <Link key={debt.id} href={`/finanzas/deudas/${debt.id}`} className="block">
               <DebtCard debt={debt} />
