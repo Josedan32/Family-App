@@ -1,5 +1,6 @@
 import { pageFetch } from "@/lib/api/server";
 
+import { CategoriesRow } from "./CategoriesRow";
 import { ProfileForm } from "./ProfileForm";
 import { SettingsTabs } from "../SettingsTabs";
 
@@ -19,6 +20,7 @@ export default async function ProfilePage() {
     <div className="flex flex-col gap-4">
       <h1 className="text-[1.75rem] font-bold">Ajustes</h1>
       <SettingsTabs />
+      <CategoriesRow />
       <h2 className="text-lg font-semibold">Perfil</h2>
       <div className="flex flex-col gap-1">
         <span className="text-sm font-medium text-text-muted">Correo de la cuenta</span>
