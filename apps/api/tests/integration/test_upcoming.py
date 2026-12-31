@@ -1,4 +1,4 @@
-"""What a member has to pay soon: debts, cards and recurring expenses.
+"""What a member has to pay soon: debts, cards and recurring rules.
 
 Today is frozen on 20 March 2030 so every date below is fixed.
 """
@@ -22,7 +22,8 @@ TODAY = date(2030, 3, 20)
 
 @pytest.fixture(autouse=True)
 def _frozen_today(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr("family_api.routers.personal_hub.today_in", lambda _: TODAY)
+    for module in ("routers.personal_hub", "services.recurring_start"):
+        monkeypatch.setattr(f"family_api.{module}.today_in", lambda _: TODAY)
 
 
 async def _items(client: AsyncClient, headers: dict) -> list[dict[str, Any]]:
@@ -193,23 +194,29 @@ async def test_a_monthly_expense_is_expected_a_month_later(
     assert item["category"]["name"] == "Entretenimiento"
 
 
+async def _rules(client: AsyncClient, headers: dict) -> list[dict[str, Any]]:
+    return (await client.get("/api/v1/me/recurring-rules", headers=headers)).json()
+
+
+async def _rule_id(client: AsyncClient, headers: dict) -> str:
+    (rule,) = await _rules(client, headers)
+    return rule["id"]
+
+
 @pytest.mark.asyncio
-async def test_only_the_latest_of_a_series_counts(
+async def test_a_recurring_expense_points_at_its_rule(
     client: AsyncClient, db_session: AsyncSession
 ) -> None:
     headers = await _open_hub(client, db_session)
-    await _expense(client, headers, 30_000, "2030-02-18", name="Netflix")
-    latest = await _expense(client, headers, 33_000, "2030-03-18", name="netflix ")
+    await _expense(client, headers, 30_000, "2030-02-28", name="Netflix")
 
     (item,) = await _items(client, headers)
 
-    assert (item["source_id"], item["due_on"], item["amount_minor"]) == (
-        latest, "2030-04-18", 33_000,
-    )
+    assert item["source_id"] == await _rule_id(client, headers)
 
 
 @pytest.mark.asyncio
-async def test_a_biweekly_expense_is_expected_two_weeks_later(
+async def test_a_biweekly_rule_repeats_on_its_two_days(
     client: AsyncClient, db_session: AsyncSession
 ) -> None:
     headers = await _open_hub(client, db_session)
@@ -217,18 +224,77 @@ async def test_a_biweekly_expense_is_expected_two_weeks_later(
 
     (item,) = await _items(client, headers)
 
-    assert (item["name"], item["due_on"]) == ("Entretenimiento", "2030-03-29")
+    assert (item["name"], item["due_on"]) == ("Entretenimiento", "2030-03-30")
 
 
 @pytest.mark.asyncio
-async def test_a_series_not_repeated_for_over_a_week_is_dropped(
+async def test_a_paused_rule_is_not_upcoming_until_it_is_resumed(
     client: AsyncClient, db_session: AsyncSession
 ) -> None:
     headers = await _open_hub(client, db_session)
-    await _expense(client, headers, 30_000, "2030-02-12", name="Cancelled")
-    await _expense(client, headers, 20_000, "2030-02-13", name="Late")
+    await _expense(client, headers, 30_000, "2030-02-28", name="Netflix")
+    rule = f"/api/v1/me/recurring-rules/{await _rule_id(client, headers)}"
 
-    assert [(i["name"], i["overdue"]) for i in await _items(client, headers)] == [("Late", True)]
+    await client.post(f"{rule}/pause", headers=headers)
+    assert await _items(client, headers) == []
+
+    await client.post(f"{rule}/resume", headers=headers)
+    assert [i["name"] for i in await _items(client, headers)] == ["Netflix"]
+
+
+@pytest.mark.asyncio
+async def test_a_deleted_rule_is_not_upcoming(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    headers = await _open_hub(client, db_session)
+    await _expense(client, headers, 30_000, "2030-02-28", name="Netflix")
+
+    await client.delete(
+        f"/api/v1/me/recurring-rules/{await _rule_id(client, headers)}", headers=headers
+    )
+
+    assert await _items(client, headers) == []
+
+
+@pytest.mark.asyncio
+async def test_an_edited_rule_shows_its_new_date_and_amount(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    headers = await _open_hub(client, db_session)
+    await _expense(client, headers, 30_000, "2030-02-28", name="Netflix")
+
+    edited = await client.patch(
+        f"/api/v1/me/recurring-rules/{await _rule_id(client, headers)}",
+        json={"amount_minor": 45_000, "next_on": "2030-04-02"},
+        headers=headers,
+    )
+    assert edited.status_code == 200
+
+    (item,) = await _items(client, headers)
+    assert (item["due_on"], item["amount_minor"]) == ("2030-04-02", 45_000)
+
+
+@pytest.mark.asyncio
+async def test_a_recurring_income_is_nothing_to_pay(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    headers = await _open_hub(client, db_session)
+    recorded = await client.post(
+        "/api/v1/me/transactions",
+        json={
+            "kind": "income",
+            "category_ids": [await _category_id(client, headers, "income", "Salario")],
+            "amount_minor": 900_000,
+            "occurred_on": "2030-02-28",
+            "is_recurring": True,
+            "frequency": "monthly",
+        },
+        headers=headers,
+    )
+    assert recorded.status_code == 201
+    assert len(await _rules(client, headers)) == 1
+
+    assert await _items(client, headers) == []
 
 
 @pytest.mark.asyncio
@@ -266,5 +332,6 @@ async def test_each_member_sees_only_their_own(
     )
     papa = {"Authorization": f"Bearer {login.json()['access_token']}"}
     await _debt(client, papa, "De papá", "2030-03-25")
+    await _expense(client, papa, 30_000, "2030-02-28", name="Netflix de papá")
 
     assert await _items(client, admin) == []

@@ -1,8 +1,7 @@
 """What a member has to pay soon. Derived on every read, never stored.
 
-Debts and cards carry their own due dates. A recurring expense has none, so it
-is expected one step after the latest time it was recorded; a series that was
-not recorded again for over a week past that date is taken as cancelled.
+Debts and cards carry their own due dates. A recurring expense takes the next
+date of its rule, so one that is paused or deleted is not expected.
 """
 
 from dataclasses import dataclass
@@ -10,19 +9,12 @@ from datetime import date, timedelta
 from typing import Literal
 from uuid import UUID
 
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from family_api.dates import add_months
 from family_api.db.models.household import HouseholdMember
-from family_api.db.models.seeded import Category
-from family_api.db.models.transaction import Transaction
-from family_api.services import credit_cards, debts
+from family_api.services import credit_cards, debts, recurring_rules
 
 WINDOW_DAYS = 30
-STALE_AFTER_DAYS = 7
-# The longest step (31 days) plus the days a series may run late.
-_LOOKBACK_DAYS = 31 + STALE_AFTER_DAYS
 
 
 @dataclass(frozen=True)
@@ -72,43 +64,16 @@ async def _cards(session: AsyncSession, member_id: UUID, today: date) -> list[Up
     return items
 
 
-async def _recurring(
-    session: AsyncSession, member: HouseholdMember, today: date
-) -> list[UpcomingItem]:
-    rows = await session.execute(
-        select(Transaction, Category.name)
-        .join(Category, Category.id == Transaction.category_id)
-        .where(
-            Transaction.household_id == member.household_id,
-            Transaction.member_id == member.id,
-            Transaction.kind == "expense",
-            Transaction.source == "manual",
-            Transaction.frequency.in_(("monthly", "biweekly")),
-            Transaction.occurred_on >= today - timedelta(days=_LOOKBACK_DAYS),
-        )
-        .order_by(Transaction.occurred_on.desc(), Transaction.created_at.desc())
-    )
-    latest: dict[object, tuple[Transaction, str]] = {}
-    for transaction, category in rows:
-        name = (transaction.name or "").strip().casefold()
-        # Unnamed rows of one category are told apart by what they cost.
-        key = name or (transaction.category_id, transaction.amount_minor)
-        latest.setdefault(key, (transaction, category))
-
+async def _recurring(session: AsyncSession, member: HouseholdMember) -> list[UpcomingItem]:
     items = []
-    for transaction, category in latest.values():
-        due_on = (
-            add_months(transaction.occurred_on, 1)
-            if transaction.frequency == "monthly"
-            else transaction.occurred_on + timedelta(days=14)
-        )
-        if due_on < today - timedelta(days=STALE_AFTER_DAYS):
+    for rule, categories in await recurring_rules.list_rules(session, member):
+        if rule.kind != "expense" or not rule.is_active:
             continue
+        category_id, category = categories[0] if categories else (None, None)
         items.append(
             UpcomingItem(
-                "recurring", transaction.id, (transaction.name or "").strip() or category,
-                due_on, transaction.amount_minor,
-                transaction.category_id, category, transaction.frequency,
+                "recurring", rule.id, (rule.name or "").strip() or category or "",
+                rule.next_on, rule.amount_minor, category_id, category, rule.frequency,
             )
         )
     return items
@@ -121,7 +86,7 @@ async def list_upcoming(
     items = [
         *await _debts(session, member.id, today),
         *await _cards(session, member.id, today),
-        *await _recurring(session, member, today),
+        *await _recurring(session, member),
     ]
     horizon = today + timedelta(days=WINDOW_DAYS)
     return sorted(
