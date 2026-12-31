@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { IconLock, IconSliders, IconModules, IconUser } from "@/components/ui/Icons";
+import { IconLock, IconModules, IconSliders, IconUser } from "@/components/ui/Icons";
 
 const TABS = [
   { href: "/ajustes/perfil", label: "Perfil", Icon: IconUser },

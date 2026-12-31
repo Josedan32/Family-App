@@ -173,6 +173,29 @@ describe("the personal space without its finances", () => {
   });
 });
 
+describe("the phone's bar", () => {
+  const bar = () => within(screen.getAllByRole("navigation", { name: "Módulos" }).at(-1)!);
+  const records = () => screen.queryAllByRole("link", { name: "Registrar movimiento" });
+
+  it("offers to record a movement only with the finances on", async () => {
+    pathname = "/personal/gym";
+    const { unmount } = await inPersonal();
+    expect(records()).toHaveLength(1);
+    unmount();
+    modules = { modules: states(["finances"]) };
+    await inPersonal();
+    expect(records()).toHaveLength(0);
+    expect(bar().getAllByRole("listitem")).toHaveLength(2);
+  });
+
+  it("goes straight to the only module left in a group", async () => {
+    pathname = "/personal/gym";
+    modules = { modules: states(["travel"]) };
+    await inPersonal();
+    expect(bar().getByRole("link", { name: "Gym" })).toHaveAttribute("href", "/personal/gym");
+  });
+});
+
 describe("the family home", () => {
   it("shows the pot and the new chores while they are on", async () => {
     render(await DashboardPage());
