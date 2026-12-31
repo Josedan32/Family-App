@@ -58,9 +58,11 @@ export default async function PeriodDetailPage({
   );
 
   return (
-    <div className="flex flex-col gap-4">
-      <PageHeader />
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <div data-wide className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22.5rem] lg:grid-rows-[auto_auto_auto_auto_1fr]">
+      <div className="lg:col-span-2">
+        <PageHeader />
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-2 lg:col-span-2">
         <h1 className="text-[1.75rem] font-bold tracking-tight">
           {monthLabel(period.period_month)}
         </h1>
@@ -73,18 +75,22 @@ export default async function PeriodDetailPage({
         </span>
       </div>
 
-      <ContributionProgress
-        goalMinor={period.goal_amount_minor}
-        collectedMinor={period.collected_minor}
-        progress={period.progress}
-        currency={period.currency}
-      />
+      <div className="lg:col-span-2">
+        <ContributionProgress
+          goalMinor={period.goal_amount_minor}
+          collectedMinor={period.collected_minor}
+          progress={period.progress}
+          currency={period.currency}
+        />
+      </div>
 
       {period.status === "open" ? (
-        <ContributeButton periodId={period.id} currency={period.currency} />
+        <div className="flex flex-col lg:col-start-2">
+          <ContributeButton periodId={period.id} currency={period.currency} />
+        </div>
       ) : null}
 
-      <div className="flex flex-col gap-2">
+      <div className="flex min-w-0 flex-col gap-2 lg:col-start-1 lg:row-span-2 lg:row-start-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-col gap-0.5">
             <h2 className="text-sm font-semibold">Quién aportó</h2>
@@ -135,21 +141,23 @@ export default async function PeriodDetailPage({
         </Card>
       </div>
 
-      {period.status === "open" ? (
-        <>
-          {isAdmin ? (
-            <EditGoalButton
-              periodId={period.id}
-              month={monthLabel(period.period_month)}
-              goalMinor={period.goal_amount_minor}
-              currency={period.currency}
-            />
-          ) : null}
-          <ClosePeriodButton periodId={period.id} isAdmin={isAdmin} status={period.status} />
-        </>
-      ) : (
-        <ReopenPeriodButton periodId={period.id} isAdmin={isAdmin} status={period.status} />
-      )}
+      <div className="flex flex-col gap-4 lg:col-start-2">
+        {period.status === "open" ? (
+          <>
+            {isAdmin ? (
+              <EditGoalButton
+                periodId={period.id}
+                month={monthLabel(period.period_month)}
+                goalMinor={period.goal_amount_minor}
+                currency={period.currency}
+              />
+            ) : null}
+            <ClosePeriodButton periodId={period.id} isAdmin={isAdmin} status={period.status} />
+          </>
+        ) : (
+          <ReopenPeriodButton periodId={period.id} isAdmin={isAdmin} status={period.status} />
+        )}
+      </div>
     </div>
   );
 }

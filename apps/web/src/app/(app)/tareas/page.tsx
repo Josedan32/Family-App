@@ -59,8 +59,8 @@ export default async function TareasPage() {
   );
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-2">
+    <div data-wide className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22.5rem]">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-2 lg:col-span-2">
         <h1 className="text-[1.75rem] font-bold tracking-tight">Tareas</h1>
         {cycle ? (
           <span className="text-xs text-text-muted">
@@ -70,7 +70,7 @@ export default async function TareasPage() {
       </div>
 
       {cycle ? (
-        <>
+        <div className="flex min-w-0 flex-col gap-4">
           <TareasClient
             cycle={cycle}
             members={assignableMembers}
@@ -78,10 +78,9 @@ export default async function TareasPage() {
             isAdmin={isAdmin}
             today={todayIn(household.timezone)}
           />
-          <EffortBalanceBar rows={balances.members} windowDays={balances.window_days} />
-        </>
+        </div>
       ) : (
-        <div className="flex flex-col items-center gap-4 py-12 text-center">
+        <div className="flex flex-col items-center gap-4 py-12 text-center lg:rounded-3xl lg:border lg:border-border">
           <span className="text-[2.5rem] text-text-muted" aria-hidden="true">
             <IconListChecks />
           </span>
@@ -95,33 +94,36 @@ export default async function TareasPage() {
         </div>
       )}
 
-      <Link href="/tareas/admin">
-        <Card className="flex items-center gap-2">
-          <span aria-hidden="true" className="flex-none text-brand">
-            <IconSettings />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="font-semibold">{isAdmin ? "Administrar tareas" : "Catálogo de tareas"}</p>
-            <p className="text-xs text-text-muted">
-              {isAdmin ? "Catálogo y puntos de esfuerzo" : "Consulta el catálogo y los puntos de esfuerzo"}
-            </p>
-          </div>
-        </Card>
-      </Link>
+      <div className="flex min-w-0 flex-col gap-4">
+        {cycle ? <EffortBalanceBar rows={balances.members} windowDays={balances.window_days} /> : null}
+        <Link href="/tareas/admin">
+          <Card className="flex items-center gap-2">
+            <span aria-hidden="true" className="flex-none text-brand">
+              <IconSettings />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="font-semibold">{isAdmin ? "Administrar tareas" : "Catálogo de tareas"}</p>
+              <p className="text-xs text-text-muted">
+                {isAdmin ? "Catálogo y puntos de esfuerzo" : "Consulta el catálogo y los puntos de esfuerzo"}
+              </p>
+            </div>
+          </Card>
+        </Link>
 
-      <Link href="/ajustes/ausencias">
-        <Card className="flex items-center gap-2">
-          <span aria-hidden="true" className="flex-none text-brand">
-            <IconCalendarX />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="font-semibold">Marcar ausencia</p>
-            <p className="text-xs text-text-muted">
-              Mientras estés ausente no se te asignan tareas
-            </p>
-          </div>
-        </Card>
-      </Link>
+        <Link href="/ajustes/ausencias">
+          <Card className="flex items-center gap-2">
+            <span aria-hidden="true" className="flex-none text-brand">
+              <IconCalendarX />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="font-semibold">Marcar ausencia</p>
+              <p className="text-xs text-text-muted">
+                Mientras estés ausente no se te asignan tareas
+              </p>
+            </div>
+          </Card>
+        </Link>
+      </div>
     </div>
   );
 }

@@ -38,7 +38,7 @@ export default async function PeriodListPage() {
   const isAdmin = household.my_role === "admin";
 
   return (
-    <div className="flex flex-col gap-4">
+    <div data-wide className="flex flex-col gap-4">
       <PageHeader />
       <div className="flex items-center justify-between gap-4">
         <h1 className="text-[1.75rem] font-bold tracking-tight">Periodos</h1>
@@ -55,9 +55,9 @@ export default async function PeriodListPage() {
       {periods.length === 0 ? (
         <EmptyState icon={<IconCoins />} message="Aún no hay periodos de aportes" />
       ) : (
-        <Card flush className="flex flex-col divide-y divide-border">
+        <div className="grid grid-cols-1 items-start gap-2 md:grid-cols-2 lg:gap-4 xl:grid-cols-3">
           {periods.map((period) => (
-            <div key={period.id} className="flex flex-col">
+            <Card key={period.id} flush className="flex flex-col">
               <Link
                 href={`/aportes/${period.id}`}
                 className="flex flex-wrap items-center justify-between gap-2 p-4 active:bg-surface-sunken"
@@ -84,9 +84,9 @@ export default async function PeriodListPage() {
                   />
                 </div>
               ) : null}
-            </div>
+            </Card>
           ))}
-        </Card>
+        </div>
       )}
     </div>
   );

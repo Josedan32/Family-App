@@ -61,7 +61,7 @@ export function HouseholdExpenseRow({
         ) : null}
       </div>
       {actions ? (
-        <div className="flex basis-full flex-wrap items-center justify-end gap-2">{actions}</div>
+        <div className="expense-actions flex basis-full flex-wrap items-center justify-end gap-2 lg:basis-auto lg:self-center">{actions}</div>
       ) : null}
     </li>
   );

@@ -48,14 +48,14 @@ export default async function DashboardPage() {
   const contributions = new Map(period?.members.map((share) => [share.member_id, share]));
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex items-baseline justify-between gap-4">
+    <div data-wide className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-[3fr_2fr]">
+      <div className="flex items-baseline justify-between gap-4 lg:col-span-2">
         <h1 className="text-[1.75rem] font-bold tracking-tight">Inicio</h1>
         <span className="text-xs text-text-muted">{monthLabel(data.period)}</span>
       </div>
 
       {cycle ? (
-        <Link href="/tareas">
+        <Link href="/tareas" className="lg:col-span-2">
           <Card className="flex items-center gap-2">
             <span aria-hidden="true" className="flex-none text-brand">
               <IconListChecks />
@@ -80,14 +80,14 @@ export default async function DashboardPage() {
         </Link>
       ) : (
         <Link href="/aportes/periodos">
-          <Card>
+          <Card className="flex h-full items-center">
             <p className="font-semibold">No hay un periodo de aportes abierto</p>
           </Card>
         </Link>
       )}
 
       <Link href="/hogar/gastos">
-        <Card className="flex flex-wrap items-center gap-x-2">
+        <Card className="flex h-full flex-wrap items-center gap-x-2">
           <span className="flex-auto text-base font-semibold tabular">
             Pozo del hogar: <MoneyDisplay amountMinor={data.pot.balance_minor} currency={data.currency} />
           </span>
@@ -95,34 +95,36 @@ export default async function DashboardPage() {
         </Card>
       </Link>
 
-      <Card>
-        <p className="mb-4 text-sm font-medium text-text-muted">
-          Gastos del hogar por categoría
-        </p>
-        <CategoryBreakdownList
-          rows={data.household.household_ledger_expenses_by_category}
-          currency={data.currency}
-        />
-      </Card>
+      <div className="grid grid-cols-1 gap-4 lg:col-span-2 lg:grid-cols-[3fr_2fr]">
+        <Card className="lg:order-2 lg:self-start">
+          <p className="mb-4 text-sm font-medium text-text-muted">
+            Gastos del hogar por categoría
+          </p>
+          <CategoryBreakdownList
+            rows={data.household.household_ledger_expenses_by_category}
+            currency={data.currency}
+          />
+        </Card>
 
-      <section className="mt-1 flex flex-col gap-4">
-        <div className="flex items-baseline justify-between gap-4">
-          <h2 className="text-lg font-semibold">Miembros</h2>
-          <span className="text-xs text-text-muted">{data.members.length} {data.members.length === 1 ? "persona" : "personas"}</span>
-        </div>
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {data.members.map((member) => (
-            <Link key={member.member_id} href={`/hogar/miembros/${member.member_id}`}>
-              <MemberCard
-                member={member}
-                contribution={contributions.get(member.member_id)}
-                month={periodMonth}
-                currency={data.currency}
-              />
-            </Link>
-          ))}
-        </div>
-      </section>
+        <section className="mt-1 flex flex-col gap-4 lg:mt-0">
+          <div className="flex items-baseline justify-between gap-4">
+            <h2 className="text-lg font-semibold">Miembros</h2>
+            <span className="text-xs text-text-muted">{data.members.length} {data.members.length === 1 ? "persona" : "personas"}</span>
+          </div>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            {data.members.map((member) => (
+              <Link key={member.member_id} href={`/hogar/miembros/${member.member_id}`}>
+                <MemberCard
+                  member={member}
+                  contribution={contributions.get(member.member_id)}
+                  month={periodMonth}
+                  currency={data.currency}
+                />
+              </Link>
+            ))}
+          </div>
+        </section>
+      </div>
     </div>
   );
 }
