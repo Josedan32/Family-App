@@ -1,5 +1,5 @@
 import { IconAlertCircle, IconAlertTriangle, IconCheckCircle, IconClose, IconInfo } from "@/components/ui/Icons";
-import type { ToastType } from "@/lib/toast";
+import type { ToastInput, ToastType } from "@/lib/toast";
 
 const CONFIG: Record<ToastType, { Icon: typeof IconInfo; className: string }> = {
   info: { Icon: IconInfo, className: "border-brand text-brand" },
@@ -11,10 +11,12 @@ const CONFIG: Record<ToastType, { Icon: typeof IconInfo; className: string }> = 
 export function Toast({
   message,
   type,
+  action,
   onClose,
 }: {
   message: string;
   type: ToastType;
+  action?: ToastInput["action"];
   onClose: () => void;
 }) {
   const { Icon, className } = CONFIG[type];
@@ -28,6 +30,18 @@ export function Toast({
         <Icon />
       </span>
       <p className="min-w-0 flex-1 text-sm font-medium text-text">{message}</p>
+      {action ? (
+        <button
+          type="button"
+          onClick={() => {
+            action.run();
+            onClose();
+          }}
+          className="-my-3 flex-none px-2 text-sm font-semibold text-brand"
+        >
+          {action.label}
+        </button>
+      ) : null}
       <button
         onClick={onClose}
         aria-label="Cerrar"

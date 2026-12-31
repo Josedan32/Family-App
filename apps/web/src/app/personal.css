@@ -147,3 +147,164 @@
     padding-block: 0;
   }
 }
+
+/* The travel map (components/travel/WorldMap.tsx). One accent over grey, and
+   nothing but strokes, fills and one transform ever moves. */
+[data-space="personal"] .travel-map {
+  /* The width and height of its view, so nothing jumps when it appears. */
+  aspect-ratio: 1000 / 540;
+  background: var(--surface-sunken);
+  cursor: pointer;
+  /* Without zoom, one finger scrolls the page. */
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+[data-space="personal"] .travel-map[data-zoomed] {
+  touch-action: none;
+}
+
+[data-space="personal"] .travel-world[data-gliding] {
+  transition: transform 400ms var(--ease);
+}
+
+/* A layer of its own, so what moves over the world does not paint it again. */
+[data-space="personal"] .travel-overlay {
+  will-change: transform;
+}
+
+/* See `landAt`. */
+[data-space="personal"] .travel-countries {
+  pointer-events: none;
+}
+
+/* Only towards a color: the journey starts by clearing them all, at once. */
+[data-space="personal"]
+  :is(.travel-land, .travel-islet):is([data-status="visited"], [data-status="wish"]) {
+  transition:
+    fill 400ms var(--ease),
+    stroke 400ms var(--ease);
+}
+
+/* Many places in the same seconds: with a dozen colors changing at a time the
+   whole world would be painted on every frame. */
+[data-space="personal"] .travel-map[data-hurried] :is(.travel-land, .travel-islet) {
+  transition: none;
+}
+
+/* Every stroke keeps its width in pixels at any zoom. */
+[data-space="personal"]
+  :is(.travel-land, .travel-islet, .travel-wish-edge, .travel-selected, .travel-mark) {
+  vector-effect: non-scaling-stroke;
+  stroke-linejoin: round;
+}
+
+[data-space="personal"] .travel-land {
+  fill: var(--chart-neutral);
+  stroke: var(--surface-sunken);
+  stroke-width: 0.5px;
+}
+
+[data-space="personal"] .travel-land[data-status="visited"] {
+  fill: var(--brand);
+}
+
+[data-space="personal"] .travel-land[data-status="wish"] {
+  fill: var(--brand-tint);
+}
+
+[data-space="personal"] .travel-islet {
+  fill: none;
+  stroke: var(--chart-neutral);
+  stroke-width: 5px;
+  stroke-linecap: round;
+}
+
+[data-space="personal"] .travel-islet[data-status="visited"] {
+  stroke: var(--brand);
+}
+
+[data-space="personal"] .travel-islet[data-status="wish"] {
+  stroke: var(--brand-tint);
+}
+
+[data-space="personal"] .travel-wish-edge {
+  fill: none;
+  stroke: var(--brand);
+  stroke-width: 1.25px;
+  stroke-dasharray: 3 2.5;
+}
+
+[data-space="personal"] .travel-selected {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 2px;
+}
+
+/* Lines without length: their round ends are the dots. */
+[data-space="personal"] .travel-mark {
+  fill: none;
+  stroke: var(--brand);
+  stroke-linecap: round;
+  stroke-width: 5px;
+}
+
+[data-space="personal"] :is(.travel-mark-gap, .travel-mark-edge) {
+  stroke-width: 8px;
+}
+
+[data-space="personal"] .travel-islet-edge {
+  stroke: var(--surface-sunken);
+  stroke-width: 7px;
+}
+
+[data-space="personal"] :is(.travel-mark-gap, .travel-home-gap) {
+  stroke: var(--surface);
+}
+
+[data-space="personal"] .travel-mark-wish {
+  stroke: var(--brand-tint);
+}
+
+[data-space="personal"] .travel-mark-selected {
+  stroke: var(--text);
+  stroke-width: 10px;
+}
+
+[data-space="personal"] .travel-home-ring {
+  stroke-width: 16px;
+}
+
+[data-space="personal"] .travel-home-gap {
+  stroke-width: 12px;
+}
+
+[data-space="personal"] .travel-home-dot {
+  stroke-width: 7px;
+}
+
+/* Not `non-scaling-stroke`: that would measure the dash in pixels, and the line
+   is drawn by a dash of its whole length. */
+[data-space="personal"] .travel-line {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: calc(2px * var(--travel-px, 1));
+  stroke-linecap: round;
+  stroke-dasharray: 1 1;
+  animation:
+    travel-line linear both,
+    travel-line-out linear forwards;
+}
+
+@keyframes travel-line {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@keyframes travel-line-out {
+  to {
+    stroke-opacity: 0;
+  }
+}

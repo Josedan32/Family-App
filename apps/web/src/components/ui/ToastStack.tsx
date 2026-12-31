@@ -28,6 +28,7 @@ export function ToastStack() {
           <Toast
             message={toast.message}
             type={toast.type}
+            action={toast.action}
             onClose={() => setToasts((current) => current.filter((t) => t.id !== toast.id))}
           />
         </div>
