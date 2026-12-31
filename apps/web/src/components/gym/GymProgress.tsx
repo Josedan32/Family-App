@@ -93,6 +93,9 @@ function WeekMuscles({ week }: { week: Week }) {
   const router = useRouter();
   const muscles = everyMuscle(week.muscles);
   const setsOf = new Map(muscles.map(({ muscle, sets }) => [muscle, sets]));
+  const trained = muscles.filter(({ sets }) => sets);
+  const rest = muscles.filter(({ sets }) => !sets);
+  const most = Math.max(...trained.map(({ sets }) => sets), 1);
   return (
     <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-2">
       <div className="flex flex-col gap-4">
@@ -103,23 +106,74 @@ function WeekMuscles({ week }: { week: Week }) {
         />
         <LevelLegend />
       </div>
-      <ul aria-label="Músculos" className="flex flex-col">
-        {muscles.map(({ muscle, sets }) => (
-          <li key={muscle}>
-            <Link
-              href={muscleHref(muscle)}
-              className="hub-row hub-press flex min-h-11 items-center gap-3 rounded-xl px-2 text-sm"
-            >
-              <LevelSwatch level={setsLevel(sets)} />
-              <span className="min-w-0 flex-1 font-medium">{MUSCLE_LABEL[muscle]}</span>
-              <span className={`tabular flex-none ${sets ? "font-semibold" : "text-text-muted"}`}>
-                {setsLabel(sets)}
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
+      <div className="flex min-w-0 flex-col gap-4">
+        {trained.length ? (
+          <ul aria-label="Músculos" className="flex flex-col gap-1">
+            {trained.map(({ muscle, sets }) => (
+              <li key={muscle}>
+                <Link
+                  href={muscleHref(muscle)}
+                  className="hub-row hub-press flex min-h-[52px] flex-col justify-center gap-1 rounded-xl px-2 text-sm"
+                >
+                  <span className="flex items-center gap-3">
+                    <LevelSwatch level={setsLevel(sets)} />
+                    <span className="min-w-0 flex-1 font-medium">{MUSCLE_LABEL[muscle]}</span>
+                    <span className="tabular flex-none font-semibold">{setsLabel(sets)}</span>
+                  </span>
+                  <span aria-hidden="true" className="h-1.5 rounded-full bg-surface-sunken">
+                    <span className="block h-full rounded-full bg-brand" style={{ width: `${(sets / most) * 100}%` }} />
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-text-muted">Aún no hay series esta semana. Toca un músculo para ver sus ejercicios.</p>
+        )}
+        <details className="group rounded-2xl bg-surface-sunken px-3">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold [&::-webkit-details-marker]:hidden">
+            <span>
+              Sin trabajar <span className="tabular font-normal text-text-muted">· {rest.length}</span>
+            </span>
+            <IconChevronRight aria-hidden="true" className="text-text-muted transition-transform duration-200 ease-out group-open:rotate-90" />
+          </summary>
+          <ul aria-label="Sin trabajar" className="grid grid-cols-2 gap-x-2 pb-2">
+            {rest.map(({ muscle }) => (
+              <li key={muscle}>
+                <Link
+                  href={muscleHref(muscle)}
+                  className="hub-press flex min-h-11 items-center text-sm text-text-muted md:min-h-9"
+                >
+                  {MUSCLE_LABEL[muscle]}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </details>
+      </div>
     </div>
+  );
+}
+
+function Summary({ week, records }: { week: Week; records: number }) {
+  const trained = week.muscles.filter(({ sets }) => sets);
+  const figures = [
+    ["Entrenos", week.sessions],
+    ["Series", trained.reduce((all, { sets }) => all + sets, 0).toLocaleString("es-CO")],
+    ["Músculos", `${trained.length} de ${everyMuscle([]).length}`],
+    ["Récords", records],
+  ] as const;
+  return (
+    <section aria-label="Resumen de la semana" className="lg:col-span-2">
+      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {figures.map(([label, value]) => (
+          <div key={label} className="hub-card flex min-w-0 flex-col-reverse gap-1 p-4">
+            <dt className="text-xs text-text-muted">{label}</dt>
+            <dd className="tabular text-[1.75rem] font-bold leading-8">{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
   );
 }
 
@@ -166,6 +220,9 @@ export function GymProgress() {
 
   return (
     <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      {selected && progress.data ? (
+        <Summary week={selected} records={progress.data.records.length} />
+      ) : null}
       <div className="flex min-w-0 flex-col gap-4">
         <Panel title="Entrenamientos por semana" {...state} minHeight="15rem">
           {selected ? (

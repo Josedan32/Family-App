@@ -108,8 +108,9 @@ async function expectNoOverflow(page: Page, where: string) {
 
 async function expectTouchable(target: Locator) {
   const box = await target.boundingBox();
-  expect(box?.width).toBeGreaterThanOrEqual(44);
-  expect(box?.height).toBeGreaterThanOrEqual(44);
+  // WebKit reports 44px as 43.99997 once the sheet has moved.
+  expect(Math.round(box?.width ?? 0)).toBeGreaterThanOrEqual(44);
+  expect(Math.round(box?.height ?? 0)).toBeGreaterThanOrEqual(44);
 }
 
 test.use({ actionTimeout: 10_000 });
@@ -118,7 +119,9 @@ test("the bell counts what is due and follows every payment and limit", async ({
   test.setTimeout(150_000);
   const errors: string[] = [];
   page.on("console", (message) => {
-    if (message.type() === "error") errors.push(message.text());
+    // A reload cuts the prefetches of a production build, and WebKit reports each.
+    const cut = message.text().startsWith("Failed to fetch RSC payload");
+    if (message.type() === "error" && !cut) errors.push(message.text());
   });
   await register(page, `avisos-${info.project.name}-${Date.now()}@example.com`);
   const bell = page.getByRole("button", { name: /^Avisos/ });
@@ -153,6 +156,7 @@ test("the bell counts what is due and follows every payment and limit", async ({
   await expect(bell).toHaveAccessibleName("Avisos: 3 pendientes");
 
   // A limit already passed: the bell follows without a reload.
+  await page.goto("/personal/presupuestos", { waitUntil: "networkidle" });
   await page.evaluate(() => Object.assign(window, { sameDocument: true }));
   const budgets = page.getByRole("region", { name: "Presupuestos" });
   const limit = budgets.getByLabel(`Límite mensual de ${LONG_NAME}`);
@@ -185,8 +189,10 @@ test("the bell counts what is due and follows every payment and limit", async ({
   await row("Moto").getByRole("link").click();
   await expect(page).toHaveURL(/\/finanzas\/deudas\/[\w-]+$/);
   await expect(sheet).toHaveCount(0);
-  await page.getByLabel("Monto").fill("100000");
   await page.getByRole("button", { name: "Registrar abono" }).click();
+  const payment = page.getByRole("dialog", { name: "Registrar abono" });
+  await payment.getByLabel("Monto").fill("100000");
+  await payment.getByRole("button", { name: "Registrar abono" }).click();
   await expect(bell).toHaveAccessibleName("Avisos: 3 pendientes");
 
   await bell.click();
@@ -196,7 +202,7 @@ test("the bell counts what is due and follows every payment and limit", async ({
 
   await bell.click();
   await row(LONG_NAME).getByRole("link").click();
-  await expect(page).toHaveURL(/\/personal\/finanzas#presupuestos$/);
+  await expect(page).toHaveURL(/\/personal\/presupuestos$/);
   await expect(sheet).toHaveCount(0);
   await expect(budgets).toBeInViewport();
 
@@ -233,8 +239,8 @@ test("emails are off until the member turns them on", async ({ page }, info) => 
   await register(page, email);
 
   await page.goto("/ajustes", { waitUntil: "networkidle" });
-  await page.getByRole("tab", { name: "Avisos" }).click();
-  await expect(page).toHaveURL(/\/ajustes\/avisos$/);
+  await page.getByRole("tab", { name: "Preferencias" }).click();
+  await expect(page).toHaveURL(/\/ajustes\/visualizacion$/);
   const emails = page.getByRole("switch", { name: "Recibir avisos por correo" });
   await expect(emails).not.toBeChecked();
   await expect(page.getByText(email)).toBeVisible();
@@ -249,7 +255,7 @@ test("emails are off until the member turns them on", async ({ page }, info) => 
   await page.setViewportSize({ width: 360, height: 740 });
   await expectNoOverflow(page, "360, settings");
   const tabs = page.getByRole("tablist").getByRole("tab");
-  await expect(tabs).toHaveText(["Perfil", "Privacidad", "Avisos", "Visualización"]);
+  await expect(tabs).toHaveText(["Perfil", "Privacidad", "Preferencias"]);
   for (const tab of await tabs.all()) {
     const label = await tab.textContent();
     await expectTouchable(tab);

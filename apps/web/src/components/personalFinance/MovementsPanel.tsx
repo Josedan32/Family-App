@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { MoneyDisplay } from "@/components/finance/MoneyDisplay";
+import { MovementIcon } from "@/components/finance/MovementIcon";
 import { methodLabel, TransactionsTable } from "@/components/finance/tables";
 import {
   comesFromRule,
@@ -13,7 +14,6 @@ import {
 } from "@/components/finance/transaction";
 import { derivedSource } from "@/components/finance/transactionSource";
 import { Button } from "@/components/ui/Button";
-import { CategoryIcon } from "@/components/ui/CategoryIcon";
 import {
   ActiveFilters,
   FilterButton,
@@ -81,9 +81,10 @@ function MovementRow({
         onClick={onOpen}
         className="hub-row hub-press flex min-h-[52px] w-full flex-wrap items-center justify-end gap-x-2 rounded-xl px-2 py-1 text-left disabled:opacity-60"
       >
-        <CategoryIcon
-          name={mainCategory(movement)}
-          className="flex-none text-[1.375rem] text-text-muted"
+        <MovementIcon
+          description={movement.name ?? movement.note}
+          category={mainCategory(movement)}
+          categoryId={movement.categories[0]?.id}
         />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-medium">{transactionTitle(movement)}</span>
@@ -172,8 +173,10 @@ function NothingYet({ onAdd }: { onAdd?: () => void }) {
  * The searchable month. The list and its sheets come apart because a sheet
  * cannot be drawn inside the panel of another one.
  */
-function useMovementBrowser(items: Transaction[], byDay: boolean) {
-  const asTable = useViewMode() === "table";
+function useMovementBrowser(items: Transaction[], tables = true) {
+  const prefersTable = useViewMode() === "table";
+  // The dashboard's column looks the same whatever the view mode.
+  const asTable = tables && prefersTable;
   const [kind, setKind] = useState<KindFilter>("all");
   const [chosen, setChosen] = useState<TransactionFilters>(NO_TRANSACTION_FILTERS);
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -248,25 +251,16 @@ function useMovementBrowser(items: Transaction[], byDay: boolean) {
       ) : asTable ? (
         <div key={listKey} className={scroller}>
           <TransactionsTable
+            bare
             kind={kind}
             transactions={visible}
             rowAction={(m) => (isUnsaved(m) ? undefined : () => setOpenId(m.id))}
           />
         </div>
-      ) : byDay ? (
+      ) : (
         <div key={listKey} className={`-mx-2 ${scroller}`}>
           <DayGroups movements={visible} onOpen={setOpenId} />
         </div>
-      ) : (
-        <ul key={listKey} aria-label="Movimientos" className={`-mx-2 ${scroller}`}>
-          {visible.map((movement) => (
-            <MovementRow
-              key={movement.id}
-              movement={movement}
-              onOpen={() => setOpenId(movement.id)}
-            />
-          ))}
-        </ul>
       )}
     </>
   );
@@ -373,7 +367,7 @@ const LATEST = 5;
 export function RecentMovements({ month, onAdd }: { month: string; onAdd?: () => void }) {
   const query = useMovements(month);
   const items = query.data?.items ?? [];
-  const browser = useMovementBrowser(items, true);
+  const browser = useMovementBrowser(items);
   const recurring = useRecurringButton(onAdd);
   const all = useUrlPanel("ver", "movimientos");
   // Back closes the list, and with it whatever was open on top of it.

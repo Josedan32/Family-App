@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { BankFiguresForm } from "@/components/creditCards/BankFiguresForm";
-import { CardCarousel } from "@/components/creditCards/CardCarousel";
+import { CardDeck } from "@/components/creditCards/CardDeck";
 import { CardForm } from "@/components/creditCards/CardForm";
 import { CardsTable } from "@/components/creditCards/CardsTable";
 import { CreditPanel } from "@/components/creditCards/CreditPanel";
@@ -31,7 +31,7 @@ type OpenSheet = {
   cardId?: string;
 };
 
-export function CardsPanel() {
+export function CardsPanel({ holder }: { holder?: string }) {
   const today = todayLocal();
   const onComputer = useMediaQuery("(min-width: 1024px)", false);
   const prefersTable = useViewMode() === "table";
@@ -100,23 +100,23 @@ export function CardsPanel() {
         <CardsTable cards={cards} today={today} />
       ) : (
         <>
-          {cards.length > 1 ? (
-            <CardCarousel
+          <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[20rem_minmax(0,1fr)]">
+            <CardDeck
               cards={cards}
-              today={today}
               selectedId={selected.id}
               onSelect={setSelectedId}
+              holder={holder}
+              onAdd={() => setSheet({ kind: "new" })}
             />
-          ) : (
-            <div className="flex flex-col">
-              <h2 className="text-lg font-semibold [overflow-wrap:anywhere]">{selected.nickname}</h2>
-              <p className="text-sm text-text-muted">
-                Corte el {selected.statement_cutoff_day} · Interés{" "}
-                {formatPercent(selected.interest_rate_monthly_pct)} % mensual
-              </p>
-            </div>
-          )}
-          <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-3 lg:grid-cols-2">
+            <div className="flex min-w-0 flex-col gap-3">
+          <div className="flex flex-col">
+            <h2 className="text-lg font-semibold [overflow-wrap:anywhere]">{selected.nickname}</h2>
+            <p className="text-sm text-text-muted">
+              Corte el {selected.statement_cutoff_day} · Interés{" "}
+              {formatPercent(selected.interest_rate_monthly_pct)} % mensual
+            </p>
+          </div>
+          <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-3 xl:grid-cols-2">
             <PaymentPanel
               card={selected}
               today={today}
@@ -136,6 +136,8 @@ export function CardsPanel() {
             Ver movimientos y extractos
               <IconChevronRight />
           </Link>
+            </div>
+          </div>
         </>
       )}
 

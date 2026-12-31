@@ -178,7 +178,7 @@ export function WorldMap({
       ].filter(Boolean).join(" · ")
     : journey.playing ? "Y a donde quiero ir" : null;
   const round =
-    "hub-press flex h-11 w-11 items-center justify-center rounded-full bg-brand-tint text-brand";
+    "hub-press hub-glass flex h-11 w-11 items-center justify-center rounded-full text-brand shadow-sm";
 
   return (
     <section aria-label="Mapa" className="hub-card flex min-w-0 flex-col gap-3 p-4">
@@ -203,6 +203,8 @@ export function WorldMap({
       </div>
 
       <div className="relative">
+      {/* On a phone every pixel of width is map. */}
+      <div className="relative max-sm:-mx-4">
         <svg
           ref={svg}
           viewBox={`0 ${top} ${VIEW_WIDTH} ${VIEW_HEIGHT}`}
@@ -211,7 +213,7 @@ export function WorldMap({
           data-zoomed={zoomed || undefined}
           data-hurried={journey.hurried || undefined}
           onClick={onTap}
-          className="travel-map w-full rounded-xl"
+          className="travel-map w-full rounded-xl max-sm:rounded-none"
         >
           <g ref={group} className="travel-world">
             <Countries lands={lands} islets={islets} statuses={statuses} />
@@ -257,11 +259,7 @@ export function WorldMap({
             ) : null}
           </g>
         </svg>
-      </div>
-
-      <div className="flex items-center justify-between gap-2">
-        <Legend />
-        <div className="flex flex-none gap-2">
+        <div className="absolute bottom-2 right-2 flex gap-1.5 max-sm:right-6 sm:flex-col-reverse">
           <button type="button" aria-label="Alejar" onClick={() => step(false)} className={round}>
             <IconMinus />
           </button>
@@ -270,6 +268,12 @@ export function WorldMap({
           </button>
         </div>
       </div>
+      {/* Over the sea where there is room for it, under the map on a phone. */}
+      <div className="sm:hub-glass sm:absolute sm:bottom-2 sm:left-2 sm:rounded-full sm:px-3 sm:py-1.5 max-sm:mt-2">
+        <Legend />
+      </div>
+      </div>
+
       <ChipChoice
         label="Zona del mapa"
         options={REGION_OPTIONS}

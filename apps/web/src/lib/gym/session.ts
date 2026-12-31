@@ -3,6 +3,7 @@ import type { components } from "@/lib/api/generated/schema";
 import { clockText } from "./rest";
 import { span, type Routine } from "./routineDraft";
 import { weightText, type WeightUnit } from "./weight";
+import { newId } from "@/lib/newId";
 
 type Schemas = components["schemas"];
 export type ApiSession = Schemas["SessionResponse"];
@@ -78,7 +79,7 @@ function freshSets(plans: Plan[], last: LastTime | null, measure: Exercise["meas
       weight_g: plan.weight_g, [measure === "time" ? "seconds" : "reps"]: plan.target_min,
     };
     // The RIR is not on the row, and must not be noted without being seen.
-    return { ...goalOf(plan), ...values(filled), rir: null, id: crypto.randomUUID(), done: false };
+    return { ...goalOf(plan), ...values(filled), rir: null, id: newId(), done: false };
   });
 }
 
@@ -99,7 +100,7 @@ export function startRoutine(id: string, routine: Routine, now: Date): TrainedSe
     name: routine.name,
     lines: routine.exercises.map((line) => ({
       ...identity(line),
-      id: crypto.randomUUID(),
+      id: newId(),
       rir_min: line.rir_min,
       rir_max: line.rir_max,
       rest_seconds: line.rest_seconds,
@@ -125,7 +126,7 @@ export function fromApi(session: ApiSession): TrainedSession {
     notes: session.notes,
     lines: session.exercises.map((line) => ({
       ...identity(line),
-      id: crypto.randomUUID(),
+      id: newId(),
       rir_min: line.rir_min,
       rir_max: line.rir_max,
       rest_seconds: line.rest_seconds,
@@ -133,7 +134,7 @@ export function fromApi(session: ApiSession): TrainedSession {
       skipped: line.skipped,
       last_time: line.last_time,
       sets: line.sets.map((one) => ({
-        ...goalOf(one), ...values(one), id: crypto.randomUUID(), done: one.done ?? false,
+        ...goalOf(one), ...values(one), id: newId(), done: one.done ?? false,
       })),
     })),
   };
@@ -184,7 +185,7 @@ export function addSet(session: TrainedSession, lineId: string): TrainedSession 
   return withLine(session, lineId, (line) => {
     const last = line.sets.at(-1) ?? { ...NO_GOAL, ...EMPTY };
     return {
-      ...line, sets: [...line.sets, { ...last, id: crypto.randomUUID(), rir: null, done: false }],
+      ...line, sets: [...line.sets, { ...last, id: newId(), rir: null, done: false }],
     };
   });
 }
@@ -215,7 +216,7 @@ export function addLines(
   session: TrainedSession, added: { exercise: Exercise; lastTime: LastTime | null }[],
 ): TrainedSession {
   const lines = added.map(({ exercise, lastTime }): TrainedLine => ({
-    ...identity(exercise), id: crypto.randomUUID(), rir_min: null, rir_max: null,
+    ...identity(exercise), id: newId(), rir_min: null, rir_max: null,
     rest_seconds: null, note: null, skipped: false, last_time: lastTime,
     sets: freshSets(unplanned(), lastTime, exercise.measure),
   }));
@@ -240,7 +241,7 @@ export function swapLine(
         ...line,
         ...(sameMeasure ? {} : { rir_min: null, rir_max: null }),
         ...identity(exercise),
-        id: crypto.randomUUID(),
+        id: newId(),
         note: null,
         skipped: false,
         last_time: lastTime,

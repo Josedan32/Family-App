@@ -20,8 +20,8 @@ export function ViewModeSettings() {
   const mode = useViewMode();
 
   return (
-    <div className="flex flex-col gap-2">
-      <Segmented label="Cómo ver las listas" options={OPTIONS} value={mode} onChange={setViewMode} />
+    <div className="flex flex-col items-start gap-2">
+      <Segmented compact label="Cómo ver las listas" options={OPTIONS} value={mode} onChange={setViewMode} />
       <p className="text-sm text-text-muted">
         {OPTIONS.find((option) => option.value === mode)?.description}
       </p>

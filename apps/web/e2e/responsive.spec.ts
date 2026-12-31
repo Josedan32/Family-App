@@ -5,7 +5,10 @@ const ROUTES = ["/login", "/registro"];
 
 for (const route of ROUTES) {
   test(`${route} has no accessibility violations`, async ({ page }) => {
+    // Read halfway through the entrance, faded text would fail on contrast.
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(route);
+    await expect(page.getByRole("main")).toBeVisible();
     const results = await new AxeBuilder({ page }).analyze();
     expect(results.violations).toEqual([]);
   });

@@ -113,7 +113,23 @@ describe("CardForm", () => {
       minimum_payment_pct: 0,
       minimum_payment_floor_minor: null,
       interest_from_purchase: false,
+      network: null,
+      last_four: null,
+      expires: null,
     });
+  });
+
+  it("takes only the last four digits and writes the expiry as it is printed", async () => {
+    const done = vi.fn();
+    wrap(<CardForm onDone={done} />);
+    fill();
+    type("Últimos 4 dígitos", "4111 1111 9982");
+    type("Vence (MM/AA)", "1029");
+    expect(screen.getByLabelText("Últimos 4 dígitos")).toHaveValue("4111");
+    type("Últimos 4 dígitos", "9982");
+    press("Guardar tarjeta");
+    await waitFor(() => expect(done).toHaveBeenCalled());
+    expect(sent("/me/credit-cards")!.body).toMatchObject({ last_four: "9982", expires: "10/29" });
   });
 
   it("sends the options, with the percentage only when the minimum uses one", async () => {

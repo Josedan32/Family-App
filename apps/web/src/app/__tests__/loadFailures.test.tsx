@@ -373,13 +373,13 @@ describe.each(VIEWS)("when $name cannot load", (view) => {
   });
 });
 
-it("keeps the credit cards link when the debts cannot load", async () => {
+it("keeps the loans link when the debts cannot load", async () => {
   const debts = VIEWS.find((view) => view.name === "debts")!;
   serve(debts, failure);
   show(debts);
   await screen.findByText(ERROR);
-  expect(screen.getByRole("link", { name: /Tarjetas de crédito/ })).toHaveAttribute(
+  expect(screen.getByRole("link", { name: "Préstamos" })).toHaveAttribute(
     "href",
-    "/finanzas/tarjetas",
+    "/finanzas/prestamos",
   );
 });

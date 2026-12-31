@@ -17,6 +17,7 @@ import { frequencyLabel } from "@/lib/recurring";
 import { pushToast } from "@/lib/toast";
 
 import { MoneyDisplay } from "./MoneyDisplay";
+import { MovementIcon } from "./MovementIcon";
 import { PAYMENT_METHOD_LABEL, TransactionForm } from "./TransactionForm";
 import { comesFromRule, RECURRING_PILL, transactionTitle, type Transaction } from "./transaction";
 import { derivedSource } from "./transactionSource";
@@ -107,7 +108,17 @@ export function TransactionDetailView({
 
   return (
     <div className="flex flex-col gap-4">
-      <Card className="flex flex-col items-center gap-2 py-6 text-center">
+      <Card
+        className="flex flex-col items-center gap-2 py-6 text-center"
+        style={{ backgroundColor: `color-mix(in srgb, var(--${transaction.kind}) 9%, var(--surface))` }}
+      >
+        <span className="flex scale-150 justify-center pb-2">
+          <MovementIcon
+            description={transaction.name}
+            category={transaction.categories[0]?.name ?? ""}
+            categoryId={transaction.categories[0]?.id}
+          />
+        </span>
         <div className="flex flex-wrap justify-center gap-2">
           <span
             className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${

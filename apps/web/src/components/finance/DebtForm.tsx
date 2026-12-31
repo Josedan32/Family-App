@@ -78,6 +78,19 @@ export function DebtForm({ onDone }: { onDone: () => void }) {
         if (canSubmit) create.mutate();
       }}
     >
+      <section className="hub-card flex flex-col gap-4 p-4">
+        <h2 className="text-base font-bold">La deuda</h2>
+      <MoneyInput
+        label="Monto"
+        value={principal}
+        onChange={setPrincipal}
+        onBlur={() => setPrincipalTouched(true)}
+        currency={CURRENCY}
+        kind="debt"
+        error={principalError}
+        required
+        hero
+      />
       <Input
         label="Nombre"
         required
@@ -96,16 +109,10 @@ export function DebtForm({ onDone }: { onDone: () => void }) {
         onBlur={() => setCreditorTouched(true)}
         error={creditorError}
       />
-      <MoneyInput
-        label="Monto"
-        value={principal}
-        onChange={setPrincipal}
-        onBlur={() => setPrincipalTouched(true)}
-        currency={CURRENCY}
-        kind="debt"
-        error={principalError}
-        required
-      />
+      </section>
+      <section className="hub-card flex flex-col gap-4 p-4">
+        <h2 className="text-base font-bold">Condiciones (opcional)</h2>
+      <div className="grid gap-4 sm:grid-cols-2">
       <Input
         label="Tasa de interés anual % (opcional)"
         type="number"
@@ -124,6 +131,7 @@ export function DebtForm({ onDone }: { onDone: () => void }) {
         value={dueDay}
         onChange={(e) => setDueDay(e.target.value)}
       />
+      </div>
       <MoneyInput
         label="Pago mínimo mensual (opcional)"
         value={minimumPayment}
@@ -132,7 +140,11 @@ export function DebtForm({ onDone }: { onDone: () => void }) {
         kind="debt"
       />
 
-      <label className="flex items-center gap-2 text-sm font-medium">
+      </section>
+
+      <section className="hub-card flex flex-col gap-4 p-4">
+        <h2 className="text-base font-bold">Cuotas</h2>
+      <label className="flex min-h-11 items-center gap-2 text-sm font-medium">
         <input
           type="checkbox"
           checked={hasPlan}
@@ -170,13 +182,14 @@ export function DebtForm({ onDone }: { onDone: () => void }) {
           />
         </div>
       ) : null}
+      </section>
 
       {create.isError ? (
         <p role="alert" className="text-sm text-danger">
           {(create.error as Error).message}
         </p>
       ) : null}
-      <Button type="submit" disabled={create.isPending || !canSubmit}>
+      <Button type="submit" disabled={create.isPending || !canSubmit} className="sticky bottom-0 z-10">
         {create.isPending ? "Guardando…" : "Guardar"}
       </Button>
     </form>

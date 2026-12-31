@@ -64,9 +64,9 @@ export function SavingsPanel({ onCreate }: { onCreate: () => void }) {
       ) : asTable ? (
         <GoalsTable goals={visible} />
       ) : (
-        <div className="flex flex-col gap-2">
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {visible.map((goal) => (
-            <Link key={goal.id} href={`/finanzas/ahorros/${goal.id}`} className="block">
+            <Link key={goal.id} href={`/finanzas/ahorros/${goal.id}`} className="hub-press block">
               <GoalCard goal={goal} />
             </Link>
           ))}

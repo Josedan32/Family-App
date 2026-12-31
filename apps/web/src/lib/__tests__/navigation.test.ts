@@ -13,8 +13,9 @@ describe("locate", () => {
       "/finanzas?tab=otra", "/finanzas/movimientos/t1"]],
     ["savings", ["/finanzas?tab=savings", "/finanzas/ahorros", "/finanzas/ahorros/g1"]],
     ["debts", ["/finanzas?tab=debts", "/finanzas/deudas/d1", "/finanzas/deudas/nueva",
-      "/finanzas/tarjetas", "/finanzas/tarjetas/c1", "/finanzas/tarjetas/c1/extractos",
       "/finanzas/prestamos"]],
+    ["cards", ["/finanzas/tarjetas", "/finanzas/tarjetas/c1", "/finanzas/tarjetas/c1/extractos"]],
+    ["budgets", ["/personal/presupuestos"]],
     ["gym", ["/personal/gym", "/personal/gym/ejercicios", "/personal/gym/rutinas/r1"]],
     ["travel", ["/personal/viajes"]],
   ])("marks %s in the personal space", (tab, urls) => {

@@ -4,7 +4,7 @@ import { formatMoney } from "@/lib/money";
 import { CardSection, FigureRow } from "./CardSection";
 
 /** What can still be spent, and the debt split by when it has to be paid. */
-export function CreditPanel({ card }: { card: CreditCard }) {
+export function CreditPanel({ card, withLimit = false }: { card: CreditCard; withLimit?: boolean }) {
   const money = (amount: number) => formatMoney(amount, card.currency).replace("-", "−");
   const thisMonth = card.remaining_minimum_minor;
   const later = moneyGap(card.total_debt_minor, thisMonth);
@@ -27,6 +27,7 @@ export function CreditPanel({ card }: { card: CreditCard }) {
         ))}
       </div>
       <dl className="flex flex-col gap-2">
+        {withLimit ? <FigureRow label="Cupo total" value={money(card.credit_limit_minor)} /> : null}
         <FigureRow label="Este mes" value={money(thisMonth)} swatch="bg-debt" />
         <FigureRow label="Más adelante" value={money(later)} swatch="bg-debt opacity-45" />
         <FigureRow strong label="Toda la deuda" value={money(card.total_debt_minor)} />

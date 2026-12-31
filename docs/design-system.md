@@ -31,8 +31,8 @@ Mobile-first. Breakpoints are Tailwind defaults; only two matter in Phase 1.
 | Width | Layout |
 | ----- | ------ |
 | `< 768px` | Single column. Bottom tab bar. Full-screen sheets for forms. Cards stack. |
-| `≥ 768px` | Two columns on the dashboard. Sidebar replaces the tab bar. Forms become centred modals, max width `32rem`. |
-| `≥ 1280px` | Content capped at `72rem` and centred. No third column — more columns would mean inventing content to fill them. |
+| `≥ 768px` | Two columns on the dashboard. A collapsible sidebar replaces the tab bar. Family forms become centred modals, max width `32rem`; personal forms are a panel from the right edge. |
+| `≥ 1280px` | The family space is capped at `72rem` and centred. The personal space uses up to `110rem`: see §9C. |
 
 Content gutter `1rem` on mobile, `1.5rem` from `md` up. Space goes in multiples
 of 8px. 4px is only for what reads as one thing: an icon and its text, or two
@@ -55,21 +55,33 @@ Two spaces, each with its own menu. A **Personal / Familia** switcher moves
 between them; a member whose personal space was closed never sees it, and
 `/personal/*` and `/finanzas/*` answer 404 for them.
 
-**Mobile: bottom tab bar**, four items in Familia and five plus recording in
-Personal, because that is where thumbs
-are and what iOS users expect.
+**Sections** of the personal space, in the sidebar and in this order:
 
-| Space | Tab | Opens | Stays active on |
-| ----- | --- | ----- | --------------- |
-| Personal | Finanzas | `/personal/finanzas` | `/finanzas/movimientos/*` |
-| Personal | Ahorros | `/finanzas?tab=savings` | `/finanzas/ahorros/*` |
-| Personal | Deudas | `/finanzas?tab=debts` | `/finanzas/deudas/*`, `/finanzas/tarjetas/*`, `/finanzas/prestamos` |
-| Personal | Gym | `/personal/gym` | `/personal/gym/*` |
-| Personal | Viajes | `/personal/viajes` | |
-| Familia | Inicio | `/` | |
-| Familia | Pozo | `/aportes` | `/aportes/*`, `/hogar/gastos` |
-| Familia | Tareas | `/tareas` | `/tareas/*`, `/ajustes/ausencias` |
-| Familia | Hogar | `/hogar` | `/hogar/miembros/*` |
+| Tab | Opens | Stays active on |
+| --- | ----- | --------------- |
+| Finanzas | `/personal/finanzas` | `/finanzas/movimientos/*` |
+| Ahorros | `/finanzas?tab=savings` | `/finanzas/ahorros/*` |
+| Deudas | `/finanzas?tab=debts` | `/finanzas/deudas/*`, `/finanzas/prestamos` |
+| Tarjetas | `/finanzas/tarjetas` | `/finanzas/tarjetas/*` |
+| Presupuestos | `/personal/presupuestos` | |
+| Gym | `/personal/gym` | `/personal/gym/*` |
+| Viajes | `/personal/viajes` | |
+
+**Family space:**
+
+| Tab | Opens | Stays active on |
+| --- | ----- | --------------- |
+| Inicio | `/` | |
+| Pozo | `/aportes` | `/aportes/*`, `/hogar/gastos` |
+| Tareas | `/tareas` | `/tareas/*`, `/ajustes/ausencias` |
+| Hogar | `/hogar` | `/hogar/miembros/*` |
+
+**Mobile: bottom tab bar.** The family space shows its four tabs. The personal
+space holds topics, not pages: Gym and Viajes, **Finanzas** as a raised
+circle in the middle, and `Registrar movimiento`. The circle pours out a menu with Resumen,
+Ahorros, Deudas, Tarjetas, Presupuestos and Préstamos; its own button, spinning
+into place where the circle was, closes it. A new topic takes a slot of its own
+in the bar. Settings are reached through the profile in the header.
 
 `/finanzas` without one of those tabs, `/finanzas/nuevo` and
 `/finanzas/movimientos` are old addresses: they redirect to
@@ -82,26 +94,38 @@ contributions, the pot and the household ledger. The one exception is
 `locate()` in `lib/navigation.ts` decides the active tab for every menu. Never
 compare paths inside a menu.
 
-**Settings** are not a tab. They open from the avatar (top right on mobile and
-in the personal header, foot of the sidebar on desktop) and mark no tab and no
-space. The light or dark theme is chosen there, under Visualización; nothing
-floats over the page to change it.
+**Settings** are not a tab. They open from the profile (avatar at the top right
+on mobile, foot of the sidebar on desktop) and mark no tab and no space. The
+light or dark theme is chosen there, under Visualización; nothing floats over
+the page to change it.
 
 The tab bar is `position: fixed; bottom: 0` with safe-area padding, and the
 page reserves `padding-bottom` equal to its height plus the inset. In the
 personal space the page itself scrolls, so anything `sticky` at the bottom
 must clear the tab bar.
 
-**Desktop:** the family space has a left sidebar with the same four tabs,
-labels always visible; the personal space has its tabs in the header.
+**Theme.** `Apariencia` spreads the new theme from the option pressed: a lumpy
+stain creeps to the corners (`lib/liquid.ts`, 0.9 s). A touch anywhere finishes
+it. With reduced motion, or without view
+transitions, it changes at once.
 
-**Nothing floats over the content**: a button above the tab bar covers whatever
-amount is under it. In the personal space, recording a movement is the last
-item of the bottom bar, `Registrar movimiento`; it is an action, so it never
-marks a tab. It opens `?registrar=1` on `/personal/finanzas`. Creating anything
-else (a goal, a debt, a household expense, a chore, a routine) is an
-`AddButton` by the page's title, in both spaces. The one exception is the timer
-of a gym session, which stays in sight above the tab bar while training.
+**Desktop:** both spaces share one left sidebar (`layout/AppSidebar`): the
+space switcher on top, the sections, the profile at the foot. It collapses to
+icons, each naming itself in a tooltip on hover and focus. The choice lives in
+the `fh-sidebar` cookie so the server renders it without a flash. Personal's
+carries the notices bell.
+
+**Nothing floats over the content** beyond the circle's rim: a button above the
+tab bar covers whatever amount is under it. On a phone, recording a movement is
+the last item of the bottom bar, `Registrar movimiento`; it is an action, so it
+never marks a tab. From `md` it is `Nuevo movimiento` in the page's header. Both
+open `?registrar=1` on `/personal/finanzas`. Creating anything else (a goal, a
+debt, a household expense, a chore, a routine) is an `AddButton` by the page's
+title, in both spaces. The one exception is the timer of a gym session, which
+stays in sight above the tab bar while training.
+
+**Settings** sit in one frame (`ajustes/SettingsPage.tsx`), at most `64rem` wide,
+with their cards side by side from `lg`.
 
 **One way back**: `PageHeader`, an arrow and the trail from `lib/breadcrumb.ts`.
 A page reached from somewhere its address does not say, such as
@@ -112,7 +136,7 @@ A page reached from somewhere its address does not say, such as
 `?avisos=1`. Back closes it instead of leaving the page, and reloading keeps it.
 `?mes=` survives them.
 
-**The bell is in Personal's header only**, beside the profile: the notices are
+**The bell is in Personal only**, beside the profile in the header or atop the sidebar: the notices are
 one member's own. The number on it is `--danger` when something is overdue or
 over its limit and `--warning` otherwise, and its accessible name says how many.
 Each notice says its state in words and leads to its card, debt or budget. Any
@@ -132,15 +156,15 @@ Semantic names only — no component may reference a raw hex value.
 
 | Token | Light | Dark | Use |
 | ----- | ----- | ---- | --- |
-| `--bg` | `#F5F5F7` | `#0B0B0D` | Page background |
-| `--surface` | `#FFFFFF` | `#1C1C1E` | Cards and panels |
-| `--surface-sunken` | `#EFEFF2` | `#141416` | Wells, tracks, the private block |
-| `--border` | `rgb(0 0 0 / 0.07)` | `rgb(255 255 255 / 0.08)` | Decoration: card edges, dividers |
+| `--bg` | `#F5F5F7` | `#0A0A0B` | Page background |
+| `--surface` | `#FFFFFF` | `#121214` | Cards and panels |
+| `--surface-sunken` | `#EFEFF2` | `#18181B` | Wells, tracks, the private block |
+| `--border` | `rgb(0 0 0 / 0.07)` | `#27272A` | Decoration: card edges, dividers |
 | `--outline` | `#7F7F85` | `#7C7C82` | The edge of an input, select or textarea |
 | `--text` | `#1D1D1F` | `#F5F5F7` | |
 | `--text-muted` | `#66666B` | `#A1A1A6` | |
 | `--brand` | `#0F766E` | `#2DD4BF` | Action or progress |
-| `--brand-contrast` | `#FFFFFF` | `#0B0B0D` | Text on brand, brand-pressed and danger |
+| `--brand-contrast` | `#FFFFFF` | `#0A0A0B` | Text on brand, brand-pressed and danger |
 | `--brand-pressed` | `#0B5B55` | `#14B8A6` | :active; there is no hover state |
 | `--brand-tint` | `#E1F2F0` | `#12332F` | Quiet wash behind pills and chips |
 | `--income` | `#137333` | `#4ADE80` | Money in |
@@ -152,7 +176,7 @@ Semantic names only — no component may reference a raw hex value.
 | `--warning` | `#8A5300` | `#FBBF24` | Needs attention, nothing failed |
 | `--success` | `#137333` | `#4ADE80` | Done, healthy, paid |
 | `--chart-neutral` | `#C9C9CF` | `#48484C` | Expenses in the split bar of the month; land on the travel map |
-| `--glass` | `rgb(255 255 255 / 0.72)` | `rgb(28 28 30 / 0.72)` | Header, tab bar and sheets of the personal space |
+| `--glass` | `rgb(255 255 255 / 0.72)` | `rgb(18 18 20 / 0.72)` | Header, tab bar and sheets of the personal space |
 | `--card-shadow` | two soft layers | `none` | Every card, through `hub-card` |
 
 Each block also sets `color-scheme`, so native date pickers and selects follow
@@ -292,7 +316,8 @@ caller's perspective — receivable or payable from the same row), `MemberCard`,
 `MemberAvatarGroup`, `ContributionProgress`, `VisibilityBadge`,
 `VisibilitySettingsForm`, `PrivateBlock`, `PeriodSelector`.
 
-**Layout** — `AppShell`, `BottomTabBar`, `Sidebar`, `PageHeader`.
+**Layout** — `AppShell`, `HubShell`, `AppSidebar`, `BottomTabBar`, `HubBottomBar`,
+`PageHeader`.
 
 ### One of each
 
@@ -320,10 +345,14 @@ One set: [Phosphor](https://phosphoricons.com) 2.1.1 (MIT), copied as paths into
   none stands for a menu or a section. A small color dot in a legend is fine.
 - Arrows are icons too, never the characters `›`, `‹` or `▾`.
 - No two tabs share an icon: Finanzas wallet, Ahorros piggy bank, Deudas hand
-  with coins, Gym dumbbell, Viajes map, Inicio house, Pozo coins, Tareas checklist, Hogar people.
-- `CategoryIcon` picks by the category's **name**, ignoring case and accents,
-  because movements and budgets come without an icon. A category someone made up
-  gets a tag.
+  with coins, Gym dumbbell, Viajes map,
+  Inicio house, Pozo coins, Tareas checklist, Hogar people.
+- Each category can choose its icon from `ui/categoryIcons.ts` (stored in
+  `category.icon`). Without a choice, `CategoryIcon` picks by the category's
+  name, ignoring case and accents; an unknown name gets a tag.
+- A movement whose description names a known brand (`lib/merchants.ts`) wears
+  that brand instead of its category. Logos come from Simple Icons (CC0),
+  copied as paths; a brand without one gets its initial on the brand color.
 
 ---
 
@@ -335,7 +364,8 @@ One set: [Phosphor](https://phosphoricons.com) 2.1.1 (MIT), copied as paths into
 | `/recuperar`, `/restablecer` | Ask for a password reset link, and use it |
 | `/onboarding/hogar` | Create a household or join with a code |
 | `/` | Family home — contribution progress, pot, household expenses by category, each member's contribution to the open period |
-| `/personal/finanzas` | Own income and expenses, with the quick entry (see §9C) |
+| `/personal/finanzas` | Own income, expenses, what is due and savings goals (see §9C) |
+| `/personal/presupuestos` | Monthly budgets per category, and the category editor |
 | `/personal/gym` | Today's routine and the week, Monday to Sunday; lb or kg. Starts a session, or goes on with the open one |
 | `/personal/gym/sesion/[id]` | One session, for one hand: a table per exercise with a row per set (the same set of the last time, weight, reps over its goal, done), the timer, records at the end. Works without a signal and says "Guardado" or "Pendiente" |
 | `/personal/gym/historial` | The finished sessions by month; each one opens, and is corrected or deleted there |
@@ -393,8 +423,8 @@ scoped to `[data-space="personal"]`. It overrides the tokens of §4, so shared
 components restyle themselves there and the family space never changes. Cards,
 fields and sizes are the same in both (§5, §8). Three rules of this document are relaxed, **only inside the hub**:
 
-- **A third column** from 1280px, capped at `96rem`: quick entry, dashboard,
-  movements. There is content for it, which §2 found the family space lacked.
+- **The screen is the frame** from 1280px: the dashboard and a `22.5rem`
+  column of movements fill `100dvh`, and each scrolls by itself.
 - **Hover exists, as decoration.** It sits behind `@media (hover: hover)` and
   never reveals anything.
 - **One accent.** Income and expense use the text colour and differ by sign and
@@ -416,14 +446,16 @@ never lies on glass. Escape closes only the one on top.
 What matters first, the detail after:
 
 1. **Te queda este mes**: the remainder, its state in words, a bar split by the
-   server's own amounts, and what came in and went out. "Cómo se calcula"
-   explains it.
-2. **Presupuestos**: the most used first. Three on a phone, the rest in place.
-3. **Últimos movimientos**: five, and the whole month by day in a sheet.
-4. **En qué se fue**: Categorías and 6 meses, as two tabs.
+   server's own amounts, what came in and went out, and four quick actions:
+   Gasto, Ingreso, Abonar ahorro, Pagar tarjeta.
+2. **Próximos pagos**: debt installments, card statements and recurring
+   expenses, as `GET /me/hub/upcoming` returns them.
+3. **Metas de ahorro**: what each holds against its target.
+4. **Movimientos**: by day. The right-hand column from 1280px, the full width
+   below that; five on a phone, the whole month in a sheet.
+5. **En qué se fue**: categories and six months.
 
-From 768px the quick entry is always in sight, categories and months are two
-panels above the budgets, and `Movimientos` is the whole searchable list.
+Budgets have their own page. The entry form is a panel, never a column.
 
 **Rankings are bars, not a pie.** Shades of one color cannot be told apart;
 lengths can.

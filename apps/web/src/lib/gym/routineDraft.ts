@@ -2,6 +2,7 @@ import type { components } from "@/lib/api/generated/schema";
 
 import type { Equipment, ExerciseOption, Measure } from "./exercises";
 import { parseWeight, weightText, type WeightUnit } from "./weight";
+import { newId } from "@/lib/newId";
 
 type Schemas = components["schemas"];
 export type Routine = Schemas["RoutineResponse"];
@@ -75,7 +76,7 @@ const DEFAULT_SETS = 3;
 export function newSet(fields: Partial<Omit<DraftSet, "id">> = {}): DraftSet {
   return {
     kind: "working", goal: "", weight: "", toFailure: false, savedWeight: null, ...fields,
-    id: crypto.randomUUID(),
+    id: newId(),
   };
 }
 
@@ -91,7 +92,7 @@ export function newLine(
     ...NO_FIELDS,
     sets: Array.from({ length: DEFAULT_SETS }, () => newSet()),
     ...fields,
-    id: crypto.randomUUID(),
+    id: newId(),
     exerciseKey: exercise.exerciseKey,
     customExerciseId: exercise.customExerciseId,
     name: exercise.name,
@@ -123,7 +124,7 @@ export function toDraft(routine: Routine, unit: WeightUnit): RoutineDraft {
     weekday: routine.weekday,
     notes: routine.notes ?? "",
     lines: routine.exercises.map((line) => ({
-      id: crypto.randomUUID(),
+      id: newId(),
       exerciseKey: line.exercise_key,
       customExerciseId: line.custom_exercise_id,
       name: line.name,
@@ -197,7 +198,7 @@ export function duplicateLine(draft: RoutineDraft, id: string): RoutineDraft {
     draft,
     draft.lines.flatMap((line) =>
       line.id === id
-        ? [line, { ...line, id: crypto.randomUUID(), sets: line.sets.map((one) => newSet(one)) }]
+        ? [line, { ...line, id: newId(), sets: line.sets.map((one) => newSet(one)) }]
         : [line],
     ),
   );

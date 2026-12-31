@@ -1,0 +1,223 @@
+/* The screens before signing in. The three lights are the circles of the logo. */
+.auth {
+  --orbit-mint: #0fbfa8;
+  --orbit-blue: #2f6bff;
+  --orbit-violet: #a246e8;
+
+  display: grid;
+  min-height: 100dvh;
+  background:
+    radial-gradient(70% 34% at 15% 0%, color-mix(in srgb, var(--orbit-mint) 16%, transparent), transparent),
+    radial-gradient(70% 34% at 90% 0%, color-mix(in srgb, var(--orbit-violet) 14%, transparent), transparent),
+    var(--bg);
+}
+
+.auth-stage {
+  display: none;
+}
+
+.auth-side {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: calc(5rem + env(safe-area-inset-top)) 1.25rem
+    calc(2rem + env(safe-area-inset-bottom));
+}
+
+.auth-theme {
+  position: absolute;
+  top: calc(1rem + env(safe-area-inset-top));
+  right: 1.25rem;
+}
+
+.auth-panel {
+  display: flex;
+  width: 100%;
+  max-width: 24rem;
+  margin-inline: auto;
+  flex-direction: column;
+  gap: 2rem;
+  transition:
+    opacity 400ms cubic-bezier(0.23, 1, 0.32, 1),
+    transform 400ms cubic-bezier(0.23, 1, 0.32, 1);
+
+  @starting-style {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@media (min-width: 1024px) {
+  .auth {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    background: var(--bg);
+  }
+
+  .auth-stage {
+    position: sticky;
+    top: 1rem;
+    display: flex;
+    height: calc(100dvh - 2rem);
+    margin: 1rem 0 1rem 1rem;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 1.5rem;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: 2rem;
+    padding: clamp(1.5rem, 3vw, 3rem);
+    background:
+      radial-gradient(60% 55% at 18% 22%, color-mix(in srgb, var(--orbit-mint) 24%, transparent), transparent),
+      radial-gradient(55% 55% at 88% 30%, color-mix(in srgb, var(--orbit-violet) 22%, transparent), transparent),
+      radial-gradient(70% 60% at 55% 95%, color-mix(in srgb, var(--orbit-blue) 24%, transparent), transparent),
+      var(--surface);
+    box-shadow: var(--card-shadow);
+  }
+}
+
+.auth-orbit {
+  position: relative;
+  display: grid;
+  width: min(100%, 25rem, 42dvh);
+  aspect-ratio: 1;
+  margin-inline: auto;
+  place-items: center;
+}
+
+.auth-orbit img {
+  border-radius: 26px;
+  box-shadow: 0 18px 50px rgb(0 0 0 / 0.28);
+}
+
+/* Each ring turns as a whole, carrying its planet. */
+.auth-ring {
+  position: absolute;
+  border: 1px solid color-mix(in srgb, var(--text) 13%, transparent);
+  border-radius: 50%;
+  animation: auth-turn linear infinite;
+}
+
+.auth-ring::after {
+  content: "";
+  position: absolute;
+  top: -9px;
+  left: calc(50% - 9px);
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--planet);
+  box-shadow: 0 0 24px 4px color-mix(in srgb, var(--planet) 55%, transparent);
+}
+
+.auth-ring-1 {
+  --planet: var(--orbit-mint);
+  inset: 22%;
+  animation-duration: 26s;
+}
+
+.auth-ring-2 {
+  --planet: var(--orbit-violet);
+  inset: 11%;
+  animation-duration: 44s;
+  animation-delay: -16s;
+}
+
+.auth-ring-3 {
+  --planet: var(--orbit-blue);
+  inset: 0;
+  animation-duration: 70s;
+  animation-delay: -45s;
+}
+
+@keyframes auth-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.auth-headline {
+  max-width: 22ch;
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+}
+
+.auth-point {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  padding: 0.75rem 0.875rem;
+  background: var(--glass);
+}
+
+.theme-pill {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+}
+
+.theme-pill-track {
+  position: relative;
+  display: grid;
+  width: 68px;
+  height: 36px;
+  grid-template-columns: 1fr 1fr;
+  place-items: center;
+  border: 1px solid var(--outline);
+  border-radius: 999px;
+  padding: 2px;
+  background: var(--surface-sunken);
+  color: var(--text-muted);
+}
+
+.theme-pill-track svg {
+  position: relative;
+  width: 16px;
+  height: 16px;
+}
+
+.theme-pill-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.25);
+  transition: transform 250ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.theme-pill:active .theme-pill-thumb {
+  scale: 0.92;
+}
+
+.theme-pill[aria-checked="false"] svg:first-of-type,
+.theme-pill[aria-checked="true"] svg:last-of-type {
+  color: var(--brand);
+}
+
+.theme-pill[aria-checked="true"] .theme-pill-thumb {
+  transform: translateX(32px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-ring {
+    animation: none;
+  }
+
+  .auth-panel,
+  .theme-pill-thumb {
+    transition: none;
+  }
+}
+
+@media (min-width: 1440px) and (min-height: 800px) {
+  .auth-headline {
+    font-size: 2.5rem;
+  }
+}

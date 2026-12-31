@@ -37,7 +37,7 @@ export function PlaceList({
     <Panel title="Tus lugares" className="isolate">
       <Segmented label="Qué lugares" options={SIDES} value={side} onChange={setSide} />
       {groups.length ? (
-        <ul className="flex flex-col divide-y divide-border">
+        <ul key={side} className="tonal-in flex flex-col divide-y divide-border">
           {groups.map(({ code, name, places: own }) => {
             const whole = own.filter((place) => !place.city).map(detail).filter(Boolean);
             const cities = own.filter((place) => place.city);
@@ -72,7 +72,7 @@ export function PlaceList({
           })}
         </ul>
       ) : (
-        <p className="py-4 text-sm text-text-muted">{EMPTY[side]}</p>
+        <p key={side} className="tonal-in py-4 text-sm text-text-muted">{EMPTY[side]}</p>
       )}
     </Panel>
   );

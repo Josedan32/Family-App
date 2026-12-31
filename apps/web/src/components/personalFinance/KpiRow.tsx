@@ -1,11 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useId, useState } from "react";
 
 import {
   IconAlertCircle,
   IconAlertTriangle,
   IconCheckCircle,
+  IconChevronRight,
   type IconComponent,
 } from "@/components/ui/Icons";
 import { Sheet } from "@/components/ui/Sheet";
@@ -111,6 +113,24 @@ function Figures({ summary }: { summary: Summary }) {
   );
 }
 
+/** Only when one is over its limit: nothing else on this page says so. */
+function ExceededBudgets({ overview }: { overview: FinanceOverview }) {
+  const count = overview.budgets.filter((line) => line.exceeded).length;
+  if (count === 0) return null;
+  return (
+    <Link
+      href={`/personal/presupuestos?mes=${overview.period}`}
+      className="hub-press mt-2 flex min-h-[44px] items-center gap-2 text-sm font-semibold text-danger"
+    >
+      <IconAlertCircle className="flex-none text-base" />
+      <span className="flex-1">
+        {count === 1 ? "1 presupuesto superado" : `${count} presupuestos superados`}
+      </span>
+      <IconChevronRight className="flex-none" />
+    </Link>
+  );
+}
+
 /** Says what services/finance_summary.py and services/budgets.py do. */
 function HowItIsCalculated() {
   return (
@@ -155,7 +175,14 @@ function HowItIsCalculated() {
 }
 
 /** The month in one card: what is left first, then where the rest went. */
-export function KpiRow({ overview }: { overview: FinanceOverview | undefined }) {
+export function KpiRow({
+  overview,
+  actions,
+}: {
+  overview: FinanceOverview | undefined;
+  /** What can be done about it, under the figures. */
+  actions?: React.ReactNode;
+}) {
   const titleId = useId();
   const [explaining, setExplaining] = useState(false);
   const summary = overview?.summary;
@@ -189,6 +216,8 @@ export function KpiRow({ overview }: { overview: FinanceOverview | undefined }) 
             className="mt-2 h-[17rem] animate-pulse rounded-xl bg-surface-sunken @min-[35rem]:h-40"
           />
         )}
+        {overview ? <ExceededBudgets overview={overview} /> : null}
+        {actions ? <div className="mt-4">{actions}</div> : null}
       </section>
       {/* Outside the container: it would hold a fixed child inside itself. */}
       <Sheet

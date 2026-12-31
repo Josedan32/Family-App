@@ -147,7 +147,7 @@ describe("BudgetsCard", () => {
     const status = within(row()).getByText(/Superado/);
     expect(status).toHaveClass("text-danger");
     expect(status.querySelector("svg")).toBeInTheDocument();
-    expect(bar.firstElementChild).toHaveStyle({ width: "100%" });
+    expect((bar.firstElementChild as HTMLElement).style.getPropertyValue("--used")).toBe("100%");
   });
 
   it("does not treat exactly the limit as exceeded", () => {

@@ -185,7 +185,7 @@ describe("RecurringSheet", () => {
   it("says how to add the first one", async () => {
     rules = [];
     show();
-    expect(await screen.findByText(/Más opciones/)).toBeInTheDocument();
+    expect(await screen.findByText(/marca «Se repite»/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Registrar movimiento" }));
 

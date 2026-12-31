@@ -5,10 +5,12 @@ import { useRef, useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { ConfirmButton } from "@/components/ui/ConfirmButton";
+import { IconPlus } from "@/components/ui/Icons";
 import { Input } from "@/components/ui/Input";
 import { LoadError } from "@/components/ui/LoadError";
 import { MoneyInput } from "@/components/ui/MoneyInput";
 import { Segmented } from "@/components/ui/Segmented";
+import { Sheet } from "@/components/ui/Sheet";
 import { ApiError } from "@/lib/api/errors";
 import { clientFetch } from "@/lib/api/client";
 import { AT_ONCE, tellNotSaved, whyNotSaved } from "@/lib/api/notSaved";
@@ -39,7 +41,17 @@ interface DebtDetailData extends Debt {
   payments: Payment[];
 }
 
-export function DebtDetail({ debt, onDeleted }: { debt: Debt; onDeleted: () => void }) {
+export function DebtDetail({
+  debt,
+  onDeleted,
+  summary,
+}: {
+  debt: Debt;
+  onDeleted: () => void;
+  /** The debt's card, above its figures. */
+  summary?: React.ReactNode;
+}) {
+  const [paying, setPaying] = useState(false);
   const queryClient = useQueryClient();
   const [amount, setAmount] = useState(0);
   const [paidOn, setPaidOn] = useState(todayLocal());
@@ -73,6 +85,7 @@ export function DebtDetail({ debt, onDeleted }: { debt: Debt; onDeleted: () => v
       setAmount(0);
       setNote("");
       setPaymentMethod("cash");
+      setPaying(false);
       pushToast({ message: "Abono registrado", type: "success" });
     },
   });
@@ -106,8 +119,11 @@ export function DebtDetail({ debt, onDeleted }: { debt: Debt; onDeleted: () => v
   const canPay = debt.status !== "paid";
 
   return (
-    <div className="hub-card flex flex-col gap-4 p-4">
-      <div className="flex flex-col gap-1 text-sm">
+    // Two columns on a computer, each scrolling by itself: the page does not.
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-2 lg:grid-rows-[minmax(0,1fr)] lg:items-stretch">
+      <div className="flex flex-col gap-4 lg:min-h-0 lg:overflow-y-auto">
+        {summary ? <div>{summary}</div> : null}
+      <div className="hub-card flex flex-col gap-1 p-4 text-sm">
         <div className="flex flex-wrap items-center justify-between gap-x-2">
           <span className="text-text-muted">Deuda original</span>
           <MoneyDisplay amountMinor={debt.principal_minor} currency={debt.currency} />
@@ -139,27 +155,41 @@ export function DebtDetail({ debt, onDeleted }: { debt: Debt; onDeleted: () => v
           </div>
         ) : null}
       </div>
+      </div>
 
-      <section
-        ref={paymentsRef}
-        aria-label="Pagos registrados"
-        tabIndex={-1}
-        className="flex flex-col gap-2 border-t border-border pt-4 outline-none"
-      >
-        <span className="text-xs font-semibold uppercase tracking-wide text-text-muted">
-          Pagos registrados
-        </span>
+      <div className="flex flex-col gap-3 lg:min-h-0">
+        {canPay ? (
+          <Button type="button" className="hub-press flex flex-none items-center justify-center gap-2" onClick={() => setPaying(true)}>
+            <IconPlus aria-hidden="true" />
+            Registrar abono
+          </Button>
+        ) : null}
+
+        <section
+          ref={paymentsRef}
+          aria-labelledby="debt-payments"
+          tabIndex={-1}
+          className="hub-card flex flex-col gap-2 p-4 outline-none lg:min-h-0 lg:flex-1"
+        >
+          <h2 id="debt-payments" className="text-base font-semibold">
+            Pagos registrados
+          </h2>
+          <div className="lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
         {detail.isLoading ? null : !detail.data ? (
           <LoadError onRetry={() => void detail.refetch()} />
         ) : detail.data.payments.length ? (
-          <ul className="flex flex-col gap-2">
+          <ul className="flex flex-col divide-y divide-border">
             {detail.data.payments.map((payment) => (
-              <li key={payment.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+              <li key={payment.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm">
                 <span className="min-w-32 flex-1 text-text-muted [overflow-wrap:anywhere]">
                   {formatDayMonthYear(payment.paid_on)} · {PAYMENT_METHOD_LABEL[payment.payment_method]}
                   {payment.note ? ` · ${payment.note}` : ""}
                 </span>
-                <MoneyDisplay amountMinor={payment.amount_minor} currency={debt.currency} />
+                <MoneyDisplay
+                  amountMinor={payment.amount_minor}
+                  currency={debt.currency}
+                  className="font-semibold"
+                />
                 <ConfirmButton
                   label="Eliminar"
                   pendingLabel={removePayment.variables === payment.id ? "Eliminando…" : undefined}
@@ -174,20 +204,37 @@ export function DebtDetail({ debt, onDeleted }: { debt: Debt; onDeleted: () => v
         ) : (
           <p className="text-sm text-text-muted">Todavía no hay pagos.</p>
         )}
-      </section>
+          </div>
+        </section>
 
-      {canPay ? (
+        <div className="flex flex-none flex-col gap-2">
+        {remove.isError ? (
+          <p role="alert" className="text-sm text-danger">
+            {remove.error instanceof ApiError && remove.error.type === "debt_has_payments"
+              ? "No se puede borrar: elimina primero los pagos registrados."
+              : whyNotSaved(remove.error)}
+          </p>
+        ) : null}
+        <ConfirmButton
+          label="Eliminar deuda"
+          pendingLabel="Eliminando…"
+          question="¿Eliminar esta deuda?"
+          confirmLabel="Sí, eliminar"
+          pending={remove.isPending}
+          onConfirm={() => remove.mutate()}
+        />
+        </div>
+      </div>
+
+      <Sheet animated open={paying} onClose={() => setPaying(false)} title="Registrar abono">
         <form
-          className="flex flex-col gap-4 border-t border-border pt-4"
+          className="flex flex-col gap-4"
           onSubmit={(event) => {
             event.preventDefault();
             pay.mutate();
           }}
         >
-          <span className="text-xs font-semibold uppercase tracking-wide text-text-muted">
-            Registrar abono
-          </span>
-          <MoneyInput label="Monto" value={amount} onChange={setAmount} currency={debt.currency} kind="debt" />
+          <MoneyInput label="Monto" value={amount} onChange={setAmount} currency={debt.currency} kind="debt" hero />
           <Input
             label="Fecha"
             type="date"
@@ -215,29 +262,11 @@ export function DebtDetail({ debt, onDeleted }: { debt: Debt; onDeleted: () => v
               {(pay.error as Error).message}
             </p>
           ) : null}
-          <Button type="submit" disabled={pay.isPending || amount <= 0}>
+          <Button type="submit" disabled={pay.isPending || amount <= 0} className="sticky bottom-0 z-10">
             {pay.isPending ? "Guardando…" : "Registrar abono"}
           </Button>
         </form>
-      ) : null}
-
-      <div className="flex flex-col gap-2 border-t border-border pt-4">
-        {remove.isError ? (
-          <p role="alert" className="text-sm text-danger">
-            {remove.error instanceof ApiError && remove.error.type === "debt_has_payments"
-              ? "No se puede borrar: elimina primero los pagos registrados."
-              : whyNotSaved(remove.error)}
-          </p>
-        ) : null}
-        <ConfirmButton
-          label="Eliminar deuda"
-          pendingLabel="Eliminando…"
-          question="¿Eliminar esta deuda?"
-          confirmLabel="Sí, eliminar"
-          pending={remove.isPending}
-          onConfirm={() => remove.mutate()}
-        />
-      </div>
+      </Sheet>
     </div>
   );
 }

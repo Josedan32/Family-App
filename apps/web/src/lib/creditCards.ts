@@ -4,7 +4,7 @@ import { daysBetween } from "./dates";
 import { formatMoney } from "./money";
 
 type Schemas = components["schemas"];
-export type CreditCard = Schemas["CreditCardResponse"];
+export type CreditCard = Schemas["OwnCreditCardResponse"];
 export type CreditCardDetail = Schemas["CreditCardDetailResponse"];
 export type CreditCardStatement = Schemas["CreditCardStatementResponse"];
 export type CreditCardPurchase = Schemas["CreditCardPurchaseResponse"];

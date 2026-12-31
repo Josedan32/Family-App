@@ -60,7 +60,7 @@ test("a rent creates itself, once, until it is paused or deleted", async ({ page
   const widths = phone ? [360, 390, 430] : [768, 1280, 1440];
 
   // Recorded by hand: that one counts as the first.
-  if (phone) await page.getByRole("button", { name: "Registrar movimiento" }).click();
+  await page.getByRole("button", { name: phone ? "Registrar movimiento" : "Nuevo movimiento" }).click();
   await page.getByRole("form", { name: "Registrar movimiento" })
     .getByRole("button", { name: "Más opciones" }).click();
   const form = page.getByRole("dialog");

@@ -142,28 +142,33 @@ test("an administrator runs the household, and nobody else does", async ({
   await visit(page, "/ajustes/perfil");
   await inspect(page, "ajustes", info.project.name);
   await reach(page, page.getByRole("button", { name: /^Categorías/ }));
-  await page.getByLabel("Nueva categoría de gastos").fill("Mascotas");
+  const manager = page.getByRole("dialog");
+  const newCategory = manager.getByRole("button", { name: "Nueva categoría" });
+  const categoryName = manager.getByLabel("Nombre");
+  await reach(page, newCategory);
+  await categoryName.fill("Mascotas");
   await page.keyboard.press("Enter");
-  const editPets = page.getByRole("button", { name: "Editar Mascotas" });
+  const editPets = manager.getByRole("button", { name: "Editar Mascotas" });
   await expect(editPets).toBeVisible();
   expect(new URL(page.url()).pathname).toBe("/ajustes/perfil");
   await inspect(page, "categorias", info.project.name);
-  await page.getByLabel("Nueva categoría de gastos").fill("comida");
+  await reach(page, newCategory);
+  await categoryName.fill("comida");
   await page.keyboard.press("Enter");
   await expect(page.getByText("Ya existe una categoría con ese nombre")).toBeVisible();
+  await manager.getByRole("button", { name: "Volver" }).click();
   await reach(page, editPets);
-  await expect(page.getByLabel("Nombre de la categoría")).toBeFocused();
-  await page.getByLabel("Nombre de la categoría").fill("Perro");
+  await categoryName.fill("Perro");
   await page.keyboard.press("Enter");
-  const editDog = page.getByRole("button", { name: "Editar Perro" });
+  const editDog = manager.getByRole("button", { name: "Editar Perro" });
   await expect(editDog).toBeFocused();
   await editDog.click();
-  await reach(page, page.getByRole("button", { name: "Archivar" }));
-  await expect(page.getByRole("button", { name: "No", exact: true })).toBeFocused();
+  await reach(page, manager.getByRole("button", { name: "Archivar" }));
+  await expect(manager.getByRole("button", { name: "No", exact: true })).toBeFocused();
   await inspect(page, "categorias-archivar", info.project.name);
-  await page.getByRole("button", { name: "Sí, archivar" }).click();
+  await manager.getByRole("button", { name: "Sí, archivar" }).click();
   await expect(editDog).toBeHidden();
-  await expect(page.getByRole("heading", { name: "Del hogar" })).toBeFocused();
+  await expect(newCategory).toBeVisible();
 
   // Nobody else sees any of it, and the API agrees.
   for (const other of [papa, guest]) {
@@ -176,7 +181,7 @@ test("an administrator runs the household, and nobody else does", async ({
     await other.getByRole("button", { name: /^Categorías/ }).click();
     const sheet = other.getByRole("dialog");
     await expect(sheet.getByText("Comida", { exact: true })).toBeVisible();
-    await expect(sheet.getByRole("button", { name: "Crear" })).toHaveCount(other === papa ? 1 : 0);
+    await expect(sheet.getByRole("button", { name: "Nueva categoría" })).toHaveCount(other === papa ? 1 : 0);
     await expect(sheet.getByRole("button", { name: /^Editar/ })).toHaveCount(0);
     for (const [path, data] of [
       ["households/current", { name: "Otro" }],

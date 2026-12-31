@@ -3,6 +3,7 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 
+import { AuthShell } from "../AuthShell";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { PasswordInput } from "@/components/ui/PasswordInput";
@@ -51,14 +52,10 @@ function LoginForm() {
   }
 
   return (
-    <main className="mx-auto flex min-h-[100dvh] max-w-sm flex-col justify-center gap-8 px-4">
-      <div className="flex flex-col gap-2">
-        <div className="flex h-11 w-11 items-center justify-center rounded-[13px] bg-brand text-base font-bold text-brand-contrast">
-          FH
-        </div>
-        <h1 className="mt-2 text-[1.75rem] font-bold tracking-tight">Family Hub</h1>
-        <p className="text-text-muted">Las finanzas de la casa, en un solo lugar.</p>
-      </div>
+    <AuthShell
+      title="Hola de nuevo"
+      subtitle="Entra para ver cómo va tu casa."
+    >
       <form onSubmit={submit} className="flex flex-col gap-4">
         <div className="flex flex-col gap-4">
           <Input
@@ -105,7 +102,7 @@ function LoginForm() {
           </div>
         ) : null}
         <div className="flex flex-col gap-4">
-          <Button type="submit" disabled={busy}>
+          <Button type="submit" className="min-h-[52px] !rounded-xl font-semibold" disabled={busy}>
             {busy ? "Entrando…" : "Entrar"}
           </Button>
           <div className="flex flex-wrap items-center justify-center gap-x-2 text-sm text-text-muted">
@@ -119,6 +116,6 @@ function LoginForm() {
           </div>
         </div>
       </form>
-    </main>
+    </AuthShell>
   );
 }
