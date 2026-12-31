@@ -15,7 +15,8 @@ export interface Merchant {
 
 type Entry = [words: string[], id: string, label: string, color: string, subscription?: boolean];
 
-/** First match wins, so "uber eats" goes before "uber". */
+/** First match wins, so "uber eats" goes before "uber". "^" is for a word that
+ * also means something else: only at the beginning is it the brand. */
 const KNOWN: Entry[] = [
   [["netflix"], "netflix", "Netflix", "#E50914", true],
   [["spotify"], "spotify", "Spotify", "#1DB954", true],
@@ -48,7 +49,7 @@ const KNOWN: Entry[] = [
   [["nequi"], "nequi", "Nequi", "#200020"],
   [["addi"], "addi", "Addi", "#0B1F3A"],
   [["mercado pago", "mercadopago", "mercado libre"], "mercadopago", "Mercado Pago", "#00B1EA"],
-  [["claro"], "claro", "Claro", "#DA291C", true],
+  [["^claro", "plan claro", "factura claro", "recibo claro", "internet claro"], "claro", "Claro", "#DA291C", true],
   [["movistar"], "movistar", "Movistar", "#019DF4", true],
   [["tigo"], "tigo", "Tigo", "#00377B", true],
 ];
@@ -64,7 +65,11 @@ function words(text: string): string {
 export function resolveMerchantIcon(description: string | null | undefined): Merchant | null {
   if (!description) return null;
   const said = words(description);
-  const found = KNOWN.find(([names]) => names.some((name) => said.includes(` ${name} `)));
+  const found = KNOWN.find(([names]) => 
+    names.some((name) =>
+      name.startsWith("^") ? said.startsWith(` ${name.slice(1)} `) : said.includes(` ${name} `),
+    ),
+  );
   if (!found) return null;
   const [, id, label, color, subscription = false] = found;
   return { id, label, color, path: PATHS[id], subscription };

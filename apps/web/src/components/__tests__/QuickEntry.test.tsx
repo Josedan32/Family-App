@@ -238,7 +238,7 @@ describe("QuickEntry", () => {
     expect(localStorage.getItem("fh-last-method")).toBe("bancolombia");
   });
 
-  it("repeats a known subscription unless told otherwise", async () => {
+  it("suggests that a known subscription repeats, and never ticks it", async () => {
     setup();
     await fill();
     const repeats = screen.getByRole("checkbox", { name: "Se repite" });
@@ -246,22 +246,26 @@ describe("QuickEntry", () => {
     fireEvent.change(screen.getByLabelText("Descripción (opcional)"), {
       target: { value: "Netflix" },
     });
-    expect(repeats).toBeChecked();
+    expect(repeats).not.toBeChecked();
+    expect(screen.getByText(/Netflix suele cobrarse cada mes/)).toBeInTheDocument();
     submit();
     await waitFor(() => expect(post).toHaveBeenCalledOnce());
-    expect(sent()[0]).toMatchObject({ name: "Netflix", is_recurring: true, frequency: "monthly" });
+    expect(sent()[0]).toMatchObject({ name: "Netflix", is_recurring: false, frequency: null });
   });
 
-  it("keeps the member's answer about repeating", async () => {
+  it("says when the next one is created before saving a recurring one", async () => {
     setup();
     await fill();
     fireEvent.change(screen.getByLabelText("Descripción (opcional)"), {
       target: { value: "Netflix" },
     });
     fireEvent.click(screen.getByRole("checkbox", { name: "Se repite" }));
+    expect(screen.getByText("El próximo se creará solo el 30 sep 2026")).toBeInTheDocument();
     submit();
     await waitFor(() => expect(post).toHaveBeenCalledOnce());
-    expect(sent()[0]).toMatchObject({ is_recurring: false, frequency: null });
+    expect(sent()[0]).toMatchObject({ is_recurring: true, frequency: "monthly" });
+    // The next movement starts from scratch.
+    expect(screen.getByRole("checkbox", { name: "Se repite" })).not.toBeChecked();
   });
 
   it("opens on the kind it was asked for", async () => {

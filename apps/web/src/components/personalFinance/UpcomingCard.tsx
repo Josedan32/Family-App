@@ -8,8 +8,8 @@ import { IconCreditCard, IconHandCoins } from "@/components/ui/Icons";
 import { daysBetween, formatDayMonth, todayLocal } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
 
-import { MovementSheet } from "./MovementSheet";
 import { Panel } from "./Panel";
+import { RecurringSheet } from "./RecurringSheet";
 import { useUpcoming, type UpcomingItem } from "./useUpcoming";
 
 /** How many before "Ver los N". */
@@ -69,7 +69,7 @@ function Row({ item, today, onOpen }: { item: UpcomingItem; today: string; onOpe
 export function UpcomingCard() {
   const upcoming = useUpcoming();
   const [expanded, setExpanded] = useState(false);
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [managing, setManaging] = useState(false);
   const items = upcoming.data?.items ?? [];
   const today = todayLocal();
 
@@ -94,7 +94,7 @@ export function UpcomingCard() {
                 key={`${item.kind}-${item.source_id}`}
                 item={item}
                 today={today}
-                onOpen={() => setOpenId(item.source_id)}
+                onOpen={() => setManaging(true)}
               />
             ))}
           </ul>
@@ -110,7 +110,7 @@ export function UpcomingCard() {
           </button>
         ) : null}
       </Panel>
-      <MovementSheet id={openId} onClose={() => setOpenId(null)} />
+      <RecurringSheet open={managing} onClose={() => setManaging(false)} />
     </>
   );
 }

@@ -19,11 +19,12 @@ import { MoneyInput } from "@/components/ui/MoneyInput";
 import { Segmented } from "@/components/ui/Segmented";
 import { clientFetch } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
-import { addDays, todayLocal } from "@/lib/dates";
+import { addDays, formatDayMonthYear, todayLocal } from "@/lib/dates";
 import { readLastMethod, saveLastMethod } from "@/lib/lastPaymentMethod";
 import { resolveMerchantIcon } from "@/lib/merchants";
 import { formatMoney } from "@/lib/money";
 import { monthLabel } from "@/lib/months";
+import { nextRecurringDate, RECURRING_RULES_KEY } from "@/lib/recurring";
 import { pushToast } from "@/lib/toast";
 
 import { PERSONAL_FINANCE_KEY } from "./useFinanceOverview";
@@ -113,8 +114,7 @@ export function QuickEntry({
   const [categoryId, setCategoryId] = useState("");
   const [typedDate, setTypedDate] = useState<string | null>(null);
   const [description, setDescription] = useState("");
-  /** `null` follows the suggestion: a known subscription repeats. */
-  const [repeats, setRepeats] = useState<boolean | null>(null);
+  const [repeats, setRepeats] = useState(false);
   const [frequency, setFrequency] = useState<Repeat>("monthly");
   const [asContribution, setAsContribution] = useState(false);
   const [chosenMethod, setChosenMethod] = useState<PaymentMethod | null>(null);
@@ -126,9 +126,11 @@ export function QuickEntry({
   const lastMethod = useBrowserValue<PaymentMethod>(readLastMethod, "cash");
   const date = typedDate ?? today;
   const method = chosenMethod ?? lastMethod;
-  const suggested = kind === "expense" && resolveMerchantIcon(description)?.subscription === true;
   // A contribution becomes a household expense, which does not repeat.
-  const recurring = !asContribution && (repeats ?? suggested);
+  const recurring = !asContribution && repeats;
+  // Only said, never ticked: a rule records an expense every month by itself.
+  const merchant = kind === "expense" ? resolveMerchantIcon(description) : null;
+  const subscription = merchant?.subscription ? merchant.label : null;
 
   // The fields are free again as soon as a movement is sent, so by the time
   // the answer arrives they may hold the next one. This is what they hold now.
@@ -139,7 +141,7 @@ export function QuickEntry({
   const clear = () => {
     setAmount(0);
     setDescription("");
-    setRepeats(null);
+    setRepeats(false);
     setAsContribution(false);
     setChecked(false);
   };
@@ -198,7 +200,7 @@ export function QuickEntry({
     },
     onSettled: () => {
       submitting.current = false;
-      for (const queryKey of [PERSONAL_FINANCE_KEY, ["transactions"]]) {
+      for (const queryKey of [PERSONAL_FINANCE_KEY, ["transactions"], RECURRING_RULES_KEY]) {
         void queryClient.invalidateQueries({ queryKey });
       }
     },
@@ -385,6 +387,13 @@ export function QuickEntry({
               ))}
             </select>
           ) : null}
+          <p aria-live="polite" className="basis-full text-sm text-text-muted empty:hidden">
+            {recurring && date
+              ? `El próximo se creará solo el ${formatDayMonthYear(nextRecurringDate(frequency, date, today || date))}`
+              : !recurring && subscription
+                ? `${subscription} suele cobrarse cada mes. Márcalo si quieres que se registre solo.`
+                : null}
+          </p>
         </div>
       )}
       {save.isError ? (

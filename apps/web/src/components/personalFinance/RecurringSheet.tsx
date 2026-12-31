@@ -28,7 +28,11 @@ function RuleRow({ rule, onEdit }: { rule: RecurringRule; onEdit: () => void }) 
   const toggle = useMutation({
     mutationFn: () =>
       clientFetch(`${path}/${rule.is_active ? "pause" : "resume"}`, { method: "POST" }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: RECURRING_RULES_KEY }),
+    onSuccess: async () => {
+      // A paused one is no longer among the next payments.
+      void queryClient.invalidateQueries({ queryKey: PERSONAL_FINANCE_KEY });
+      await queryClient.invalidateQueries({ queryKey: RECURRING_RULES_KEY });
+    },
   });
   const remove = useMutation({
     mutationFn: () => clientFetch(path, { method: "DELETE" }),
@@ -119,7 +123,7 @@ function RuleList({
     return (
       <EmptyState
         icon={<IconClock />}
-        message="Aún no tienes recurrentes. Registra un movimiento, abre «Más opciones» y márcalo como recurrente."
+        message="Aún no tienes recurrentes. Registra un movimiento y marca «Se repite»."
         action={
           <Button type="button" onClick={onAdd}>
             Registrar movimiento

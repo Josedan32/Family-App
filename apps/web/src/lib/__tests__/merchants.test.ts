@@ -21,9 +21,11 @@ describe("resolveMerchantIcon", () => {
     ["iCloud+", "icloud"],
     ["Figma, plan anual", "figma"],
     ["Adobe", "adobe"],
+    ["Claro móvil", "claro"],
+    ["Plan Claro", "claro"],
   ])("knows %s", (text, expected) => expect(id(text)).toBe(expected));
 
-  it.each(["Menú del día", "Numeración", "Uberlandia", "Maximiliano", "Claridad", "", "  ", null])(
+  it.each(["Menú del día", "Numeración", "Uberlandia", "Maximiliano", "Claridad", "Vestido azul claro", "", "  ", null])(
     "does not find a brand inside %s",
     (text) => expect(id(text)).toBeNull(),
   );
