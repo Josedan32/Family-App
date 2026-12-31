@@ -104,7 +104,7 @@ export function HubBottomBar() {
               className={`${tabClass(inFinances)} font-semibold`}
             >
               <span
-                className={`-mt-8 flex h-14 w-14 items-center justify-center rounded-full border text-[1.75rem] shadow-lg ${
+                className={`-mt-4 flex h-12 w-12 items-center justify-center rounded-full border text-[1.375rem] shadow-lg ${
                   inFinances
                     ? "border-brand bg-brand text-brand-contrast"
                     : "border-border bg-surface text-brand"
