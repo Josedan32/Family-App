@@ -312,6 +312,9 @@ service layer as payments land.
 
 - `UNIQUE (household_id, period_month)` — one period per month (FR-M4-01).
 - `CHECK (EXTRACT(DAY FROM period_month) = 1)`
+- At most one is `open` per household. The service checks it under `SELECT ... FOR UPDATE`
+  on the household, when creating and when reopening. There is no index for it: a household
+  that already had two open keeps both, and closes them one by one.
 
 ### `contribution_pledges`
 

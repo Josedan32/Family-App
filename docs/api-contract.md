@@ -54,6 +54,7 @@ Related: `docs/visibility-rules.md`, `docs/data-model.md`
 | `period_closed` | 409 | FR-M4-08. |
 | `period_exists` | 409 | A period already exists for that month. |
 | `invite_required` | 403 | Registration is closed and no invitation code was sent. |
+| `period_already_open` | 409 | Another period is open. Creating one and reopening one both wait until it is closed. |
 | `invite_not_found` / `invite_expired` / `invite_exhausted` / `invite_revoked` | 400 | FR-M1-04. |
 | `insufficient_pot` | 409 | FR-M4-14 — a pot-funded expense would overdraw the pot. |
 | `no_open_period` | 409 | An in-kind contribution was requested with no open contribution period. |
@@ -344,7 +345,7 @@ member, resolved against the **borrower's** `debts` setting.
 | Method | Path | Role | Notes |
 | ------ | ---- | ---- | ----- |
 | `GET` | `/contribution-periods?status=` | member | |
-| `POST` | `/contribution-periods` | admin | `{period_month, goal_amount_minor}`. `409 period_exists`. |
+| `POST` | `/contribution-periods` | admin | `{period_month, goal_amount_minor}`. `409 period_exists` for a repeated month, `409 period_already_open` if another period is open. |
 | `GET` | `/contribution-periods/current` | member | Target, collected, percentage, and per-member contributed vs pledged (FR-M4-04). **Always visible to all members** (FR-M4-07). |
 | `PATCH` | `/contribution-periods/{id}` | admin | `{goal_amount_minor?}`. `409 period_closed`. |
 | `POST` | `/contribution-periods/{id}/close` | admin | |
