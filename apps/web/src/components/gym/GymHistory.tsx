@@ -11,7 +11,7 @@ import { countSets, durationText } from "@/lib/gym/session";
 import { entriesOf, isPending, useGymStore } from "@/lib/gym/sessionStore";
 import { monthLabel } from "@/lib/months";
 
-import { sessionHref } from "./GymHome";
+import { sessionHref } from "./useTraining";
 import { useGymUser } from "./gymUser";
 import { Loading } from "./Loading";
 import { useSessionHistory } from "./useGym";

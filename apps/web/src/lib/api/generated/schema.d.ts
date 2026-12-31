@@ -777,6 +777,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/hub/gym/exercises/{exercise_key}/guide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Exercise Guide */
+        get: operations["read_exercise_guide_api_v1_me_hub_gym_exercises__exercise_key__guide_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/hub/gym/exercises/{exercise_id}": {
         parameters: {
             query?: never;
@@ -1688,6 +1705,16 @@ export interface components {
              * @enum {string}
              */
             measure: "reps" | "time";
+            /**
+             * Drawing
+             * @description Names its picture files. null: it has none
+             */
+            drawing: string | null;
+            /**
+             * Poses
+             * @description 2 when it shows the start and the finish
+             */
+            poses: number;
         };
         /** CategoryRef */
         CategoryRef: {
@@ -2694,6 +2721,16 @@ export interface components {
             window_start: string;
             /** Members */
             members: components["schemas"]["EffortBalanceRow"][];
+        };
+        /**
+         * ExerciseGuideResponse
+         * @description How to do it. Apart from the list, which would weigh three times as much.
+         */
+        ExerciseGuideResponse: {
+            /** Instructions */
+            instructions: string[];
+            /** Tips */
+            tips: string[];
         };
         /** ExercisesResponse */
         ExercisesResponse: {
@@ -6058,6 +6095,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CustomExerciseResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_exercise_guide_api_v1_me_hub_gym_exercises__exercise_key__guide_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                exercise_key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExerciseGuideResponse"];
                 };
             };
             /** @description Validation Error */

@@ -37,12 +37,11 @@ describe("the exercise catalog", () => {
     expect(rows()[0]).toHaveTextContent("Jalón al pecho");
     await user.clear(screen.getByRole("searchbox"));
 
-    await user.click(screen.getByRole("button", { name: "Filtros" }));
     await user.selectOptions(screen.getByLabelText("Músculo"), "biceps");
     expect(rows()).toHaveLength(1);
     await user.selectOptions(screen.getByLabelText("Equipo"), "barbell");
     expect(screen.getByText("Ningún ejercicio coincide.")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Quitar filtro Bíceps" }));
+    await user.selectOptions(screen.getByLabelText("Músculo"), "");
     expect(rows()[0]).toHaveTextContent("Press de banca con barra");
     await user.selectOptions(screen.getByLabelText("Tipo"), "cardio");
     await user.click(screen.getByRole("button", { name: "Limpiar" }));

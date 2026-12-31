@@ -19,6 +19,7 @@ import {
 } from "@/lib/gym/routineDraft";
 import type { WeightUnit } from "@/lib/gym/weight";
 
+import { LineThumb } from "./ExercisePreviews";
 import { SetNumber } from "./SetNumber";
 
 const TOOL = "hub-press min-h-11 rounded-full px-4 text-sm font-semibold";
@@ -144,6 +145,7 @@ export function RoutineLineCard({
   return (
     <li className="hub-card p-2">
       <div className="flex items-center gap-1">
+        <LineThumb exerciseId={line.exerciseKey ?? line.customExerciseId} />
         <button
           type="button"
           aria-expanded={open}

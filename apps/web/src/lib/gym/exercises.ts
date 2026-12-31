@@ -20,12 +20,18 @@ export interface ExerciseOption {
   name: string;
   nameEn: string | null;
   aliases: string[];
-  /** The first one is what it trains. */
+  /** What it trains, the most trained first. */
   muscles: Muscle[];
+  /** What only helps. */
+  secondaryMuscles: Muscle[];
   equipment: Equipment;
   /** An own exercise has none. */
   category: string | null;
   measure: Measure;
+  /** Names its picture files. */
+  drawing: string | null;
+  /** 2 when it shows the start and the finish. */
+  poses: number;
 }
 
 /* docs/glossary.md §5C. */
@@ -92,16 +98,22 @@ export function customOption(exercise: CustomExercise): ExerciseOption {
     name: exercise.name,
     nameEn: null,
     aliases: [],
-    muscles: [exercise.primary_muscle, ...exercise.secondary_muscles],
+    muscles: [exercise.primary_muscle],
+    secondaryMuscles: exercise.secondary_muscles,
     equipment: exercise.equipment,
     category: null,
     measure: exercise.measure,
+    drawing: null,
+    poses: 0,
   };
 }
 
 const byName = (a: ExerciseOption, b: ExerciseOption) => a.name.localeCompare(b.name, "es");
 
-/** By name. The member's own go first: there are few, and they made them to use them. */
+/**
+ * The member's own first: there are few, and they made them to use them. Then
+ * those with a drawing, then the rest. Each group by name.
+ */
 export function toOptions({ catalog, custom }: ExerciseList): ExerciseOption[] {
   return [
     ...custom.map(customOption).sort(byName),
@@ -112,11 +124,15 @@ export function toOptions({ catalog, custom }: ExerciseList): ExerciseOption[] {
       name: exercise.name,
       nameEn: exercise.name_en,
       aliases: exercise.aliases,
-      muscles: [...exercise.primary_muscles, ...exercise.secondary_muscles],
+      muscles: exercise.primary_muscles,
+      secondaryMuscles: exercise.secondary_muscles,
       equipment: exercise.equipment,
       category: exercise.category,
       measure: exercise.measure,
-    })).sort(byName),
+      // An API from before the drawings does not send them.
+      drawing: exercise.drawing ?? null,
+      poses: exercise.poses ?? 0,
+    })).sort((a, b) => Number(!a.drawing) - Number(!b.drawing) || byName(a, b)),
   ];
 }
 
@@ -189,14 +205,14 @@ export interface ExerciseFilters {
 
 export const NO_EXERCISE_FILTERS: ExerciseFilters = { muscle: null, equipment: null, category: null };
 
-/** By the main muscle: nearly everything touches the shoulders a little. */
+/** By what it trains, not by what helps: nearly everything touches the shoulders a little. */
 export function filterExercises(
   exercises: ExerciseOption[],
   { muscle, equipment, category }: ExerciseFilters,
 ): ExerciseOption[] {
   return exercises.filter(
     (exercise) =>
-      (!muscle || exercise.muscles[0] === muscle) &&
+      (!muscle || (exercise.muscles as string[]).includes(muscle)) &&
       (!equipment || exercise.equipment === equipment) &&
       (!category || exercise.category === category),
   );

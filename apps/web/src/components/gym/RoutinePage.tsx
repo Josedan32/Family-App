@@ -59,7 +59,7 @@ export function RoutinePage({ id }: { id: string }) {
     <RoutineEditor
       key={`${id}-${unit}`}
       id={id}
-      isNew={!routine}
+      routine={routine}
       initial={routine ? toDraft(routine, unit) : emptyDraft(askedDay(params.get("dia")))}
       others={routines.data.filter((one) => one.id !== id)}
       unit={unit}

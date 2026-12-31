@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const push = vi.fn();
@@ -16,6 +16,7 @@ import { user } from "@/test/gymUser";
 
 import { GymSync } from "../gym/GymSync";
 import { SessionPage } from "../gym/SessionPage";
+import { KEYS } from "../gym/useGym";
 
 const ROUTINE = routineOf(
   routineLine({ last_time: lastTime(apiSet({ rir: 2 }), apiSet({ weight_g: 22680 })) }),
@@ -25,8 +26,7 @@ const ROUTINE = routineOf(
   }),
 );
 
-function open(id = "s1") {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+function open(id = "s1", client = new QueryClient({ defaultOptions: { queries: { retry: false } } })) {
   return render(
     <QueryClientProvider client={client}>
       <GymSync userId="u1"><SessionPage id={id} /></GymSync>
@@ -77,6 +77,62 @@ describe("training", () => {
     expect(press().getByRole("button", { name: "Serie 1 hecha" })).toHaveAttribute("aria-pressed", "true");
     expect(await screen.findByText("Guardado", {}, { timeout: 3000 })).toBeInTheDocument();
     expect(server.api.sessions.get("s1")!.exercises[0].sets[0]).toMatchObject({ weight_g: 20412, reps: 8, rir: null, done: true });
+  });
+
+  it("is not the open one anymore as soon as it is deleted", async () => {
+    const server = gymServer();
+    server.api.sessions.set("s1", apiSession());
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    client.setQueryData(KEYS.active, apiSession());
+    open("s1", client);
+    await user.click(await screen.findByRole("button", { name: "Eliminar entrenamiento" }));
+    await user.click(screen.getByRole("button", { name: "Sí, eliminar" }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/personal/gym"));
+    expect(client.getQueryData(KEYS.active)).toBeNull();
+  });
+
+  it("shows how an exercise is done, and leaves its sets and the rest as they were", async () => {
+    gymServer();
+    begin();
+    open();
+    await user.click(press().getByRole("button", { name: "Serie 1 hecha" }));
+    const before = readEntry("u1", "s1")!;
+    await user.click(await press().findByRole("button", { name: `Ver cómo se hace ${PRESS}` }));
+    const preview = screen.getByRole("dialog", { name: PRESS });
+    expect(await within(preview).findByText("Baja la barra.")).toBeInTheDocument();
+    await user.click(within(preview).getByRole("button", { name: "Cerrar" }));
+    const after = readEntry("u1", "s1")!;
+    expect(after.session).toEqual(before.session);
+    expect(after.rest).toEqual(before.rest);
+  });
+
+  it("looks at another one before changing to it", async () => {
+    gymServer();
+    begin();
+    open();
+    // Of the plank's muscle there is no other; of the leg's, sixty.
+    const leg = startRoutine("s1", routineOf(routineLine({ exercise_key: "Leg_0", name: "Zancada 0" })), new Date());
+    act(() => {
+      clearGymStorage();
+      start("u1", leg);
+    });
+    await user.click(screen.getByRole("button", { name: "Opciones de Zancada 0" }));
+    await user.click(screen.getByRole("button", { name: "Cambiar por otro" }));
+    const sheet = within(await screen.findByRole("dialog", { name: "Cambiar ejercicio" }));
+    await user.click(await sheet.findByRole("button", { name: "Ver cómo se hace Zancada 1" }));
+    const preview = screen.getByRole("dialog", { name: "Zancada 1" });
+    expect(mine().lines[0].name).toBe("Zancada 0");
+    await user.click(within(preview).getByRole("button", { name: "Cerrar" }));
+    await user.click(sheet.getByRole("button", { name: /^Zancada 1Cuádriceps/ }));
+    expect(mine().lines[0].name).toBe("Zancada 1");
+  });
+
+  it("keeps an icon in the place of the drawing while the catalog is not here", () => {
+    gymServer().api.offline = true;
+    begin();
+    open();
+    expect(press().queryByRole("button", { name: /^Ver cómo/ })).toBeNull();
+    expect(press().getByRole("table")).toBeInTheDocument();
   });
 
   it("goes on without a signal", async () => {
@@ -269,9 +325,9 @@ describe("changing the plan of that day", () => {
     open();
     await user.click((await options()).getByRole("button", { name: "Cambiar por otro" }));
     const sheet = within(await screen.findByRole("dialog", { name: "Cambiar ejercicio" }));
-    const rows = within(await sheet.findByRole("list", { name: "Ejercicios" })).getAllByRole("button");
+    const rows = within(await sheet.findByRole("list", { name: "Ejercicios" })).getAllByRole("listitem");
     expect(rows.map((row) => row.textContent)).toEqual([expect.stringContaining("Flexiones en silla")]);
-    await user.click(rows[0]);
+    await user.click(within(rows[0]).getByRole("button", { name: /^Flexiones/ }));
     expect(mine().lines.map((l) => l.name)).toEqual(["Flexiones en silla", "Plancha abdominal"]);
     expect(server.calls.some((c) => c.method === "PUT" && c.path.startsWith("/routines"))).toBe(false);
   });

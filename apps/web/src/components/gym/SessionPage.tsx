@@ -1,5 +1,6 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useState } from "react";
@@ -14,7 +15,7 @@ import { ApiError } from "@/lib/api/errors";
 import {
   addLines, addSet, countSets, durationText, editLine, editSet, minutesBetween, removeLine,
   removeSet, resumeLine, sameExercise, setText, skipLine, swapLine,
-  type Exercise, type TrainedLine, type TrainedSession, type TrainedSet,
+  type ApiSession, type Exercise, type TrainedLine, type TrainedSession, type TrainedSet,
 } from "@/lib/gym/session";
 import { DEFAULT_REST, run, stop } from "@/lib/gym/rest";
 import {
@@ -24,6 +25,7 @@ import { fetchSession, refresh, removeSession } from "@/lib/gym/sessionSync";
 import { pushToast } from "@/lib/toast";
 
 import { ExercisePicker } from "./ExercisePicker";
+import { ExercisePreviews } from "./ExercisePreviews";
 import { useGymUser } from "./gymUser";
 import { Loading } from "./Loading";
 import { NumberField, wholeNumber } from "./NumberField";
@@ -33,7 +35,7 @@ import { DoneLineCard, SessionLineCard } from "./SessionLineCard";
 import { SessionProblem } from "./SessionProblem";
 import { SetSheet } from "./SetSheet";
 import { SwapSheet, toExercise } from "./SwapSheet";
-import { useRoutines, useWeightUnit } from "./useGym";
+import { KEYS, useRoutines, useWeightUnit } from "./useGym";
 import { useWakeLock } from "./useWakeLock";
 
 const GYM_HREF = "/personal/gym";
@@ -453,6 +455,7 @@ function SessionView({ entry, onRemove, removing }: { entry: Entry; onRemove: ()
 export function SessionPage({ id }: { id: string }) {
   const userId = useGymUser();
   const router = useRouter();
+  const client = useQueryClient();
   const ready = useGymStore() !== null;
   const entry = ready ? readEntry(userId, id) : undefined;
   const [failure, setFailure] = useState<"missing" | "error" | null>(null);
@@ -482,6 +485,7 @@ export function SessionPage({ id }: { id: string }) {
     setRemoving(true);
     try {
       await removeSession(userId, id);
+      client.setQueryData<ApiSession | null>(KEYS.active, (now) => (now?.id === id ? null : now));
       router.push(GYM_HREF);
     } catch {
       setRemoving(false);
@@ -489,7 +493,13 @@ export function SessionPage({ id }: { id: string }) {
     }
   }
 
-  if (entry) return <SessionView entry={entry} removing={removing} onRemove={() => void remove()} />;
+  if (entry) {
+    return (
+      <ExercisePreviews>
+        <SessionView entry={entry} removing={removing} onRemove={() => void remove()} />
+      </ExercisePreviews>
+    );
+  }
   if (failure === "missing") {
     return (
       <div className="flex flex-col items-center gap-4 py-12 text-center">
