@@ -1,9 +1,9 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { useLogout } from "@/components/layout/useLogout";
 import { AvatarUpload } from "@/components/ui/AvatarUpload";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -11,7 +11,6 @@ import { PasswordInput } from "@/components/ui/PasswordInput";
 import { PasswordStrengthMeter } from "@/components/ui/PasswordStrengthMeter";
 import { clientFetch } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
-import { logout } from "@/lib/auth";
 import { passwordConfirmationError, passwordLengthError } from "@/lib/passwordStrength";
 import { pushToast } from "@/lib/toast";
 
@@ -23,7 +22,7 @@ interface Profile {
 }
 
 export function ProfileForm({ initial }: { initial: Profile }) {
-  const router = useRouter();
+  const { leave, leaving, warning } = useLogout();
   const [displayName, setDisplayName] = useState(initial.display_name);
   const [photoUrl, setPhotoUrl] = useState(initial.photo_url);
   const [birthDate, setBirthDate] = useState(initial.birth_date ?? "");
@@ -81,15 +80,6 @@ export function ProfileForm({ initial }: { initial: Profile }) {
     if (lengthError || confirmError) return;
     changePassword.mutate();
   }
-
-  const logoutMutation = useMutation({
-    mutationFn: logout,
-    onSuccess: () => {
-      pushToast({ message: "Sesión cerrada", type: "info" });
-      router.push("/login");
-      router.refresh();
-    },
-  });
 
   return (
     <div className="flex flex-col gap-4">
@@ -163,11 +153,12 @@ export function ProfileForm({ initial }: { initial: Profile }) {
 
       <Button
         variant="secondary"
-        onClick={() => logoutMutation.mutate()}
-        disabled={logoutMutation.isPending}
+        onClick={leave}
+        disabled={leaving}
       >
-        {logoutMutation.isPending ? "Saliendo…" : "Cerrar sesión"}
+        {leaving ? "Saliendo…" : "Cerrar sesión"}
       </Button>
+      {warning}
     </div>
   );
 }

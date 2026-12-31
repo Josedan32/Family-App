@@ -1,3 +1,4 @@
+import { GymSync } from "@/components/gym/GymSync";
 import { AppShell } from "@/components/layout/AppShell";
 import { InstallPrompt } from "@/components/layout/InstallPrompt";
 import { requireAppUser } from "@/lib/appUser";
@@ -8,7 +9,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   return (
     <Providers>
-      <AppShell user={user}>{children}</AppShell>
+      <GymSync userId={user.id}>
+        <AppShell user={user}>{children}</AppShell>
+      </GymSync>
       <InstallPrompt />
     </Providers>
   );

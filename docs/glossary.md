@@ -218,13 +218,20 @@ in any place where they might appear together (e.g. this glossary), use
 | Instrucciones y consejos | `exercise guide` | `instructions` and `tips`, from RepDB. |
 | Ejercicio propio | `gym_custom_exercise` | Made up by a member; only they see it. |
 | Rutina | `gym_routine` | What a member plans to train, on one weekday or on none. |
-| Serie | `set` / `sets` | |
+| Serie | `set` / `planned_sets` | Each has its own kind, range, weight and failure. |
 | Repeticiones / Tiempo | `measure`: `reps` / `time` | How a set is measured. Time is in seconds. |
-| Objetivo | `target_min` / `target_max` | Reps or seconds, by the exercise's `measure`. |
+| Objetivo | `target_min` / `target_max` | Of each set. Reps or seconds, by the exercise's `measure`. |
 | RIR | `rir_min` / `rir_max` | Reps in reserve. The same letters in both languages. |
-| Al fallo | `failure_sets` | How many of the last sets go to failure. |
+| Al fallo | `to_failure` | Of each set. |
 | Descanso | `rest_seconds` | |
-| Peso inicial | `start_weight_g` | Integer grams. Shown in lb or kg. |
+| Entrenamiento | `gym_session` | What was trained, on one day. "Entrenamiento libre": without a routine. |
+| Calentamiento / Efectiva / Descendente | `kind`: `warmup` / `working` / `drop` | The kind of a set. |
+| Hecha | `done` | |
+| Saltado | `skipped` | An exercise of a session that was not done that day. |
+| La última vez | `last_time` | The sets done the time before. |
+| Récord | `record` | More weight for as many reps, or more reps or seconds without weight. |
+| 1RM estimado | `estimated_1rm_g` | |
+| Peso | `weight_g` | Integer grams. Shown in lb or kg. |
 | Unidad de peso | `weight_unit` | `lb` / `kg`. |
 
 **What weight is written down:** with a barbell, the total including the bar;

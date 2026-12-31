@@ -38,5 +38,8 @@ def test_the_guard_sees_every_gym_route() -> None:
         ("PATCH", "/exercises/{exercise_id}"), ("DELETE", "/exercises/{exercise_id}"),
         ("GET", "/routines"),
         ("PUT", "/routines/{routine_id}"), ("DELETE", "/routines/{routine_id}"),
+        ("GET", "/sessions"), ("GET", "/sessions/active"),
+        ("GET", "/sessions/{session_id}"), ("PUT", "/sessions/{session_id}"),
+        ("DELETE", "/sessions/{session_id}"),
         ("GET", "/settings"), ("PUT", "/settings"),
     }

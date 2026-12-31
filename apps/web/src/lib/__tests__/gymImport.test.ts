@@ -81,13 +81,15 @@ describe("from a row to an exercise of the routine", () => {
   it("fills in what it understands", () => {
     const line = importedLine(monday.rows[0], byKey("Barbell_Bench_Press_-_Medium_Grip"), "lb");
     expect(lineSummary(line, "lb")).toBe("4 × 15 · RIR 0 · 2 al fallo · 38,58 lb");
-    expect(line.savedWeight?.grams).toBe(17500);
+    expect(line.sets.map((set) => set.savedWeight?.grams)).toEqual([17500, 17500, 17500, 17500]);
+    expect(line.sets.map((set) => set.toFailure)).toEqual([false, false, true, true]);
     expect(line.note).toBe('Dice "firme"');
   });
 
   it("moves to the note what it does not, without making up a number", () => {
     const line = importedLine(monday.rows[2], byKey("Barbell_Squat"), "lb");
-    expect(line).toMatchObject({ targetMin: "", targetMax: "", weight: "", savedWeight: null });
+    expect(line.sets).not.toHaveLength(0);
+    expect(line.sets.every((set) => set.goal === "" && set.weight === "")).toBe(true);
     expect(line.note).toBe("Repeticiones: 12 por lado\nPeso: 45lb x 2");
   });
 
@@ -96,13 +98,16 @@ describe("from a row to an exercise of the routine", () => {
       "3 × 30–45 seg · 2 al fallo",
     );
     const line = importedLine(thursday.rows[0], byKey("Barbell_Squat"), "lb");
-    expect(line.targetMin).toBe("");
+    expect(line.sets[0].goal).toBe("");
     expect(line.note).toContain("Repeticiones: 30-45 seg");
   });
 
   it("leaves the sets empty when they are not a number", () => {
     const row = readRoutines("Día,Ejercicio,Series\nLunes,Remo,3-4").routines[0].rows[0];
-    expect(importedLine(row, byKey("Barbell_Squat"), "lb")).toMatchObject({ sets: "", note: "Series: 3-4" });
+    expect(importedLine(row, byKey("Barbell_Squat"), "lb")).toMatchObject({ sets: [], note: "Series: 3-4" });
+    expect(importedLine(row, byKey("Barbell_Squat"), "lb", "4")).toMatchObject({
+      sets: [{}, {}, {}, {}], note: "Series: 3-4",
+    });
   });
 });
 

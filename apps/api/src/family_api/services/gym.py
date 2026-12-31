@@ -19,12 +19,15 @@ from family_api.db.models.gym import (
     GymCustomExercise,
     GymRoutine,
     GymRoutineExercise,
+    GymRoutineSet,
+    GymSessionExercise,
     GymSettings,
 )
 from family_api.db.models.household import HouseholdMember
 from family_api.errors import DomainError, NotFoundError
 from family_api.ids import new_id
 from family_api.services.exercise_catalog import load_catalog
+from family_api.services.gym_plan import as_rows, resolve_sets, summary
 
 DEFAULT_WEIGHT_UNIT = "lb"
 
@@ -45,7 +48,7 @@ class WeekdayTakenError(DomainError):
 
 @dataclass(frozen=True)
 class ExerciseLabel:
-    """What a routine shows of an exercise that may no longer be on any list."""
+    """What a routine or a session shows of an exercise that may no longer be on any list."""
 
     name: str
     measure: str
@@ -137,7 +140,8 @@ def _active_routines(member: HouseholdMember) -> Any:
         select(GymRoutine)
         .where(GymRoutine.member_id == member.id, GymRoutine.archived_at.is_(None))
         .options(
-            selectinload(GymRoutine.exercises).selectinload(GymRoutineExercise.custom_exercise)
+            selectinload(GymRoutine.exercises).selectinload(GymRoutineExercise.custom_exercise),
+            selectinload(GymRoutine.exercises).selectinload(GymRoutineExercise.planned_sets),
         )
         .execution_options(populate_existing=True)
     )
@@ -165,7 +169,7 @@ async def get_routine(
     return routine
 
 
-def label(line: GymRoutineExercise) -> ExerciseLabel:
+def label(line: GymRoutineExercise | GymSessionExercise) -> ExerciseLabel:
     if line.custom_exercise is not None:
         own = line.custom_exercise
         return ExerciseLabel(own.name, own.measure, own.equipment)
@@ -234,17 +238,33 @@ async def save_routine(
         if saved is None:
             raise NotFoundError
         await _check_exercises(session, member, routine_id, lines)
+        stored = await session.scalars(
+            select(GymRoutineExercise)
+            .where(GymRoutineExercise.routine_id == routine_id)
+            .options(selectinload(GymRoutineExercise.planned_sets))
+            .order_by(GymRoutineExercise.position)
+            .execution_options(populate_existing=True)
+        )
+        plans = resolve_sets(lines, stored.all())
+        line_rows: list[dict[str, Any]] = []
+        set_rows: list[dict[str, Any]] = []
+        for position, (line, sets) in enumerate(zip(lines, plans, strict=True)):
+            line_id = new_id()
+            shared = {name: value for name, value in line.items() if name != "planned_sets"}
+            line_rows.append({
+                "id": line_id, "routine_id": routine_id, "position": position, **owner,
+                **shared, **summary(sets),
+            })
+            set_rows += [
+                {"id": new_id(), "routine_exercise_id": line_id, "position": i, **owner, **one}
+                for i, one in enumerate(as_rows(sets))
+            ]
         await session.execute(
             delete(GymRoutineExercise).where(GymRoutineExercise.routine_id == routine_id)
         )
-        if lines:
-            await session.execute(
-                insert(GymRoutineExercise),
-                [
-                    {"id": new_id(), "routine_id": routine_id, "position": i, **owner, **line}
-                    for i, line in enumerate(lines)
-                ],
-            )
+        if line_rows:
+            await session.execute(insert(GymRoutineExercise), line_rows)
+            await session.execute(insert(GymRoutineSet), set_rows)
     return await get_routine(session, member, routine_id)
 
 

@@ -1,7 +1,9 @@
 import { parseCsv } from "./csv";
 import { plain, waysToSay, words, type ExerciseOption } from "./exercises";
-import { MAX_LINES, newLine, WEEKDAYS, type DraftLine } from "./routineDraft";
-import { parseWeight, weightText, type WeightUnit } from "./weight";
+import {
+  goalField, MAX_LINES, MAX_PLANNED, newLine, newSet, WEEKDAYS, weightFields, type DraftLine,
+} from "./routineDraft";
+import { parseWeight, type WeightUnit } from "./weight";
 
 /** Why a file cannot be read, in words for whoever chose it. */
 export class ImportError extends Error {}
@@ -160,11 +162,21 @@ export function rowMeasure(row: ImportedRow): "reps" | "time" {
   return readRange(row.target)?.seconds ? "time" : "reps";
 }
 
-/** The row as an exercise of the routine. What is not understood goes to its note. */
+function readCount(text: string): number | null {
+  const count = Number(/^(\d+)(?: series)?$/i.exec(text.trim())?.[1]);
+  return count >= 1 && count <= MAX_PLANNED ? count : null;
+}
+
+/**
+ * The row as an exercise of the routine, with its sets alike and the last ones
+ * to failure. What is not understood goes to its note.
+ */
 export function importedLine(
   row: ImportedRow,
   exercise: ExerciseOption,
   unit: WeightUnit,
+  /** How many sets, when the member had to say it. */
+  typedSets?: string,
 ): DraftLine {
   const doubts: string[] = [];
   function understood<Value>(label: string, text: string, value: Value | null): Value | null {
@@ -172,10 +184,8 @@ export function importedLine(
     return value;
   }
 
-  const count = /^(\d+)(?: series)?$/i.exec(row.sets)?.[1];
-  const sets = understood(
-    "Series", row.sets, count && Number(count) >= 1 && Number(count) <= 30 ? Number(count) : null,
-  );
+  const written = understood("Series", row.sets, readCount(row.sets));
+  const sets = typedSets === undefined ? written : readCount(typedSets);
   const range = readRange(row.target);
   const fits = range && range.seconds === (exercise.measure === "time") && range.low >= 1 && range.high <= 7200;
   const target = understood("Repeticiones", row.target, fits ? range : null);
@@ -184,20 +194,17 @@ export function importedLine(
   const failure = understood("Fallo", row.failure, readFailure(row.failure, sets));
   const grams = understood("Peso", row.weight, readWeight(row.weight, unit));
 
-  const weight = grams === null ? "" : weightText(grams, unit);
   // What was not understood goes first, so a very long note cannot push it out.
   const note = [...doubts, row.note].filter(Boolean).join("\n");
-  const line = newLine(exercise, {
-    sets: sets === null ? "" : String(sets),
-    targetMin: target ? String(target.low) : "",
-    targetMax: target ? String(target.high) : "",
+  const alike = { goal: goalField(target?.low, target?.high), ...weightFields(grams, unit) };
+  return newLine(exercise, {
+    sets: Array.from({ length: sets ?? 0 }, (_, index) =>
+      newSet({ ...alike, toFailure: index >= (sets ?? 0) - (failure ?? 0) }),
+    ),
     rirMin: rir ? String(rir.low) : "",
     rirMax: rir ? String(rir.high) : "",
-    failureSets: failure ? String(failure) : "",
-    weight,
     note: note.length > MAX_NOTE ? `${note.slice(0, MAX_NOTE - 1)}…` : note,
   });
-  return { ...line, savedWeight: grams === null ? null : { text: weight, grams } };
 }
 
 /** "Jalones" and "jalón" are the same word here. */

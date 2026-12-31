@@ -847,6 +847,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/hub/gym/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Sessions */
+        get: operations["list_sessions_api_v1_me_hub_gym_sessions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/hub/gym/sessions/active": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Active Session */
+        get: operations["get_active_session_api_v1_me_hub_gym_sessions_active_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/hub/gym/sessions/{session_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Gym Session */
+        get: operations["get_gym_session_api_v1_me_hub_gym_sessions__session_id__get"];
+        /** Save Gym Session */
+        put: operations["save_gym_session_api_v1_me_hub_gym_sessions__session_id__put"];
+        post?: never;
+        /** Delete Gym Session */
+        delete: operations["delete_gym_session_api_v1_me_hub_gym_sessions__session_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/hub/gym/settings": {
         parameters: {
             query?: never;
@@ -2835,6 +2888,19 @@ export interface components {
             /** Code */
             code: string;
         };
+        /**
+         * LastTimeResponse
+         * @description The sets that were done the last time, in any routine or in none.
+         */
+        LastTimeResponse: {
+            /**
+             * Performed On
+             * Format: date
+             */
+            performed_on: string;
+            /** Sets */
+            sets: components["schemas"]["SetBody"][];
+        };
         /** LoanDetailResponse */
         LoanDetailResponse: {
             /**
@@ -3129,6 +3195,25 @@ export interface components {
             /** Currency */
             currency: string;
         };
+        /** PlannedSetBody */
+        PlannedSetBody: {
+            /** Target Min */
+            target_min?: number | null;
+            /** Target Max */
+            target_max?: number | null;
+            /**
+             * To Failure
+             * @default false
+             */
+            to_failure: boolean;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "warmup" | "working" | "drop";
+            /** Weight G */
+            weight_g?: number | null;
+        };
         /** PledgeItem */
         PledgeItem: {
             /**
@@ -3200,6 +3285,21 @@ export interface components {
              */
             member_id: string;
         };
+        /** RecordResponse */
+        RecordResponse: {
+            /** Exercise Key */
+            exercise_key: string | null;
+            /** Custom Exercise Id */
+            custom_exercise_id: string | null;
+            /** Name */
+            name: string;
+            /** Weight G */
+            weight_g: number | null;
+            /** Reps */
+            reps: number | null;
+            /** Seconds */
+            seconds: number | null;
+        };
         /** RefreshRequest */
         RefreshRequest: {
             /** Refresh Token */
@@ -3230,8 +3330,13 @@ export interface components {
             exercise_key?: string | null;
             /** Custom Exercise Id */
             custom_exercise_id?: string | null;
-            /** Sets */
-            sets: number;
+            /** Planned Sets */
+            planned_sets?: components["schemas"]["PlannedSetBody"][] | null;
+            /**
+             * Sets
+             * @description Without `planned_sets`, this and the four like it plan every set at once. Kept for the previous web.
+             */
+            sets?: number | null;
             /** Target Min */
             target_min?: number | null;
             /** Target Max */
@@ -3273,7 +3378,12 @@ export interface components {
              * @enum {string}
              */
             equipment: "bands" | "barbell" | "body_only" | "cable" | "dumbbell" | "exercise_ball" | "ez_bar" | "foam_roll" | "kettlebells" | "machine" | "medicine_ball" | "other";
-            /** Sets */
+            /** Planned Sets */
+            planned_sets: components["schemas"]["PlannedSetBody"][];
+            /**
+             * Sets
+             * @description This and the four like it sum up `planned_sets`
+             */
             sets: number;
             /** Target Min */
             target_min: number | null;
@@ -3291,6 +3401,7 @@ export interface components {
             start_weight_g: number | null;
             /** Note */
             note: string | null;
+            last_time: components["schemas"]["LastTimeResponse"] | null;
         };
         /** RoutineResponse */
         RoutineResponse: {
@@ -3321,6 +3432,29 @@ export interface components {
             notes?: string | null;
             /** Exercises */
             exercises: components["schemas"]["RoutineExerciseBody"][];
+        };
+        /** SaveSessionRequest */
+        SaveSessionRequest: {
+            /**
+             * Revision
+             * @description The last one known; 0 when it was never saved
+             */
+            revision: number;
+            /** Routine Id */
+            routine_id?: string | null;
+            /** Name */
+            name: string;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Finished At */
+            finished_at?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** Exercises */
+            exercises: components["schemas"]["SessionExerciseBody"][];
         };
         /** SavingsEntryResponse */
         SavingsEntryResponse: {
@@ -3391,6 +3525,168 @@ export interface components {
             total_balance_minor: number;
             /** Currency */
             currency: string;
+        };
+        /**
+         * SessionExerciseBody
+         * @description The goals are copied from the routine. One added on the spot has none.
+         */
+        SessionExerciseBody: {
+            /** Exercise Key */
+            exercise_key?: string | null;
+            /** Custom Exercise Id */
+            custom_exercise_id?: string | null;
+            /** Rir Min */
+            rir_min?: number | null;
+            /** Rir Max */
+            rir_max?: number | null;
+            /** Rest Seconds */
+            rest_seconds?: number | null;
+            /** Note */
+            note?: string | null;
+            /**
+             * Skipped
+             * @default false
+             */
+            skipped: boolean;
+            /** Sets */
+            sets: components["schemas"]["SetBody"][];
+        };
+        /** SessionExerciseResponse */
+        SessionExerciseResponse: {
+            /** Exercise Key */
+            exercise_key: string | null;
+            /** Custom Exercise Id */
+            custom_exercise_id: string | null;
+            /** Name */
+            name: string;
+            /**
+             * Measure
+             * @enum {string}
+             */
+            measure: "reps" | "time";
+            /**
+             * Equipment
+             * @enum {string}
+             */
+            equipment: "bands" | "barbell" | "body_only" | "cable" | "dumbbell" | "exercise_ball" | "ez_bar" | "foam_roll" | "kettlebells" | "machine" | "medicine_ball" | "other";
+            /** Rir Min */
+            rir_min: number | null;
+            /** Rir Max */
+            rir_max: number | null;
+            /** Rest Seconds */
+            rest_seconds: number | null;
+            /** Note */
+            note: string | null;
+            /** Skipped */
+            skipped: boolean;
+            /** Sets */
+            sets: components["schemas"]["SetBody"][];
+            last_time: components["schemas"]["LastTimeResponse"] | null;
+            /** Estimated 1Rm G */
+            estimated_1rm_g: number | null;
+        };
+        /** SessionListResponse */
+        SessionListResponse: {
+            /** Items */
+            items: components["schemas"]["SessionSummaryResponse"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** SessionResponse */
+        SessionResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Revision */
+            revision: number;
+            /** Routine Id */
+            routine_id: string | null;
+            /** Name */
+            name: string;
+            /**
+             * Performed On
+             * Format: date
+             */
+            performed_on: string;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Finished At */
+            finished_at: string | null;
+            /** Notes */
+            notes: string | null;
+            /** Exercises */
+            exercises: components["schemas"]["SessionExerciseResponse"][];
+            /**
+             * Records
+             * @description Empty until it is finished
+             */
+            records: components["schemas"]["RecordResponse"][];
+        };
+        /** SessionSummaryResponse */
+        SessionSummaryResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Routine Id */
+            routine_id: string | null;
+            /** Name */
+            name: string;
+            /**
+             * Performed On
+             * Format: date
+             */
+            performed_on: string;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /**
+             * Finished At
+             * Format: date-time
+             */
+            finished_at: string;
+            /** Exercise Count */
+            exercise_count: number;
+            /** Done Sets */
+            done_sets: number;
+        };
+        /** SetBody */
+        SetBody: {
+            /** Target Min */
+            target_min?: number | null;
+            /** Target Max */
+            target_max?: number | null;
+            /**
+             * To Failure
+             * @default false
+             */
+            to_failure: boolean;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "warmup" | "working" | "drop";
+            /** Weight G */
+            weight_g?: number | null;
+            /** Reps */
+            reps?: number | null;
+            /** Seconds */
+            seconds?: number | null;
+            /** Rir */
+            rir?: number | null;
+            /**
+             * Done
+             * @default false
+             */
+            done: boolean;
         };
         /** SetBudgetRequest */
         SetBudgetRequest: {
@@ -5989,6 +6285,172 @@ export interface operations {
             };
             path: {
                 routine_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_sessions_api_v1_me_hub_gym_sessions_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_active_session_api_v1_me_hub_gym_sessions_active_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionResponse"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_gym_session_api_v1_me_hub_gym_sessions__session_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_gym_session_api_v1_me_hub_gym_sessions__session_id__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveSessionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_gym_session_api_v1_me_hub_gym_sessions__session_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                session_id: string;
             };
             cookie?: never;
         };

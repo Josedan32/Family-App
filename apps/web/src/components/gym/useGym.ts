@@ -1,17 +1,23 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { clientFetch } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import type { components } from "@/lib/api/generated/schema";
 import type { CustomExercise, ExerciseList } from "@/lib/gym/exercises";
 import type { Routine, SaveRoutine } from "@/lib/gym/routineDraft";
+import type { SessionPage } from "@/lib/gym/session";
+import { rememberedUnit, rememberUnit } from "@/lib/gym/sessionStore";
+import { fetchActive } from "@/lib/gym/sessionSync";
 import type { WeightUnit } from "@/lib/gym/weight";
 import { pushToast } from "@/lib/toast";
 
+import { useGymUser } from "./gymUser";
+
 const GYM = "/me/hub/gym";
-const KEYS = {
+export const KEYS = {
   exercises: ["gym", "exercises"],
   routines: ["gym", "routines"],
+  sessions: ["gym", "sessions"],
   settings: ["gym", "settings"],
 } as const;
 
@@ -123,15 +129,45 @@ export function useDeleteRoutine() {
 type Settings = { weight_unit: WeightUnit };
 
 export function useGymSettings() {
+  const userId = useGymUser();
   return useQuery({
     queryKey: KEYS.settings,
-    queryFn: () => clientFetch<Settings>(`${GYM}/settings`),
+    queryFn: async () => {
+      const settings = await clientFetch<Settings>(`${GYM}/settings`);
+      rememberUnit(userId, settings.weight_unit);
+      return settings;
+    },
+  });
+}
+
+/** Always has one, also without signal: the last one known on this device. */
+export function useWeightUnit(): WeightUnit {
+  const userId = useGymUser();
+  const { data } = useGymSettings();
+  return data?.weight_unit ?? rememberedUnit(userId) ?? "lb";
+}
+
+/** The one left open, on any device. */
+export function useActiveSession(enabled = true) {
+  return useQuery({ queryKey: [...KEYS.sessions, "active"], queryFn: fetchActive, enabled });
+}
+
+export function useSessionHistory() {
+  return useInfiniteQuery({
+    queryKey: [...KEYS.sessions, "history"],
+    queryFn: ({ pageParam }) =>
+      clientFetch<SessionPage>(
+        `${GYM}/sessions${pageParam ? `?cursor=${encodeURIComponent(pageParam)}` : ""}`,
+      ),
+    initialPageParam: null as string | null,
+    getNextPageParam: (page) => page.next_cursor,
   });
 }
 
 /** Every weight on screen changes at the touch, and goes back if it is not saved. */
 export function useSaveWeightUnit() {
   const client = useQueryClient();
+  const userId = useGymUser();
   return useMutation({
     ...AT_ONCE,
     mutationFn: (unit: WeightUnit) =>
@@ -145,6 +181,7 @@ export function useSaveWeightUnit() {
       client.setQueryData<Settings>(KEYS.settings, { weight_unit: unit });
       return before;
     },
+    onSuccess: ({ weight_unit }) => rememberUnit(userId, weight_unit),
     onError: (error, _unit, before) => {
       client.setQueryData(KEYS.settings, before);
       // The rest were already announced by clientFetch.
