@@ -138,7 +138,7 @@ create a household again: both answer `409 already_in_household`.
 | ------ | ---- | ---- | ----- |
 | `GET` | `/categories?kind=income\|expense&include_archived=false` | member | Household categories. |
 | `POST` | `/categories` | all but guest | `{kind, name, icon?}`. The name loses the spaces around it and has 1 to 60 characters. `409 duplicate_category`. |
-| `PATCH` | `/categories/{id}` | admin | `{name?, icon?}`. `409 duplicate_category`, `409 system_category`. |
+| `PATCH` | `/categories/{id}` | admin | `{name?, icon?}`. A category of the app changes only its icon: a name on one is `409 system_category`. `409 duplicate_category`. |
 | `DELETE` | `/categories/{id}` | admin | Archives, never deletes (FR-M2-02). Movements keep it, and so does a budget with a limit. `409 system_category`. |
 
 ---
@@ -197,7 +197,7 @@ route here answers them `404 not_found`.
 | ------ | ---- | ----- |
 | `GET` | `/me/hub/access` | `{enabled: true}`. |
 | `GET` | `/me/hub/finance-overview?period=YYYY-MM` | The whole finance page in one read: `summary` (same body as `/me/monthly-summary`), `categories` (by primary category, tail grouped as "Otras"), `months` (six, ending in `period`), `budgets`, `uncategorized_card_minor`, `category_usage`. `422` for a malformed period. |
-| `GET` | `/me/hub/upcoming` | `{items: [{kind: debt\|card\|recurring, source_id, name, due_on, amount_minor, currency, category, frequency, overdue}]}`, by date: overdue debts and cards, then what falls due in 30 days. A recurring expense is expected one step after the last time it was recorded, and dropped a week past that. |
+| `GET` | `/me/hub/upcoming` | `{items: [{kind: debt\|card\|recurring, source_id, name, due_on, amount_minor, currency, category, frequency, overdue}]}`, by date: overdue debts and cards, then what falls due in 30 days. A recurring expense is an active rule on its `next_on`, with `source_id` the id of the rule. |
 | `PUT` | `/me/hub/budgets/{category_id}` | `{amount_minor}` → creates or replaces the monthly limit. `422` for an income category. |
 | `DELETE` | `/me/hub/budgets/{category_id}` | `204`, whether or not there was a limit. |
 | `GET` | `/me/hub/notices` | `{notices: [...]}`, most urgent first, without the dismissed ones. Each has `key`, `kind` (`card_payment`, `debt_installment`, `budget`), `state` (`overdue`, `soon`, `exceeded`, `near`), `subject_id` (the card, the debt or the category), `name`, `due_on`, `days_left` and `can_dismiss`. No amounts. Payments warn from 5 days before, budgets from 80 %. |

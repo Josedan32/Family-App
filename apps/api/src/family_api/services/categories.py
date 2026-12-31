@@ -27,7 +27,7 @@ class ArchivedDuplicateCategoryError(DuplicateCategoryError):
 class SystemCategoryError(DomainError):
     type_slug = "system_category"
     status = 409
-    title = "Las categorías de la aplicación no se pueden cambiar"
+    title = "De las categorías de la aplicación solo se puede cambiar el ícono"
 
 
 async def list_categories(
@@ -83,11 +83,9 @@ async def create_category(
     return category
 
 
-async def _load_changeable(
+async def _load_for_admin(
     session: AsyncSession, member: HouseholdMember, category_id: UUID
 ) -> Category:
-    """Mirrored rows are filed by the name of a system category, so none of
-    them changes."""
     require_admin(member)
     category = await session.scalar(
         select(Category).where(
@@ -96,8 +94,6 @@ async def _load_changeable(
     )
     if category is None:
         raise NotFoundError
-    if category.is_system:
-        raise SystemCategoryError
     return category
 
 
@@ -108,8 +104,12 @@ async def update_category(
     name: str | None,
     icon: str | None,
 ) -> Category:
-    category = await _load_changeable(session, member, category_id)
+    category = await _load_for_admin(session, member, category_id)
     if name is not None:
+        # Mirrored rows are filed by the name of a system category: only its
+        # icon may change.
+        if category.is_system:
+            raise SystemCategoryError
         await _assert_name_free(session, member.household_id, category.kind, name, category.id)
     try:
         async with session.begin_nested():
@@ -126,7 +126,9 @@ async def archive_category(
     session: AsyncSession, member: HouseholdMember, category_id: UUID
 ) -> None:
     """Archive, never delete. Historical records keep their category (FR-M2-02)."""
-    category = await _load_changeable(session, member, category_id)
+    category = await _load_for_admin(session, member, category_id)
+    if category.is_system:
+        raise SystemCategoryError
     if category.archived_at is None:
         category.archived_at = datetime.now(UTC)
     await session.flush()
