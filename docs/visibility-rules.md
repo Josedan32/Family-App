@@ -260,8 +260,8 @@ about, without amounts, and the job that sends it logs counts, never names.
 sessions and the weight unit. It is about someone's body, so it has no visibility setting and no
 administrator sees it. An id of another member answers the same `404 not_found`
 as one that does not exist, and naming their exercise in a routine or a session
-answers the same `422 unknown_exercise` as an invented one. Records and the last
-time compare a member only with themselves.
+answers the same `422 unknown_exercise` as an invented one. Records, progress
+and the last time compare a member only with themselves.
 
 ---
 

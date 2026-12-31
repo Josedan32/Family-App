@@ -13,6 +13,7 @@ from pydantic import (
 )
 
 from family_api.services.exercise_catalog import Equipment, Measure, Muscle
+from family_api.services.gym_progress import RecordKind
 
 WeightUnit = Literal["lb", "kg"]
 SetKind = Literal["warmup", "working", "drop"]
@@ -270,13 +271,28 @@ class SessionExerciseResponse(BaseModel):
     estimated_1rm_g: int | None
 
 
-class RecordResponse(BaseModel):
-    exercise_key: str | None
-    custom_exercise_id: UUID | None
-    name: str
+class LiftResponse(BaseModel):
+    """A working set that was done."""
+
     weight_g: int | None
     reps: int | None
     seconds: int | None
+
+
+class BestResponse(LiftResponse):
+    """The set that holds a record."""
+
+    kind: RecordKind = Field(description="`reps` are the most with one same weight, or with none")
+    estimated_1rm_g: int | None = Field(description="Only of `one_rep_max`")
+
+
+class RecordResponse(LiftResponse):
+    """Its own set is the first of `bests`, for the previous web."""
+
+    exercise_key: str | None
+    custom_exercise_id: UUID | None
+    name: str
+    bests: list[BestResponse]
 
 
 class SessionResponse(BaseModel):
@@ -308,3 +324,60 @@ class SessionSummaryResponse(BaseModel):
 class SessionListResponse(BaseModel):
     items: list[SessionSummaryResponse]
     next_cursor: str | None
+
+
+class ExerciseCardResponse(BaseModel):
+    """One exercise on its own page. The lists are empty when there is nothing to say."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    exercise_key: str | None
+    custom_exercise_id: UUID | None
+    name: str
+    measure: Measure
+    equipment: Equipment
+    primary_muscles: list[Muscle]
+    secondary_muscles: list[Muscle]
+    drawing: str | None
+    poses: int
+    instructions: list[str]
+    tips: list[str]
+
+
+class MuscleSetsResponse(BaseModel):
+    muscle: Muscle
+    sets: float = Field(description="1 for each set that trains it, 0.5 for each that helps")
+
+
+class WeekResponse(BaseModel):
+    starts_on: date = Field(description="Its Monday")
+    sessions: int
+    muscles: list[MuscleSetsResponse] = Field(description="The most trained first")
+
+
+class RecentRecordResponse(RecordResponse):
+    session_id: UUID
+    performed_on: date
+
+
+class ProgressResponse(BaseModel):
+    weeks: list[WeekResponse] = Field(description="Oldest first, also those without training")
+    records: list[RecentRecordResponse] = Field(description="Of these weeks, newest first")
+
+
+class SessionProgressResponse(BaseModel):
+    session_id: UUID
+    performed_on: date
+    best: LiftResponse
+    estimated_1rm_g: int | None
+    sets: list[LiftResponse]
+
+
+class HeldRecordResponse(BestResponse):
+    performed_on: date
+
+
+class ExerciseProgressResponse(BaseModel):
+    measured_by: Literal["weight", "reps", "seconds"]
+    sessions: list[SessionProgressResponse] = Field(description="Oldest first")
+    records: list[HeldRecordResponse]

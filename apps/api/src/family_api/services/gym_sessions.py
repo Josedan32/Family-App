@@ -31,9 +31,7 @@ from family_api.errors import DomainError, NotFoundError
 from family_api.ids import new_id
 from family_api.services.exercise_catalog import load_catalog
 from family_api.services.gym import UnknownExerciseError
-
-# Beyond this many reps the estimate says little about one.
-MAX_REPS_FOR_1RM = 12
+from family_api.services.gym_progress import Best, Lift, bests, counted_lift, new_records
 
 _SESSION_FIELDS = ("routine_id", "name", "started_at", "finished_at", "notes")
 _LINE_FIELDS = (
@@ -80,7 +78,7 @@ class LastTime:
 @dataclass(frozen=True)
 class Record:
     line: GymSessionExercise
-    best: GymSet
+    bests: list[Best]
 
 
 @dataclass(frozen=True)
@@ -388,76 +386,44 @@ async def last_times(
     return times
 
 
-class _Lift(NamedTuple):
-    """`amount` is reps or seconds; `timed` tells which. No weight is 0."""
-
-    timed: bool
-    amount: int
-    weight_g: int
-
-
-def _lift(weight_g: int | None, reps: int | None, seconds: int | None) -> _Lift | None:
-    amount = seconds if reps is None else reps
-    return _Lift(reps is None, amount, weight_g or 0) if amount else None
-
-
-def _is_record(lift: _Lift, earlier: Iterable[_Lift]) -> bool:
-    """More weight for as many reps, or more reps when there is no weight.
-
-    It has to beat something, and nothing earlier may already equal it.
-    """
-    same = [e for e in earlier if e.timed == lift.timed]
-    if not lift.weight_g:
-        bare = [e.amount for e in same if not e.weight_g]
-        return bool(bare) and lift.amount > max(bare)
-    beats = any(e.weight_g and e.weight_g < lift.weight_g and e.amount <= lift.amount for e in same)
-    equaled = any(e.weight_g >= lift.weight_g and e.amount >= lift.amount for e in same)
-    return beats and not equaled
-
-
 async def records(
     session: AsyncSession, member: HouseholdMember, trained: GymSession
 ) -> list[Record]:
-    """The best record of each exercise in it. An unfinished session has none yet."""
+    """What each exercise in it broke. An unfinished session has none yet."""
     if trained.finished_at is None or not trained.exercises:
         return []
     exercises = {exercise_of(line) for line in trained.exercises}
     rows = await session.execute(
         select(
             GymSessionExercise.exercise_key, GymSessionExercise.custom_exercise_id,
-            GymSet.weight_g, GymSet.reps, GymSet.seconds,
+            GymSet.kind, GymSet.done, GymSet.weight_g, GymSet.reps, GymSet.seconds,
         )
         .select_from(GymSession)
         .join(GymSessionExercise, GymSessionExercise.session_id == GymSession.id)
         .join(GymSet, GymSet.session_exercise_id == GymSessionExercise.id)
-        .where(*_done_before(member, exercises, trained), GymSet.kind == "working")
+        .where(*_done_before(member, exercises, trained))
         .distinct()
     )
-    earlier: dict[Exercise, list[_Lift]] = defaultdict(list)
-    for key, custom, *measures in rows:
-        if (lift := _lift(*measures)) is not None:
+    earlier: dict[Exercise, list[Lift]] = defaultdict(list)
+    for key, custom, kind, done, weight_g, reps, seconds in rows:
+        if (lift := counted_lift(kind, done, weight_g, reps, seconds)) is not None:
             earlier[Exercise(key, custom)].append(lift)
 
-    best: dict[Exercise, tuple[tuple[int, int], Record]] = {}
+    lines: dict[Exercise, GymSessionExercise] = {}
+    now: dict[Exercise, list[Lift]] = defaultdict(list)
     for line in trained.exercises:
         exercise = exercise_of(line)
-        for one in line.sets:
-            lift = _lift(one.weight_g, one.reps, one.seconds)
-            if not one.done or one.kind != "working" or lift is None:
-                continue
-            rank = (lift.weight_g, lift.amount)
-            beaten = exercise not in best or rank > best[exercise][0]
-            if beaten and _is_record(lift, earlier[exercise]):
-                best[exercise] = (rank, Record(line, one))
-    return [record for _, record in best.values()]
-
-
-def estimated_1rm_g(sets: Iterable[GymSet]) -> int | None:
-    """Epley, in whole grams, from the working sets that were done."""
-    estimates = [
-        one.weight_g if one.reps == 1 else one.weight_g * (30 + one.reps) // 30
-        for one in sets
-        if one.done and one.kind == "working" and one.weight_g
-        and one.reps and one.reps <= MAX_REPS_FOR_1RM
+        lines.setdefault(exercise, line)
+        now[exercise] += counted_lifts(line.sets)
+    return [
+        Record(line, broken)
+        for exercise, line in lines.items()
+        if (broken := new_records(bests(earlier[exercise]), now[exercise]))
     ]
-    return max(estimates, default=None)
+
+
+def counted_lifts(sets: Iterable[GymSet]) -> list[Lift]:
+    lifts = (
+        counted_lift(one.kind, one.done, one.weight_g, one.reps, one.seconds) for one in sets
+    )
+    return [lift for lift in lifts if lift is not None]
