@@ -1,4 +1,5 @@
 import {
+  IconChartLineUp,
   IconChartPieSlice,
   IconCoins,
   IconCreditCard,
@@ -44,7 +45,7 @@ interface ModuleEntry {
  */
 export const MODULES = [
   {
-    id: "finances", label: "Resumen", Icon: IconWallet, space: "personal", group: "money",
+    id: "finances", label: "Resumen", Icon: IconChartLineUp, space: "personal", group: "money",
     href: "/personal/finanzas", paths: ["/personal/finanzas", "/finanzas"],
   },
   {

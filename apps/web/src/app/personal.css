@@ -171,7 +171,7 @@
   }
 }
 
-/* The finance menu pours out of the circle (Sheet `liquid`). Its button spins
+/* A group of modules pours out of its circle (Sheet `pourFrom`). Its button spins
    into place, wobbling like a drop, and the sections fly out of it. */
 [data-space="personal"] .hub-orb {
   animation: hub-orb 560ms var(--ease) both;
@@ -207,7 +207,7 @@
 @keyframes hub-bubble {
   from {
     opacity: 0;
-    transform: translate(calc(var(--column) * -100%), calc((2 - var(--row)) * 100%)) scale(0.2);
+    transform: translate(calc(var(--column) * -100%), calc(var(--row) * 100%)) scale(0.2);
   }
 }
 
