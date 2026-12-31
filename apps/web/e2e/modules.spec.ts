@@ -29,11 +29,11 @@ test("a module goes off, says so at its address and comes back", async ({ page }
   await expectSound(page);
   const menu = page.getByRole("navigation", { name: "Módulos" }).filter({ visible: true });
   await expect(menu.getByRole("link", { name: "Viajes" })).toBeVisible();
-  await expect(menu.getByRole("button", { name: "Vida" })).toHaveCount(0);
+  await expect(menu.getByRole("button", { name: "Espacio" })).toHaveCount(0);
 
   await page.getByRole("button", { name: "Activar" }).click();
   await expect(page.getByRole("button", { name: "Activar" })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Gym", level: 1 })).toBeVisible();
-  await openModule(page, "Vida", "Viajes");
+  await openModule(page, "Espacio", "Viajes");
   await expect(page).toHaveURL(/personal\/viajes/);
 });
