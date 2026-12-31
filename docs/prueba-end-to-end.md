@@ -190,9 +190,8 @@ Entra como **Daniel** salvo que una sección diga lo contrario.
 2. Crea una meta con fecha meta futura y sin completarla — la tarjeta debe
    mostrar "N días restantes" y prioridad tal como la elegiste.
 3. Completa el monto de una meta (con un abono) hasta alcanzarla — la
-   tarjeta debe mostrar **"Meta alcanzada"**, la prioridad debe mostrarse
-   como **"Baja"** en verde (aunque la hayas creado como "Alta"), y el
-   fondo de la tarjeta debe teñirse levemente de verde.
+   tarjeta debe mostrar **"Meta alcanzada"**, ya no debe mostrar la
+   prioridad, y el fondo de la tarjeta debe teñirse levemente de verde.
 4. Crea una meta con fecha meta en el pasado sin completarla — debe
    mostrar "Plazo vencido", la prioridad debe verse en rojo, y el fondo de
    la tarjeta debe teñirse levemente de rojo.

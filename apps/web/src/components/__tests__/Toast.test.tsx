@@ -89,4 +89,60 @@ describe("ToastStack", () => {
     act(() => vi.advanceTimersByTime(7000));
     expect(screen.queryByText("Se cierra solo")).toBeNull();
   });
+
+  it("shows one notice for the same failure raised four times at once", () => {
+    render(<ToastStack />);
+    act(() => {
+      for (let i = 0; i < 4; i++) pushToast({ message: "No se pudo cargar", type: "danger" });
+    });
+    expect(screen.getAllByText("No se pudo cargar")).toHaveLength(1);
+  });
+
+  it("keeps different messages, and the same one of another type, apart", () => {
+    render(<ToastStack />);
+    act(() => {
+      pushToast({ message: "No se pudo cargar", type: "danger" });
+      pushToast({ message: "No se pudo guardar", type: "danger" });
+      pushToast({ message: "No se pudo guardar", type: "warning" });
+    });
+    expect(screen.getAllByRole("alert")).toHaveLength(3);
+  });
+
+  it("starts the time again when the notice repeats", () => {
+    vi.useFakeTimers();
+    render(<ToastStack />);
+    act(() => pushToast({ message: "Sin conexión", type: "danger" }));
+    act(() => vi.advanceTimersByTime(5000));
+    act(() => pushToast({ message: "Sin conexión", type: "danger" }));
+    act(() => vi.advanceTimersByTime(5000));
+    expect(screen.getByText("Sin conexión")).toBeInTheDocument();
+    act(() => vi.advanceTimersByTime(1000));
+    expect(screen.queryByText("Sin conexión")).toBeNull();
+  });
+
+  it("shows a repeated failure again, for its whole time, once the first was closed", () => {
+    vi.useFakeTimers();
+    render(<ToastStack />);
+    act(() => pushToast({ message: "Sin conexión", type: "danger" }));
+    act(() => vi.advanceTimersByTime(4000));
+    fireEvent.click(screen.getByLabelText("Cerrar"));
+    act(() => pushToast({ message: "Sin conexión", type: "danger" }));
+    act(() => vi.advanceTimersByTime(4000));
+    expect(screen.getByText("Sin conexión")).toBeInTheDocument();
+  });
+
+  it("never merges notices with something to do about them", () => {
+    const first = vi.fn();
+    const second = vi.fn();
+    render(<ToastStack />);
+    act(() => {
+      pushToast({ message: "Movimiento borrado", action: { label: "Deshacer", run: first } });
+      pushToast({ message: "Movimiento borrado", action: { label: "Deshacer", run: second } });
+      pushToast({ message: "Movimiento borrado" });
+    });
+    expect(screen.getAllByText("Movimiento borrado")).toHaveLength(3);
+    fireEvent.click(screen.getAllByRole("button", { name: "Deshacer" })[1]);
+    expect(first).not.toHaveBeenCalled();
+    expect(second).toHaveBeenCalledOnce();
+  });
 });

@@ -51,9 +51,10 @@ describe("GoalCard", () => {
     expect(screen.queryByText(/días restantes/)).not.toBeInTheDocument();
   });
 
-  it("displays priority as Baja once the goal is completed, without touching the stored priority", () => {
+  it("shows no priority once the goal is reached", () => {
     render(<GoalCard goal={{ ...base, priority: "alta", state: "completado" }} />);
-    expect(screen.getByText("Prioridad Baja")).toBeInTheDocument();
+    expect(screen.getByText("Meta alcanzada")).toBeInTheDocument();
+    expect(screen.queryByText(/Prioridad/)).not.toBeInTheDocument();
   });
 
   it("keeps the real priority when merely overdue, not completed", () => {
