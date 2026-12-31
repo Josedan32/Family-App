@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useId, useState } from "react";
 
 import { labelsOf } from "@/lib/tour/labels";
 import { dismissTour, resumeTour, useTour } from "@/lib/tour/progress";
 import { closeWelcome, WELCOME_HREF, type Welcome } from "@/lib/tour/welcome";
 import { useLocate } from "@/lib/useLocate";
+import { useModules } from "@/lib/useModules";
 
 const primary =
   "hub-press flex min-h-[44px] items-center justify-center rounded-xl bg-brand px-4 text-sm font-semibold text-brand-contrast active:opacity-80";
@@ -37,10 +38,13 @@ function Offer({ title, text, children }: { title: string; text: string; childre
 export function TourOffer({ userId, welcome }: { userId: string; welcome?: Welcome }) {
   const router = useRouter();
   const { tab } = useLocate();
+  const pathname = usePathname();
+  const first = useModules("personal").at(0);
   const tour = useTour(userId);
   const [answered, setAnswered] = useState(false);
 
-  if ((tab !== "home" && tab !== "finances") || tour?.running) return null;
+  const isFirst = tab === "home" || (tab === first?.id && pathname === first.href.split("?")[0]);
+  if (!isFirst || tour?.running) return null;
 
   if (tour && !tour.dismissed) {
     return (

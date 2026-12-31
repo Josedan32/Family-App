@@ -52,7 +52,8 @@ test("a new account chooses its modules and tours only those", async ({ page }) 
   // Left with the keyboard, offered again on the first page, and finished.
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await page.goto("/personal/finanzas");
+  await page.goto("/personal");
+  await expect(page).toHaveURL(/\/personal\/gym$/);
   await expect(page.getByRole("region", { name: "Sigue tu recorrido" })).toBeVisible();
   await press(page, "Seguir");
   await expectOnScreen(page, "Crea tu rutina");
@@ -63,8 +64,8 @@ test("a new account chooses its modules and tours only those", async ({ page }) 
   await press(page, "Terminar");
   await expect(page.getByRole("dialog")).toHaveCount(0);
 
-  await page.goto("/personal/finanzas");
-  await expect(page.getByRole("heading", { name: "Finanzas" })).toBeVisible();
+  await page.goto("/personal");
+  await expect(page.getByRole("heading", { name: "Gym", exact: true })).toBeVisible();
   await expect(page.getByRole("region", { name: "Sigue tu recorrido" })).toHaveCount(0);
   expect(broken).toEqual([]);
 });

@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
+import { ModulesProvider } from "@/components/layout/ModulesProvider";
 import { TourOffer } from "@/components/tour/TourOffer";
 import { leaveTour, nextModule, readTour, resetTourMemory, startTour } from "@/lib/tour/progress";
 
@@ -50,6 +51,20 @@ it.each([undefined, "done"] as const)("says nothing when the answer is %s", (wel
 it("stays on the first page of each space", () => {
   path = "/personal/gym";
   render(<TourOffer userId="ana" welcome="offered" />);
+  expect(offer()).not.toBeInTheDocument();
+});
+
+it("moves to the first module that is on, not to the pages inside it", () => {
+  const off = (["finances", "savings", "debts", "cards", "budgets", "loans"] as const).map((key) => ({
+    key, scope: "personal" as const, enabled: false, can_edit: true,
+  }));
+  const page = <ModulesProvider states={off}><TourOffer userId="ana" welcome="offered" /></ModulesProvider>;
+  path = "/personal/gym";
+  const view = render(page);
+  expect(offer()).toBeInTheDocument();
+  path = "/personal/gym/historial";
+  view.unmount();
+  render(page);
   expect(offer()).not.toBeInTheDocument();
 });
 
