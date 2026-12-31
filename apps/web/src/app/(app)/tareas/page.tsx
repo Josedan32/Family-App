@@ -31,7 +31,7 @@ interface HouseholdDetail {
   my_role: string;
   my_member_id: string;
   timezone: string;
-  members: { id: string; display_name: string; role: string }[];
+  members: { id: string; display_name: string; role: string; status: string }[];
 }
 
 async function fetchCurrentCycle(): Promise<Cycle | null> {
@@ -52,9 +52,11 @@ export default async function TareasPage() {
     pageFetch<HouseholdDetail>("/households/current"),
   ]);
   const isAdmin = household.my_role === "admin";
-  // Guests are never assigned chores (FR-M8-06), so they are never a
-  // reassignment target either.
-  const assignableMembers = household.members.filter((m) => m.role !== "guest");
+  // Guests are never assigned chores (FR-M8-06) and whoever was removed no
+  // longer does any, so neither is a reassignment target.
+  const assignableMembers = household.members.filter(
+    (m) => m.role !== "guest" && m.status !== "inactive",
+  );
 
   return (
     <div className="flex flex-col gap-4">

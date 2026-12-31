@@ -24,10 +24,13 @@ export function EditPledgesButton({
   periodId,
   currency,
   members,
+  removedIds = [],
 }: {
   periodId: string;
   currency: string;
   members: PledgedMember[];
+  /** No longer in the household: their pledge is sent back as it was. */
+  removedIds?: string[];
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -68,7 +71,7 @@ export function EditPledgesButton({
           }}
         >
           <PledgesEditor
-            members={editorMembers}
+            members={editorMembers.filter((member) => !removedIds.includes(member.id))}
             value={pledges}
             onChange={setPledges}
             currency={currency}
