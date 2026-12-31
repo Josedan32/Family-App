@@ -532,7 +532,9 @@ on a spinner per transaction is how an app stops being used.
 - `manifest.webmanifest`: name "Family Hub", `display: standalone`,
   `theme_color` `#0F766E`, 192/512 px icons plus a maskable icon.
 - `apple-touch-icon` and `apple-mobile-web-app-status-bar-style` — iOS ignores
-  parts of the manifest and reads these meta tags instead.
+  parts of the manifest and reads these meta tags instead. Devices keep the icon
+  they saw at an address: a new drawing gets new file names, the old addresses
+  rewrite to them in `next.config.ts`, and the cache in `sw.js` gets a new name.
 - Service worker caches the app shell; API responses are **never** cached to
   disk. A cached financial response is a copy of private data sitting in
   browser storage after a member's visibility setting has changed.
