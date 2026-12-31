@@ -6,6 +6,7 @@ import { useState } from "react";
 
 import { DebtCard, type Debt } from "@/components/finance/DebtCard";
 import { DebtsTable } from "@/components/finance/tables";
+import { useModuleOff } from "@/components/layout/ModulesProvider";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -42,6 +43,8 @@ const SORT_LABEL: Record<DebtSort, string> = {
 
 /** What is owed to the member, on a page of its own. The cards have their section. */
 function OtherDebts() {
+  const off = useModuleOff();
+  if (off("loans")) return null;
   return (
     <Link href="/finanzas/prestamos" className="block">
       <Card className="flex min-h-11 items-center gap-2 active:bg-surface-sunken">

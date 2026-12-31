@@ -10,6 +10,8 @@ import { IconListChecks } from "@/components/ui/Icons";
 import { ApiError } from "@/lib/api/errors";
 import { pageFetch } from "@/lib/api/server";
 import { currentPeriod } from "@/lib/currentPeriod";
+import { modulesOrAll } from "@/lib/fetchModules";
+import type { ModuleId } from "@/lib/modules";
 import { monthLabel } from "@/lib/months";
 
 interface Dashboard {
@@ -39,10 +41,14 @@ async function pendingCycle(): Promise<PendingCycle | null> {
 
 export default async function DashboardPage() {
   // Server Component: what the page does not draw never reaches the browser.
-  const [data, period, cycle] = await Promise.all([
+  const states = modulesOrAll();
+  const isOn = async (id: ModuleId) =>
+    !(await states).some(({ key, enabled }) => key === id && !enabled);
+  const [data, pot, period, cycle] = await Promise.all([
     pageFetch<Dashboard>("/dashboard"),
-    currentPeriod(),
-    pendingCycle(),
+    isOn("pot"),
+    isOn("pot").then((on) => (on ? currentPeriod() : null)),
+    isOn("chores").then((on) => (on ? pendingCycle() : null)),
   ]);
   const periodMonth = period?.period_month.slice(0, 7);
   const contributions = new Map(period?.members.map((share) => [share.member_id, share]));
@@ -68,42 +74,46 @@ export default async function DashboardPage() {
         </Link>
       ) : null}
 
-      {period ? (
-        <Link href="/aportes">
-          <ContributionProgress
-            goalMinor={period.goal_amount_minor}
-            collectedMinor={period.collected_minor}
-            progress={period.progress}
-            currency={period.currency}
-            month={periodMonth}
-          />
-        </Link>
-      ) : (
-        <Link href="/aportes/periodos">
+      {pot ? (
+        <>
+          {period ? (
+            <Link href="/aportes">
+              <ContributionProgress
+                goalMinor={period.goal_amount_minor}
+                collectedMinor={period.collected_minor}
+                progress={period.progress}
+                currency={period.currency}
+                month={periodMonth}
+              />
+            </Link>
+          ) : (
+            <Link href="/aportes/periodos">
+              <Card>
+                <p className="font-semibold">No hay un periodo de aportes abierto</p>
+              </Card>
+            </Link>
+          )}
+
+          <Link href="/hogar/gastos">
+            <Card className="flex flex-wrap items-center gap-x-2">
+              <span className="flex-auto text-base font-semibold tabular">
+                Pozo del hogar: <MoneyDisplay amountMinor={data.pot.balance_minor} currency={data.currency} />
+              </span>
+              <span className="flex-none text-sm text-text-muted">Gastos del hogar</span>
+            </Card>
+          </Link>
+
           <Card>
-            <p className="font-semibold">No hay un periodo de aportes abierto</p>
+            <p className="mb-4 text-sm font-medium text-text-muted">
+              Gastos del hogar por categoría
+            </p>
+            <CategoryBreakdownList
+              rows={data.household.household_ledger_expenses_by_category}
+              currency={data.currency}
+            />
           </Card>
-        </Link>
-      )}
-
-      <Link href="/hogar/gastos">
-        <Card className="flex flex-wrap items-center gap-x-2">
-          <span className="flex-auto text-base font-semibold tabular">
-            Pozo del hogar: <MoneyDisplay amountMinor={data.pot.balance_minor} currency={data.currency} />
-          </span>
-          <span className="flex-none text-sm text-text-muted">Gastos del hogar</span>
-        </Card>
-      </Link>
-
-      <Card>
-        <p className="mb-4 text-sm font-medium text-text-muted">
-          Gastos del hogar por categoría
-        </p>
-        <CategoryBreakdownList
-          rows={data.household.household_ledger_expenses_by_category}
-          currency={data.currency}
-        />
-      </Card>
+        </>
+      ) : null}
 
       <section className="mt-1 flex flex-col gap-4">
         <div className="flex items-baseline justify-between gap-4">
