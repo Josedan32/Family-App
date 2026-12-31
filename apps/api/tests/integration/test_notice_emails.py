@@ -15,7 +15,7 @@ import pytest
 import pytest_asyncio
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient, Response
-from sqlalchemy import delete, select, text, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from family_api.config import get_settings
@@ -34,6 +34,7 @@ from family_api.services import notice_emails
 from family_api.services.email import EmailMessage, FakeSender, get_email_sender
 from family_api.services.households import create_household
 
+from .locks import until_waiting
 from .test_budgets import _category, _spend
 from .test_credit_card_figures import _at
 
@@ -44,10 +45,6 @@ ANA, LUIS = "ana-notices@example.com", "luis-notices@example.com"
 EMAILS = [ANA, LUIS]
 
 Factory = async_sessionmaker[AsyncSession]
-WAITING = text(
-    "SELECT count(*) FROM pg_stat_activity"
-    " WHERE datname = current_database() AND wait_event_type = 'Lock'"
-)
 
 
 class FlakySender(FakeSender):
@@ -405,13 +402,7 @@ async def test_two_runs_at_once_send_one_email(
             .with_for_update(key_share=True)
         )
         runs = [asyncio.create_task(_counts(api)) for _ in range(2)]
-        async with factory() as watcher:
-            for _ in range(1000):  # up to 20 s: a busy computer needs them
-                if (await watcher.scalar(WAITING) or 0) >= 2:
-                    break
-                await asyncio.sleep(0.02)
-            else:
-                pytest.fail("the two runs never overlapped")
+        await until_waiting(factory, 2)
         await holder.commit()
 
     assert sorted(await asyncio.gather(*runs)) == [(0, 1, 0), (1, 0, 0)]
