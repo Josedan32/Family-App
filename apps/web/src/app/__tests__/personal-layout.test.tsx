@@ -107,9 +107,9 @@ describe("personal space layout", () => {
     render(await PersonalLayout({ children: null }));
 
     const [sidebar] = screen.getAllByRole("navigation", { name: "Módulos" });
-    const group = LIFE.includes(current) ? "Vida" : "Finanzas";
+    const group = LIFE.includes(current) ? "Espacio" : "Finanzas";
     const sections = within(within(sidebar).getByRole("list", { name: group })).getAllByRole("link");
-    expect(sections.map((a) => a.textContent)).toEqual(group === "Vida" ? LIFE : MONEY);
+    expect(sections.map((a) => a.textContent)).toEqual(group === "Espacio" ? LIFE : MONEY);
     for (const link of sections) {
       if (link.textContent === current) expect(link).toHaveAttribute("aria-current", "page");
       else expect(link).not.toHaveAttribute("aria-current");

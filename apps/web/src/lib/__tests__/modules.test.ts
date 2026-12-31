@@ -37,13 +37,13 @@ describe("groupModules", () => {
   it("gathers the personal modules by what they are about", () => {
     expect(labels(modulesOf("personal"))).toEqual([
       ["Finanzas", ["Resumen", "Ahorros", "Deudas", "Tarjetas", "Presupuestos", "Préstamos"]],
-      ["Vida", ["Gym", "Viajes"]],
+      ["Espacio", ["Gym", "Viajes"]],
     ]);
   });
 
   it("leaves out a group with nothing to show", () => {
     expect(labels(modulesOf("personal").filter(({ group }) => group === "life"))).toEqual([
-      ["Vida", ["Gym", "Viajes"]],
+      ["Espacio", ["Gym", "Viajes"]],
     ]);
   });
 });

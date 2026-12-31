@@ -39,11 +39,11 @@ export function AppSidebar({
     <nav
       aria-label={LABELS[space]}
       data-collapsed={collapsed}
-      className={`relative z-20 hidden shrink-0 flex-col gap-1 border-r border-border bg-surface py-4 md:flex transition-[width,padding] duration-[250ms] ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none ${
+      className={`relative z-20 hidden shrink-0 flex-col gap-1 border-r border-border bg-surface py-4 [@media(max-height:45rem)]:gap-0 [@media(max-height:45rem)]:py-2 [@media(max-height:23rem)]:overflow-y-auto md:flex transition-[width,padding] duration-[250ms] ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none ${
         collapsed ? "w-[4.5rem] px-2" : "w-60 px-3"
       }`}
     >
-      <div className={`mb-4 flex items-center gap-1 ${collapsed ? "flex-col" : "pl-3"}`}>
+      <div className={`mb-4 flex flex-none items-center gap-1 [@media(max-height:45rem)]:mb-2 ${collapsed ? "flex-col" : "pl-3"}`}>
         {collapsed ? null : (
           <span className="min-w-0 flex-1 truncate text-sm font-semibold">Orbit</span>
         )}
@@ -61,13 +61,13 @@ export function AppSidebar({
         </button>
       </div>
       {user.personal_hub_enabled ? (
-        <div className="mb-4">
+        <div className="mb-4 flex-none [@media(max-height:45rem)]:mb-2">
           <SpaceSwitcher compact={collapsed} />
         </div>
       ) : null}
       <SidebarMenu modules={modules} collapsed={collapsed} />
       <div
-        className={`mt-2 flex gap-1 border-t border-border pt-3 ${
+        className={`mt-2 flex flex-none gap-1 border-t border-border pt-3 [@media(max-height:45rem)]:mt-1 [@media(max-height:45rem)]:pt-2 ${
           collapsed ? "flex-col items-center" : "items-center"
         }`}
       >

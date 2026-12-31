@@ -1,11 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { IconChevronRight } from "@/components/ui/Icons";
 import { groupModules, type Module, type ModuleGroup, type ModuleId } from "@/lib/modules";
 import { useAddress, useLocate } from "@/lib/useLocate";
+
+/** As long as `duration-200`, which a group takes to open. */
+const OPENING_MS = 200;
 
 export const SIDEBAR_ROW =
   "group relative flex min-h-[44px] items-center gap-2 rounded-[10px] text-base font-medium";
@@ -96,7 +99,14 @@ function Group({
   const { label, Icon, modules } = group;
   const id = useId();
   const button = useRef<HTMLButtonElement>(null);
+  const item = useRef<HTMLLIElement>(null);
   const holdsCurrent = modules.some((module) => module.id === current);
+
+  function toggle() {
+    onOpen(!open);
+    // Once they have grown, in a window too short to show them all.
+    if (!open) setTimeout(() => item.current?.scrollIntoView?.({ block: "nearest" }), OPENING_MS);
+  }
 
   function onKeyDown(event: React.KeyboardEvent) {
     if (event.key !== "Escape" || !open) return;
@@ -106,7 +116,7 @@ function Group({
   }
 
   return (
-    <li onKeyDown={onKeyDown}>
+    <li ref={item} onKeyDown={onKeyDown}>
       <button
         ref={button}
         id={`${id}-button`}
@@ -115,7 +125,7 @@ function Group({
         aria-controls={open ? `${id}-modules` : undefined}
         // Closed, it stands for the module on screen, which nothing else marks.
         aria-current={holdsCurrent && !open ? "true" : undefined}
-        onClick={() => onOpen(!open)}
+        onClick={toggle}
         className={`${SIDEBAR_ROW} hub-press w-full text-text ${collapsed ? "justify-center" : "px-1.5"}`}
       >
         <span
@@ -175,12 +185,20 @@ export function SidebarMenu({
   const [state, setState] = useState(fresh);
   if (state.address !== address) setState(fresh);
 
+  // In a short window the place on screen may be further down the menu.
+  const scroller = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const place = scroller.current?.querySelector("[aria-current]");
+    place?.scrollIntoView?.({ block: "nearest" });
+  }, [address, collapsed]);
+
   return (
     // The padding is room for the focus rings. Collapsed, it reaches over the
     // page so that scrolling does not cut the names, and lets every click through.
     <div
-      className={`scroll-area -mx-1 min-h-0 flex-1 px-1 py-1 ${
-        collapsed ? "pointer-events-none w-64" : ""
+      ref={scroller}
+      className={`scroll-area scroll-hint -mx-1 min-h-11 flex-1 px-1 py-1 ${
+        collapsed ? "pointer-events-none w-64 [--hint-width:4rem]" : ""
       }`}
     >
       <div

@@ -28,7 +28,7 @@ export function AuthShell({
           <span className="auth-ring auth-ring-1" />
           <span className="auth-ring auth-ring-2" />
           <span className="auth-ring auth-ring-3" />
-          <Image src="/icon-512.png" alt="" width={112} height={112} unoptimized priority />
+          <Image src="/orbit-512.png" alt="" width={112} height={112} unoptimized priority />
         </div>
         <div className="flex flex-col gap-5">
           <p className="auth-headline">Las finanzas de la casa, en un solo lugar.</p>
@@ -65,7 +65,7 @@ export function AuthShell({
 function Brand() {
   return (
     <div className="flex items-center gap-3">
-      <Image src="/icon-192.png" alt="" width={44} height={44} unoptimized />
+      <Image src="/orbit-192.png" alt="" width={44} height={44} unoptimized />
       <span className="text-lg font-bold tracking-tight">Orbit</span>
     </div>
   );

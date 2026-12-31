@@ -126,9 +126,9 @@ test("a member marks where they were and where they want to go", async ({ page }
   await page.goto("/personal/finanzas", { waitUntil: "networkidle" });
   expect(files).toEqual([]);
   const menu = page.getByRole("navigation", { name: "Módulos" }).filter({ visible: true });
-  await openModule(page, "Vida", "Viajes");
+  await openModule(page, "Espacio", "Viajes");
   await expect(page.getByText("Toca un país o agrega tu primer lugar")).toBeVisible();
-  await expect(menu.locator("ul [aria-current]")).toHaveText(onPhone(page) ? "Vida" : "Viajes");
+  await expect(menu.locator("ul [aria-current]")).toHaveText(onPhone(page) ? "Espacio" : "Viajes");
   expect(files).toEqual(["/travel/map.v1.json"]);
   await expectAccessible(page);
 
@@ -325,7 +325,7 @@ test("a member's own finances never leave the personal space", async ({ page }, 
 
   await go("Deudas");
   await expect(page.getByRole("heading", { name: "Deudas", level: 1 })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Préstamos" })).toBeVisible();
+  await expect(page.getByRole("main").getByRole("link", { name: "Préstamos" })).toBeVisible();
   await expect(page.getByText("En mora").first()).toBeVisible();
   await expectSection("Deudas");
   await expectAccessible(page);
@@ -347,6 +347,12 @@ test("a member's own finances never leave the personal space", async ({ page }, 
     const [row, label] = [(await loans.boundingBox())!, (await name.boundingBox())!];
     expect(label.x).toBeGreaterThan(row.x + row.width);
     expect(Math.abs(label.y + label.height / 2 - (row.y + row.height / 2))).toBeLessThan(2);
+    // Signing out never leaves the window, however little of the menu fits.
+    for (const height of [650, 500, 365]) {
+      await page.setViewportSize({ width: 1280, height });
+      const out = (await menu.getByRole("button", { name: "Cerrar sesión" }).boundingBox())!;
+      expect(out.y + out.height, `at ${height}px`).toBeLessThanOrEqual(height);
+    }
     await menu.getByRole("button", { name: "Expandir menú" }).click();
     await page.setViewportSize(size);
   }
