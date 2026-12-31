@@ -198,7 +198,9 @@ weekdays go from 0 (Monday) to 6.
 | Method | Path | Notes |
 | ------ | ---- | ----- |
 | `GET` | `/me/hub/gym/exercises` | `{catalog, custom}`: the whole catalog, and the member's own active exercises. `drawing` names the picture files the web serves, or is `null`; `poses` is 2 with a start and a finish. |
-| `GET` | `/me/hub/gym/exercises/{key}/guide` | `{instructions, tips}` of a catalog exercise, in Spanish. `404` if it has none. |
+| `GET` | `/me/hub/gym/exercises/{ref}` | One exercise for its own page: names in Spanish only, muscles, `drawing`, `poses`, `instructions` and `tips` (empty lists when there are none). `ref` is a catalog key or the id of one of the member's own, archived or not. |
+| `GET` | `/me/hub/gym/exercises/{ref}/progress` | `{measured_by, sessions, records}`, see below. |
+| `GET` | `/me/hub/gym/exercises/{key}/guide` | `{instructions, tips}` of a catalog exercise, in Spanish. `404` if it has none. Kept for the previous web. |
 | `POST` | `/me/hub/gym/exercises` | Creates one of their own. |
 | `PATCH` | `/me/hub/gym/exercises/{id}` | Only the fields sent. `404` if archived. |
 | `DELETE` | `/me/hub/gym/exercises/{id}` | Archives it. The routines that use it keep it. |
@@ -210,6 +212,7 @@ weekdays go from 0 (Monday) to 6.
 | `GET` | `/me/hub/gym/sessions/{id}` | One, whole. |
 | `PUT` | `/me/hub/gym/sessions/{id}` | Creates or replaces the whole session; the client generates the id. All or nothing. `409 session_changed`, `409 session_in_progress`, `422 unknown_exercise`, `404` for a `routine_id` that is not the member's. |
 | `DELETE` | `/me/hub/gym/sessions/{id}` | `204`. Deletes it. |
+| `GET` | `/me/hub/gym/progress?weeks=12` | `{weeks, records}`, see below. `weeks` goes from 1 to 52. |
 | `GET`, `PUT` | `/me/hub/gym/settings` | `{weight_unit}`: `lb` (the default) or `kg`. |
 
 **The sets of a routine.** Each exercise has `planned_sets`, a list of
@@ -245,9 +248,29 @@ A whole session also carries, worked out on read:
 - `last_time` of each exercise: the time before this session.
 - `estimated_1rm_g` of each exercise: Epley over its done working sets of 1 to
   12 reps, or `null`.
-- `records`, empty until it is finished: at most one per exercise, against the
-  done working sets of earlier finished sessions. More weight for at least as
-  many reps; without weight, more reps or seconds. The first time is not one.
+- `records`, empty until it is finished: one entry per exercise that broke any,
+  with all of them in `bests`. The set of the entry itself is the first of those,
+  for the previous web.
+
+**Progress.** Worked out on read, in `services/gym_progress.py`. Only done
+`working` sets of finished sessions count: no warm-up, no drop set.
+
+- **Sets per muscle:** 1 for each primary muscle and 0.5 for each secondary one.
+  Weeks go from Monday to Sunday by `performed_on`, and one without training
+  comes with zeros.
+- **Estimated 1RM:** `weight × (1 + reps / 30)` from 1 to 12 reps, in whole grams;
+  with one rep, the weight lifted. `null` beyond.
+- **Records,** each `kind` on its own: `weight`, the heaviest lifted, whatever its
+  reps; `one_rep_max`, the best estimate; `reps`, the most with one same weight,
+  or with none; `seconds`, the longest. A set breaks one when it beats what there
+  was before that session. The first time of anything, a weight never used
+  before included, breaks none.
+- `records` of `/progress` are the ones broken in those weeks, newest first, at
+  most 20 entries. `records` of an exercise are the ones that stand today, with
+  their date.
+- `measured_by` tells what to follow: `weight`, `reps` when it was never trained
+  with weight, or `seconds`. `sessions` carries the `best` set of each time (the
+  heaviest, then the most reps), its `estimated_1rm_g` and its `sets`.
 
 ---
 

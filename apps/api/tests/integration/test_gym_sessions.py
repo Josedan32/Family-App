@@ -386,8 +386,9 @@ async def _records(client: AsyncClient, headers: Headers, *sets: dict, day: int 
         ([], [_set(50000, 8)], []),  # The first time is not celebrated.
         ([_set(50000, 8)], [_set(52500, 8)], [(52500, 8, None)]),
         ([_set(50000, 8)], [_set(52500, 9)], [(52500, 9, None)]),
-        ([_set(50000, 8)], [_set(52500, 7)], []),
-        ([_set(50000, 8)], [_set(50000, 9)], []),
+        # Fewer reps, and still the heaviest: 90 × 8 to 115 × 6, in pounds.
+        ([_set(40823, 8)], [_set(52163, 6)], [(52163, 6, None)]),
+        ([_set(50000, 8)], [_set(50000, 9)], [(50000, 9, None)]),
         ([_set(50000, 8)], [_set(50000, 8)], []),
         # More than one of them, but someone lifted heavier for as many reps.
         ([_set(50000, 5), _set(60000, 8)], [_set(55000, 6)], []),
@@ -427,6 +428,13 @@ async def test_records_are_read_and_not_stored(client, daniel) -> None:
     assert await record() == [{
         "exercise_key": SQUAT, "custom_exercise_id": None, "name": "Sentadilla con barra",
         "weight_g": 55000, "reps": 8, "seconds": None,
+        # 55 × 38/30 is 69.666.
+        "bests": [
+            {"kind": "weight", "weight_g": 55000, "reps": 8, "seconds": None,
+             "estimated_1rm_g": None},
+            {"kind": "one_rep_max", "weight_g": 55000, "reps": 8, "seconds": None,
+             "estimated_1rm_g": 69666},
+        ],
     }]
     await _save(client, daniel, _session(_exercise(_set(60000, 8)), revision=1), first)
     assert await record() == []
