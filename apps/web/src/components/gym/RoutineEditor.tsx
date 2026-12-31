@@ -139,8 +139,8 @@ export function RoutineEditor({
 
   return (
     <ExercisePreviews>
-      <form ref={root} onSubmit={submit} noValidate className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      <form ref={root} onSubmit={submit} noValidate className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[22.5rem_minmax(0,1fr)] lg:grid-rows-[auto_auto_1fr]">
+        <div className="flex flex-wrap items-center justify-between gap-3 lg:col-span-2">
           <h1 className="text-[1.75rem] font-bold leading-9 tracking-tight">
             {isNew ? "Nueva rutina" : "Editar rutina"}
           </h1>
@@ -152,7 +152,7 @@ export function RoutineEditor({
             />
           ) : null}
         </div>
-        <div className="hub-card grid items-start gap-4 p-4 sm:grid-cols-2">
+        <div className="hub-card grid items-start gap-4 p-4 sm:grid-cols-2 lg:grid-cols-1">
           <Input
             label="Nombre"
             value={draft.name}
@@ -179,7 +179,7 @@ export function RoutineEditor({
               );
             })}
           </SelectField>
-          <div className="sm:col-span-2">
+          <div className="sm:col-span-2 lg:col-span-1">
             <Input
               label="Notas (opcional)"
               value={draft.notes}
@@ -189,74 +189,77 @@ export function RoutineEditor({
           </div>
         </div>
 
-        <p role="status" className="sr-only">
-          {announcement}
-        </p>
-        {draft.lines.length ? (
-          <ol aria-label="Ejercicios de la rutina" className="flex flex-col gap-2">
-            {draft.lines.map((line, index) => (
-              <RoutineLineCard
-                key={line.id}
-                line={line}
-                position={index + 1}
-                count={draft.lines.length}
-                unit={unit}
-                open={open.has(line.id)}
-                errors={errors.lines[line.id] ?? {}}
-                onToggle={() =>
-                  setOpen(open.has(line.id) ? without(open, line.id) : new Set([...open, line.id]))
-                }
-                onChange={(fields) => setDraft(editLine(draft, line.id, fields))}
-                onSet={(setId, fields) => setDraft(editSet(draft, line.id, setId, fields))}
-                onAddSet={() => setDraft(addSet(draft, line.id))}
-                onSetOptions={(setId) => setPanel({ open: true, lineId: line.id, setId })}
-                onMove={(step) => {
-                  setDraft(moveLine(draft, line.id, step));
-                  setMoved({ id: line.id, step });
-                }}
-                onDuplicate={() => setDraft(duplicateLine(draft, line.id))}
-                onRemove={() => {
-                  setDraft(removeLine(draft, line.id));
-                  addButton.current?.focus();
-                }}
-              />
-            ))}
-          </ol>
-        ) : (
-          <p className="py-4 text-center text-sm text-text-muted">Aún no tiene ejercicios.</p>
-        )}
-        <button
-          ref={addButton}
-          type="button"
-          disabled={full}
-          onClick={() => {
-            setRound(round + 1);
-            picker.show();
-          }}
-          className="hub-press flex min-h-[52px] items-center justify-center gap-1 rounded-xl bg-brand-tint px-4 text-sm font-semibold text-brand disabled:opacity-50"
-        >
-          <IconPlus className="text-base" />
-          Agregar ejercicios
-        </button>
-        {full ? (
-          <p className="text-xs text-warning">Una rutina admite hasta {MAX_LINES} ejercicios.</p>
-        ) : null}
-
-        {isNew ? null : (
-          <ConfirmButton
-            label="Eliminar rutina"
-            question="¿Eliminar esta rutina?"
-            confirmLabel="Sí, eliminar"
-            pending={remove.isPending}
-            onConfirm={() => {
-              save.reset();
-              remove.mutate(id, { onSuccess: () => router.push(GYM_HREF) });
+        <div className="flex min-w-0 flex-col gap-4 lg:col-start-2 lg:row-span-2 lg:row-start-2">
+          <p role="status" className="sr-only">
+            {announcement}
+          </p>
+          {draft.lines.length ? (
+            <ol aria-label="Ejercicios de la rutina" className="flex flex-col gap-2">
+              {draft.lines.map((line, index) => (
+                <RoutineLineCard
+                  key={line.id}
+                  line={line}
+                  position={index + 1}
+                  count={draft.lines.length}
+                  unit={unit}
+                  open={open.has(line.id)}
+                  errors={errors.lines[line.id] ?? {}}
+                  onToggle={() =>
+                    setOpen(open.has(line.id) ? without(open, line.id) : new Set([...open, line.id]))
+                  }
+                  onChange={(fields) => setDraft(editLine(draft, line.id, fields))}
+                  onSet={(setId, fields) => setDraft(editSet(draft, line.id, setId, fields))}
+                  onAddSet={() => setDraft(addSet(draft, line.id))}
+                  onSetOptions={(setId) => setPanel({ open: true, lineId: line.id, setId })}
+                  onMove={(step) => {
+                    setDraft(moveLine(draft, line.id, step));
+                    setMoved({ id: line.id, step });
+                  }}
+                  onDuplicate={() => setDraft(duplicateLine(draft, line.id))}
+                  onRemove={() => {
+                    setDraft(removeLine(draft, line.id));
+                    addButton.current?.focus();
+                  }}
+                />
+              ))}
+            </ol>
+          ) : (
+            <p className="py-4 text-center text-sm text-text-muted">Aún no tiene ejercicios.</p>
+          )}
+          <button
+            ref={addButton}
+            type="button"
+            disabled={full}
+            onClick={() => {
+              setRound(round + 1);
+              picker.show();
             }}
-          />
-        )}
+            className="hub-press flex min-h-[52px] items-center justify-center gap-1 rounded-xl bg-brand-tint px-4 text-sm font-semibold text-brand disabled:opacity-50"
+          >
+            <IconPlus className="text-base" />
+            Agregar ejercicios
+          </button>
+          {full ? (
+            <p className="text-xs text-warning">Una rutina admite hasta {MAX_LINES} ejercicios.</p>
+          ) : null}
+
+          {isNew ? null : (
+            <ConfirmButton
+              className="lg:min-w-60 lg:self-end"
+              label="Eliminar rutina"
+              question="¿Eliminar esta rutina?"
+              confirmLabel="Sí, eliminar"
+              pending={remove.isPending}
+              onConfirm={() => {
+                save.reset();
+                remove.mutate(id, { onSuccess: () => router.push(GYM_HREF) });
+              }}
+            />
+          )}
+        </div>
 
         {/* Above the bottom menu on a phone: here the page scrolls, not a panel. */}
-        <StickyActions className="flex flex-col gap-2">
+        <StickyActions className="flex flex-col gap-2 lg:bottom-auto lg:top-[5.25rem]">
           {failure ? (
             <p role="alert" className="text-sm text-danger">
               {whyNotSaved(failure)}

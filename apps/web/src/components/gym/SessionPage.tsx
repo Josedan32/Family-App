@@ -268,7 +268,7 @@ function SessionView({ entry, onRemove, removing }: { entry: Entry; onRemove: ()
   }
 
   return (
-    <div className="flex flex-col gap-4 pb-6">
+    <div className={`flex flex-col gap-4 pb-6 ${training || correcting ? "mx-auto w-full max-w-3xl" : ""}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="min-w-0 break-words text-[1.75rem] font-bold leading-9 tracking-tight">
           {session.name}
@@ -315,34 +315,37 @@ function SessionView({ entry, onRemove, removing }: { entry: Entry; onRemove: ()
         </div>
       ) : null}
 
-      {training ? (
-        left ? (
-          <ConfirmButton
-            primary
-            danger={false}
-            label="Terminar"
-            question={left === 1 ? "Te falta 1 serie. ¿Terminar?" : `Te faltan ${left} series. ¿Terminar?`}
-            confirmLabel="Sí, terminar"
-            onConfirm={finish}
-          />
+      <div className={`flex flex-col gap-4 ${training || correcting ? "" : "lg:flex-row lg:justify-end"}`}>
+        {training ? (
+          left ? (
+            <ConfirmButton
+              primary
+              danger={false}
+              label="Terminar"
+              question={left === 1 ? "Te falta 1 serie. ¿Terminar?" : `Te faltan ${left} series. ¿Terminar?`}
+              confirmLabel="Sí, terminar"
+              onConfirm={finish}
+            />
+          ) : (
+            <Button type="button" disabled={!done} onClick={finish}>
+              Terminar
+            </Button>
+          )
         ) : (
-          <Button type="button" disabled={!done} onClick={finish}>
-            Terminar
+          <Button type="button" className="lg:min-w-60" variant={correcting ? "primary" : "secondary"} onClick={() => setCorrecting(!correcting)}>
+            {correcting ? "Listo" : "Corregir"}
           </Button>
-        )
-      ) : (
-        <Button type="button" variant={correcting ? "primary" : "secondary"} onClick={() => setCorrecting(!correcting)}>
-          {correcting ? "Listo" : "Corregir"}
-        </Button>
-      )}
-      <ConfirmButton
-        label="Eliminar entrenamiento"
-        pendingLabel="Eliminando…"
-        question="¿Eliminar este entrenamiento?"
-        confirmLabel="Sí, eliminar"
-        pending={removing}
-        onConfirm={onRemove}
-      />
+        )}
+        <ConfirmButton
+          className="lg:min-w-60"
+          label="Eliminar entrenamiento"
+          pendingLabel="Eliminando…"
+          question="¿Eliminar este entrenamiento?"
+          confirmLabel="Sí, eliminar"
+          pending={removing}
+          onConfirm={onRemove}
+        />
+      </div>
 
       {training ? (
         <>
