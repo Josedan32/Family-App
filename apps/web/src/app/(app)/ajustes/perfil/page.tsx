@@ -18,6 +18,7 @@ export default async function ProfilePage() {
 
   return (
     <SettingsPage>
+      <CategoriesRow />
       <ProfileForm initial={me}>
         <div className="flex flex-col gap-1">
           <span className="text-sm font-medium text-text-muted">Correo de la cuenta</span>
@@ -27,7 +28,6 @@ export default async function ProfilePage() {
           </span>
         </div>
       </ProfileForm>
-      <CategoriesRow />
     </SettingsPage>
   );
 }
