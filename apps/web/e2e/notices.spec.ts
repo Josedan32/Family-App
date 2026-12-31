@@ -108,8 +108,9 @@ async function expectNoOverflow(page: Page, where: string) {
 
 async function expectTouchable(target: Locator) {
   const box = await target.boundingBox();
-  expect(box?.width).toBeGreaterThanOrEqual(44);
-  expect(box?.height).toBeGreaterThanOrEqual(44);
+  // WebKit reports 44px as 43.99997 once the sheet has moved.
+  expect(Math.round(box?.width ?? 0)).toBeGreaterThanOrEqual(44);
+  expect(Math.round(box?.height ?? 0)).toBeGreaterThanOrEqual(44);
 }
 
 test.use({ actionTimeout: 10_000 });
@@ -118,7 +119,9 @@ test("the bell counts what is due and follows every payment and limit", async ({
   test.setTimeout(150_000);
   const errors: string[] = [];
   page.on("console", (message) => {
-    if (message.type() === "error") errors.push(message.text());
+    // A reload cuts the prefetches of a production build, and WebKit reports each.
+    const cut = message.text().startsWith("Failed to fetch RSC payload");
+    if (message.type() === "error" && !cut) errors.push(message.text());
   });
   await register(page, `avisos-${info.project.name}-${Date.now()}@example.com`);
   const bell = page.getByRole("button", { name: /^Avisos/ });

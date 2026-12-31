@@ -8,6 +8,7 @@ for (const route of ROUTES) {
     // Read halfway through the entrance, faded text would fail on contrast.
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(route);
+    await expect(page.getByRole("main")).toBeVisible();
     const results = await new AxeBuilder({ page }).analyze();
     expect(results.violations).toEqual([]);
   });
