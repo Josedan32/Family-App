@@ -8,9 +8,8 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from family_api.config import get_settings
 from family_api.db.session import get_session_factory
-from family_api.errors import EmailUnavailableError
 from family_api.schemas.notice import NoticeRunResponse
-from family_api.services import notice_emails
+from family_api.services import daily_job
 from family_api.services.email import EmailSender, get_email_sender
 
 
@@ -32,6 +31,5 @@ async def send_notices(
     factory: Annotated[async_sessionmaker[AsyncSession], Depends(get_session_factory)],
     sender: Annotated[EmailSender | None, Depends(get_email_sender)],
 ) -> NoticeRunResponse:
-    if sender is None:
-        raise EmailUnavailableError
-    return NoticeRunResponse.model_validate(await notice_emails.send_all(factory, sender))
+    """The whole daily job: it also creates the recurring movements that are due."""
+    return NoticeRunResponse.model_validate(await daily_job.run(factory, sender))

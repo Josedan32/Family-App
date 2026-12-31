@@ -206,14 +206,44 @@ user's row first, as every password change does.
 | `note` | `TEXT NULL` | |
 | `source` | `transaction_source NOT NULL DEFAULT 'manual'` | |
 | `source_id` | `UUID NULL` | The `contributions.id` when `source = 'contribution'`. |
+| `recurring_rule_id` | `UUID NULL REFERENCES recurring_rules ON DELETE SET NULL` | The rule it comes from. |
+| `recurring_on` | `DATE NULL` | The date of the rule it stands for. It stays when `occurred_on` is edited and when the rule is deleted. |
 | `created_at`, `updated_at` | `TIMESTAMPTZ` | |
 
+- `UNIQUE (recurring_rule_id, recurring_on)`: a rule never has two movements for
+  the same date.
 - `CHECK ((source = 'manual' AND source_id IS NULL) OR (source <> 'manual' AND source_id IS NOT NULL))`
 - Rows with `source <> 'manual'` are **derived records**: the API rejects direct
   edit and delete with `409 derived_record` (FR-M2-05).
 - Index: `(household_id, member_id, occurred_on DESC)` — the shape of every
   ledger and summary query.
 - Index: `(household_id, member_id, kind, occurred_on)` — period totals.
+
+### `recurring_rules`
+
+What a member's recurring movement repeats, and when. Private to the member.
+
+`id` · `household_id` · `member_id REFERENCES household_members ON DELETE CASCADE` ·
+`kind transaction_kind NOT NULL` · `amount_minor BIGINT NOT NULL CHECK (> 0)` ·
+`name VARCHAR(120) NULL` · `note TEXT NULL` · `payment_method NOT NULL` ·
+`frequency NOT NULL CHECK (IN ('monthly', 'biweekly'))` · `starts_on DATE NOT NULL` ·
+`next_on DATE NOT NULL CHECK (>= starts_on)` · `is_active BOOLEAN DEFAULT true` · audit.
+
+`recurring_rule_categories` holds its categories: `(rule_id, category_id)` is the
+key and `position` 0 is the primary one.
+
+- **The day of `starts_on` is the one that repeats.** `monthly` is that day, or
+  the last one of a shorter month: 31 Jan, 28 Feb, 31 Mar.
+- **`biweekly` is two dates a month, not 14 days** (that is the chores'). A start
+  from 1 to 15 repeats that day and 15 days later; from 16 to 30, that day and 15
+  days before; the 31st, the 15th and the last day.
+- **`next_on` is stored on purpose.** Derived from the movements, one that was
+  deleted would come back.
+- Recording a movement as `monthly` or `biweekly`, or saving one again as such,
+  creates its rule in the same transaction, and that movement is its first. The
+  next date is never in the past: gone months are not filled.
+- Movements marked as recurring before this table existed have no rule and create
+  nothing. `once` is not recurring: it is still stored, and never has a rule.
 
 ### `savings_goals`
 

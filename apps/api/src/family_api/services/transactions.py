@@ -12,6 +12,8 @@ from family_api.db.models.transaction import Transaction
 from family_api.db.models.transaction_category import TransactionCategory
 from family_api.errors import DerivedRecordError, DomainError, NotFoundError
 from family_api.ids import new_id
+from family_api.recurring_dates import FREQUENCIES
+from family_api.services import recurring_start
 
 
 class RecurrenceWithoutFrequencyError(DomainError):
@@ -39,7 +41,7 @@ def decode_cursor(cursor: str) -> Position:
     return Position(*decode_place(cursor, date.fromisoformat))
 
 
-async def _resolve_categories(
+async def resolve_categories(
     session: AsyncSession, member: HouseholdMember, category_ids: list[UUID], kind: str
 ) -> list[Category]:
     """Validates every id belongs to the household and matches `kind`.
@@ -88,7 +90,7 @@ async def create_transaction(
     payment_method: str = "cash",
 ) -> Transaction:
     """The owner is always the caller. A member cannot write into another's ledger."""
-    categories = await _resolve_categories(session, member, category_ids, kind)
+    categories = await resolve_categories(session, member, category_ids, kind)
     transaction = Transaction(
         id=new_id(), household_id=member.household_id, member_id=member.id,
         kind=kind, category_id=categories[0].id, amount_minor=amount_minor,
@@ -98,6 +100,10 @@ async def create_transaction(
     session.add(transaction)
     await session.flush()
     await _link_categories(session, member.household_id, transaction.id, categories)
+    if frequency in FREQUENCIES:
+        await recurring_start.start_from(
+            session, member, transaction, [category.id for category in categories]
+        )
     return transaction
 
 
@@ -237,10 +243,12 @@ async def get_own_transaction(
 async def _own_transaction(
     session: AsyncSession, member: HouseholdMember, transaction_id: UUID
 ) -> Transaction:
+    # Locked: two edits at once must not start two rules.
     transaction = await session.scalar(
-        select(Transaction).where(
-            Transaction.id == transaction_id, Transaction.member_id == member.id
-        )
+        select(Transaction)
+        .where(Transaction.id == transaction_id, Transaction.member_id == member.id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
     )
     if transaction is None:
         # 404, not 403: to this member the row does not exist in their ledger.
@@ -277,7 +285,7 @@ async def update_transaction(
         transaction.payment_method = payment_method
 
     if category_ids is not None:
-        categories = await _resolve_categories(session, member, category_ids, transaction.kind)
+        categories = await resolve_categories(session, member, category_ids, transaction.kind)
         transaction.category_id = categories[0].id
         await session.execute(
             delete(TransactionCategory).where(
@@ -295,6 +303,16 @@ async def update_transaction(
     if note is not None:
         transaction.note = note
     await session.flush()
+    # Saying it again is what starts one saved before the rules existed.
+    if (
+        is_recurring
+        and transaction.recurring_rule_id is None
+        and transaction.frequency in FREQUENCIES
+    ):
+        _, chosen = await get_own_transaction(session, member, transaction.id)
+        await recurring_start.start_from(
+            session, member, transaction, [category_id for category_id, _ in chosen]
+        )
     return transaction
 
 

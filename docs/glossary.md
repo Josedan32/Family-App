@@ -67,7 +67,8 @@ Hermana, Abuelo, Abuela, Tío, Tía, Otro.
 | Saludable / Ajustado / En descubierto | `healthy` / `tight` / `overspent` | The monthly summary's derived `status`. |
 | Método de pago | `payment_method` | How a transaction or debt payment was paid: cash, transfer, card, etc. |
 | Recurrente | `is_recurring` | Whether a transaction repeats. |
-| Frecuencia (movimiento) | `frequency` (on `Transaction`) | `monthly` / `once` / `biweekly`, shown as Mensual / Único / Quincenal. Set only when `is_recurring` is true. **Not** the same enum as "Frecuencia (tarea)" in §5B — see the disambiguation note there. |
+| Regla recurrente | `recurring_rule` | What a recurring movement repeats and when: it creates the next ones by itself. The UI says "Recurrentes", never "regla". |
+| Frecuencia (movimiento) | `frequency` (on `Transaction` and `recurring_rule`) | `monthly` / `biweekly`, shown as Mensual / Quincenal. Quincenal is two dates a month, not 14 days. `once` is still stored on old movements, repeats nothing and is no longer offered. Set only when `is_recurring` is true. **Not** the same enum as "Frecuencia (tarea)" in §5B — see the disambiguation note there. |
 | Tarjeta de crédito | `credit_card` | A revolving debt with a statement cycle. Its own module — not a row in `debts`. |
 | Extracto | `statement` (`credit_card_statements`) | The frozen monthly snapshot: balance, interest charged, minimum payment. Never recomputed once generated; the bank's own figures can be added beside it. The UI says "extracto". |
 | Corte | `statement_cutoff_day` | The day of the month a statement closes. "Corte" names the date, never the statement itself. |

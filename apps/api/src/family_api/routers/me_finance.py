@@ -10,6 +10,7 @@ from family_api.cursors import MalformedCursorError
 from family_api.db.models.credit_card import CreditCard
 from family_api.db.models.household import Household, HouseholdMember
 from family_api.db.models.savings import SavingsGoal
+from family_api.db.models.transaction import Transaction
 from family_api.db.session import get_session
 from family_api.errors import NotFoundError
 from family_api.periods import parse_period, today_in
@@ -52,8 +53,8 @@ from family_api.schemas.savings import (
 from family_api.schemas.transaction import (
     CategoryRef,
     CreateTransactionRequest,
-    TransactionListResponse,
-    TransactionResponse,
+    OwnTransactionListResponse,
+    OwnTransactionResponse,
     UpdateTransactionRequest,
 )
 from family_api.services import credit_cards as credit_card_service
@@ -84,6 +85,21 @@ async def _timezone(session: AsyncSession, household_id: UUID) -> str:
     return household.timezone
 
 
+def _transaction_response(
+    transaction: Transaction, categories: list[tuple[UUID, str]], currency: str
+) -> OwnTransactionResponse:
+    return OwnTransactionResponse(
+        id=transaction.id, kind=transaction.kind,
+        categories=[CategoryRef(id=cid, name=cname) for cid, cname in categories],
+        amount_minor=transaction.amount_minor, currency=currency,
+        occurred_on=transaction.occurred_on, name=transaction.name, note=transaction.note,
+        source=transaction.source, is_recurring=transaction.is_recurring,
+        frequency=transaction.frequency, payment_method=transaction.payment_method,
+        recurring_rule_id=transaction.recurring_rule_id,
+        recurring_on=transaction.recurring_on,
+    )
+
+
 @router.get("/transactions")
 async def list_transactions(
     member: CurrentMember,
@@ -93,7 +109,7 @@ async def list_transactions(
     category_id: UUID | None = None,
     limit: int = 50,
     cursor: str | None = None,
-) -> TransactionListResponse:
+) -> OwnTransactionListResponse:
     try:
         after = None if cursor is None else transaction_service.decode_cursor(cursor)
     except MalformedCursorError:
@@ -109,16 +125,9 @@ async def list_transactions(
     more = len(rows) > page
     rows = rows[:page]
     last = rows[-1][0] if more and rows else None
-    return TransactionListResponse(
+    return OwnTransactionListResponse(
         items=[
-            TransactionResponse(
-                id=t.id, kind=t.kind,
-                categories=[CategoryRef(id=cid, name=cname) for cid, cname in categories],
-                amount_minor=t.amount_minor, currency=currency,
-                occurred_on=t.occurred_on, name=t.name, note=t.note, source=t.source,
-                is_recurring=t.is_recurring, frequency=t.frequency,
-                payment_method=t.payment_method,
-            )
+            _transaction_response(t, categories, currency)
             for t, categories in rows
         ],
         next_cursor=(
@@ -132,7 +141,7 @@ async def list_transactions(
 @router.post("/transactions", status_code=status.HTTP_201_CREATED)
 async def create_transaction(
     body: CreateTransactionRequest, member: CurrentMember, session: SessionDep
-) -> TransactionResponse:
+) -> OwnTransactionResponse:
     try:
         transaction = await transaction_service.create_transaction(
             session, member, body.kind, body.category_ids,
@@ -149,33 +158,21 @@ async def create_transaction(
         transaction.occurred_on, transaction.occurred_on,
     )
     categories = next(c for t, c in rows if t.id == transaction.id)
-    return TransactionResponse(
-        id=transaction.id, kind=transaction.kind,
-        categories=[CategoryRef(id=cid, name=cname) for cid, cname in categories],
-        amount_minor=transaction.amount_minor,
-        currency=await _currency(session, member.household_id),
-        occurred_on=transaction.occurred_on, name=transaction.name, note=transaction.note,
-        source=transaction.source, is_recurring=transaction.is_recurring,
-        frequency=transaction.frequency, payment_method=transaction.payment_method,
+    return _transaction_response(
+        transaction, categories, await _currency(session, member.household_id)
     )
 
 
 @router.get("/transactions/{transaction_id}")
 async def get_transaction(
     transaction_id: UUID, member: CurrentMember, session: SessionDep
-) -> TransactionResponse:
+) -> OwnTransactionResponse:
     """Own ledger only, derived rows included (they are read, never edited)."""
     transaction, categories = await transaction_service.get_own_transaction(
         session, member, transaction_id
     )
-    return TransactionResponse(
-        id=transaction.id, kind=transaction.kind,
-        categories=[CategoryRef(id=cid, name=cname) for cid, cname in categories],
-        amount_minor=transaction.amount_minor,
-        currency=await _currency(session, member.household_id),
-        occurred_on=transaction.occurred_on, name=transaction.name, note=transaction.note,
-        source=transaction.source, is_recurring=transaction.is_recurring,
-        frequency=transaction.frequency, payment_method=transaction.payment_method,
+    return _transaction_response(
+        transaction, categories, await _currency(session, member.household_id)
     )
 
 
@@ -185,7 +182,7 @@ async def update_transaction(
     body: UpdateTransactionRequest,
     member: CurrentMember,
     session: SessionDep,
-) -> TransactionResponse:
+) -> OwnTransactionResponse:
     try:
         transaction = await transaction_service.update_transaction(
             session, member, transaction_id, body.category_ids,
@@ -198,14 +195,8 @@ async def update_transaction(
     transaction, categories = await transaction_service.get_own_transaction(
         session, member, transaction_id
     )
-    return TransactionResponse(
-        id=transaction.id, kind=transaction.kind,
-        categories=[CategoryRef(id=cid, name=cname) for cid, cname in categories],
-        amount_minor=transaction.amount_minor,
-        currency=await _currency(session, member.household_id),
-        occurred_on=transaction.occurred_on, name=transaction.name, note=transaction.note,
-        source=transaction.source, is_recurring=transaction.is_recurring,
-        frequency=transaction.frequency, payment_method=transaction.payment_method,
+    return _transaction_response(
+        transaction, categories, await _currency(session, member.household_id)
     )
 
 
