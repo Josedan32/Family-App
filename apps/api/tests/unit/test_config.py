@@ -46,3 +46,9 @@ def test_production_refuses_a_short_jwt_secret(monkeypatch: pytest.MonkeyPatch) 
             get_settings()
     finally:
         get_settings.cache_clear()
+
+
+def test_registration_is_closed_unless_configured(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("REGISTRATION_OPEN", raising=False)
+    assert settings().registration_open is False
+    assert settings(registration_open="true").registration_open is True

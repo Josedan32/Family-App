@@ -20,6 +20,7 @@ from family_api.schemas.auth import (
     UpdateProfileRequest,
     UserResponse,
 )
+from family_api.security.client_key import client_key
 from family_api.security.deps import CurrentUser
 from family_api.services import auth as auth_service
 from family_api.services import password_reset
@@ -33,15 +34,13 @@ SenderDep = Annotated[EmailSender | None, Depends(get_email_sender)]
 
 def _limit_auth(request: Request) -> None:
     settings = get_settings()
-    client = request.client.host if request.client else "unknown"
-    check_rate_limit(f"auth:{client}", settings.rate_limit_auth_per_minute, 60)
+    check_rate_limit(f"auth:{client_key(request)}", settings.rate_limit_auth_per_minute, 60)
 
 
 def _limit_password_reset(request: Request, route: str) -> None:
     """Counted apart from `auth:`, so using it up never blocks signing in."""
-    client = request.client.host if request.client else "unknown"
     limit = get_settings().rate_limit_password_reset_per_minute
-    check_rate_limit(f"{route}:{client}", limit, 60)
+    check_rate_limit(f"{route}:{client_key(request)}", limit, 60)
 
 
 def _require_sender(sender: SenderDep) -> EmailSender:
@@ -70,7 +69,7 @@ def _notify_password_change(
 async def register(body: RegisterRequest, session: SessionDep, request: Request) -> TokenPair:
     _limit_auth(request)
     _, pair = await auth_service.register_user(
-        session, body.email, body.password, body.display_name
+        session, body.email, body.password, body.display_name, body.invite_code
     )
     await session.commit()
     return pair

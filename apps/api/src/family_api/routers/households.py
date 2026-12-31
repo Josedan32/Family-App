@@ -19,6 +19,7 @@ from family_api.schemas.household import (
 )
 from family_api.schemas.invite import CreateInviteRequest, InviteResponse, JoinHouseholdRequest
 from family_api.schemas.member import MemberResponse, UpdateMemberRequest
+from family_api.security.client_key import client_key
 from family_api.security.deps import CurrentUser
 from family_api.services import households as household_service
 from family_api.services import invites as invite_service
@@ -120,8 +121,8 @@ async def join(
     body: JoinHouseholdRequest, user: CurrentUser, session: SessionDep, request: Request
 ) -> HouseholdResponse:
     # The household's front door. Rate limited hard.
-    client_host = request.client.host if request.client else "unknown"
-    check_rate_limit(f"join:{client_host}", get_settings().rate_limit_invite_per_hour, 3600)
+    limit = get_settings().rate_limit_invite_per_hour
+    check_rate_limit(f"join:{client_key(request)}", limit, 3600)
 
     member = await invite_service.redeem_invite(session, user, body.code)
     household = await session.get(Household, member.household_id)

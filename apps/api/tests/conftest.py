@@ -70,6 +70,12 @@ def _reset_rate_limits() -> None:
     reset_rate_limits()
 
 
+@pytest.fixture(autouse=True)
+def _registration_open(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Most tests register to have someone to act as; closing it has its own."""
+    monkeypatch.setattr(get_settings(), "registration_open", True)
+
+
 @pytest_asyncio.fixture
 async def seeded_invite():
     """Committed household + invite + two candidate joiners, cleaned up after."""
