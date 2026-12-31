@@ -34,32 +34,38 @@ export default async function HouseholdLedgerPage() {
   );
 
   return (
-    <div className="flex flex-col gap-4">
-      <PotTabs />
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <div data-wide className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_22.5rem]">
+      <div className="lg:w-[22.5rem] xl:col-span-2">
+        <PotTabs />
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-2 xl:col-span-2">
         <h1 className="text-[1.75rem] font-bold tracking-tight">Gastos del hogar</h1>
         {expenses.length ? newExpense(false) : null}
       </div>
 
-      <PotBalanceCard
-        collectedMinor={pot.collected_minor}
-        spentMinor={pot.spent_minor}
-        balanceMinor={pot.balance_minor}
-        currency={pot.currency}
-      />
+      <div className="xl:col-start-2">
+        <PotBalanceCard
+          collectedMinor={pot.collected_minor}
+          spentMinor={pot.spent_minor}
+          balanceMinor={pot.balance_minor}
+          currency={pot.currency}
+        />
+      </div>
 
-      {expenses.length ? (
-        <HouseholdExpenseList
-          expenses={expenses}
-          me={{ id: household.my_member_id, role: household.my_role }}
-        />
-      ) : (
-        <EmptyState
-          icon={<IconWallet />}
-          message="Aún no hay gastos del hogar"
-          action={newExpense(true)}
-        />
-      )}
+      <div className="min-w-0 xl:col-start-1 xl:row-start-3">
+        {expenses.length ? (
+          <HouseholdExpenseList
+            expenses={expenses}
+            me={{ id: household.my_member_id, role: household.my_role }}
+          />
+        ) : (
+          <EmptyState
+            icon={<IconWallet />}
+            message="Aún no hay gastos del hogar"
+            action={newExpense(true)}
+          />
+        )}
+      </div>
     </div>
   );
 }

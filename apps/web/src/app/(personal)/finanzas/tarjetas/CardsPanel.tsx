@@ -116,7 +116,7 @@ export function CardsPanel({ holder }: { holder?: string }) {
               {formatPercent(selected.interest_rate_monthly_pct)} % mensual
             </p>
           </div>
-          <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-3 xl:grid-cols-2">
+          <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-3 xl:grid-cols-2 xl:grid-rows-[auto_auto_1fr]">
             <PaymentPanel
               card={selected}
               today={today}
@@ -127,7 +127,9 @@ export function CardsPanel({ holder }: { holder?: string }) {
             />
             <CreditPanel card={selected} />
             <NextStatementPanel card={selected} />
-            <InstallmentsPanel cardId={selected.id} />
+            <div className="min-w-0 xl:col-start-2 xl:row-span-3 xl:row-start-1">
+              <InstallmentsPanel cardId={selected.id} />
+            </div>
           </div>
           <Link
             href={`/finanzas/tarjetas/${selected.id}`}

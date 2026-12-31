@@ -32,9 +32,11 @@ export default async function TareasAdminPage() {
   );
 
   return (
-    <div className="flex flex-col gap-4">
-      <PageHeader />
-      <header className="flex flex-col gap-1">
+    <div data-wide className={`grid grid-cols-1 items-start gap-4 ${isAdmin ? "lg:grid-cols-[minmax(0,1fr)_22.5rem]" : ""}`}>
+      <div className={isAdmin ? "lg:col-span-2" : ""}>
+        <PageHeader />
+      </div>
+      <header className={`flex flex-col gap-1 ${isAdmin ? "lg:col-span-2" : ""}`}>
         <h1 className="text-[1.75rem] font-bold tracking-tight">
           {isAdmin ? "Administrar tareas" : "Catálogo de tareas"}
         </h1>
@@ -44,7 +46,9 @@ export default async function TareasAdminPage() {
         </p>
       </header>
 
-      <ChoreAdminClient chores={chores} isAdmin={isAdmin} />
+      <div className="flex min-w-0 flex-col gap-4">
+        <ChoreAdminClient chores={chores} isAdmin={isAdmin} />
+      </div>
 
       {isAdmin ? <EffortAdjustmentForm members={eligibleMembers} /> : null}
     </div>

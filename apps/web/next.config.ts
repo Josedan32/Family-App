@@ -23,7 +23,18 @@ const contentSecurityPolicy = [
   "frame-ancestors 'none'",
 ].join("; ");
 
+// Devices ask for these by themselves or kept them from an earlier install.
+const oldIcons = {
+  "/apple-touch-icon.png": "/orbit-apple-touch.png",
+  "/apple-touch-icon-precomposed.png": "/orbit-apple-touch.png",
+  "/icon-192.png": "/orbit-192.png",
+  "/icon-512.png": "/orbit-512.png",
+  "/icon-maskable.png": "/orbit-maskable.png",
+};
+
 const nextConfig: NextConfig = {
+  rewrites: async () =>
+    Object.entries(oldIcons).map(([source, destination]) => ({ source, destination })),
   headers: async () => [
     {
       source: "/:path*",

@@ -70,12 +70,12 @@ function Home({ today }: { today: string }) {
           </div>
         </div>
       </div>
-      <nav aria-label="Secciones de Gym" className="hub-card grid grid-cols-4 gap-1 p-1 md:w-fit">
+      <nav aria-label="Secciones de Gym" className="hub-card grid grid-cols-4 gap-1 p-1">
         {SECTIONS.map(({ href, label, Icon }) => (
           <Link
             key={href}
             href={href}
-            className="hub-row hub-press flex min-h-[52px] min-w-0 flex-col items-center justify-center gap-1 rounded-2xl px-1 text-xs font-semibold md:min-h-11 md:flex-row md:gap-2 md:px-4 md:text-sm"
+            className="hub-row hub-press flex min-h-[52px] min-w-0 flex-col items-center justify-center gap-1 rounded-2xl px-1 text-xs font-semibold lg:min-h-11 lg:flex-row lg:gap-2 lg:px-4 lg:text-sm"
           >
             <Icon aria-hidden="true" className="flex-none text-[1.375rem] text-brand" />
             <span className="max-w-full truncate">{label}</span>
@@ -111,7 +111,7 @@ function Home({ today }: { today: string }) {
       ) : (
         <div className="grid items-start gap-4 lg:grid-cols-2">
           <TodayPanel
-            routine={routines.data.find((routine) => routine.weekday === day)}
+            routines={routines.data}
             day={day}
             unit={unit}
             training={training}

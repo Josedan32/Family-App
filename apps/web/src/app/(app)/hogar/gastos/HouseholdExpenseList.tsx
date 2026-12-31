@@ -19,6 +19,9 @@ import { useViewMode } from "@/lib/viewMode";
 
 import { EditExpenseForm } from "./EditExpenseForm";
 
+/** How many a phone shows before asking for the rest. */
+const FEW = 8;
+
 interface Me {
   id: string;
   role: string;
@@ -52,6 +55,8 @@ export function HouseholdExpenseList({
   const [refreshing, startRefresh] = useTransition();
   const listRef = useRef<HTMLDivElement>(null);
   const table = useViewMode() === "table";
+  const [all, setAll] = useState(false);
+  const [correcting, setCorrecting] = useState(false);
 
   function readAgain() {
     startRefresh(() => router.refresh());
@@ -102,11 +107,40 @@ export function HouseholdExpenseList({
       {table ? (
         <HouseholdExpensesTable expenses={expenses} actions={actions} />
       ) : (
-        <ul className="flex flex-col gap-2">
-          {expenses.map((expense) => (
-            <HouseholdExpenseRow key={expense.id} expense={expense} actions={actions(expense)} />
-          ))}
-        </ul>
+        <>
+          {expenses.some((expense) => canCorrect(expense, me)) ? (
+            <div className="flex justify-end md:hidden">
+              <button
+                type="button"
+                aria-pressed={correcting}
+                onClick={() => setCorrecting(!correcting)}
+                className="hub-press min-h-11 px-2 text-sm font-semibold text-brand"
+              >
+                {correcting ? "Listo" : "Corregir"}
+              </button>
+            </div>
+          ) : null}
+          <ul
+            className={`flex flex-col gap-2 ${all ? "" : "max-md:[&>li:nth-child(n+9)]:hidden"} ${
+              correcting ? "" : "max-md:[&_.expense-actions]:hidden"
+            }`}
+          >
+            {expenses.map((expense) => (
+              <HouseholdExpenseRow key={expense.id} expense={expense} actions={actions(expense)} />
+            ))}
+          </ul>
+          {expenses.length > FEW && !all ? (
+            <div className="flex justify-center md:hidden">
+              <button
+                type="button"
+                onClick={() => setAll(true)}
+                className="hub-press min-h-11 px-2 text-sm font-semibold text-brand"
+              >
+                Ver los {expenses.length} gastos
+              </button>
+            </div>
+          ) : null}
+        </>
       )}
 
       <Sheet open={editing !== null} onClose={() => setEditing(null)} title="Editar gasto">

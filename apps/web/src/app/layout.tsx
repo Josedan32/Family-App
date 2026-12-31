@@ -8,6 +8,12 @@ import { THEME_STORAGE_KEY } from "@/lib/theme";
 export const metadata: Metadata = {
   title: "Orbit",
   manifest: "/manifest.webmanifest",
+  // iOS keeps the icon it saw at an address, so a new drawing needs a new name.
+  // Declaring any icon here drops the link Next adds for icon.svg.
+  icons: {
+    icon: { url: "/icon.svg", sizes: "any", type: "image/svg+xml" },
+    apple: { url: "/orbit-apple-touch.png", sizes: "180x180", type: "image/png" },
+  },
   appleWebApp: { capable: true, statusBarStyle: "default", title: "Orbit" },
 };
 

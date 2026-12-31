@@ -88,12 +88,14 @@ describe("personal space layout", () => {
     await expect(PersonalLayout({ children: null })).rejects.toThrow("REDIRECT /onboarding/hogar");
   });
 
-  const SECTIONS = ["Finanzas", "Ahorros", "Deudas", "Tarjetas", "Presupuestos", "Gym", "Viajes"];
+  const MONEY = ["Resumen", "Ahorros", "Deudas", "Tarjetas", "Presupuestos", "Préstamos"];
+  const LIFE = ["Gym", "Viajes"];
 
   it.each([
-    ["/personal/finanzas", "", "Finanzas"],
+    ["/personal/finanzas", "", "Resumen"],
     ["/finanzas", "tab=savings", "Ahorros"],
     ["/finanzas/deudas/d1", "", "Deudas"],
+    ["/finanzas/prestamos", "", "Préstamos"],
     ["/finanzas/tarjetas/c1", "", "Tarjetas"],
     ["/personal/presupuestos", "", "Presupuestos"],
     ["/personal/gym/ejercicios", "", "Gym"],
@@ -105,8 +107,9 @@ describe("personal space layout", () => {
     render(await PersonalLayout({ children: null }));
 
     const [sidebar] = screen.getAllByRole("navigation", { name: "Módulos" });
-    const sections = within(within(sidebar).getByRole("list")).getAllByRole("link");
-    expect(sections.map((a) => a.textContent)).toEqual(SECTIONS);
+    const group = LIFE.includes(current) ? "Espacio" : "Finanzas";
+    const sections = within(within(sidebar).getByRole("list", { name: group })).getAllByRole("link");
+    expect(sections.map((a) => a.textContent)).toEqual(group === "Espacio" ? LIFE : MONEY);
     for (const link of sections) {
       if (link.textContent === current) expect(link).toHaveAttribute("aria-current", "page");
       else expect(link).not.toHaveAttribute("aria-current");

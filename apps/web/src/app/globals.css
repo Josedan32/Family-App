@@ -246,6 +246,17 @@ a[role="button"] {
   display: none;
 }
 
+/* A shade on the edge where there is more to scroll to, since the bar is hidden.
+   The covers move with the content and hide it at each end. */
+.scroll-hint {
+  --hint: color-mix(in srgb, var(--text) 16%, transparent);
+  background:
+    linear-gradient(var(--surface) 40%, transparent) top left / var(--hint-width, 100%) 2rem local no-repeat,
+    linear-gradient(transparent, var(--surface) 60%) bottom left / var(--hint-width, 100%) 2rem local no-repeat,
+    linear-gradient(var(--hint), transparent) top left / var(--hint-width, 100%) 0.75rem scroll no-repeat,
+    linear-gradient(transparent, var(--hint)) bottom left / var(--hint-width, 100%) 0.75rem scroll no-repeat;
+}
+
 /* Edge draws its own show-password button next to ours (PasswordInput). */
 ::-ms-reveal {
   display: none;

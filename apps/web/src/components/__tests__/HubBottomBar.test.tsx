@@ -13,22 +13,60 @@ import { useLeaveGuard } from "@/lib/leaveGuard";
 import { HubBottomBar } from "../hub/HubBottomBar";
 
 const bar = () => screen.getByRole("navigation", { name: "Módulos" });
-const circle = () => within(bar()).getByRole("button", { name: "Finanzas" });
+const circle = (name = "Finanzas") => within(bar()).getByRole("button", { name });
 
 describe("HubBottomBar", () => {
-  it("holds the topics and the record action, with finances as one circle", () => {
+  it("holds a circle per group, with the record action between them", () => {
+    path = "/personal/gym";
+    render(<HubBottomBar />);
+    const items = within(bar()).getAllByRole("listitem");
+    expect(items.map((item) => item.textContent)).toEqual(["Finanzas", "Registrar", "Espacio"]);
+    for (const name of ["Finanzas", "Espacio"]) {
+      expect(circle(name)).toHaveAttribute("aria-expanded", "false");
+    }
+  });
+
+  it("opens one group at a time, each with its own modules", () => {
     path = "/personal/finanzas";
     render(<HubBottomBar />);
-    expect(within(bar()).getAllByRole("listitem")).toHaveLength(4);
-    expect(within(bar()).getByRole("link", { name: "Gym" })).toHaveAttribute(
-      "href",
-      "/personal/gym",
-    );
-    expect(within(bar()).getByRole("link", { name: "Viajes" })).toHaveAttribute(
-      "href",
-      "/personal/viajes",
-    );
-    expect(circle()).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(circle("Espacio"));
+    const menu = screen.getByRole("dialog");
+    expect(menu).toHaveAccessibleName("Espacio");
+    expect(circle("Espacio")).toHaveAttribute("aria-expanded", "true");
+    expect(circle("Finanzas")).toHaveAttribute("aria-expanded", "false");
+    expect(
+      within(menu).getAllByRole("link").map((a) => [a.textContent, a.getAttribute("href")]),
+    ).toEqual([["Gym", "/personal/gym"], ["Viajes", "/personal/viajes"]]);
+  });
+
+  it("closes when the page changes by itself, as with Back", async () => {
+    path = "/personal/gym";
+    const { rerender } = render(<HubBottomBar />);
+    fireEvent.click(circle("Espacio"));
+    path = "/personal/finanzas";
+    rerender(<HubBottomBar />);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("closes with Escape and gives the focus back to its circle", async () => {
+    path = "/personal/gym";
+    render(<HubBottomBar />);
+    circle("Espacio").focus();
+    fireEvent.click(circle("Espacio"));
+    fireEvent.keyDown(document, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(circle("Espacio")).toHaveFocus();
+  });
+
+  it("closes on a touch outside the menu, not on one inside", async () => {
+    path = "/personal/gym";
+    render(<HubBottomBar />);
+    fireEvent.click(circle("Espacio"));
+    const menu = screen.getByRole("dialog");
+    fireEvent.click(menu);
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    fireEvent.click(menu.parentElement!);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
   it("closes the circle when a page with unsaved changes holds the link", async () => {
@@ -81,20 +119,16 @@ describe("HubBottomBar", () => {
     path = "/personal/gym/ejercicios";
     render(<HubBottomBar />);
     expect(circle()).not.toHaveAttribute("aria-current");
-    expect(within(bar()).getByRole("link", { name: "Gym" })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
+    expect(circle("Espacio")).toHaveAttribute("aria-current", "true");
   });
 
   it("marks Viajes and leaves the circle unmarked there", () => {
     path = "/personal/viajes";
     render(<HubBottomBar />);
     expect(circle()).not.toHaveAttribute("aria-current");
-    expect(within(bar()).getByRole("link", { name: "Viajes" })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
+    fireEvent.click(circle("Espacio"));
+    expect(within(screen.getByRole("dialog")).getByRole("link", { name: "Viajes" }))
+      .toHaveAttribute("aria-current", "page");
   });
 
   it.each([
