@@ -1,4 +1,3 @@
-import base64
 from datetime import date
 from typing import NamedTuple
 from uuid import UUID
@@ -6,6 +5,7 @@ from uuid import UUID
 from sqlalchemy import delete, func, literal, select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from family_api.cursors import decode_place, encode_place
 from family_api.db.models.household import HouseholdMember
 from family_api.db.models.seeded import Category
 from family_api.db.models.transaction import Transaction
@@ -24,10 +24,6 @@ class CategoryKindMismatchError(Exception):
     """Raised as a 422 by the router. INV-D-04."""
 
 
-class MalformedCursorError(Exception):
-    """Raised as a 422 by the router."""
-
-
 class Position(NamedTuple):
     """A place in the ledger. It still means something once its row is gone."""
 
@@ -36,20 +32,11 @@ class Position(NamedTuple):
 
 
 def encode_cursor(position: Position) -> str:
-    plain = f"{position.occurred_on.isoformat()}|{position.transaction_id}"
-    return base64.urlsafe_b64encode(plain.encode()).decode()
+    return encode_place(*position)
 
 
 def decode_cursor(cursor: str) -> Position:
-    try:
-        day, _, transaction_id = base64.urlsafe_b64decode(cursor).decode().partition("|")
-        position = Position(date.fromisoformat(day), UUID(transaction_id))
-    except ValueError:
-        raise MalformedCursorError from None
-    # The parsers above forgive a lot; only what we issued is a cursor.
-    if encode_cursor(position) != cursor:
-        raise MalformedCursorError
-    return position
+    return Position(*decode_place(cursor, date.fromisoformat))
 
 
 async def _resolve_categories(

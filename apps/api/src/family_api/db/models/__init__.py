@@ -17,6 +17,10 @@ from family_api.db.models.gym import (
     GymCustomExercise,
     GymRoutine,
     GymRoutineExercise,
+    GymRoutineSet,
+    GymSession,
+    GymSessionExercise,
+    GymSet,
     GymSettings,
 )
 from family_api.db.models.household import Household, HouseholdMember, InviteCode
@@ -33,7 +37,8 @@ __all__ = [
     "Category", "CategoryBudget", "Chore", "ChoreAssignment", "ChoreCycle", "ChoreCycleView",
     "Contribution", "ContributionPeriod", "ContributionPledge", "Debt", "DebtPayment",
     "EffortAdjustment", "GymCustomExercise", "GymRoutine", "GymRoutineExercise",
-    "GymSettings", "Household", "HouseholdExpense", "HouseholdMember",
+    "GymRoutineSet", "GymSession", "GymSessionExercise", "GymSet", "GymSettings",
+    "Household", "HouseholdExpense", "HouseholdMember",
     "InviteCode", "MemberAbsence", "MemberLoan", "MemberLoanPayment",
     "NoticeLog", "PasswordResetToken", "RefreshToken", "SavingsEntry", "SavingsGoal", "Transaction",
     "TransactionCategory", "User", "VisibilitySetting",
