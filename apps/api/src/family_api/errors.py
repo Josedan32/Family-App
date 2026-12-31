@@ -142,6 +142,12 @@ class PhotoTooLargeError(DomainError):
     title = "La foto es demasiado grande"
 
 
+class PhotoNotAnImageError(DomainError):
+    type_slug = "photo_not_an_image"
+    status = 400
+    title = "La foto debe ser una imagen JPEG, PNG o WebP"
+
+
 class TokenExpiredError(DomainError):
     type_slug = "token_expired"
     status = 401

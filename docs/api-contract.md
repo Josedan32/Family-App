@@ -54,6 +54,8 @@ Related: `docs/visibility-rules.md`, `docs/data-model.md`
 | `derived_record` | 409 | FR-M2-05 — edit or delete a contribution-generated transaction. |
 | `period_closed` | 409 | FR-M4-08. |
 | `period_exists` | 409 | A period already exists for that month. |
+| `photo_not_an_image` | 400 | The photo is not a JPEG, PNG or WebP `data:` URL, or its content is something else. |
+| `photo_too_large` | 400 | The photo is over 250,000 characters. |
 | `invite_required` | 403 | Registration is closed and no invitation code was sent. |
 | `period_already_open` | 409 | Another period is open. Creating one and reopening one both wait until it is closed. |
 | `invite_not_found` / `invite_expired` / `invite_exhausted` / `invite_revoked` | 400 | FR-M1-04. |
@@ -111,7 +113,7 @@ counts by connection. The browser's own copies of both headers are dropped.
 | `GET` | `/households/current/members` | member | Members with derived `age`, role, relationship, status. No finance data. |
 | `PATCH` | `/households/current/members/{member_id}` | admin | `{role?, relationship?}`. `409 last_admin`. |
 | `DELETE` | `/households/current/members/{member_id}` | admin | Deactivates (FR-M1-08). `409 last_admin`. See below. |
-| `PATCH` | `/me/profile` | self | `{display_name?, photo_url?, birth_date?}`. |
+| `PATCH` | `/me/profile` | self | `{display_name?, photo_url?, birth_date?}`. `photo_url` is a JPEG, PNG or WebP as a base64 `data:` URL, never an address: `400 photo_not_an_image`, `400 photo_too_large`. |
 
 **A removed member** gets `404 not_found` from every household route on their next
 request, open sessions included. Nothing they recorded is deleted or renamed and

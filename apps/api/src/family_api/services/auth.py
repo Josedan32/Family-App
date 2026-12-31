@@ -11,11 +11,13 @@ from family_api.errors import (
     IncorrectPasswordError,
     InvalidCredentialsError,
     InviteRequiredError,
+    PhotoNotAnImageError,
     PhotoTooLargeError,
     TokenExpiredError,
     TokenReusedError,
 )
 from family_api.ids import new_id
+from family_api.photos import is_photo
 from family_api.schemas.auth import TokenPair
 from family_api.security.passwords import hash_password, verify_password
 from family_api.security.tokens import (
@@ -223,6 +225,8 @@ async def update_profile(
 ) -> None:
     if photo_url is not None and len(photo_url) > MAX_PHOTO_URL_LENGTH:
         raise PhotoTooLargeError
+    if photo_url is not None and not is_photo(photo_url):
+        raise PhotoNotAnImageError
     if display_name is not None:
         user.display_name = display_name
     if photo_url is not None:
