@@ -3,9 +3,8 @@ import Link from "next/link";
 import type { TrainedSession } from "@/lib/gym/session";
 
 import { sessionHref } from "./useTraining";
+import { PILL } from "./styles";
 
-const PILL =
-  "hub-press flex min-h-11 flex-none items-center rounded-full bg-brand-tint px-4 text-sm font-semibold text-brand disabled:opacity-50";
 const WIDE =
   "hub-press flex min-h-[52px] w-full items-center justify-center rounded-xl bg-brand px-6 font-medium text-brand-contrast disabled:opacity-50";
 
@@ -24,7 +23,7 @@ export function StartButton({
   disabled: boolean;
   onStart: () => void;
 }) {
-  const className = wide ? WIDE : PILL;
+  const className = wide ? WIDE : `${PILL} flex-none`;
   return open ? (
     <Link
       href={sessionHref(open.id)}

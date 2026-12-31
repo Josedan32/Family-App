@@ -429,7 +429,7 @@ describe("CardDetailPage", () => {
   it("renders a card with no statements yet", async () => {
     respondWith({ ...detail, latest_statement: null, statements: [], outstanding_minor: 0, remaining_minimum_minor: 0 });
     render(<Wrapped><CardDetailPage id="c1" /></Wrapped>);
-    expect(await screen.findByText("Visa del día a día")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Visa del día a día" })).toBeInTheDocument();
     expect(screen.getByText(/Tu primer extracto cierra el/)).toBeInTheDocument();
   });
 

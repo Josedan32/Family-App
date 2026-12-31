@@ -4,10 +4,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
+import { IconPlus } from "@/components/ui/Icons";
 import { Input } from "@/components/ui/Input";
 import { LoadError } from "@/components/ui/LoadError";
 import { MoneyInput } from "@/components/ui/MoneyInput";
 import { Segmented } from "@/components/ui/Segmented";
+import { Sheet } from "@/components/ui/Sheet";
 import { ApiError } from "@/lib/api/errors";
 import { clientFetch } from "@/lib/api/client";
 import { formatDayMonthYear, todayLocal } from "@/lib/dates";
@@ -37,7 +39,17 @@ interface DebtDetailData extends Debt {
   payments: Payment[];
 }
 
-export function DebtDetail({ debt, onDeleted }: { debt: Debt; onDeleted: () => void }) {
+export function DebtDetail({
+  debt,
+  onDeleted,
+  summary,
+}: {
+  debt: Debt;
+  onDeleted: () => void;
+  /** The debt's card, above its figures. */
+  summary?: React.ReactNode;
+}) {
+  const [paying, setPaying] = useState(false);
   const queryClient = useQueryClient();
   const [amount, setAmount] = useState(0);
   const [paidOn, setPaidOn] = useState(todayLocal());
@@ -68,6 +80,7 @@ export function DebtDetail({ debt, onDeleted }: { debt: Debt; onDeleted: () => v
       setAmount(0);
       setNote("");
       setPaymentMethod("cash");
+      setPaying(false);
       pushToast({ message: "Abono registrado", type: "success" });
     },
   });
@@ -92,8 +105,11 @@ export function DebtDetail({ debt, onDeleted }: { debt: Debt; onDeleted: () => v
   const canPay = debt.status !== "paid";
 
   return (
-    <div className="hub-card flex flex-col gap-4 p-4">
-      <div className="flex flex-col gap-1 text-sm">
+    // Two columns on a computer, each scrolling by itself: the page does not.
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-2 lg:grid-rows-[minmax(0,1fr)] lg:items-stretch">
+      <div className="flex flex-col gap-4 lg:min-h-0 lg:overflow-y-auto">
+        {summary ? <div>{summary}</div> : null}
+      <div className="hub-card flex flex-col gap-1 p-4 text-sm">
         <div className="flex flex-wrap items-center justify-between gap-x-2">
           <span className="text-text-muted">Deuda original</span>
           <MoneyDisplay amountMinor={debt.principal_minor} currency={debt.currency} />
@@ -125,76 +141,46 @@ export function DebtDetail({ debt, onDeleted }: { debt: Debt; onDeleted: () => v
           </div>
         ) : null}
       </div>
+      </div>
 
-      <div className="flex flex-col gap-2 border-t border-border pt-4">
-        <span className="text-xs font-semibold uppercase tracking-wide text-text-muted">
-          Pagos registrados
-        </span>
+      <div className="flex flex-col gap-3 lg:min-h-0">
+        {canPay ? (
+          <Button type="button" className="hub-press flex flex-none items-center justify-center gap-2" onClick={() => setPaying(true)}>
+            <IconPlus aria-hidden="true" />
+            Registrar abono
+          </Button>
+        ) : null}
+
+        <section aria-labelledby="debt-payments" className="hub-card flex flex-col gap-2 p-4 lg:min-h-0 lg:flex-1">
+          <h2 id="debt-payments" className="text-base font-semibold">
+            Pagos registrados
+          </h2>
+          <div className="lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
         {detail.isLoading ? null : !detail.data ? (
           <LoadError onRetry={() => void detail.refetch()} />
         ) : detail.data.payments.length ? (
-          <ul className="flex flex-col gap-2">
+          <ul className="flex flex-col divide-y divide-border">
             {detail.data.payments.map((payment) => (
-              <li key={payment.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+              <li key={payment.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm">
                 <span className="text-text-muted">
                   {formatDayMonthYear(payment.paid_on)} · {PAYMENT_METHOD_LABEL[payment.payment_method]}
                   {payment.note ? ` · ${payment.note}` : ""}
                 </span>
-                <MoneyDisplay amountMinor={payment.amount_minor} currency={debt.currency} />
+                <MoneyDisplay
+                  amountMinor={payment.amount_minor}
+                  currency={debt.currency}
+                  className="font-semibold"
+                />
               </li>
             ))}
           </ul>
         ) : (
           <p className="text-sm text-text-muted">Todavía no hay pagos.</p>
         )}
-      </div>
-
-      {canPay ? (
-        <form
-          className="flex flex-col gap-4 border-t border-border pt-4"
-          onSubmit={(event) => {
-            event.preventDefault();
-            pay.mutate();
-          }}
-        >
-          <span className="text-xs font-semibold uppercase tracking-wide text-text-muted">
-            Registrar abono
-          </span>
-          <MoneyInput label="Monto" value={amount} onChange={setAmount} currency={debt.currency} kind="debt" />
-          <Input
-            label="Fecha"
-            type="date"
-            required
-            value={paidOn}
-            onChange={(event) => setPaidOn(event.target.value)}
-          />
-          <Input label="Nota (opcional)" value={note} onChange={(event) => setNote(event.target.value)} />
-          <div className="flex flex-col gap-2">
-            <span className="text-xs font-semibold uppercase tracking-wide text-text-muted">
-              Método de pago
-            </span>
-            <Segmented
-              label="Método de pago"
-              options={PAYMENT_METHODS.map((value) => ({
-                value,
-                label: PAYMENT_METHOD_LABEL[value],
-              }))}
-              value={paymentMethod}
-              onChange={setPaymentMethod}
-            />
           </div>
-          {pay.isError ? (
-            <p role="alert" className="text-sm text-danger">
-              {(pay.error as Error).message}
-            </p>
-          ) : null}
-          <Button type="submit" disabled={pay.isPending || amount <= 0}>
-            {pay.isPending ? "Guardando…" : "Registrar abono"}
-          </Button>
-        </form>
-      ) : null}
+        </section>
 
-      <div className="flex flex-col gap-2 border-t border-border pt-4">
+        <div className="flex flex-none flex-col gap-2">
         {deleteError ? (
           <p role="alert" className="text-sm text-danger">
             {deleteError}
@@ -227,7 +213,50 @@ export function DebtDetail({ debt, onDeleted }: { debt: Debt; onDeleted: () => v
             Eliminar deuda
           </button>
         )}
+        </div>
       </div>
+
+      <Sheet animated open={paying} onClose={() => setPaying(false)} title="Registrar abono">
+        <form
+          className="flex flex-col gap-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            pay.mutate();
+          }}
+        >
+          <MoneyInput label="Monto" value={amount} onChange={setAmount} currency={debt.currency} kind="debt" hero />
+          <Input
+            label="Fecha"
+            type="date"
+            required
+            value={paidOn}
+            onChange={(event) => setPaidOn(event.target.value)}
+          />
+          <Input label="Nota (opcional)" value={note} onChange={(event) => setNote(event.target.value)} />
+          <div className="flex flex-col gap-2">
+            <span className="text-xs font-semibold uppercase tracking-wide text-text-muted">
+              Método de pago
+            </span>
+            <Segmented
+              label="Método de pago"
+              options={PAYMENT_METHODS.map((value) => ({
+                value,
+                label: PAYMENT_METHOD_LABEL[value],
+              }))}
+              value={paymentMethod}
+              onChange={setPaymentMethod}
+            />
+          </div>
+          {pay.isError ? (
+            <p role="alert" className="text-sm text-danger">
+              {(pay.error as Error).message}
+            </p>
+          ) : null}
+          <Button type="submit" disabled={pay.isPending || amount <= 0} className="sticky bottom-0 z-10">
+            {pay.isPending ? "Guardando…" : "Registrar abono"}
+          </Button>
+        </form>
+      </Sheet>
     </div>
   );
 }

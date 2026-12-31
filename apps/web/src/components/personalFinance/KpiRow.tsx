@@ -155,7 +155,14 @@ function HowItIsCalculated() {
 }
 
 /** The month in one card: what is left first, then where the rest went. */
-export function KpiRow({ overview }: { overview: FinanceOverview | undefined }) {
+export function KpiRow({
+  overview,
+  actions,
+}: {
+  overview: FinanceOverview | undefined;
+  /** What can be done about it, under the figures. */
+  actions?: React.ReactNode;
+}) {
   const titleId = useId();
   const [explaining, setExplaining] = useState(false);
   const summary = overview?.summary;
@@ -189,6 +196,7 @@ export function KpiRow({ overview }: { overview: FinanceOverview | undefined }) 
             className="mt-2 h-[17rem] animate-pulse rounded-xl bg-surface-sunken @min-[35rem]:h-40"
           />
         )}
+        {actions ? <div className="mt-4">{actions}</div> : null}
       </section>
       {/* Outside the container: it would hold a fixed child inside itself. */}
       <Sheet

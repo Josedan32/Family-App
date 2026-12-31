@@ -39,6 +39,9 @@ export interface TransactionDraft {
   category_ids: string[];
   occurred_on: string;
   note: string;
+  name?: string;
+  is_recurring?: boolean;
+  frequency?: string | null;
   payment_method: PaymentMethod;
   as_contribution: boolean;
 }
@@ -94,11 +97,17 @@ export function TransactionForm({
   const [occurredOn, setOccurredOn] = useState(
     transaction?.occurred_on ?? initial?.occurred_on ?? todayLocal(),
   );
-  const [name, setName] = useState(transaction?.name ?? "");
+  const [name, setName] = useState(transaction?.name ?? initial?.name ?? "");
   const [note, setNote] = useState(transaction?.note ?? initial?.note ?? "");
-  const [isRecurring, setIsRecurring] = useState(transaction?.is_recurring ?? false);
+  const [isRecurring, setIsRecurring] = useState(
+    transaction?.is_recurring ?? initial?.is_recurring ?? false,
+  );
   const [frequency, setFrequency] = useState<Frequency>(
-    isFrequency(transaction?.frequency) ? transaction.frequency : "monthly",
+    isFrequency(transaction?.frequency)
+      ? transaction.frequency
+      : isFrequency(initial?.frequency)
+        ? initial.frequency
+        : "monthly",
   );
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(
     isPaymentMethod(transaction?.payment_method) 
@@ -190,6 +199,7 @@ export function TransactionForm({
         onBlur={() => setAmountTouched(true)}
         currency={currency}
         kind={kind}
+        hero
         error={amountError}
         required
       />
@@ -333,7 +343,7 @@ export function TransactionForm({
         </p>
       ) : null}
 
-      <Button type="submit" disabled={save.isPending || !canSubmit}>
+      <Button type="submit" disabled={save.isPending || !canSubmit} className="sticky bottom-0 z-10">
         {save.isPending ? "Guardando…" : transaction ? "Guardar cambios" : "Guardar"}
       </Button>
     </form>

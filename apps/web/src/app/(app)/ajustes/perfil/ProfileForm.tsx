@@ -21,7 +21,14 @@ interface Profile {
   age: number | null;
 }
 
-export function ProfileForm({ initial }: { initial: Profile }) {
+export function ProfileForm({
+  initial,
+  children,
+}: {
+  initial: Profile;
+  /** What the account card says before the fields, which the server knows. */
+  children?: React.ReactNode;
+}) {
   const { leave, leaving, warning } = useLogout();
   const [displayName, setDisplayName] = useState(initial.display_name);
   const [photoUrl, setPhotoUrl] = useState(initial.photo_url);
@@ -82,14 +89,17 @@ export function ProfileForm({ initial }: { initial: Profile }) {
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+      <section className="hub-card flex flex-col gap-4 p-4">
+      <h2 className="text-lg font-semibold">Perfil</h2>
+      {children}
       <AvatarUpload
         displayName={displayName}
         photoUrl={photoUrl}
         onUpdated={setPhotoUrl}
       />
 
-      <div className="flex flex-col gap-4">
+      <div className="grid gap-4 xl:grid-cols-2">
         <Input
           label="Nombre"
           type="text"
@@ -111,8 +121,9 @@ export function ProfileForm({ initial }: { initial: Profile }) {
       <Button onClick={() => save.mutate()} disabled={save.isPending}>
         {save.isPending ? "Guardando…" : "Guardar cambios"}
       </Button>
+      </section>
 
-      <div className="flex flex-col gap-4 border-t border-border pt-4">
+      <section className="hub-card flex flex-col gap-4 p-4">
         <h2 className="text-lg font-semibold">Cambiar contraseña</h2>
         <PasswordInput
           label="Contraseña actual"
@@ -149,9 +160,10 @@ export function ProfileForm({ initial }: { initial: Profile }) {
         >
           {changePassword.isPending ? "Actualizando…" : "Actualizar contraseña"}
         </Button>
-      </div>
+      </section>
 
       <Button
+        className="lg:justify-self-start lg:px-12"
         variant="secondary"
         onClick={leave}
         disabled={leaving}

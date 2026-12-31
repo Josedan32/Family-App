@@ -69,6 +69,7 @@ export function PaymentForm({ card, onDone }: { card: CreditCard; onDone: () => 
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["credit-cards"] });
       await queryClient.invalidateQueries({ queryKey: ["credit-card", card.id] });
+      await queryClient.invalidateQueries({ queryKey: ["personal-finance"] });
       pushToast({ message: "Pago registrado", type: "success" });
       onDone();
     },
@@ -123,6 +124,8 @@ export function PaymentForm({ card, onDone }: { card: CreditCard; onDone: () => 
       {choice === "other" ? (
         <MoneyInput
           label="Valor del pago"
+          kind="debt"
+          hero
           value={typed}
           onChange={setTyped}
           onBlur={() => setAmountTouched(true)}

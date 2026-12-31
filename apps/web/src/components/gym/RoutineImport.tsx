@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useId, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 
 import { Panel } from "@/components/personalFinance/Panel";
 import { Button } from "@/components/ui/Button";
@@ -20,10 +20,11 @@ import {
 } from "@/lib/gym/importRoutine";
 import { checkLine, lineSummary, toRequest, WEEKDAYS, type Routine } from "@/lib/gym/routineDraft";
 import type { WeightUnit } from "@/lib/gym/weight";
+import { newId } from "@/lib/newId";
 import { pushToast } from "@/lib/toast";
 
 import { CustomExerciseSheet, type CustomExerciseDraft } from "./CustomExerciseSheet";
-import { ExerciseLabel, exerciseCount } from "./ExerciseBrowser";
+import { exerciseCount } from "./ExerciseBrowser";
 import { ExercisePicker } from "./ExercisePicker";
 import { Loading } from "./Loading";
 import {
@@ -35,6 +36,9 @@ import {
   whyNotSaved,
   type CustomExerciseFields,
 } from "./useGym";
+import { StickyActions } from "@/components/ui/StickyActions";
+import { ImportFile } from "./ImportFile";
+import { Doubts } from "./ImportDoubts";
 
 const MAX_BYTES = 1_000_000;
 
@@ -47,7 +51,7 @@ interface Choice {
   unsaved: CustomExerciseFields | null;
 }
 
-interface Review {
+export interface Review {
   routines: {
     /** Chosen here, so trying again does not make another routine. */
     id: string;
@@ -97,102 +101,13 @@ function startReview(
       skipped,
       doubts: [...doubts.values()],
       routines: routines.map(({ name, rows }, index) => ({
-        id: crypto.randomUUID(),
+        id: newId(),
         name,
         ...days[index],
-        rows: rows.map((row) => ({ id: crypto.randomUUID(), row })),
+        rows: rows.map((row) => ({ id: newId(), row })),
       })),
     },
   };
-}
-
-function FilePicker({ error, onFile }: { error: string | null; onFile: (file: File) => void }) {
-  const id = useId();
-  return (
-    <div className="hub-card flex flex-col gap-4 p-4">
-      <p className="text-sm text-text-muted">
-        Exporta tu tabla de Notion como CSV. Usamos las columnas Día, Orden, Ejercicio, Series,
-        Repeticiones Objetivo, RIR, Fallo Objetivo, Peso Arranque y Notas. Verás todo antes de
-        guardar.
-      </p>
-      <div className="flex flex-col gap-1">
-        <label htmlFor={id} className="text-sm font-medium text-text-muted">
-          Archivo CSV
-        </label>
-        <input
-          id={id}
-          type="file"
-          accept=".csv,text/csv"
-          aria-invalid={error ? true : undefined}
-          aria-describedby={error ? `${id}-error` : undefined}
-          onChange={(event) => {
-            const file = event.target.files?.[0];
-            // So choosing the same file again, once corrected, is a change too.
-            event.target.value = "";
-            if (file) onFile(file);
-          }}
-          className="min-h-[52px] w-full rounded-xl border border-outline bg-surface p-2 text-sm file:mr-3 file:min-h-9 file:rounded-full file:border-0 file:bg-brand-tint file:px-4 file:font-semibold file:text-brand"
-        />
-        {error ? (
-          <span id={`${id}-error`} role="alert" className="text-xs font-medium text-danger">
-            {error}
-          </span>
-        ) : null}
-      </div>
-    </div>
-  );
-}
-
-function Doubts({
-  doubts,
-  onChoose,
-  onSearch,
-  onCreate,
-}: {
-  doubts: Review["doubts"];
-  onChoose: (name: string, option: ExerciseOption) => void;
-  onSearch: (name: string) => void;
-  onCreate: (doubt: Review["doubts"][number]) => void;
-}) {
-  return (
-    <Panel title="Por revisar" note="Dinos qué ejercicio es cada uno.">
-      <ul className="flex flex-col divide-y divide-border">
-        {doubts.map((doubt) => (
-          <li key={doubt.name} aria-label={doubt.name} className="flex flex-col gap-2 py-4 first:pt-0 last:pb-0">
-            <p className="text-sm font-semibold">{doubt.name}</p>
-            {doubt.closest.map((option) => (
-              <button
-                key={option.id}
-                type="button"
-                onClick={() => onChoose(doubt.name, option)}
-                className="hub-row hub-press flex min-h-[52px] items-center rounded-xl border border-border px-3 py-1 text-left"
-              >
-                <ExerciseLabel exercise={option} />
-              </button>
-            ))}
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                aria-label={`Buscar otro para «${doubt.name}»`}
-                onClick={() => onSearch(doubt.name)}
-                className={`${PILL} bg-brand-tint text-brand`}
-              >
-                {doubt.closest.length ? "Buscar otro" : "Buscar en el catálogo"}
-              </button>
-              <button
-                type="button"
-                aria-label={`Crear «${doubt.name}» como propio`}
-                onClick={() => onCreate(doubt)}
-                className={`${PILL} bg-brand-tint text-brand`}
-              >
-                Crear como propio
-              </button>
-            </div>
-          </li>
-        ))}
-      </ul>
-    </Panel>
-  );
 }
 
 function ImportReview({
@@ -371,7 +286,7 @@ function ImportReview({
       ))}
 
       {/* Above the bottom menu on a phone: here the page scrolls, not a panel. */}
-      <div className="sticky bottom-[calc(3.75rem+env(safe-area-inset-bottom,0px))] z-[1] -mx-1 flex flex-col gap-2 bg-bg px-1 py-3 md:bottom-0">
+      <StickyActions className="flex flex-col gap-2">
         {failure ? (
           <p role="alert" className="text-sm text-danger">
             {whyNotSaved(failure)}
@@ -391,7 +306,7 @@ function ImportReview({
             {saving ? "Importando…" : `Importar ${total} ${total === 1 ? "rutina" : "rutinas"}`}
           </Button>
         </div>
-      </div>
+      </StickyActions>
 
       <ExercisePicker
         key={searching.round}
@@ -458,6 +373,6 @@ export function RoutineImport() {
       onRestart={() => setStarted(null)}
     />
   ) : (
-    <FilePicker error={error} onFile={(file) => void read(file)} />
+    <ImportFile error={error} onFile={(file) => void read(file)} />
   );
 }

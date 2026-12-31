@@ -3,6 +3,7 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 
+import { AuthShell } from "../AuthShell";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { PasswordInput } from "@/components/ui/PasswordInput";
@@ -56,14 +57,10 @@ function RegistroForm() {
   }
 
   return (
-    <main className="mx-auto flex min-h-[100dvh] max-w-sm flex-col justify-center gap-8 px-4">
-      <div className="flex flex-col gap-2">
-        <div className="flex h-11 w-11 items-center justify-center rounded-[13px] bg-brand text-base font-bold text-brand-contrast">
-          FH
-        </div>
-        <h1 className="mt-2 text-[1.75rem] font-bold tracking-tight">Crear cuenta</h1>
-        <p className="text-text-muted">Únete al hogar y empieza a registrar aportes.</p>
-      </div>
+    <AuthShell
+      title="Crear cuenta"
+      subtitle="Únete al hogar y empieza a registrar aportes."
+    >
       <form onSubmit={submit} className="flex flex-col gap-4">
         <div className="flex flex-col gap-4">
           <Input
@@ -99,7 +96,7 @@ function RegistroForm() {
           </p>
         ) : null}
         <div className="flex flex-col gap-4">
-          <Button type="submit" disabled={busy || !passwordReady}>
+          <Button type="submit" className="min-h-[52px] !rounded-xl font-semibold" disabled={busy || !passwordReady}>
             {busy ? "Creando cuenta…" : "Registrarme"}
           </Button>
           <div className="flex justify-center text-sm">
@@ -112,6 +109,6 @@ function RegistroForm() {
           </div>
         </div>
       </form>
-    </main>
+    </AuthShell>
   );
 }

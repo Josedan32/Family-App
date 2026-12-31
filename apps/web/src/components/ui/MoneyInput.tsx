@@ -22,6 +22,8 @@ interface Props {
   error?: string;
   onBlur?: () => void;
   inputRef?: React.Ref<HTMLInputElement>;
+  /** The amount is what the form is about: large, centred, in its colour. */
+  hero?: boolean;
 }
 
 const SIGN: Partial<Record<Kind, string>> = { income: "+", expense: "−" };
@@ -43,6 +45,7 @@ export function MoneyInput({
   error,
   onBlur,
   inputRef,
+  hero = false,
 }: Props) {
   const id = useId();
   const tone = kind ? TONE[kind] : "";
@@ -51,12 +54,18 @@ export function MoneyInput({
   const helperId = helperText ? `${id}-helper` : undefined;
 
   return (
-    <div className="flex flex-col gap-1">
+    <div
+      data-hero={hero ? kind : undefined}
+      className={hero ? "money-hero flex flex-col items-center gap-1 rounded-2xl px-4 py-3" : "flex flex-col gap-1"}
+    >
       <label htmlFor={id} className="text-sm font-medium text-text-muted">
         {label}
       </label>
-      <div className={`relative flex items-center ${tone}`}>
-        <span aria-hidden="true" className="pointer-events-none absolute left-3 text-lg">
+      <div className={`relative flex w-full items-center ${tone}`}>
+        <span
+          aria-hidden="true"
+          className={`pointer-events-none absolute ${hero ? "left-0 text-[1.375rem]" : "left-3 text-lg"}`}
+        >
           {sign}${" "}
         </span>
         <input
@@ -73,9 +82,16 @@ export function MoneyInput({
           value={value === 0 ? "" : groupDigits(value, currency)}
           onChange={(event) => onChange(parseAmountInput(event.target.value))}
           onBlur={onBlur}
-          className={`tabular w-full rounded-lg border bg-surface py-3 pr-3 text-lg ${
-            error ? "border-danger" : "border-outline"
-          } ${kind ? "pl-9" : "pl-7"}`}
+          placeholder={hero ? "0" : undefined}
+          className={
+            hero
+              ? `tabular w-full border-0 border-b-2 bg-transparent px-9 py-1 text-center text-[min(2.5rem,10vw)] font-bold ${
+                  error ? "border-danger" : "border-transparent focus:border-current"
+                }`
+              : `tabular w-full rounded-lg border bg-surface py-3 pr-3 text-lg ${
+                  error ? "border-danger" : "border-outline"
+                } ${kind ? "pl-9" : "pl-7"}`
+          }
         />
       </div>
       {error ? (

@@ -153,6 +153,7 @@ test("the bell counts what is due and follows every payment and limit", async ({
   await expect(bell).toHaveAccessibleName("Avisos: 3 pendientes");
 
   // A limit already passed: the bell follows without a reload.
+  await page.goto("/personal/presupuestos", { waitUntil: "networkidle" });
   await page.evaluate(() => Object.assign(window, { sameDocument: true }));
   const budgets = page.getByRole("region", { name: "Presupuestos" });
   const limit = budgets.getByLabel(`Límite mensual de ${LONG_NAME}`);
@@ -185,8 +186,10 @@ test("the bell counts what is due and follows every payment and limit", async ({
   await row("Moto").getByRole("link").click();
   await expect(page).toHaveURL(/\/finanzas\/deudas\/[\w-]+$/);
   await expect(sheet).toHaveCount(0);
-  await page.getByLabel("Monto").fill("100000");
   await page.getByRole("button", { name: "Registrar abono" }).click();
+  const payment = page.getByRole("dialog", { name: "Registrar abono" });
+  await payment.getByLabel("Monto").fill("100000");
+  await payment.getByRole("button", { name: "Registrar abono" }).click();
   await expect(bell).toHaveAccessibleName("Avisos: 3 pendientes");
 
   await bell.click();
@@ -196,7 +199,7 @@ test("the bell counts what is due and follows every payment and limit", async ({
 
   await bell.click();
   await row(LONG_NAME).getByRole("link").click();
-  await expect(page).toHaveURL(/\/personal\/finanzas#presupuestos$/);
+  await expect(page).toHaveURL(/\/personal\/presupuestos$/);
   await expect(sheet).toHaveCount(0);
   await expect(budgets).toBeInViewport();
 
@@ -233,8 +236,8 @@ test("emails are off until the member turns them on", async ({ page }, info) => 
   await register(page, email);
 
   await page.goto("/ajustes", { waitUntil: "networkidle" });
-  await page.getByRole("tab", { name: "Avisos" }).click();
-  await expect(page).toHaveURL(/\/ajustes\/avisos$/);
+  await page.getByRole("tab", { name: "Preferencias" }).click();
+  await expect(page).toHaveURL(/\/ajustes\/visualizacion$/);
   const emails = page.getByRole("switch", { name: "Recibir avisos por correo" });
   await expect(emails).not.toBeChecked();
   await expect(page.getByText(email)).toBeVisible();
@@ -249,7 +252,7 @@ test("emails are off until the member turns them on", async ({ page }, info) => 
   await page.setViewportSize({ width: 360, height: 740 });
   await expectNoOverflow(page, "360, settings");
   const tabs = page.getByRole("tablist").getByRole("tab");
-  await expect(tabs).toHaveText(["Perfil", "Privacidad", "Avisos", "Visualización"]);
+  await expect(tabs).toHaveText(["Perfil", "Privacidad", "Preferencias"]);
   for (const tab of await tabs.all()) {
     const label = await tab.textContent();
     await expectTouchable(tab);

@@ -62,7 +62,9 @@ test("each figure of the progress is the one worked out by hand", async ({ page 
   await expect(muscles.getByRole("link", { name: "Hombros 1,5 series" })).toBeVisible();
   await expect(muscles.getByRole("link", { name: "Tríceps 1,5 series" })).toBeVisible();
   await expect(muscles.getByRole("link", { name: "Cuádriceps 1 serie" })).toBeVisible();
-  await expect(muscles.getByRole("link", { name: "Cuello 0 series" })).toBeVisible();
+  await page.getByText(/^Sin trabajar/).click();
+  const untrained = page.getByRole("list", { name: "Sin trabajar" });
+  await expect(untrained.getByRole("link", { name: "Cuello" })).toBeVisible();
 
   // Today 115 × 6 beats 95 as a weight, although with fewer reps than 90 × 8.
   // 115 × (1 + 6 / 30) = 138, over 90 × (1 + 8 / 30) = 114. And 9 reps with 90, over 8.
@@ -79,7 +81,7 @@ test("each figure of the progress is the one worked out by hand", async ({ page 
 
   await bars.getByRole("button", { name: /:/ }).nth(8).click();
   await expect(muscles.getByRole("link", { name: "Pecho 2 series" })).toBeVisible();
-  await expect(muscles.getByRole("link", { name: "Cuádriceps 0 series" })).toBeVisible();
+  await expect(untrained.getByRole("link", { name: "Cuádriceps" })).toBeAttached();
 
   // The unit changes what is shown, not what is a record.
   expect((await page.request.put(`${GYM}/settings`, { data: { weight_unit: "kg" } })).ok()).toBe(true);

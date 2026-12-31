@@ -11,6 +11,7 @@ import { emptyDraft, toDraft } from "@/lib/gym/routineDraft";
 import { Loading } from "./Loading";
 import { RoutineEditor } from "./RoutineEditor";
 import { useGymSettings, useRoutines } from "./useGym";
+import { PILL } from "./styles";
 
 function askedDay(text: string | null): number | null {
   return text !== null && /^[0-6]$/.test(text) ? Number(text) : null;
@@ -47,7 +48,7 @@ export function RoutinePage({ id }: { id: string }) {
         action={
           <Link
             href="/personal/gym"
-            className="hub-press flex min-h-11 items-center rounded-full bg-brand-tint px-4 text-sm font-semibold text-brand"
+            className={PILL}
           >
             Ir a Gym
           </Link>

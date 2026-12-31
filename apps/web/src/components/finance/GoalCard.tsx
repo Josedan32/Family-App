@@ -1,8 +1,12 @@
+import { createElement } from "react";
+
 import { Card } from "@/components/ui/Card";
 import { IconAlertTriangle, IconCheckCircle } from "@/components/ui/Icons";
 import { formatDayMonthYear } from "@/lib/dates";
+import { goalIcon } from "@/lib/goalIcon";
 
 import { MoneyDisplay } from "./MoneyDisplay";
+import { GoalProgress } from "./GoalProgress";
 
 export interface Goal {
   id: string;
@@ -75,7 +79,7 @@ function GoalDeadlineState({ goal }: { goal: Goal }) {
   }
   if (goal.days_remaining !== null) {
     return (
-      <span className="text-xs text-text-muted">{goal.days_remaining} días restantes</span>
+      <span className="tabular text-xs text-text-muted">{goal.days_remaining} días restantes</span>
     );
   }
   return null;
@@ -92,10 +96,15 @@ export function GoalCard({
   // The API reports progress truthfully, including above 1. The bar caps.
   const percent = Math.round(goal.progress * 100);
   const priority = displayPriority(goal);
+  // createElement, not <Icon />: the icon is picked from a list, not made here.
+  const purpose = createElement(goalIcon(goal.name));
   return (
-    <Card className="flex flex-col gap-2" style={{ backgroundColor: cardTint(goal) }}>
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <Title className="min-w-0 font-bold [overflow-wrap:anywhere]">{goal.name}</Title>
+    <Card className="flex h-full flex-col gap-2" style={{ backgroundColor: cardTint(goal) }}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="flex h-11 w-11 flex-none items-center justify-center rounded-xl bg-surface-sunken text-[1.375rem] text-savings">
+          {purpose}
+        </span>
+        <Title className="min-w-[8rem] flex-1 font-bold [overflow-wrap:anywhere]">{goal.name}</Title>
         {goal.state === "usada" ? null : (
           <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${priority.className}`}>
             Prioridad {priority.label}
@@ -114,15 +123,12 @@ export function GoalCard({
           de <MoneyDisplay amountMinor={goal.target_amount_minor} currency={goal.currency} className="text-sm" />
         </span>
       </div>
-      <div
-        role="progressbar"
-        aria-valuenow={percent}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-label={`Progreso de ${goal.name}`}
-        className="h-2 overflow-hidden rounded-full bg-surface-sunken"
-      >
-        <div className="h-full bg-savings" style={{ width: `${Math.min(percent, 100)}%` }} />
+      <div className="mt-auto">
+        <GoalProgress
+          percent={percent}
+          label={`Progreso de ${goal.name}`}
+          finish={purpose}
+        />
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-xs font-semibold tabular text-text-muted">

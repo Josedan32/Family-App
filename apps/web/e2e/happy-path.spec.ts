@@ -42,19 +42,25 @@ test("register, create a household, invite, record, and verify visibility", asyn
 
   // 3. Daniel records income in his own space.
   await page.goto("/personal/finanzas", { waitUntil: "networkidle" });
-  if ((page.viewportSize()?.width ?? 0) < 768) {
-    await page.getByRole("button", { name: "Registrar movimiento" }).click();
-  }
+  const phone = (page.viewportSize()?.width ?? 0) < 768;
+  await page
+    .getByRole("button", { name: phone ? "Registrar movimiento" : "Nuevo movimiento" })
+    .click();
   const form = page.getByRole("form", { name: "Registrar movimiento" });
   await form.getByRole("radio", { name: "Ingreso" }).click();
   await form.getByLabel("Monto").fill("2000000");
   await form.getByRole("radio", { name: "Salario" }).click();
   await form.getByRole("button", { name: "Agregar" }).click();
-  const movements = page.getByRole("region", { name: "Movimientos" });
+  const movements = page.getByRole("region", {
+    name: phone ? "Últimos movimientos" : "Movimientos",
+  });
   await expect(movements.getByRole("button", { name: /\+\$\s2\.000\.000/ })).toBeEnabled();
 
   // 4. Daniel sets everything private.
-  await page.getByRole("link", { name: "Tu perfil" }).click();
+  // The panel closes by going back: navigating before it has would be undone.
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  // The avatar at the top on a phone, the foot of the sidebar on desktop.
+  await page.locator('a[href="/ajustes/perfil"]:visible').click();
   await page.getByRole("tab", { name: "Privacidad" }).click();
   for (const label of ["Ingresos", "Gastos", "Ahorros", "Deudas"]) {
     await page.getByRole("combobox", { name: label, exact: true }).selectOption("private");

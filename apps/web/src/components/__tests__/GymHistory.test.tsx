@@ -36,6 +36,7 @@ describe("the history", () => {
       "EspaldaMiércoles 30 dic · 47 min · 1 serie", "EmpujeLunes 28 dic · 47 min · 1 serie",
     ]);
     expect(links[0]).toHaveAttribute("href", "/personal/gym/sesion/c");
+    expect(within(december).getByText("2 entrenamientos · 2 series")).toBeInTheDocument();
     expect(within(screen.getByRole("region", { name: "Noviembre 2026" })).getAllByRole("link")).toHaveLength(1);
   });
 
@@ -69,6 +70,7 @@ describe("the history", () => {
     gymServer();
     open();
     expect(await screen.findByText("Aún no hay entrenamientos.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Ir a entrenar" })).toHaveAttribute("href", "/personal/gym");
   });
 });
 

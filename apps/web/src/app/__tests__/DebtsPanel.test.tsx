@@ -38,24 +38,14 @@ afterEach(() => {
   clientFetch.mockReset();
 });
 
-describe("DebtsPanel credit cards link", () => {
-  it("links to the cards screen when there are no debts", async () => {
-    clientFetch.mockResolvedValue([]);
+describe("DebtsPanel", () => {
+  it.each([[[]], [[debt]]])("leaves the cards to their own section (%#)", async (debts) => {
+    clientFetch.mockResolvedValue(debts);
     renderPanel();
-    expect(await screen.findByRole("link", { name: /Tarjetas de crédito/ })).toHaveAttribute(
+    expect(await screen.findByRole("link", { name: "Préstamos" })).toHaveAttribute(
       "href",
-      "/finanzas/tarjetas",
+      "/finanzas/prestamos",
     );
-    expect(screen.getByRole("button", { name: "Registrar una deuda" })).toBeTruthy();
-  });
-
-  it("links to the cards screen when debts exist", async () => {
-    clientFetch.mockResolvedValue([debt]);
-    renderPanel();
-    expect(await screen.findByRole("link", { name: /Tarjetas de crédito/ })).toHaveAttribute(
-      "href",
-      "/finanzas/tarjetas",
-    );
-    expect(screen.queryByRole("button", { name: "Registrar una deuda" })).toBeNull();
+    expect(screen.queryByRole("link", { name: /Tarjetas/ })).toBeNull();
   });
 });

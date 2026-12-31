@@ -14,7 +14,7 @@ from family_api.db.session import get_session
 from family_api.errors import NotFoundError
 from family_api.periods import parse_period, today_in
 from family_api.routers.credit_card_views import (
-    credit_card_response,
+    own_card_response,
     purchase_response,
     quote_response,
     statement_response,
@@ -29,7 +29,7 @@ from family_api.schemas.credit_card import (
     CreditCardPaymentResponse,
     CreditCardPurchaseResponse,
     CreditCardQuoteResponse,
-    CreditCardResponse,
+    OwnCreditCardResponse,
     QuoteCreditCardPurchaseRequest,
     UpdateCreditCardRequest,
 )
@@ -424,15 +424,15 @@ async def _card_figures(
 
 async def _card_response(
     session: AsyncSession, member: HouseholdMember, card: CreditCard
-) -> CreditCardResponse:
+) -> OwnCreditCardResponse:
     figures = await _card_figures(session, member, card)
-    return credit_card_response(card, figures, await _currency(session, member.household_id))
+    return own_card_response(card, figures, await _currency(session, member.household_id))
 
 
 @router.get("/credit-cards")
 async def list_credit_cards(
     member: CurrentMember, session: SessionDep
-) -> list[CreditCardResponse]:
+) -> list[OwnCreditCardResponse]:
     cards = await credit_card_service.list_cards(session, member.id)
     return [await _card_response(session, member, c) for c in cards]
 
@@ -440,7 +440,7 @@ async def list_credit_cards(
 @router.post("/credit-cards", status_code=status.HTTP_201_CREATED)
 async def create_credit_card(
     body: CreateCreditCardRequest, member: CurrentMember, session: SessionDep
-) -> CreditCardResponse:
+) -> OwnCreditCardResponse:
     card = await credit_card_service.create_card(
         session, member, body.nickname, body.bank_label, body.credit_limit_minor,
         Decimal(str(body.interest_rate_monthly_pct)), Decimal(str(body.minimum_payment_pct)),
@@ -448,6 +448,7 @@ async def create_credit_card(
         minimum_method=body.minimum_method, interest_from_purchase=body.interest_from_purchase,
         advance_rate_monthly_pct=_rate(body.advance_rate_monthly_pct),
         management_fee_minor=body.management_fee_minor,
+        network=body.network, last_four=body.last_four, expires=body.expires,
     )
     await session.commit()
     return await _card_response(session, member, card)
@@ -467,7 +468,7 @@ async def quote_credit_card_purchase(
 @router.patch("/credit-cards/{card_id}")
 async def update_credit_card(
     card_id: UUID, body: UpdateCreditCardRequest, member: CurrentMember, session: SessionDep
-) -> CreditCardResponse:
+) -> OwnCreditCardResponse:
     changes = body.model_dump(exclude_unset=True)
     for name in ("interest_rate_monthly_pct", "minimum_payment_pct", "advance_rate_monthly_pct"):
         if name in changes:
@@ -481,7 +482,7 @@ async def update_credit_card(
 async def confirm_credit_card_bank_figures(
     card_id: UUID, statement_id: UUID, body: BankFiguresRequest, member: CurrentMember,
     session: SessionDep,
-) -> CreditCardResponse:
+) -> OwnCreditCardResponse:
     card = await credit_card_service.confirm_bank_figures(
         session, member, card_id, statement_id, body.minimum_payment_minor,
         body.total_payment_minor, body.payment_due_on,
@@ -498,7 +499,7 @@ async def get_credit_card(
         session, member, card_id
     )
     figures = await _card_figures(session, member, card)
-    base = credit_card_response(card, figures, await _currency(session, member.household_id))
+    base = own_card_response(card, figures, await _currency(session, member.household_id))
     return CreditCardDetailResponse(
         **base.model_dump(),
         purchases=[purchase_response(p, figures.purchases[p.id]) for p in purchases],
@@ -552,7 +553,7 @@ async def delete_credit_card_purchase(
 @router.post("/credit-cards/{card_id}/payments", status_code=status.HTTP_201_CREATED)
 async def add_credit_card_payment(
     card_id: UUID, body: CreateCreditCardPaymentRequest, member: CurrentMember, session: SessionDep
-) -> CreditCardResponse:
+) -> OwnCreditCardResponse:
     await credit_card_service.add_payment(
         session, member, card_id, body.amount_minor, body.paid_on, body.note,
         settles_all=body.settles_all,

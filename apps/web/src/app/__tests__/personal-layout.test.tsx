@@ -88,10 +88,14 @@ describe("personal space layout", () => {
     await expect(PersonalLayout({ children: null })).rejects.toThrow("REDIRECT /onboarding/hogar");
   });
 
+  const SECTIONS = ["Finanzas", "Ahorros", "Deudas", "Tarjetas", "Presupuestos", "Gym", "Viajes"];
+
   it.each([
     ["/personal/finanzas", "", "Finanzas"],
     ["/finanzas", "tab=savings", "Ahorros"],
-    ["/finanzas/tarjetas/c1", "", "Deudas"],
+    ["/finanzas/deudas/d1", "", "Deudas"],
+    ["/finanzas/tarjetas/c1", "", "Tarjetas"],
+    ["/personal/presupuestos", "", "Presupuestos"],
     ["/personal/gym/ejercicios", "", "Gym"],
     ["/personal/viajes", "", "Viajes"],
   ])("marks only its section on %s?%s", async (path, query, current) => {
@@ -100,26 +104,18 @@ describe("personal space layout", () => {
     respond(member(true));
     render(await PersonalLayout({ children: null }));
 
-    // Once in the header, once in the bottom bar.
-    for (const label of ["Finanzas", "Ahorros", "Deudas", "Gym", "Viajes"]) {
-      const links = screen.getAllByRole("link", { name: label });
-      expect(links).toHaveLength(2);
-      for (const link of links) {
-        if (label === current) expect(link).toHaveAttribute("aria-current", "page");
-        else expect(link).not.toHaveAttribute("aria-current");
-      }
+    const [sidebar] = screen.getAllByRole("navigation", { name: "Módulos" });
+    const sections = within(within(sidebar).getByRole("list")).getAllByRole("link");
+    expect(sections.map((a) => a.textContent)).toEqual(SECTIONS);
+    for (const link of sections) {
+      if (link.textContent === current) expect(link).toHaveAttribute("aria-current", "page");
+      else expect(link).not.toHaveAttribute("aria-current");
     }
-    // Recording is an action, not a section: only the bar under the thumb has it.
-    const bar = screen.getAllByRole("navigation", { name: "Módulos" })[1];
-    const add = within(bar).getByRole(path === "/personal/finanzas" ? "button" : "link", {
-      name: "Registrar movimiento",
-    });
-    expect(within(bar).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
-      "Finanzas", "Ahorros", "Deudas", "Gym", "Viajes", "",
-    ]);
-    expect(add).not.toHaveAttribute("aria-current");
-    if (path !== "/personal/finanzas") {
-      expect(add).toHaveAttribute("href", "/personal/finanzas?registrar=1");
-    }
+  });
+
+  it("reaches the notices from the phone header and from the sidebar", async () => {
+    respond(member(true));
+    render(await PersonalLayout({ children: null }));
+    expect(screen.getAllByRole("button", { name: /^Avisos/ })).toHaveLength(2);
   });
 });

@@ -28,7 +28,7 @@ API_PREFIX = "/api/v1"
 
 def create_app() -> FastAPI:
     settings = get_settings()
-    app = FastAPI(title="Family Hub API", version="0.1.0")
+    app = FastAPI(title="Orbit API", version="0.1.0")
 
     if settings.cors_origins:
         app.add_middleware(

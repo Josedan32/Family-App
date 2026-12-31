@@ -1,3 +1,5 @@
+import { newId } from "@/lib/newId";
+
 export type ToastType = "info" | "success" | "warning" | "danger";
 
 export interface ToastInput {
@@ -21,7 +23,7 @@ type Listener = (toast: ToastEvent) => void;
 const listeners = new Set<Listener>();
 
 export function pushToast({ message, type = "info", action }: ToastInput): void {
-  const event: ToastEvent = { id: crypto.randomUUID(), message, type, action };
+  const event: ToastEvent = { id: newId(), message, type, action };
   for (const listener of listeners) listener(event);
 }
 

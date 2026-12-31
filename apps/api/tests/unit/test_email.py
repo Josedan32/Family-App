@@ -18,7 +18,7 @@ from family_api.services.email import (
 
 EMAIL_VARS = {
     "resend_api_key": "re_test_key",
-    "email_from": "Family Hub <hola@example.com>",
+    "email_from": "Orbit <hola@example.com>",
     "web_base_url": "https://app.example.com",
 }
 MESSAGE = EmailMessage(
@@ -44,7 +44,7 @@ def settings(**overrides: object) -> Settings:
 
 
 def resend(handler: httpx.MockTransport) -> ResendSender:
-    return ResendSender("re_test_key", "Family Hub <hola@example.com>", transport=handler)
+    return ResendSender("re_test_key", "Orbit <hola@example.com>", transport=handler)
 
 
 @pytest.mark.parametrize("missing", list(EMAIL_VARS))
@@ -73,7 +73,7 @@ async def test_resend_receives_both_versions_and_an_idempotency_key() -> None:
     assert request.headers["Authorization"] == "Bearer re_test_key"
     assert request.headers["Idempotency-Key"] == "prueba/1"
     assert json.loads(request.content) == {
-        "from": "Family Hub <hola@example.com>",
+        "from": "Orbit <hola@example.com>",
         "to": ["persona@example.com"],
         "subject": "Asunto",
         "text": "Cuerpo secreto",

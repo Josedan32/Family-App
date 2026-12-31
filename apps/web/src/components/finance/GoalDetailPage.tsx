@@ -29,8 +29,11 @@ export function GoalDetailPage({ goalId }: { goalId: string }) {
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <GoalCard goal={goal.data} titleAs="h1" />
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 md:grid-cols-2">
+      {/* Its own box, so the card keeps its height beside a taller column. */}
+      <div>
+        <GoalCard goal={goal.data} titleAs="h1" />
+      </div>
       <GoalDetail goal={goal.data} activityOpen />
     </div>
   );

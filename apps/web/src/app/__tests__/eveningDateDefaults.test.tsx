@@ -150,6 +150,7 @@ describe("date defaults on a Bogotá evening", () => {
 
   it("proposes today for a debt payment", () => {
     renderWithQueries(<DebtDetail debt={debt} onDeleted={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Registrar abono" }));
     expect(screen.getByLabelText("Fecha")).toHaveValue(TODAY);
   });
 

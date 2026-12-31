@@ -4,7 +4,10 @@ import { expect, it, vi } from "vitest";
 vi.mock("@/lib/api/server", () => ({
   pageFetch: async () => ({ id: "u1", email: "persona@example.com", display_name: "Persona" }),
 }));
-vi.mock("../(app)/ajustes/perfil/ProfileForm", () => ({ ProfileForm: () => null }));
+vi.mock("../(app)/ajustes/perfil/ProfileForm", () => ({
+  // Only what the page hands it: the fields are the form's own test.
+  ProfileForm: ({ children }: { children: React.ReactNode }) => children,
+}));
 vi.mock("../(app)/ajustes/SettingsTabs", () => ({ SettingsTabs: () => null }));
 
 import ProfilePage from "../(app)/ajustes/perfil/page";

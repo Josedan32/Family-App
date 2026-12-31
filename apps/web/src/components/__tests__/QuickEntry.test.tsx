@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 
 import { subscribeToast } from "@/lib/toast";
@@ -63,7 +63,7 @@ describe("QuickEntry", () => {
   it("sends one category and the full payload", async () => {
     setup();
     await fill();
-    fireEvent.change(screen.getByLabelText("Método de pago"), { target: { value: "nequi" } });
+    fireEvent.click(screen.getByRole("radio", { name: "Nequi" }));
     submit();
 
     await waitFor(() => expect(post).toHaveBeenCalled());
@@ -103,13 +103,13 @@ describe("QuickEntry", () => {
     setup();
     await fill();
     fireEvent.change(screen.getByLabelText("Fecha"), { target: { value: "2026-08-20" } });
-    fireEvent.change(screen.getByLabelText("Nota (opcional)"), { target: { value: "Pan" } });
+    fireEvent.change(screen.getByLabelText("Descripción (opcional)"), { target: { value: "Pan" } });
     submit();
 
     await waitFor(() => expect(toasts).toContain("Movimiento guardado"));
     expect(screen.getByLabelText("Monto")).toHaveValue("");
-    expect(sent()[0]).toMatchObject({ note: "Pan", occurred_on: "2026-08-20" });
-    expect(screen.getByLabelText("Nota (opcional)")).toHaveValue("");
+    expect(sent()[0]).toMatchObject({ name: "Pan", occurred_on: "2026-08-20" });
+    expect(screen.getByLabelText("Descripción (opcional)")).toHaveValue("");
     expect(screen.getByLabelText("Fecha")).toHaveValue("2026-08-20");
     expect(screen.getByRole("radio", { name: "Comida" })).toBeChecked();
     expect(screen.getByLabelText("Monto")).toHaveFocus();
@@ -207,47 +207,66 @@ describe("QuickEntry", () => {
 
   it("remembers the last payment method", async () => {
     const { unmount } = setup();
-    expect(screen.getByLabelText("Método de pago")).toHaveValue("cash");
+    expect(screen.getByRole("radio", { name: "Efectivo" })).toBeChecked();
     await fill();
-    fireEvent.change(screen.getByLabelText("Método de pago"), { target: { value: "bancolombia" } });
+    fireEvent.click(screen.getByRole("radio", { name: "Bancolombia" }));
     submit();
     await waitFor(() => expect(toasts).toContain("Movimiento guardado"));
     unmount();
     setup();
-    expect(screen.getByLabelText("Método de pago")).toHaveValue("bancolombia");
+    expect(screen.getByRole("radio", { name: "Bancolombia" })).toBeChecked();
   });
 
   it("carries what was typed into the full form, and clears it once saved", async () => {
     setup();
     await fill();
     fireEvent.change(screen.getByLabelText("Fecha"), { target: { value: "2026-08-20" } });
-    fireEvent.change(screen.getByLabelText("Nota (opcional)"), { target: { value: "Pan" } });
-    fireEvent.change(screen.getByLabelText("Método de pago"), { target: { value: "nequi" } });
+    fireEvent.change(screen.getByLabelText("Descripción (opcional)"), { target: { value: "Pan" } });
+    fireEvent.click(screen.getByRole("radio", { name: "Nequi" }));
     fireEvent.click(screen.getByRole("button", { name: "Más opciones" }));
 
-    const full = within(screen.getByRole("dialog", { name: "Nuevo gasto" }));
+    const full = screen;
     expect(full.getByLabelText("Monto")).toHaveValue("15.000");
     fireEvent.click(full.getByRole("radio", { name: "Bancolombia" }));
     fireEvent.click(full.getByRole("button", { name: "Guardar" }));
     await waitFor(() => expect(post).toHaveBeenCalledOnce());
     expect(sent()[0]).toMatchObject({
-      category_ids: ["c1"], amount_minor: 15000, occurred_on: "2026-08-20", note: "Pan",
+      category_ids: ["c1"], amount_minor: 15000, occurred_on: "2026-08-20", name: "Pan",
       payment_method: "bancolombia",
     });
     await waitFor(() => expect(screen.getByLabelText("Monto")).toHaveValue(""));
     expect(localStorage.getItem("fh-last-method")).toBe("bancolombia");
   });
 
-  it("opens the full form, in place when it is already inside a sheet", async () => {
-    const { unmount } = setup();
-    fireEvent.click(screen.getByRole("button", { name: "Más opciones" }));
-    expect(screen.getByRole("dialog", { name: "Nuevo gasto" })).toBeInTheDocument();
-    unmount();
+  it("repeats a known subscription unless told otherwise", async () => {
+    setup();
+    await fill();
+    const repeats = screen.getByRole("checkbox", { name: "Se repite" });
+    expect(repeats).not.toBeChecked();
+    fireEvent.change(screen.getByLabelText("Descripción (opcional)"), {
+      target: { value: "Netflix" },
+    });
+    expect(repeats).toBeChecked();
+    submit();
+    await waitFor(() => expect(post).toHaveBeenCalledOnce());
+    expect(sent()[0]).toMatchObject({ name: "Netflix", is_recurring: true, frequency: "monthly" });
+  });
 
-    setup({ inSheet: true });
-    fireEvent.click(screen.getByRole("button", { name: "Más opciones" }));
-    expect(screen.queryByRole("dialog")).toBeNull();
-    expect(screen.getByLabelText("Nombre (opcional)")).toBeInTheDocument();
+  it("keeps the member's answer about repeating", async () => {
+    setup();
+    await fill();
+    fireEvent.change(screen.getByLabelText("Descripción (opcional)"), {
+      target: { value: "Netflix" },
+    });
+    fireEvent.click(screen.getByRole("checkbox", { name: "Se repite" }));
+    submit();
+    await waitFor(() => expect(post).toHaveBeenCalledOnce());
+    expect(sent()[0]).toMatchObject({ is_recurring: false, frequency: null });
+  });
+
+  it("opens on the kind it was asked for", async () => {
+    setup({ initialKind: "income" });
+    expect(await screen.findByRole("radio", { name: "Salario" })).toBeInTheDocument();
   });
 
   describe("as my contribution", () => {
@@ -261,13 +280,13 @@ describe("QuickEntry", () => {
       expect(box()).not.toBeChecked();
       expect(screen.getByText("Cuenta para tu cuota y lo ve tu familia")).toBeInTheDocument();
       fireEvent.click(screen.getByRole("radio", { name: "Ingreso" }));
-      expect(screen.queryByRole("checkbox")).toBeNull();
+      expect(screen.queryByRole("checkbox", { name: /aporte/ })).toBeNull();
     });
 
     it("sends only a household expense, once on a double tap, and unticks", async () => {
       setup();
       await fill("80000");
-      fireEvent.change(screen.getByLabelText("Nota (opcional)"), { target: { value: "Mercado" } });
+      fireEvent.change(screen.getByLabelText("Descripción (opcional)"), { target: { value: "Mercado" } });
       fireEvent.click(box());
       act(() => {
         const button = screen.getByRole("button", { name: "Agregar" });
@@ -280,7 +299,7 @@ describe("QuickEntry", () => {
       expect(post.mock.calls).toEqual([
         [
           {
-            category_id: "c1", amount_minor: 80_000, occurred_on: "2026-08-31", note: "Mercado",
+            category_id: "c1", amount_minor: 80_000, occurred_on: "2026-08-31", name: "Mercado", note: null,
             payment_method: "cash", funding: "member", counts_as_contribution: true,
           },
           "/api/proxy/household-expenses",
@@ -314,7 +333,7 @@ describe("QuickEntry", () => {
       post.mockResolvedValue(rejected("no_open_period", "Sin periodo"));
       setup();
       await fill();
-      fireEvent.change(screen.getByLabelText("Nota (opcional)"), { target: { value: "Pan" } });
+      fireEvent.change(screen.getByLabelText("Descripción (opcional)"), { target: { value: "Pan" } });
       fireEvent.click(box());
       submit();
 
@@ -326,7 +345,7 @@ describe("QuickEntry", () => {
       expect(toasts).toEqual([]);
       expect(box()).toBeChecked();
       expect(screen.getByLabelText("Monto")).toHaveValue("15.000");
-      expect(screen.getByLabelText("Nota (opcional)")).toHaveValue("Pan");
+      expect(screen.getByLabelText("Descripción (opcional)")).toHaveValue("Pan");
     });
 
     it("a failed one does not tick the next movement, already begun", async () => {
@@ -350,7 +369,7 @@ describe("QuickEntry", () => {
       fireEvent.click(box());
       fireEvent.click(screen.getByRole("button", { name: "Más opciones" }));
 
-      const full = within(screen.getByRole("dialog", { name: "Nuevo gasto" }));
+      const full = screen;
       expect(full.getByRole("checkbox", { name: /Este gasto fue mi aporte/ })).toBeChecked();
       fireEvent.click(full.getByRole("button", { name: "Guardar" }));
       await waitFor(() =>

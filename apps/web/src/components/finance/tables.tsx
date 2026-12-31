@@ -1,6 +1,5 @@
 "use client";
 
-import { CategoryIcon } from "@/components/ui/CategoryIcon";
 import { DataTable } from "@/components/ui/DataTable";
 import { formatDayMonthYear } from "@/lib/dates";
 
@@ -9,6 +8,7 @@ import { standingLook } from "./debtStanding";
 import type { Goal } from "./GoalCard";
 import { HouseholdExpenseRow, type HouseholdExpense } from "./HouseholdExpenseRow";
 import { MoneyDisplay } from "./MoneyDisplay";
+import { MovementIcon } from "./MovementIcon";
 import { PAYMENT_METHOD_LABEL } from "./TransactionForm";
 import { mainCategory, transactionTitle, type Transaction } from "./transaction";
 import { derivedSource } from "./transactionSource";
@@ -33,7 +33,9 @@ export function TransactionsTable({
   kind,
   transactions,
   rowAction,
+  bare,
 }: {
+  bare?: boolean;
   kind: keyof typeof TRANSACTIONS_CAPTION;
   transactions: Transaction[];
   /** What opening a row does, instead of leading to the movement's own page. */
@@ -46,6 +48,7 @@ export function TransactionsTable({
       rowKey={(t) => t.id}
       rowHref={(t) => `/finanzas/movimientos/${t.id}`}
       rowAction={rowAction}
+      bare={bare}
       rowClassName={(t) => (derivedSource(t.source) ? "bg-surface-sunken" : "")}
       mobileDetail={(t) => {
         const derived = derivedSource(t.source);
@@ -55,23 +58,14 @@ export function TransactionsTable({
         {
           header: "Detalle",
           cell: (t) => (
-            <span className="flex items-center gap-2">
-              <CategoryIcon name={mainCategory(t)} className="flex-none text-lg text-text-muted" />
+            <span className="flex items-center gap-3">
+              <MovementIcon
+                description={t.name ?? t.note}
+                category={mainCategory(t)}
+                categoryId={t.categories[0]?.id}
+              />
               {transactionTitle(t)}
             </span>
-          ),
-        },
-        {
-          header: "Monto",
-          align: "end",
-          nowrap: true,
-          cell: (t) => (
-            <MoneyDisplay
-              amountMinor={t.amount_minor}
-              currency={t.currency}
-              kind={t.kind}
-              className="font-bold"
-            />
           ),
         },
         {
@@ -98,6 +92,19 @@ export function TransactionsTable({
           },
         },
         { header: "Método", hideOnMobile: true, cell: (t) => methodLabel(t.payment_method) },
+        {
+          header: "Monto",
+          align: "end",
+          nowrap: true,
+          cell: (t) => (
+            <MoneyDisplay
+              amountMinor={t.amount_minor}
+              currency={t.currency}
+              kind={t.kind}
+              className="font-bold"
+            />
+          ),
+        },
       ]}
     />
   );

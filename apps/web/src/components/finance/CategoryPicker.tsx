@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 
+import { CategoryIcon } from "@/components/ui/CategoryIcon";
+
 interface Category {
   id: string;
   name: string;
@@ -19,6 +21,8 @@ type Props =
       value: string;
       onChange: (id: string) => void;
       label?: string;
+      /** Offers to create or edit categories. */
+      onManage?: () => void;
     }
   | {
       categories: Category[] | undefined;
@@ -26,6 +30,7 @@ type Props =
       value: string[];
       onChange: (ids: string[]) => void;
       label?: string;
+      onManage?: () => void;
     };
 
 /** Beyond this many chips, the picker collapses — the list keeps growing
@@ -80,9 +85,20 @@ export function CategoryPicker(props: Props) {
 
   return (
     <div className="flex flex-col gap-2">
-      <span className="text-xs font-semibold uppercase tracking-wide text-text-muted">
-        {props.label ?? `Categoría${multi ? " (elige una o más)" : ""}`}
-      </span>
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs font-semibold uppercase tracking-wide text-text-muted">
+          {props.label ?? `Categoría${multi ? " (elige una o más)" : ""}`}
+        </span>
+        {props.onManage ? (
+          <button
+            type="button"
+            onClick={props.onManage}
+            className="text-sm font-semibold text-brand"
+          >
+            Editar categorías
+          </button>
+        ) : null}
+      </div>
       <div role={multi ? "group" : "radiogroup"} aria-label="Categoría" className="flex flex-wrap gap-2">
         {visible.map((category) => {
           const selected = isSelected(category.id);
@@ -94,12 +110,13 @@ export function CategoryPicker(props: Props) {
               aria-checked={multi ? undefined : selected}
               aria-pressed={multi ? selected : undefined}
               onClick={() => toggle(category.id)}
-              className={`min-h-11 rounded-full border px-3 md:min-h-9 text-sm font-medium ${
+              className={`flex min-h-11 items-center gap-1.5 rounded-full border px-3 md:min-h-9 text-sm font-medium ${
                 selected
                   ? "border-brand bg-brand font-bold text-brand-contrast"
                   : "border-border bg-surface text-text active:bg-surface-sunken"
               }`}
             >
+              <CategoryIcon id={category.id} name={category.name} className="flex-none text-base" />
               {category.name}
             </button>
           );

@@ -3,6 +3,9 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
+/** Sent when a link is held: whatever offered it has no click to close itself on. */
+export const LEAVE_HELD = "leave-held";
+
 /** What the page on screen does when the browser goes back, if it has unsaved changes. */
 let holdBack: ((event: PopStateEvent) => void) | null = null;
 
@@ -55,6 +58,7 @@ export function useLeaveGuard(unsaved: boolean) {
       if (href === null) return;
       event.preventDefault();
       event.stopPropagation();
+      window.dispatchEvent(new Event(LEAVE_HELD));
       setExit({ take: () => router.push(href) });
     }
 

@@ -1,9 +1,11 @@
+import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 
 import { GymSync } from "@/components/gym/GymSync";
 import { HubShell } from "@/components/hub/HubShell";
 import { requireAppUser } from "@/lib/appUser";
 import { Providers } from "@/lib/query";
+import { SIDEBAR_COLLAPSED, SIDEBAR_COOKIE } from "@/lib/sidebar";
 
 /**
  * The hub and a member's own finances. Every member has this space, unless it
@@ -14,10 +16,12 @@ export default async function PersonalLayout({ children }: { children: React.Rea
   const user = await requireAppUser();
   if (!user.personal_hub_enabled) notFound();
 
+  const sidebarCollapsed = (await cookies()).get(SIDEBAR_COOKIE)?.value === SIDEBAR_COLLAPSED;
+
   return (
     <Providers>
       <GymSync userId={user.id}>
-        <HubShell user={user}>{children}</HubShell>
+        <HubShell user={user} sidebarCollapsed={sidebarCollapsed}>{children}</HubShell>
       </GymSync>
     </Providers>
   );
