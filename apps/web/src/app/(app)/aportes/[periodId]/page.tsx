@@ -32,7 +32,7 @@ interface PeriodDetail {
 
 interface HouseholdDetail {
   my_role: string;
-  members: { id: string; role: string }[];
+  members: { id: string; role: string; status: string }[];
 }
 
 function monthLabel(periodMonth: string): string {
@@ -101,6 +101,9 @@ export default async function PeriodDetailPage({
               periodId={period.id}
               currency={period.currency}
               members={period.members.filter((member) => !guests.has(member.member_id))}
+              removedIds={household.members
+                .filter((member) => member.status === "inactive")
+                .map((member) => member.id)}
             />
           ) : null}
         </div>

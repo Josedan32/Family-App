@@ -17,7 +17,7 @@ import { CreatePeriodButton } from "./periodos/CreatePeriodButton";
 interface HouseholdDetail {
   my_role: string;
   currency: string;
-  members: { id: string; display_name: string; role: string }[];
+  members: { id: string; display_name: string; role: string; status: string }[];
 }
 
 export default async function AportesPage() {
@@ -40,7 +40,9 @@ export default async function AportesPage() {
             household.my_role === "admin" ? (
               <CreatePeriodButton
                 currency={household.currency}
-                members={household.members.filter((member) => member.role !== "guest")}
+                members={household.members.filter(
+                  (member) => member.role !== "guest" && member.status !== "inactive",
+                )}
               />
             ) : null
           }

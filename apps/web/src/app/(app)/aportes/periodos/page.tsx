@@ -20,7 +20,7 @@ interface Period {
 interface HouseholdDetail {
   my_role: string;
   currency: string;
-  members: { id: string; display_name: string; role: string }[];
+  members: { id: string; display_name: string; role: string; status: string }[];
 }
 
 function monthLabel(periodMonth: string): string {
@@ -44,7 +44,9 @@ export default async function PeriodListPage() {
         {isAdmin ? (
           <CreatePeriodButton
             currency={household.currency}
-            members={household.members.filter((member) => member.role !== "guest")}
+            members={household.members.filter(
+              (member) => member.role !== "guest" && member.status !== "inactive",
+            )}
           />
         ) : null}
       </div>

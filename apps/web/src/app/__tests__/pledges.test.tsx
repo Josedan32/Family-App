@@ -133,6 +133,34 @@ describe("EditPledgesButton", () => {
   });
 });
 
+describe("the pledge of someone who was removed", () => {
+  it("is not asked for, and is kept as it was", async () => {
+    const fetchMock = vi.fn(async () => jsonResponse({}));
+    vi.stubGlobal("fetch", fetchMock);
+    withClient(
+      <EditPledgesButton
+        periodId="p1"
+        currency="COP"
+        removedIds={["m2"]}
+        members={[
+          { member_id: "m1", display_name: "Daniel", pledged_minor: 800_000 },
+          { member_id: "m2", display_name: "Papá", pledged_minor: 500_000 },
+        ]}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Editar cuotas" }));
+    expect(screen.queryByLabelText("Papá")).toBeNull();
+    fireEvent.change(screen.getByLabelText("Daniel"), { target: { value: "900.000" } });
+    fireEvent.click(screen.getByRole("button", { name: "Guardar cuotas" }));
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    expect(lastBody(fetchMock).pledges).toEqual([
+      { member_id: "m1", expected_amount_minor: 900_000 },
+      { member_id: "m2", expected_amount_minor: 500_000 },
+    ]);
+  });
+});
+
 describe("pledgeStatus", () => {
   it("does not call a member with no pledge done", () => {
     // Everyone read "Completó su cuota" before any pledge existed, since
