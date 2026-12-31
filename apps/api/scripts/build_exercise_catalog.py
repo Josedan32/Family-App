@@ -17,6 +17,8 @@ from typing import Any
 
 import httpx
 
+from family_api.services.exercise_names import with_other_words
+
 SOURCE_URL = (
     "https://raw.githubusercontent.com/yuhonas/free-exercise-db/v1.1.0/dist/exercises.json"
 )
@@ -29,25 +31,6 @@ OUTPUT = HERE.parent / "src" / "family_api" / "data" / "exercises.json"
 
 TIMED_CATEGORIES = {"stretching", "cardio"}
 
-# Other words people use for the same thing: each one found in a name adds the
-# name written the other way.
-SYNONYMS: tuple[tuple[str, tuple[str, ...]], ...] = (
-    ("pantorrillas", ("gemelos",)),
-    ("pantorrilla", ("gemelos",)),
-    ("flexiones", ("lagartijas",)),
-    ("jalón al pecho", ("polea al pecho",)),
-    ("zancada", ("desplante", "estocada")),
-    ("kettlebells", ("pesas rusas",)),
-    ("kettlebell", ("pesa rusa",)),
-    ("en smith", ("en multipower",)),
-    ("caminadora", ("trotadora",)),
-    ("predicador", ("scott",)),
-    ("femoral", ("isquiotibiales",)),
-    ("encogimiento de hombros", ("shrug",)),
-    ("al cajón", ("al banco",)),
-    ("balón", ("fitball",)),
-)
-
 
 class CatalogError(ValueError):
     pass
@@ -57,26 +40,13 @@ def _key(value: str) -> str:
     return "ez_bar" if value == "e-z curl bar" else value.replace(" ", "_")
 
 
-def _aliases(name: str, written: Sequence[str]) -> list[str]:
-    lowered = name.casefold()
-    swapped = [
-        lowered.replace(word, other)
-        for word, others in SYNONYMS
-        if word in lowered
-        # The plural already covers the singular inside it.
-        and f"{word}s" not in lowered
-        for other in others
-    ]
-    return [alias for alias in dict.fromkeys([*written, *swapped]) if alias.casefold() != lowered]
-
-
 def _entry(source: Mapping[str, Any], spanish: Mapping[str, Any]) -> dict[str, Any]:
     category = _key(source["category"])
     return {
         "key": source["id"],
         "name": spanish["name"],
         "name_en": source["name"],
-        "aliases": _aliases(spanish["name"], spanish.get("aliases", [])),
+        "aliases": with_other_words(spanish["name"], spanish.get("aliases", [])),
         "primary_muscles": [_key(m) for m in source["primaryMuscles"]],
         "secondary_muscles": [_key(m) for m in source["secondaryMuscles"]],
         "equipment": spanish.get("equipment", _key(source["equipment"])),
@@ -100,7 +70,7 @@ def build(
         raise CatalogError(f"names and source do not match: {sorted(unmatched)}")
     entries = [_entry(entry, names[entry["id"]]) for entry in source]
     entries += [
-        {**extra, "aliases": _aliases(extra["name"], extra["aliases"])} for extra in extras
+        {**extra, "aliases": with_other_words(extra["name"], extra["aliases"])} for extra in extras
     ]
     for repeated in (
         _repeated([entry["key"] for entry in entries]),
