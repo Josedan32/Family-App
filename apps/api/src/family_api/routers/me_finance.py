@@ -46,6 +46,7 @@ from family_api.schemas.savings import (
     CreateGoalRequest,
     SavingsEntryResponse,
     SavingsGoalResponse,
+    UpdateGoalRequest,
     UseGoalRequest,
 )
 from family_api.schemas.transaction import (
@@ -284,6 +285,23 @@ async def get_goal(
     return await _goal_by_id(session, member, goal_id)
 
 
+@router.patch("/savings-goals/{goal_id}")
+async def update_goal(
+    goal_id: UUID, body: UpdateGoalRequest, member: CurrentMember, session: SessionDep
+) -> SavingsGoalResponse:
+    await savings_service.update_goal(
+        session, member, goal_id, body.model_dump(exclude_unset=True)
+    )
+    await session.commit()
+    return await _goal_by_id(session, member, goal_id)
+
+
+@router.delete("/savings-goals/{goal_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_goal(goal_id: UUID, member: CurrentMember, session: SessionDep) -> None:
+    await savings_service.delete_goal(session, member, goal_id)
+    await session.commit()
+
+
 @router.get("/savings-goals/{goal_id}/entries")
 async def list_entries(
     goal_id: UUID, member: CurrentMember, session: SessionDep
@@ -308,6 +326,16 @@ async def add_entry(
     )
     await session.commit()
     return await _goal_by_id(session, member, goal_id)
+
+
+@router.delete(
+    "/savings-goals/{goal_id}/entries/{entry_id}", status_code=status.HTTP_204_NO_CONTENT
+)
+async def delete_entry(
+    goal_id: UUID, entry_id: UUID, member: CurrentMember, session: SessionDep
+) -> None:
+    await savings_service.delete_entry(session, member, goal_id, entry_id)
+    await session.commit()
 
 
 @router.post("/savings-goals/{goal_id}/use")

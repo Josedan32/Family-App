@@ -1,11 +1,13 @@
 from datetime import date
+from typing import Any
 from uuid import UUID
 
-from sqlalchemy import case, func, or_, select
+from sqlalchemy import case, delete, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from family_api.db.models.household import HouseholdMember
 from family_api.db.models.savings import SavingsEntry, SavingsGoal
+from family_api.db.models.transaction import Transaction
 from family_api.errors import DomainError, NotFoundError
 from family_api.ids import new_id
 from family_api.services.households import SAVINGS_WITHDRAWAL_CATEGORY
@@ -22,6 +24,13 @@ class GoalUsedError(DomainError):
     type_slug = "goal_used"
     status = 409
     title = "Esta meta ya se usó y no recibe más movimientos"
+
+
+class GoalHasEntriesError(DomainError):
+    type_slug = "goal_has_entries"
+    status = 409
+    title = "Elimina primero los movimientos de la meta"
+
 
 _SIGNED_AMOUNT = case(
     (SavingsEntry.kind == "deposit", SavingsEntry.amount_minor),
@@ -123,6 +132,45 @@ async def _own_goal(
     return goal
 
 
+async def _own_goal_locked(
+    session: AsyncSession, member: HouseholdMember, goal_id: UUID
+) -> SavingsGoal:
+    """Held until the transaction ends, so an entry saved at the same time is
+    either already there or waits."""
+    await session.execute(
+        select(SavingsGoal.id)
+        .where(SavingsGoal.id == goal_id, SavingsGoal.member_id == member.id)
+        .with_for_update()
+    )
+    return await _own_goal(session, member, goal_id)
+
+
+async def update_goal(
+    session: AsyncSession, member: HouseholdMember, goal_id: UUID, changes: dict[str, Any]
+) -> SavingsGoal:
+    """Applies only what `changes` holds; a null date takes it away."""
+    goal = await _own_goal_locked(session, member, goal_id)
+    if goal.used_on is not None:
+        raise GoalUsedError
+    for field, value in changes.items():
+        setattr(goal, field, value)
+    await session.flush()
+    return goal
+
+
+async def delete_goal(session: AsyncSession, member: HouseholdMember, goal_id: UUID) -> None:
+    """Refused while it has entries, like a debt with payments: the database
+    would delete them too and leave their income rows behind."""
+    goal = await _own_goal_locked(session, member, goal_id)
+    entry = await session.scalar(
+        select(SavingsEntry.id).where(SavingsEntry.goal_id == goal.id).limit(1)
+    )
+    if entry is not None:
+        raise GoalHasEntriesError
+    await session.delete(goal)
+    await session.flush()
+
+
 async def list_entries(
     session: AsyncSession, member: HouseholdMember, goal_id: UUID
 ) -> list[SavingsEntry]:
@@ -166,6 +214,31 @@ async def add_entry(
             source="savings_withdrawal", source_id=entry.id,
         )
     return entry
+
+
+async def delete_entry(
+    session: AsyncSession, member: HouseholdMember, goal_id: UUID, entry_id: UUID
+) -> None:
+    """A withdrawal goes together with the income row it wrote."""
+    goal = await _own_goal_locked(session, member, goal_id)
+    entry = await session.scalar(
+        select(SavingsEntry).where(
+            SavingsEntry.id == entry_id, SavingsEntry.goal_id == goal.id
+        )
+    )
+    if entry is None:
+        raise NotFoundError
+    if goal.used_on is not None:
+        raise GoalUsedError
+    await session.execute(
+        delete(Transaction).where(
+            Transaction.member_id == goal.member_id,
+            Transaction.source == "savings_withdrawal",
+            Transaction.source_id == entry.id,
+        )
+    )
+    await session.delete(entry)
+    await session.flush()
 
 
 async def _goal_balance(session: AsyncSession, goal_id: UUID) -> int:

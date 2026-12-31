@@ -233,6 +233,10 @@ user's row first, as every password change does.
 
 Index: `(goal_id, occurred_on)`.
 
+A withdrawal and its `savings_withdrawal` income row are created and deleted in one
+transaction. The cascade never runs on a goal with entries: the service refuses to
+delete it, because those income rows would stay behind.
+
 ### `debts`
 
 `id` · `household_id` · `member_id` ·

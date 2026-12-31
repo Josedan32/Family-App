@@ -1,8 +1,8 @@
 from datetime import date
-from typing import Literal
+from typing import Literal, Self
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 
 class CreateGoalRequest(BaseModel):
@@ -10,6 +10,22 @@ class CreateGoalRequest(BaseModel):
     target_amount_minor: int = Field(gt=0)
     target_date: date | None = None
     priority: Literal["alta", "media", "baja"] = "media"
+
+
+class UpdateGoalRequest(BaseModel):
+    """Only the fields sent change. A null date takes it away."""
+
+    name: str | None = Field(default=None, min_length=1, max_length=80)
+    target_amount_minor: int | None = Field(default=None, gt=0)
+    target_date: date | None = None
+    priority: Literal["alta", "media", "baja"] | None = None
+
+    @model_validator(mode="after")
+    def only_the_date_is_cleared(self) -> Self:
+        for name in self.model_fields_set - {"target_date"}:
+            if getattr(self, name) is None:
+                raise ValueError(f"{name} cannot be null")
+        return self
 
 
 class UseGoalRequest(BaseModel):

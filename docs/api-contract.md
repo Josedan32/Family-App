@@ -59,6 +59,8 @@ Related: `docs/visibility-rules.md`, `docs/data-model.md`
 | `insufficient_pot` | 409 | FR-M4-14 — a pot-funded expense would overdraw the pot. |
 | `no_open_period` | 409 | An in-kind contribution was requested with no open contribution period. |
 | `immutable_field` | 409 | Amount or funding on an existing household expense. |
+| `goal_used` | 409 | A goal marked as used takes no changes. Undo that first. |
+| `goal_has_entries` | 409 | A savings goal with entries cannot be deleted. |
 | `cycle_exists` | 409 | A chore cycle already starts on that date. |
 | `duplicate_category` | 409 | Same name and kind already exists in the household. |
 | `weekday_taken` | 409 | The member already has an active gym routine on that weekday. |
@@ -143,9 +145,10 @@ a member always sees their own data in full.
 | `DELETE` | `/me/transactions/{id}` | Same. |
 | `GET` | `/me/savings-goals` | Each with derived `balance_minor` and `progress`. |
 | `POST` | `/me/savings-goals` | `{name, target_amount_minor, target_date?}`. |
-| `PATCH` / `DELETE` | `/me/savings-goals/{id}` | Delete only when it has no entries; otherwise archive. |
+| `PATCH` | `/me/savings-goals/{id}` | Any of `{name, target_amount_minor, target_date, priority}`, and only the ones sent; a null `target_date` takes it away. `409 goal_used`. |
+| `DELETE` | `/me/savings-goals/{id}` | `204`. `409 goal_has_entries` if it has any: delete them first. |
 | `POST` | `/me/savings-goals/{id}/entries` | `{kind, amount_minor, occurred_on, note?}`. |
-| `DELETE` | `/me/savings-goals/{id}/entries/{entry_id}` | |
+| `DELETE` | `/me/savings-goals/{id}/entries/{entry_id}` | `204`. A withdrawal takes its "Retiro de ahorro" income row with it. `409 goal_used`. |
 | `GET` | `/me/debts` | Each with derived `outstanding_minor`. |
 | `POST` | `/me/debts` | `{creditor_type, creditor_label, principal_minor, annual_interest_rate?, due_day?}`. |
 | `PATCH` / `DELETE` | `/me/debts/{id}` | |
