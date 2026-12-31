@@ -87,6 +87,11 @@ Access token TTL 15 min, refresh 30 days.
 The two recovery routes are limited to 30 requests per minute each, counted
 apart from sign-in so that using them up never blocks it.
 
+Limits count per visitor. The web sends `X-Client-IP` with the visitor's address
+and `X-Proxy-Secret` with `WEB_PROXY_SECRET`; an IPv6 visitor counts as their
+/64 network. Without the right secret the address is ignored and the limit
+counts by connection. The browser's own copies of both headers are dropped.
+
 ---
 
 ## 3. Household

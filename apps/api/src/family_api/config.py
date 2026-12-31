@@ -35,6 +35,9 @@ class Settings(BaseSettings):
     web_base_url: str = ""
     # What the daily job must present. The job does not exist while it is empty.
     notices_job_secret: str = ""
+    # Proves a request comes from the web, so the visitor's address it carries
+    # is believed. While it is empty that address is ignored.
+    web_proxy_secret: str = ""
 
     model_config = SettingsConfigDict(env_file=".env", case_sensitive=False, extra="ignore")
 
