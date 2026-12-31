@@ -23,7 +23,11 @@ interface OwnContribution {
   paid_on: string;
   note: string | null;
   category_ids: string[];
+  /** Paid as a household expense, which changes and goes with it. */
+  in_kind: boolean;
 }
+
+const DELETE_IN_KIND = "¿Eliminar este aporte? También se borra el gasto del hogar.";
 
 interface Category {
   id: string;
@@ -49,6 +53,7 @@ function EditContributionSheet({
   const categories = useQuery({
     queryKey: ["categories", "expense"],
     queryFn: () => clientFetch<Category[]>("/categories?kind=expense"),
+    enabled: !contribution.in_kind,
   });
 
   const update = useMutation({
@@ -59,7 +64,7 @@ function EditContributionSheet({
           amount_minor: amount,
           paid_on: paidOn,
           note: note || null,
-          category_ids: categoryIds,
+          ...(contribution.in_kind ? {} : { category_ids: categoryIds }),
         }),
       }),
     onSuccess: async () => {
@@ -99,13 +104,17 @@ function EditContributionSheet({
           value={note}
           onChange={(event) => setNote(event.target.value)}
         />
-        <CategoryPicker
-          categories={categories.data}
-          mode="multi"
-          value={categoryIds}
-          onChange={setCategoryIds}
-          label="Categorías (opcional, elige una o más)"
-        />
+        {contribution.in_kind ? (
+          <p className="text-sm text-text-muted">La categoría se cambia en Gastos del hogar.</p>
+        ) : (
+          <CategoryPicker
+            categories={categories.data}
+            mode="multi"
+            value={categoryIds}
+            onChange={setCategoryIds}
+            label="Categorías (opcional, elige una o más)"
+          />
+        )}
         {update.isError ? (
           <p role="alert" className="text-sm text-danger">
             {(update.error as Error).message}
@@ -148,13 +157,28 @@ function ContributionRow({ contribution }: { contribution: OwnContribution }) {
         className="font-bold"
       />
       {confirmingDelete ? (
-        <div className="flex flex-none items-center gap-2">
-          <Button type="button" variant="secondary" onClick={() => setConfirmingDelete(false)}>
+        <div
+          role={contribution.in_kind ? "group" : undefined}
+          aria-label={contribution.in_kind ? DELETE_IN_KIND : undefined}
+          className={`flex items-center gap-2 ${contribution.in_kind ? "basis-full flex-wrap justify-end" : "flex-none"}`}
+        >
+          {contribution.in_kind ? (
+            <span className="min-w-32 flex-1 text-sm text-text-muted">{DELETE_IN_KIND}</span>
+          ) : null}
+          <Button
+            type="button"
+            variant="secondary"
+            // It takes the focus, so the page scrolls it clear of the bottom nav.
+            autoFocus={contribution.in_kind}
+            className="scroll-mb-[calc(5.5rem+env(safe-area-inset-bottom,0px))]"
+            onClick={() => setConfirmingDelete(false)}
+          >
             No
           </Button>
           <Button
             type="button"
             variant="danger"
+            className={contribution.in_kind ? "ignore-double-tap" : ""}
             disabled={remove.isPending}
             onClick={() => remove.mutate()}
           >

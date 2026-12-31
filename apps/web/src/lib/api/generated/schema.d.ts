@@ -1954,6 +1954,8 @@ export interface components {
             expense_transaction_id: string;
             /** Category Ids */
             category_ids: string[];
+            /** In Kind */
+            in_kind: boolean;
         };
         /** CreateAbsenceRequest */
         CreateAbsenceRequest: {
