@@ -88,7 +88,8 @@ describe("personal space layout", () => {
     await expect(PersonalLayout({ children: null })).rejects.toThrow("REDIRECT /onboarding/hogar");
   });
 
-  const SECTIONS = ["Resumen", "Ahorros", "Deudas", "Tarjetas", "Presupuestos", "Préstamos", "Gym", "Viajes"];
+  const MONEY = ["Resumen", "Ahorros", "Deudas", "Tarjetas", "Presupuestos", "Préstamos"];
+  const LIFE = ["Gym", "Viajes"];
 
   it.each([
     ["/personal/finanzas", "", "Resumen"],
@@ -106,8 +107,9 @@ describe("personal space layout", () => {
     render(await PersonalLayout({ children: null }));
 
     const [sidebar] = screen.getAllByRole("navigation", { name: "Módulos" });
-    const sections = within(within(sidebar).getByRole("list")).getAllByRole("link");
-    expect(sections.map((a) => a.textContent)).toEqual(SECTIONS);
+    const group = LIFE.includes(current) ? "Vida" : "Finanzas";
+    const sections = within(within(sidebar).getByRole("list", { name: group })).getAllByRole("link");
+    expect(sections.map((a) => a.textContent)).toEqual(group === "Vida" ? LIFE : MONEY);
     for (const link of sections) {
       if (link.textContent === current) expect(link).toHaveAttribute("aria-current", "page");
       else expect(link).not.toHaveAttribute("aria-current");
