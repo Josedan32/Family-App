@@ -1,5 +1,6 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useState } from "react";
@@ -14,7 +15,7 @@ import { ApiError } from "@/lib/api/errors";
 import {
   addLines, addSet, countSets, durationText, editLine, editSet, minutesBetween, removeLine,
   removeSet, resumeLine, sameExercise, setText, skipLine, swapLine,
-  type Exercise, type TrainedLine, type TrainedSession, type TrainedSet,
+  type ApiSession, type Exercise, type TrainedLine, type TrainedSession, type TrainedSet,
 } from "@/lib/gym/session";
 import { DEFAULT_REST, run, stop } from "@/lib/gym/rest";
 import {
@@ -34,7 +35,7 @@ import { DoneLineCard, SessionLineCard } from "./SessionLineCard";
 import { SessionProblem } from "./SessionProblem";
 import { SetSheet } from "./SetSheet";
 import { SwapSheet, toExercise } from "./SwapSheet";
-import { useRoutines, useWeightUnit } from "./useGym";
+import { KEYS, useRoutines, useWeightUnit } from "./useGym";
 import { useWakeLock } from "./useWakeLock";
 
 const GYM_HREF = "/personal/gym";
@@ -454,6 +455,7 @@ function SessionView({ entry, onRemove, removing }: { entry: Entry; onRemove: ()
 export function SessionPage({ id }: { id: string }) {
   const userId = useGymUser();
   const router = useRouter();
+  const client = useQueryClient();
   const ready = useGymStore() !== null;
   const entry = ready ? readEntry(userId, id) : undefined;
   const [failure, setFailure] = useState<"missing" | "error" | null>(null);
@@ -483,6 +485,7 @@ export function SessionPage({ id }: { id: string }) {
     setRemoving(true);
     try {
       await removeSession(userId, id);
+      client.setQueryData<ApiSession | null>(KEYS.active, (now) => (now?.id === id ? null : now));
       router.push(GYM_HREF);
     } catch {
       setRemoving(false);

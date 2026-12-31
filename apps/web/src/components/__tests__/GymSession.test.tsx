@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const push = vi.fn();
@@ -16,6 +16,7 @@ import { user } from "@/test/gymUser";
 
 import { GymSync } from "../gym/GymSync";
 import { SessionPage } from "../gym/SessionPage";
+import { KEYS } from "../gym/useGym";
 
 const ROUTINE = routineOf(
   routineLine({ last_time: lastTime(apiSet({ rir: 2 }), apiSet({ weight_g: 22680 })) }),
@@ -25,8 +26,7 @@ const ROUTINE = routineOf(
   }),
 );
 
-function open(id = "s1") {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+function open(id = "s1", client = new QueryClient({ defaultOptions: { queries: { retry: false } } })) {
   return render(
     <QueryClientProvider client={client}>
       <GymSync userId="u1"><SessionPage id={id} /></GymSync>
@@ -77,6 +77,18 @@ describe("training", () => {
     expect(press().getByRole("button", { name: "Serie 1 hecha" })).toHaveAttribute("aria-pressed", "true");
     expect(await screen.findByText("Guardado", {}, { timeout: 3000 })).toBeInTheDocument();
     expect(server.api.sessions.get("s1")!.exercises[0].sets[0]).toMatchObject({ weight_g: 20412, reps: 8, rir: null, done: true });
+  });
+
+  it("is not the open one anymore as soon as it is deleted", async () => {
+    const server = gymServer();
+    server.api.sessions.set("s1", apiSession());
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    client.setQueryData(KEYS.active, apiSession());
+    open("s1", client);
+    await user.click(await screen.findByRole("button", { name: "Eliminar entrenamiento" }));
+    await user.click(screen.getByRole("button", { name: "Sí, eliminar" }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/personal/gym"));
+    expect(client.getQueryData(KEYS.active)).toBeNull();
   });
 
   it("shows how an exercise is done, and leaves its sets and the rest as they were", async () => {

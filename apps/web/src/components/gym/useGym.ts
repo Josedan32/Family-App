@@ -18,6 +18,7 @@ export const KEYS = {
   exercises: ["gym", "exercises"],
   routines: ["gym", "routines"],
   sessions: ["gym", "sessions"],
+  active: ["gym", "sessions", "active"],
   settings: ["gym", "settings"],
 } as const;
 
@@ -149,7 +150,7 @@ export function useWeightUnit(): WeightUnit {
 
 /** The one left open, on any device. */
 export function useActiveSession(enabled = true) {
-  return useQuery({ queryKey: [...KEYS.sessions, "active"], queryFn: fetchActive, enabled });
+  return useQuery({ queryKey: KEYS.active, queryFn: fetchActive, enabled });
 }
 
 export function useSessionHistory() {
