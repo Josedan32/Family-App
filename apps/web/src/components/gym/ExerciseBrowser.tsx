@@ -45,7 +45,8 @@ export function ExerciseLabel({ exercise }: { exercise: ExerciseOption }) {
   );
 }
 
-function Results({
+/** A list that grows when asked. */
+export function Results({
   exercises,
   children,
 }: {

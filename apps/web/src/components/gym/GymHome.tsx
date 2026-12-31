@@ -17,6 +17,7 @@ import { entriesOf, readEntry, start, useGymStore } from "@/lib/gym/sessionStore
 import { WEIGHT_UNITS, type WeightUnit } from "@/lib/gym/weight";
 
 import { exerciseCount } from "./ExerciseBrowser";
+import { ExercisePreviews, WithDrawing } from "./ExercisePreviews";
 import { useGymUser } from "./gymUser";
 import { useActiveSession, useGymSettings, useRoutines, useSaveWeightUnit } from "./useGym";
 
@@ -99,8 +100,10 @@ function TodayPanel({
           <ol className="flex flex-col divide-y divide-border">
             {toDraft(routine, unit).lines.map((line) => (
               <li key={line.id} className="py-2">
-                <p className="text-sm font-medium">{line.name}</p>
-                <p className="tabular text-xs text-text-muted">{lineSummary(line, unit)}</p>
+                <WithDrawing exerciseId={line.exerciseKey ?? line.customExerciseId}>
+                  <p className="text-sm font-medium">{line.name}</p>
+                  <p className="tabular text-xs text-text-muted">{lineSummary(line, unit)}</p>
+                </WithDrawing>
               </li>
             ))}
           </ol>
@@ -184,7 +187,7 @@ function WeekPanel({
   );
 }
 
-export function GymHome({ today }: { today: string }) {
+function Home({ today }: { today: string }) {
   const router = useRouter();
   const routines = useRoutines();
   const settings = useGymSettings();
@@ -296,5 +299,13 @@ export function GymHome({ today }: { today: string }) {
         </div>
       )}
     </div>
+  );
+}
+
+export function GymHome({ today }: { today: string }) {
+  return (
+    <ExercisePreviews>
+      <Home today={today} />
+    </ExercisePreviews>
   );
 }

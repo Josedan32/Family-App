@@ -167,6 +167,54 @@ test("an exercise shows how it is done, in the list and in the routine", async (
   );
 });
 
+test("today, the training and its swap show how an exercise is done", async ({ page }, info) => {
+  test.setTimeout(150_000);
+  await join(page, `hoy-${info.project.name}-${Date.now()}@example.com`);
+  const saved = await page.request.put(`/api/proxy/me/hub/gym/routines/${crypto.randomUUID()}`, {
+    data: {
+      name: "De hoy", weekday: (new Date().getDay() + 6) % 7,
+      exercises: ["Barbell_Squat", "Zottman_Curl"].map((key) => ({ exercise_key: key, rest_seconds: 90, sets: 3 })),
+    },
+  });
+  expect(saved.ok()).toBe(true);
+  await page.goto("/personal/gym", { waitUntil: "networkidle" });
+  const today = page.getByRole("region", { name: /^Hoy/ });
+  await expect(today.locator("img")).toHaveCount(2);
+  await expectSound(page);
+  const preview = page.getByRole("dialog", { name: "Sentadilla con barra" });
+  const box = (await today.getByText("Sentadilla con barra").boundingBox())!;
+  await page.mouse.move(box.x + 20, box.y + 5);
+  await page.mouse.down();
+  await expect(preview.getByRole("img")).toHaveCount(2);
+  await page.mouse.up();
+  await expectSound(page);
+  await preview.getByRole("button", { name: "Cerrar" }).click();
+  await expect(preview).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Empezar" }).click();
+  const squat = page.getByRole("listitem", { name: "Sentadilla con barra" });
+  await squat.getByRole("button", { name: "Serie 1 hecha" }).click();
+  await expect(squat.locator("img")).toHaveCount(1);
+  await expectSound(page);
+  await squat.getByRole("button", { name: /^Ver cómo/ }).click();
+  await expect(preview.getByRole("heading", { name: "Instrucciones" })).toBeVisible();
+  await preview.getByRole("button", { name: "Cerrar" }).click();
+  await expect(squat.getByRole("button", { name: "Serie 1 hecha" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Pausar" })).toBeVisible();
+
+  await squat.getByRole("button", { name: "Opciones de Sentadilla con barra" }).click();
+  await page.getByRole("button", { name: "Cambiar por otro" }).click();
+  const swap = page.getByRole("dialog", { name: "Cambiar ejercicio" });
+  const other = swap.getByRole("listitem").first();
+  await expect(other.locator("img")).toHaveCount(1);
+  await expectSound(page);
+  const name = (await other.getByRole("button").first().locator("span > span").first().textContent())!;
+  await other.getByRole("button", { name: /^Ver cómo/ }).click();
+  await page.getByRole("dialog", { name, exact: true }).getByRole("button", { name: "Cerrar" }).click();
+  await other.getByRole("button").first().click();
+  await expect(page.getByRole("listitem", { name, exact: true })).toBeVisible();
+});
+
 test("a routine sent twice is one, even at the same time", async ({ page }, info) => {
   await join(page, `doble-${info.project.name}-${Date.now()}@example.com`);
   const id = crypto.randomUUID();

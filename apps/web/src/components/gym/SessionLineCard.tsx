@@ -12,6 +12,7 @@ import {
   formatWeight, parseWeight, stepWeight, WEIGHT_STEPS, weightText, type WeightUnit,
 } from "@/lib/gym/weight";
 
+import { WithDrawing } from "./ExercisePreviews";
 import { NumberField, wholeNumber } from "./NumberField";
 import { SetNumber } from "./SetNumber";
 
@@ -19,6 +20,8 @@ import { SetNumber } from "./SetNumber";
 const amount = wholeNumber(7200);
 const SOFT_BUTTON =
   "hub-press flex min-h-11 items-center justify-center gap-1 rounded-full bg-brand-tint px-4 text-sm font-semibold text-brand";
+
+const idOf = (line: TrainedLine) => line.exercise_key ?? line.custom_exercise_id;
 
 type SetFields = Partial<Omit<TrainedSet, "id">>;
 
@@ -132,11 +135,11 @@ function Header({ line, children }: { line: TrainedLine; children?: React.ReactN
   const goal = goalText(line);
   return (
     <div className="flex items-start gap-2">
-      <div className="min-w-0 flex-1">
+      <WithDrawing exerciseId={idOf(line)}>
         <h2 className="break-words text-base font-semibold">{line.name}</h2>
         {goal ? <p className="tabular text-sm text-text-muted">{goal}</p> : null}
         {line.note ? <p className="break-words text-sm">{line.note}</p> : null}
-      </div>
+      </WithDrawing>
       {children}
     </div>
   );
@@ -247,7 +250,9 @@ export function DoneLineCard({
   const done = line.sets.filter((set) => set.done);
   return (
     <li aria-label={line.name} className="hub-card flex flex-col gap-2 p-4">
-      <h2 className="break-words text-base font-semibold">{line.name}</h2>
+      <WithDrawing exerciseId={idOf(line)}>
+        <h2 className="break-words text-base font-semibold">{line.name}</h2>
+      </WithDrawing>
       {done.length ? (
         <ol className="tabular flex flex-wrap gap-x-4 gap-y-1 text-sm">
           {done.map((set) => (

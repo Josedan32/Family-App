@@ -62,6 +62,19 @@ describe("the gym's first page", () => {
       .toHaveAttribute("href", "/personal/gym/rutinas/x");
   });
 
+  it("shows how each exercise of today is done", async () => {
+    gymServer({ routines: [routine("w", "Espalda", 2)] });
+    open();
+    const today = await screen.findByRole("region", { name: "Hoy, miércoles" });
+    const drawing = await within(today).findByRole("button", {
+      name: "Ver cómo se hace Curl de bíceps con mancuernas",
+    });
+    expect(drawing.querySelector("img")!.src).toMatch(/muscle\/biceps-brachii\.webp$/);
+    await user.click(drawing);
+    expect(screen.getByRole("dialog", { name: "Curl de bíceps con mancuernas" })).toHaveTextContent("Bíceps");
+    expect(push).not.toHaveBeenCalled();
+  });
+
   it("starts a routine on the free day that was touched", async () => {
     gymServer({ routines: [routine("m", "Empuje", 0)] });
     open();

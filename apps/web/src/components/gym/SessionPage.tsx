@@ -24,6 +24,7 @@ import { fetchSession, refresh, removeSession } from "@/lib/gym/sessionSync";
 import { pushToast } from "@/lib/toast";
 
 import { ExercisePicker } from "./ExercisePicker";
+import { ExercisePreviews } from "./ExercisePreviews";
 import { useGymUser } from "./gymUser";
 import { Loading } from "./Loading";
 import { NumberField, wholeNumber } from "./NumberField";
@@ -489,7 +490,13 @@ export function SessionPage({ id }: { id: string }) {
     }
   }
 
-  if (entry) return <SessionView entry={entry} removing={removing} onRemove={() => void remove()} />;
+  if (entry) {
+    return (
+      <ExercisePreviews>
+        <SessionView entry={entry} removing={removing} onRemove={() => void remove()} />
+      </ExercisePreviews>
+    );
+  }
   if (failure === "missing") {
     return (
       <div className="flex flex-col items-center gap-4 py-12 text-center">
