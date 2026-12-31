@@ -138,7 +138,7 @@ describe("date defaults on a Bogotá evening", () => {
   });
 
   it("proposes today for a savings movement", () => {
-    renderWithQueries(<GoalDetail goal={goal} />);
+    renderWithQueries(<GoalDetail goal={goal} onDeleted={vi.fn()} />);
     expect(screen.getByLabelText("Fecha")).toHaveValue(TODAY);
   });
 
