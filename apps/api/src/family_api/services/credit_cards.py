@@ -105,6 +105,9 @@ async def create_card(
     interest_from_purchase: bool = False,
     advance_rate_monthly_pct: Decimal | None = None,
     management_fee_minor: int | None = None,
+    network: str | None = None,
+    last_four: str | None = None,
+    expires: str | None = None,
 ) -> CreditCard:
     card = CreditCard(
         id=new_id(), household_id=member.household_id, member_id=member.id,
@@ -117,6 +120,7 @@ async def create_card(
         interest_from_purchase=interest_from_purchase,
         advance_rate_monthly_pct=advance_rate_monthly_pct,
         management_fee_minor=management_fee_minor,
+        network=network, last_four=last_four, expires=expires,
     )
     session.add(card)
     await session.flush()
