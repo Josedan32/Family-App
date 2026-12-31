@@ -70,6 +70,10 @@ afterEach(() => {
   window.localStorage.clear();
 });
 
+const budget = (over: Partial<FinanceOverview["budgets"][number]> = {}) => ({
+  category_id: "c1", name: "Comida", limit_minor: 100_000, spent_minor: 50_000,
+  card_spent_minor: 0, used_bp: 5_000, over_minor: 0, exceeded: false, ...over,
+});
 const visit = (search: string) =>
   window.history.pushState(null, "", `/personal/finanzas${search}`);
 const reads = () => requests.filter((r) => /period=/.test(r)).sort();
@@ -172,6 +176,26 @@ describe("FinanceDashboard", () => {
     const list = await screen.findByRole("list", { name: "Próximos pagos" });
     expect(within(list).getByText("Netflix")).toBeInTheDocument();
     expect(list.querySelector('[data-merchant="netflix"]')).not.toBeNull();
+
+    // It is a rule, not a movement: it opens where rules are paused and edited.
+    fireEvent.click(within(list).getByRole("button", { name: /Netflix/ }));
+    expect(screen.getByRole("dialog", { name: "Recurrentes" })).toBeInTheDocument();
+  });
+
+  it("says how many budgets are over their limit, and leads to them", async () => {
+    overview.budgets = [budget({ exceeded: true }), budget({ category_id: "c2", name: "Ropa" })];
+    show({ wide: false });
+    expect(await screen.findByRole("link", { name: "1 presupuesto superado" })).toHaveAttribute(
+      "href",
+      `/personal/presupuestos?mes=${overview.period}`,
+    );
+  });
+
+  it("says nothing about budgets when none is over", async () => {
+    overview.budgets = [budget()];
+    show({ wide: false });
+    await screen.findByText("Cómo se calcula");
+    expect(screen.queryByText(/presupuestos? superados?/)).toBeNull();
   });
 
   it("opens quick entry in a sheet on a phone and closes it once saved", async () => {
