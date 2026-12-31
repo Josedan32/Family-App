@@ -6,6 +6,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from family_api.cursors import MalformedCursorError
 from family_api.db.models.credit_card import CreditCard
 from family_api.db.models.household import Household, HouseholdMember
 from family_api.db.models.savings import SavingsGoal
@@ -63,7 +64,6 @@ from family_api.services.credit_cards import CardFigures
 from family_api.services.members import CurrentMember
 from family_api.services.transactions import (
     CategoryKindMismatchError,
-    MalformedCursorError,
     Position,
 )
 

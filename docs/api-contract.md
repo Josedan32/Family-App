@@ -60,7 +60,9 @@ Related: `docs/visibility-rules.md`, `docs/data-model.md`
 | `cycle_exists` | 409 | A chore cycle already starts on that date. |
 | `duplicate_category` | 409 | Same name and kind already exists in the household. |
 | `weekday_taken` | 409 | The member already has an active gym routine on that weekday. |
-| `unknown_exercise` | 422 | A gym routine names an exercise that is not in the catalog and is not the member's own. Uniform for both. |
+| `session_in_progress` | 409 | The member already has another unfinished gym session. |
+| `session_changed` | 409 | The gym session was saved from another screen after the `revision` sent. Nothing is written. |
+| `unknown_exercise` | 422 | A gym routine or session names an exercise that is not in the catalog and is not the member's own. Uniform for both. |
 | `validation_error` | 422 | Field-level validation. |
 | `notice_overdue` | 409 | An overdue payment's notice cannot be dismissed. |
 | `rate_limited` | 429 | Carries `Retry-After`. |
@@ -199,13 +201,52 @@ weekdays go from 0 (Monday) to 6.
 | `POST` | `/me/hub/gym/exercises` | Creates one of their own. |
 | `PATCH` | `/me/hub/gym/exercises/{id}` | Only the fields sent. `404` if archived. |
 | `DELETE` | `/me/hub/gym/exercises/{id}` | Archives it. The routines that use it keep it. |
-| `GET` | `/me/hub/gym/routines` | Active ones with their exercises, Monday first, those without a day last. Each exercise carries its `name`, `measure` and `equipment`. |
+| `GET` | `/me/hub/gym/routines` | Active ones with their exercises, Monday first, those without a day last. Each exercise carries its `name`, `measure` and `equipment`, and `last_time`: `{performed_on, sets}` with the sets done the last time it was trained, in any routine or in none, or `null`. |
 | `PUT` | `/me/hub/gym/routines/{id}` | Creates or replaces the whole routine; the client generates the id. All or nothing. `422 unknown_exercise`, `409 weekday_taken`, `404` if archived. |
 | `DELETE` | `/me/hub/gym/routines/{id}` | Archives it and frees its day. |
+| `GET` | `/me/hub/gym/sessions?cursor=&limit=` | The finished ones, newest first, without their sets: `exercise_count` and `done_sets`. The cursor of `/me/transactions`. |
+| `GET` | `/me/hub/gym/sessions/active` | The unfinished one, or `null`. |
+| `GET` | `/me/hub/gym/sessions/{id}` | One, whole. |
+| `PUT` | `/me/hub/gym/sessions/{id}` | Creates or replaces the whole session; the client generates the id. All or nothing. `409 session_changed`, `409 session_in_progress`, `422 unknown_exercise`, `404` for a `routine_id` that is not the member's. |
+| `DELETE` | `/me/hub/gym/sessions/{id}` | `204`. Deletes it. |
 | `GET`, `PUT` | `/me/hub/gym/settings` | `{weight_unit}`: `lb` (the default) or `kg`. |
 
+**The sets of a routine.** Each exercise has `planned_sets`, a list of
+`{kind, target_min, target_max, weight_g, to_failure}`; that is the plan. `sets`,
+`target_min`, `target_max`, `failure_sets` and `start_weight_g` sum it up for a
+client that does not know the list. A `PUT` without `planned_sets` comes from one
+of those, and must not flatten what it cannot see:
+
+- Each line takes the sets of the stored line of the same exercise that looks
+  most like it, so they follow it when it is moved and are copied when it is
+  duplicated.
+- With another `sets`, the last one is repeated or sets go from the end.
+- A range or a weight that is not the one of the summary goes to every set, and
+  another `failure_sets` marks the last ones.
+- An exercise that was not there gets `sets` equal ones.
+
 An archived exercise can stay in a routine that already has it, but cannot be
-added to another.
+added to another. A session accepts archived routines and exercises: it may have
+been trained earlier, without a connection.
+
+**Saving a session.** The body carries the `revision` last known, `0` for one
+that was never saved. When it is not the current one the answer is
+`409 session_changed`, except when the content is what is already stored: that
+is `200` with the current revision, because the answer to the first time may
+have been lost. So after a request without an answer, a client repeats that same
+content before sending anything newer. A `revision` above `0` for a session that
+no longer exists is `404`: it was deleted from another screen.
+
+`performed_on` is the day of `started_at` in the household's timezone.
+
+A whole session also carries, worked out on read:
+
+- `last_time` of each exercise: the time before this session.
+- `estimated_1rm_g` of each exercise: Epley over its done working sets of 1 to
+  12 reps, or `null`.
+- `records`, empty until it is finished: at most one per exercise, against the
+  done working sets of earlier finished sessions. More weight for at least as
+  many reps; without weight, more reps or seconds. The first time is not one.
 
 ---
 
