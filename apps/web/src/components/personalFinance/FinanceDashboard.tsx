@@ -1,24 +1,26 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
-import { useRef } from "react";
+import { useState } from "react";
 
-import { MonthStepper } from "@/components/ui/MonthStepper";
+import { IconPlus } from "@/components/ui/Icons";
 import { Sheet } from "@/components/ui/Sheet";
-import { isMonth } from "@/lib/months";
-import { addressWith, useEntryPanel } from "@/lib/urlPanel";
+import { useEntryPanel } from "@/lib/urlPanel";
 import { useMediaQuery } from "@/lib/useMediaQuery";
-import { useViewMode } from "@/lib/viewMode";
 
-import { BudgetsCard } from "./BudgetsCard";
 import { CategoryBars } from "./CategoryBars";
+import { GoalsCard } from "./GoalsCard";
 import { KpiRow } from "./KpiRow";
 import { MonthlyTrend } from "./MonthlyTrend";
 import { MovementsPanel, RecentMovements } from "./MovementsPanel";
+import { PageTitle } from "./PageTitle";
 import { Panel } from "./Panel";
-import { QuickEntry } from "./QuickEntry";
+import { PaySheets } from "./PaySheets";
+import { QuickActions, type QuickAction } from "./QuickActions";
+import { QuickEntry, type Kind } from "./QuickEntry";
 import { SpendingCard } from "./SpendingCard";
+import { UpcomingCard } from "./UpcomingCard";
 import { useFinanceOverview } from "./useFinanceOverview";
+import { useViewedMonth } from "./useViewedMonth";
 
 export function FinanceDashboard({
   thisMonth,
@@ -28,12 +30,11 @@ export function FinanceDashboard({
   thisMonth: string;
   currency: string;
 }) {
-  const asked = useSearchParams().get("mes");
-  const month = isMonth(asked) ? asked : thisMonth;
+  const [month, setMonth] = useViewedMonth(thisMonth);
   const wide = useMediaQuery("(min-width: 768px)", true);
-  const asTable = useViewMode() === "table";
   const entry = useEntryPanel();
-  const form = useRef<HTMLDivElement>(null);
+  const [kind, setKind] = useState<Kind>("expense");
+  const [paying, setPaying] = useState<"savings" | "card" | null>(null);
 
   const overview = useFinanceOverview(month);
   const panel = {
@@ -42,86 +43,91 @@ export function FinanceDashboard({
     onRetry: () => void overview.refetch(),
   };
 
-  const quickEntry = (
-    <QuickEntry
-      month={month}
-      currency={currency}
-      usage={overview.data?.category_usage ?? []}
-      inSheet={!wide}
-      onSaved={entry.hide}
-    />
-  );
+  const record = (next: Kind) => {
+    setKind(next);
+    entry.show();
+  };
+  const pick = (action: QuickAction) =>
+    action === "expense" || action === "income" ? record(action) : setPaying(action);
+  const actions = <QuickActions onPick={pick} />;
   const summary =
     overview.isError && !overview.data ? (
-      <Panel title="Resumen" error onRetry={panel.onRetry} />
+      <div className="flex flex-col gap-4">
+        <Panel title="Resumen" error onRetry={panel.onRetry} />
+        {actions}
+      </div>
     ) : (
-      <KpiRow overview={overview.data} />
+      <KpiRow overview={overview.data} actions={actions} />
     );
-
   return (
     <>
-      <div className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h1 className="flex-none text-[1.75rem] font-bold leading-9 tracking-tight">Finanzas</h1>
-          <div className="max-w-full grow sm:w-80 sm:grow-0">
-            {/* The browser's own history: a router navigation would wait for the server. */}
-            <MonthStepper
-              value={month}
-              onChange={(mes) => window.history.replaceState(null, "", addressWith({ mes }))}
-            />
-          </div>
-        </div>
+      <div className={`hub-dense flex flex-col gap-4 ${wide ? "xl:h-full" : ""}`}>
+        <PageTitle
+          title="Finanzas"
+          month={month}
+          onMonth={setMonth}
+          action={
+            wide ? (
+              <button
+                type="button"
+                onClick={() => record("expense")}
+                className="hub-press hidden min-h-[44px] flex-none items-center gap-2 rounded-xl bg-brand px-4 text-sm font-semibold text-brand-contrast md:flex"
+              >
+                <IconPlus />
+                Nuevo movimiento
+              </button>
+            ) : null
+          }
+        />
 
         {wide ? (
-          <div
-            className={`hub-dense grid items-start gap-4 md:grid-cols-[280px_minmax(0,1fr)] xl:items-stretch ${
-              asTable ? "" : "xl:grid-cols-[280px_minmax(0,1fr)_320px]"
-            }`}
-          >
-            <div ref={form} className="hub-card p-4">
-              {quickEntry}
-            </div>
-
-            <div className="flex min-w-0 flex-col gap-4">
+          <div className="grid gap-4 xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(0,1fr)_22.5rem]">
+            {/* On a short screen this column scrolls by itself: nothing is cut. */}
+            <div className="xl:scroll-area flex min-w-0 flex-col gap-4 xl:-m-1 xl:min-h-0 xl:overflow-y-auto xl:p-1">
               {summary}
-              <div className="grid gap-4 lg:grid-cols-2 min-[87.5rem]:grid-cols-[1.3fr_1fr]">
+              <div className="grid gap-4 lg:grid-cols-2">
+                <UpcomingCard />
+                <GoalsCard />
+              </div>
+              <div className="grid gap-4 lg:grid-cols-2">
                 <CategoryBars {...panel} />
                 <MonthlyTrend {...panel} />
               </div>
-              <BudgetsCard {...panel} month={month} />
             </div>
 
-            {/* As cards, from xl it takes its height from its neighbours and scrolls
-                inside. A table does not fit there: it goes below, at full width. */}
-            <div
-              className={`min-w-0 md:col-span-2 ${
-                asTable ? "xl:col-span-2" : "xl:relative xl:col-span-1 xl:min-h-[32rem]"
-              }`}
-            >
+            <div className="min-w-0 xl:relative xl:min-h-[24rem]">
               <MovementsPanel
                 month={month}
-                className={
-                  asTable ? "md:max-h-[36rem]" : "md:max-xl:max-h-[36rem] xl:absolute xl:inset-0"
-                }
-                onAdd={() => form.current?.querySelector("input")?.focus()}
+                className="md:max-xl:max-h-[36rem] xl:absolute xl:inset-0"
+                onAdd={() => record("expense")}
               />
             </div>
           </div>
         ) : (
           <div className="flex min-w-0 flex-col gap-4">
             {summary}
-            <BudgetsCard {...panel} month={month} />
-            <RecentMovements month={month} onAdd={entry.show} />
+            <UpcomingCard />
+            <GoalsCard />
+            <RecentMovements month={month} onAdd={() => record("expense")} />
             <SpendingCard {...panel} />
           </div>
         )}
       </div>
 
-      {wide ? null : (
-        <Sheet animated open={entry.open} onClose={entry.hide} title="Registrar">
-          {quickEntry}
-        </Sheet>
-      )}
+      {/* Outside every card: a card with a size container would trap them. */}
+      <Sheet animated side open={entry.open} onClose={entry.hide} title="Nuevo movimiento">
+        <QuickEntry
+          month={month}
+          currency={currency}
+          usage={overview.data?.category_usage ?? []}
+          initialKind={kind}
+          onSaved={() => {
+            setKind("expense");
+            entry.hide();
+          }}
+        />
+      </Sheet>
+      <PaySheets open={paying} onClose={() => setPaying(null)} />
     </>
   );
 }

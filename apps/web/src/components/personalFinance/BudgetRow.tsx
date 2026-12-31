@@ -114,29 +114,37 @@ export function BudgetRow({
   const percent = Math.min(line.used_bp ?? 0, 10_000) / 100;
 
   return (
-    <li aria-label={line.name} className="flex min-w-0 flex-col gap-2 xl:gap-1">
-      <div className="flex flex-wrap items-center justify-end gap-x-2 text-sm">
-        <CategoryIcon name={line.name} className="flex-none text-lg text-text-muted" />
-        <span className="min-w-0 flex-1 truncate font-medium">{line.name}</span>
-        <span className="tabular flex-none whitespace-nowrap font-semibold">{spent}</span>
+    <li
+      aria-label={line.name}
+      className="flex min-w-0 flex-col gap-2 rounded-2xl border border-border bg-surface-sunken p-3"
+    >
+      <div className="flex items-center gap-3 text-sm">
+        <span className="relative flex h-14 w-14 flex-none items-center justify-center">
+          <span aria-hidden="true" className="absolute inset-0 rounded-full border-[5px] border-border" />
+          {limited ? (
+            <span
+              role="progressbar"
+              aria-label={`Usado de ${line.name}`}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.floor(percent)}
+              className="absolute inset-0"
+            >
+              <span
+                className={`budget-ring absolute inset-0 rounded-full ${
+                  line.exceeded ? "bg-danger" : "bg-brand"
+                }`}
+                style={{ "--used": `${percent}%` } as React.CSSProperties}
+              />
+            </span>
+          ) : null}
+          <CategoryIcon name={line.name} className="text-[1.375rem] text-text-muted" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate font-medium">{line.name}</span>
+          <span className="tabular block whitespace-nowrap text-lg font-semibold">{spent}</span>
+        </span>
       </div>
-      {limited ? (
-        <div
-          role="progressbar"
-          aria-label={`Usado de ${line.name}`}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={Math.floor(percent)}
-          className="h-2 overflow-hidden rounded-full bg-surface-sunken"
-        >
-          <div
-            className={`h-full rounded-full transition-[width] duration-300 ${
-              line.exceeded ? "bg-danger" : "bg-brand"
-            }`}
-            style={{ width: `${percent}%` }}
-          />
-        </div>
-      ) : null}
       <div className="tabular flex min-h-6 flex-wrap items-center justify-between gap-x-2 text-xs">
         <Standing line={line} currency={currency} />
         {editing ? (

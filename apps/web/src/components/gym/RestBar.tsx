@@ -71,11 +71,13 @@ export function RestBar({
   );
   const skip = () => change(stop);
 
+  // Waiting to be started it takes a corner, not the width of the page.
+  const idle = !over && !running && paused === null;
   return (
     <div
       className={`flex min-h-16 items-center gap-1.5 rounded-2xl border px-2 py-1.5 shadow-lg ${
-        over ? "border-brand bg-brand text-brand-contrast" : "border-border bg-surface"
-      }`}
+        idle ? "ml-auto w-fit min-w-[14rem]" : ""
+      } ${over ? "border-brand bg-brand text-brand-contrast" : "hub-glass border-border"}`}
     >
       <p role="status" className={over ? "min-w-0 flex-1 px-1 text-sm font-semibold" : "sr-only"}>
         {over ? "Descanso terminado" : ""}
@@ -104,7 +106,7 @@ export function RestBar({
             </span>
           </button>
           {running || paused !== null ? (
-            <>
+            <div className="tonal-in flex items-center gap-1.5">
               <button
                 type="button"
                 aria-label="Sumar 15 segundos"
@@ -125,7 +127,7 @@ export function RestBar({
               <button type="button" onClick={skip} className={TEXT_BUTTON}>
                 Saltar
               </button>
-            </>
+            </div>
           ) : (
             <button
               type="button"

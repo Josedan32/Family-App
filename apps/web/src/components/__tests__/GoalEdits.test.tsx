@@ -178,7 +178,7 @@ describe("the entries of a goal", () => {
     await waitFor(() => expect(screen.getAllByRole("listitem")).toHaveLength(1));
     const bar = screen.getByRole("progressbar");
     expect(bar).toHaveAttribute("aria-valuenow", "0");
-    expect((bar.firstElementChild as HTMLElement).style.width).toBe("0%");
+    expect(bar.querySelector<HTMLElement>("[data-fill]")!.style.width).toBe("0%");
   });
 
   it("leaves one on screen and says so when the network fails", async () => {

@@ -39,6 +39,7 @@ import { SelectField } from "./SelectField";
 import { StartButton } from "./StartButton";
 import { useDeleteRoutine, useSaveRoutine, whyNotSaved } from "./useGym";
 import { useTraining } from "./useTraining";
+import { StickyActions } from "@/components/ui/StickyActions";
 
 const GYM_HREF = "/personal/gym";
 
@@ -255,7 +256,7 @@ export function RoutineEditor({
         )}
 
         {/* Above the bottom menu on a phone: here the page scrolls, not a panel. */}
-        <div className="sticky bottom-[calc(3.75rem+env(safe-area-inset-bottom,0px))] z-[1] -mx-1 flex flex-col gap-2 bg-bg px-1 py-3 md:bottom-0">
+        <StickyActions className="flex flex-col gap-2">
           {failure ? (
             <p role="alert" className="text-sm text-danger">
               {whyNotSaved(failure)}
@@ -264,7 +265,7 @@ export function RoutineEditor({
           <Button type="submit" disabled={save.isPending} className="hub-press !rounded-xl">
             {save.isPending ? "Guardando…" : "Guardar rutina"}
           </Button>
-        </div>
+        </StickyActions>
       </form>
       <ExercisePicker
         key={round}

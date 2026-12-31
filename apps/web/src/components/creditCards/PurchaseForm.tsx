@@ -167,6 +167,8 @@ export function PurchaseForm({
       ) : null}
       <MoneyInput
         label="Valor"
+        kind="debt"
+        hero
         value={amount}
         onChange={setAmount}
         onBlur={() => setAmountTouched(true)}

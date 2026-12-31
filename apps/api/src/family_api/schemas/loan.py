@@ -1,13 +1,15 @@
 from datetime import date
 from uuid import UUID
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, model_validator
+
+from family_api.schemas.amounts import PositiveAmount
 
 
 class CreateLoanRequest(BaseModel):
     lender_member_id: UUID
     borrower_member_id: UUID
-    amount_minor: int = Field(gt=0)
+    amount_minor: PositiveAmount
     lent_on: date
     due_on: date | None = None
     note: str | None = None
@@ -20,7 +22,7 @@ class CreateLoanRequest(BaseModel):
 
 
 class CreateLoanPaymentRequest(BaseModel):
-    amount_minor: int = Field(gt=0)
+    amount_minor: PositiveAmount
     paid_on: date
 
 

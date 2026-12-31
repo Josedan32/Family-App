@@ -4,18 +4,20 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field, model_validator
 
+from family_api.schemas.amounts import PositiveAmount
+
 
 class CreateDebtRequest(BaseModel):
     name: str = Field(min_length=1, max_length=120)
     creditor_type: Literal["bank", "family", "addi", "other"]
     creditor_label: str = Field(min_length=1, max_length=120)
-    principal_minor: int = Field(gt=0)
+    principal_minor: PositiveAmount
     annual_interest_rate: float | None = Field(default=None, ge=0, le=999.99)
     due_day: int | None = Field(default=None, ge=1, le=31)
     installments_total: int | None = Field(default=None, gt=0, le=360)
-    installment_amount_minor: int | None = Field(default=None, gt=0)
+    installment_amount_minor: PositiveAmount | None = None
     first_installment_on: date | None = None
-    minimum_payment_minor: int | None = Field(default=None, gt=0)
+    minimum_payment_minor: PositiveAmount | None = None
 
     @model_validator(mode="after")
     def plan_is_all_or_nothing(self) -> "CreateDebtRequest":
@@ -33,7 +35,7 @@ class CreateDebtRequest(BaseModel):
 
 
 class CreateDebtPaymentRequest(BaseModel):
-    amount_minor: int = Field(gt=0)
+    amount_minor: PositiveAmount
     paid_on: date
     note: str | None = None
     payment_method: Literal["cash", "nequi", "bancolombia"] = "cash"

@@ -14,3 +14,6 @@ node_modules/
 # Downloaded by apps/api/scripts/fetch_repdb.py and apps/web/scripts/fetch-repdb.mjs.
 apps/api/src/family_api/data/repdb.json
 apps/web/public/repdb/
+
+# Database backups: this repository is public.
+*.dump

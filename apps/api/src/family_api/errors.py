@@ -74,6 +74,12 @@ class InvalidDateRangeError(DomainError):
     title = "El rango de fechas no es válido"
 
 
+class InvalidPeriodError(DomainError):
+    type_slug = "invalid_period"
+    status = 422
+    title = "El mes no es válido"
+
+
 class InviteRequiredError(DomainError):
     type_slug = "invite_required"
     status = 403
@@ -134,6 +140,12 @@ class PhotoTooLargeError(DomainError):
     type_slug = "photo_too_large"
     status = 400
     title = "La foto es demasiado grande"
+
+
+class PhotoNotAnImageError(DomainError):
+    type_slug = "photo_not_an_image"
+    status = 400
+    title = "La foto debe ser una imagen JPEG, PNG o WebP"
 
 
 class TokenExpiredError(DomainError):

@@ -126,7 +126,7 @@ def password_reset_email(
     # After the `#`, so the browser never sends the token to the web host.
     link = f"{web_base_url.rstrip('/')}/restablecer#token={token}"
     paragraphs = [
-        "Recibimos una solicitud para cambiar tu contraseña de Family Hub.",
+        "Recibimos una solicitud para cambiar tu contraseña de Orbit.",
         f"El enlace vence en {ttl_minutes} minutos y sirve una sola vez.",
         "Si no fuiste tú, ignora este correo: tu contraseña sigue igual.",
     ]
@@ -144,7 +144,7 @@ def password_changed_email(
 ) -> EmailMessage:
     link = f"{web_base_url.rstrip('/')}/recuperar"
     paragraphs = [
-        "La contraseña de tu cuenta de Family Hub cambió y se cerraron todas las sesiones.",
+        "La contraseña de tu cuenta de Orbit cambió y se cerraron todas las sesiones.",
         "Si fuiste tú, no tienes que hacer nada.",
         "Si no fuiste tú, recupera tu cuenta con una contraseña nueva.",
     ]
@@ -164,13 +164,13 @@ def notices_email(
     """The subject never names what is inside: it shows on a locked phone."""
     link = f"{web_base_url.rstrip('/')}/ajustes/avisos"
     link_text = "Dejar de recibir estos correos"
-    paragraphs = ["Esto es lo que tienes pendiente en Family Hub:", *lines]
+    paragraphs = ["Esto es lo que tienes pendiente en Orbit:", *lines]
     return EmailMessage(
         to=to,
         subject=(
             "Tienes un pago por vencer"
             if payment_is_coming
-            else "Tienes avisos pendientes en Family Hub"
+            else "Tienes avisos pendientes en Orbit"
         ),
         text="\n\n".join([*paragraphs, f"{link_text}: {link}"]),
         html=_html(paragraphs, link, link_text),

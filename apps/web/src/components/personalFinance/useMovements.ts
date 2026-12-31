@@ -4,6 +4,7 @@ import type { Transaction } from "@/components/finance/transaction";
 import { clientFetch } from "@/lib/api/client";
 
 import { PERSONAL_FINANCE_KEY } from "./useFinanceOverview";
+import { newId } from "@/lib/newId";
 
 /** The most the API returns at once. */
 const PAGE_SIZE = 200;
@@ -45,7 +46,7 @@ export function useMovements(month: string) {
 const UNSAVED = "unsaved-";
 
 export function unsavedId(): string {
-  return `${UNSAVED}${crypto.randomUUID()}`;
+  return `${UNSAVED}${newId()}`;
 }
 
 /** On screen, but not confirmed by the server: there is nothing to open yet. */

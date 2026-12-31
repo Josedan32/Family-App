@@ -6,9 +6,9 @@ import { ToastStack } from "@/components/ui/ToastStack";
 import { THEME_STORAGE_KEY } from "@/lib/theme";
 
 export const metadata: Metadata = {
-  title: "Family Hub",
+  title: "Orbit",
   manifest: "/manifest.webmanifest",
-  appleWebApp: { capable: true, statusBarStyle: "default", title: "Family Hub" },
+  appleWebApp: { capable: true, statusBarStyle: "default", title: "Orbit" },
 };
 
 export const viewport: Viewport = {

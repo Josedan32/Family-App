@@ -9,7 +9,7 @@ const manifest = JSON.parse(
 describe("manifest", () => {
   it("is installable as a standalone app", () => {
     expect(manifest.display).toBe("standalone");
-    expect(manifest.name).toBe("Family Hub");
+    expect(manifest.name).toBe("Orbit");
     expect(manifest.start_url).toBe("/");
   });
 

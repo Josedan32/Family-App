@@ -29,15 +29,15 @@ const THEMES = [["light", light], ["dark", chosenDark]] as const;
 
 /** Token, light, dark. The table in docs/design-system.md §4. */
 const PALETTE = [
-  ["--bg", "#F5F5F7", "#0B0B0D"],
-  ["--surface", "#FFFFFF", "#1C1C1E"],
-  ["--surface-sunken", "#EFEFF2", "#141416"],
-  ["--border", "rgb(0 0 0 / 0.07)", "rgb(255 255 255 / 0.08)"],
+  ["--bg", "#F5F5F7", "#0A0A0B"],
+  ["--surface", "#FFFFFF", "#121214"],
+  ["--surface-sunken", "#EFEFF2", "#18181B"],
+  ["--border", "rgb(0 0 0 / 0.07)", "#27272A"],
   ["--outline", "#7F7F85", "#7C7C82"],
   ["--text", "#1D1D1F", "#F5F5F7"],
   ["--text-muted", "#66666B", "#A1A1A6"],
   ["--brand", "#0F766E", "#2DD4BF"],
-  ["--brand-contrast", "#FFFFFF", "#0B0B0D"],
+  ["--brand-contrast", "#FFFFFF", "#0A0A0B"],
   ["--brand-pressed", "#0B5B55", "#14B8A6"],
   ["--brand-tint", "#E1F2F0", "#12332F"],
   ["--income", "#137333", "#4ADE80"],
@@ -49,7 +49,7 @@ const PALETTE = [
   ["--warning", "#8A5300", "#FBBF24"],
   ["--success", "#137333", "#4ADE80"],
   ["--chart-neutral", "#C9C9CF", "#48484C"],
-  ["--glass", "rgb(255 255 255 / 0.72)", "rgb(28 28 30 / 0.72)"],
+  ["--glass", "rgb(255 255 255 / 0.72)", "rgb(18 18 20 / 0.72)"],
   ["--card-shadow", "0 1px 2px rgb(0 0 0 / 0.03), 0 8px 24px rgb(0 0 0 / 0.05)", "none"],
   ["color-scheme", "light", "dark"],
 ] as const;

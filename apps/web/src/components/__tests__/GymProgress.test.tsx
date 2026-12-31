@@ -47,10 +47,13 @@ describe("the gym's progress", () => {
       "14 dic – 20 dic 2026: 2 entrenamientos", "21 dic – 27 dic 2026: 0 entrenamientos",
       "28 dic 2026 – 3 ene 2027: 1 entrenamiento",
     ]);
-    expect(muscles().getAllByRole("listitem")).toHaveLength(17);
+    expect(muscles().getAllByRole("listitem")).toHaveLength(2);
+    expect(within(screen.getByRole("list", { name: "Sin trabajar" })).getAllByRole("listitem")).toHaveLength(15);
+    const summary = within(screen.getByRole("region", { name: "Resumen de la semana" }));
+    expect(summary.getByText("Series", { selector: "dt" }).nextElementSibling).toHaveTextContent("10,5");
+    expect(summary.getByText("Músculos", { selector: "dt" }).nextElementSibling).toHaveTextContent("2 de 17");
     expect(muscles().getAllByRole("listitem")[0]).toHaveTextContent("Dorsales10 series");
     expect(muscles().getAllByRole("listitem")[1]).toHaveTextContent("Bíceps0,5 series");
-    expect(muscles().getAllByRole("listitem")[2]).toHaveTextContent("Abdomen0 series");
     expect(onBody("lats")[0]).toHaveAttribute("data-level", "3");
     expect(onBody("chest")[0]).toHaveAttribute("data-level", "0");
 

@@ -155,6 +155,11 @@ describe("training", () => {
     open();
     const weight = press().getByLabelText("Peso (lb), serie 1");
     expect(weight).toHaveAttribute("inputmode", "decimal");
+    // The steps wait for a weight to be typed in, and leave with the focus.
+    expect(press().queryByRole("button", { name: "Sumar 5 lb" })).toBeNull();
+    fireEvent.focus(weight);
+    fireEvent.blur(weight);
+    expect(press().queryByRole("button", { name: "Sumar 5 lb" })).toBeNull();
     fireEvent.focus(weight);
     fireEvent.change(weight, { target: { value: "47," } });
     expect(weight).toHaveValue("47,");

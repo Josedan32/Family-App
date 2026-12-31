@@ -290,8 +290,17 @@ test("leaving a routine with unsaved changes asks first", async ({ page }, info)
   const editor = page.url();
   const question = page.getByRole("dialog", { name: "Cambios sin guardar" });
 
+  const openSavings = async () => {
+    // A phone keeps the finance sections inside the circle.
+    const circle = menu.getByRole("button", { name: "Finanzas" });
+    if (!(await circle.isVisible())) return menu.getByRole("link", { name: "Ahorros" }).click();
+    await circle.click();
+    const finances = page.getByRole("dialog", { name: "Finanzas" });
+    await finances.getByRole("link", { name: "Ahorros" }).click();
+  };
+
   const exits = [
-    () => menu.getByRole("link", { name: "Ahorros" }).click(),
+    openSavings,
     () => page.getByRole("button", { name: "Volver" }).click(),
     () => page.goBack({ waitUntil: "commit" }).then(() => undefined, () => undefined),
   ];
@@ -313,7 +322,7 @@ test("leaving a routine with unsaved changes asks first", async ({ page }, info)
 
   await page.getByRole("button", { name: "Crear rutina" }).click();
   await name.fill("Piernas");
-  await menu.getByRole("link", { name: "Ahorros" }).click();
+  await openSavings();
   await question.getByRole("button", { name: "Salir sin guardar" }).click();
   await expect(page).toHaveURL(/tab=savings/);
 });

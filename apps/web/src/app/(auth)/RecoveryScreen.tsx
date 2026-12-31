@@ -1,3 +1,5 @@
+import { AuthShell } from "./AuthShell";
+
 /** The layout of /login for the two recovery screens. */
 export function RecoveryScreen({
   title,
@@ -9,16 +11,9 @@ export function RecoveryScreen({
   children: React.ReactNode;
 }) {
   return (
-    <main className="mx-auto flex min-h-[100dvh] max-w-sm flex-col justify-center gap-8 px-4 py-8">
-      <div className="flex flex-col gap-2">
-        <div className="flex h-11 w-11 items-center justify-center rounded-[13px] bg-brand text-base font-bold text-brand-contrast">
-          FH
-        </div>
-        <h1 className="mt-2 text-[1.75rem] font-bold leading-tight tracking-tight">{title}</h1>
-        <p className="text-text-muted">{subtitle}</p>
-      </div>
+    <AuthShell title={title} subtitle={subtitle}>
       {children}
-    </main>
+    </AuthShell>
   );
 }
 

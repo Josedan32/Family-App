@@ -247,9 +247,9 @@ async def test_one_email_gathers_everything_and_no_amount(
         (19, True, False, "Tienes un pago por vencer"),
         (20, True, False, "Tienes un pago por vencer"),
         (15, True, True, "Tienes un pago por vencer"),
-        (21, True, False, "Tienes avisos pendientes en Family Hub"),
-        (15, False, True, "Tienes avisos pendientes en Family Hub"),
-        (21, True, True, "Tienes avisos pendientes en Family Hub"),
+        (21, True, False, "Tienes avisos pendientes en Orbit"),
+        (15, False, True, "Tienes avisos pendientes en Orbit"),
+        (21, True, True, "Tienes avisos pendientes en Orbit"),
     ],
     ids=[
         "soon", "tomorrow", "today", "soon and budget",

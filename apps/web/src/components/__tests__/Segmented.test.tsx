@@ -16,7 +16,7 @@ it("announces the choice and reports a new one", () => {
   expect(screen.getByRole("radio", { name: "Gasto" })).toBeChecked();
 
   fireEvent.click(screen.getByRole("radio", { name: "Ingreso" }));
-  expect(onChange).toHaveBeenCalledWith("income");
+  expect(onChange).toHaveBeenCalledWith("income", expect.anything());
 });
 
 it("moves with the arrow keys, as a radio group must", () => {
@@ -25,7 +25,7 @@ it("moves with the arrow keys, as a radio group must", () => {
 
   fireEvent.keyDown(screen.getByRole("radio", { name: "Gasto" }), { key: "ArrowRight" });
 
-  expect(onChange).toHaveBeenCalledWith("income");
+  expect(onChange).toHaveBeenCalledWith("income", expect.anything());
   expect(screen.getByRole("radio", { name: "Ingreso" })).toHaveFocus();
   // One tab stop for the whole group.
   expect(screen.getByRole("radio", { name: "Ingreso" })).toHaveAttribute("tabindex", "-1");

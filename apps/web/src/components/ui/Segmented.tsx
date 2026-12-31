@@ -10,12 +10,16 @@ export function Segmented<Value extends string>({
   options,
   value,
   onChange,
+  compact = false,
 }: {
   label: string;
   options: readonly { value: Value; label: string }[];
   /** Null until it is known: nothing is marked, and Tab still gets in. */
   value: Value | null;
-  onChange: (value: Value) => void;
+  /** With the option pressed, for a change that starts from where it was made. */
+  onChange: (value: Value, pressed: HTMLButtonElement) => void;
+  /** As wide as its words, and shorter where there is a mouse. */
+  compact?: boolean;
 }) {
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
 
@@ -24,15 +28,16 @@ export function Segmented<Value extends string>({
     if (!step) return;
     event.preventDefault();
     const next = (index + step + options.length) % options.length;
-    buttons.current[next]?.focus();
-    onChange(options[next].value);
+    const button = buttons.current[next]!;
+    button.focus();
+    onChange(options[next].value, button);
   }
 
   return (
     <div
       role="radiogroup"
       aria-label={label}
-      className="flex max-w-full flex-wrap rounded-xl border border-border bg-surface-sunken p-0.5"
+      className={`${compact ? "inline-flex w-fit" : "flex"} max-w-full flex-wrap rounded-xl border border-border bg-surface-sunken p-0.5`}
     >
       {options.map((option, index) => {
         const selected = option.value === value;
@@ -46,9 +51,11 @@ export function Segmented<Value extends string>({
             role="radio"
             aria-checked={selected}
             tabIndex={selected || (value === null && index === 0) ? 0 : -1}
-            onClick={() => onChange(option.value)}
+            onClick={(event) => onChange(option.value, event.currentTarget)}
             onKeyDown={(event) => onKeyDown(event, index)}
             className={`hub-press min-h-[44px] !min-w-fit flex-1 rounded-[10px] px-3 text-sm font-semibold ${
+              compact ? "md:min-h-8 md:px-4" : ""
+            } ${
               selected ? "bg-surface text-brand shadow-sm" : "text-text-muted"
             }`}
           >

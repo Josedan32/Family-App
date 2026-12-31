@@ -18,6 +18,7 @@ import { todayLocal } from "@/lib/dates";
 import { RECURRING_FREQUENCIES, RECURRING_RULES_KEY } from "@/lib/recurring";
 import { pushToast } from "@/lib/toast";
 
+import { PERSONAL_FINANCE_KEY } from "./useFinanceOverview";
 import type { RecurringRule } from "./useRecurringRules";
 
 const METHODS = PAYMENT_METHODS.map((value) => ({ value, label: PAYMENT_METHOD_LABEL[value] }));
@@ -54,6 +55,7 @@ export function RecurringRuleForm({ rule, onDone }: { rule: RecurringRule; onDon
         }),
       }),
     onSuccess: async () => {
+      void queryClient.invalidateQueries({ queryKey: PERSONAL_FINANCE_KEY });
       await queryClient.invalidateQueries({ queryKey: RECURRING_RULES_KEY });
       pushToast({ message: "Recurrente actualizado", type: "success" });
       onDone();

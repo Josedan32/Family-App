@@ -18,7 +18,6 @@ import {
 } from "@/components/ui/filters";
 import {
   IconChevronRight,
-  IconCreditCard,
   IconHandCoins,
   IconHandshake,
 } from "@/components/ui/Icons";
@@ -41,27 +40,18 @@ const SORT_LABEL: Record<DebtSort, string> = {
   name: "Nombre",
 };
 
-const ELSEWHERE = [
-  { href: "/finanzas/tarjetas", label: "Tarjetas de crédito", Icon: IconCreditCard },
-  { href: "/finanzas/prestamos", label: "Préstamos", Icon: IconHandshake },
-];
-
-/** What a member also owes, or is owed, but keeps on pages of its own. */
+/** What is owed to the member, on a page of its own. The cards have their section. */
 function OtherDebts() {
   return (
-    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-      {ELSEWHERE.map(({ href, label, Icon }) => (
-        <Link key={href} href={href} className="block">
-          <Card className="flex min-h-11 items-center gap-2 active:bg-surface-sunken">
-            <Icon className="flex-none text-[1.375rem] text-debt" />
-            <p className="min-w-0 flex-1 font-semibold [overflow-wrap:anywhere]">{label}</p>
-            <span aria-hidden="true" className="text-text-muted">
-              <IconChevronRight />
-            </span>
-          </Card>
-        </Link>
-      ))}
-    </div>
+    <Link href="/finanzas/prestamos" className="block">
+      <Card className="flex min-h-11 items-center gap-2 active:bg-surface-sunken">
+        <IconHandshake className="flex-none text-[1.375rem] text-debt" />
+        <p className="min-w-0 flex-1 font-semibold">Préstamos</p>
+        <span aria-hidden="true" className="text-text-muted">
+          <IconChevronRight />
+        </span>
+      </Card>
+    </Link>
   );
 }
 
@@ -166,7 +156,7 @@ export function DebtsPanel({ onCreate }: { onCreate: () => void }) {
       ) : asTable ? (
         <DebtsTable debts={visible} />
       ) : (
-        <div className="flex flex-col gap-2">
+        <div className="grid gap-3 md:grid-cols-2">
           {visible.map((debt) => (
             <Link key={debt.id} href={`/finanzas/deudas/${debt.id}`} className="block">
               <DebtCard debt={debt} />

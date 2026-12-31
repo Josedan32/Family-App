@@ -8,7 +8,9 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
 }));
 
-import { HUB_TABS, HubTabs } from "../hub/HubTabs";
+import { Providers } from "@/lib/query";
+import { HUB_TABS } from "../hub/hubTabs";
+import { AppSidebar } from "../layout/AppSidebar";
 import { BottomTabBar, TABS } from "../layout/BottomTabBar";
 import { CategoryIcon } from "../ui/CategoryIcon";
 import * as Icons from "../ui/Icons";
@@ -25,7 +27,10 @@ describe("the menus", () => {
 
   it("fill only the tab on screen", () => {
     pathname = "/personal/finanzas";
-    const hub = render(<HubTabs />).container;
+    const hub = render(
+      <AppSidebar user={{ id: "u1", display_name: "D", photo_url: null }} space="personal" collapsed={false} />,
+      { wrapper: Providers },
+    ).container.querySelector("ul")!;
     pathname = "/tareas";
     const family = render(<BottomTabBar />).container;
     const shown = [hub, family].flatMap((menu) =>

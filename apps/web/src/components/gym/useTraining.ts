@@ -7,6 +7,7 @@ import { entriesOf, readEntry, start, useGymStore } from "@/lib/gym/sessionStore
 
 import { useGymUser } from "./gymUser";
 import { useActiveSession } from "./useGym";
+import { newId } from "@/lib/newId";
 
 export const sessionHref = (id: string) => `/personal/gym/sesion/${id}`;
 
@@ -31,7 +32,7 @@ export function useTraining() {
   const userId = useGymUser();
   const open = useOpenSession();
   // Its id is known beforehand, so its page is already here when the signal is not.
-  const [nextId] = useState(() => crypto.randomUUID());
+  const [nextId] = useState(() => newId());
   useEffect(() => router.prefetch(sessionHref(nextId)), [router, nextId]);
 
   function begin(session: TrainedSession) {

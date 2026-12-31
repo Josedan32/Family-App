@@ -15,7 +15,7 @@ import { clearGymStorage, start } from "@/lib/gym/sessionStore";
 import { sessionApi } from "@/test/gymSessionServer";
 
 import { GymSync } from "../gym/GymSync";
-import { Sidebar } from "../layout/Sidebar";
+import { AppSidebar } from "../layout/AppSidebar";
 
 let api: ReturnType<typeof sessionApi>;
 let closed: number;
@@ -36,7 +36,7 @@ beforeEach(() => {
 
 const PLACES = {
   profile: <ProfileForm initial={{ display_name: "Ana", photo_url: null, birth_date: null, age: null }} />,
-  sidebar: <Sidebar user={{ id: "u1", display_name: "Ana", photo_url: null }} />,
+  sidebar: <AppSidebar space="family" collapsed={false} user={{ id: "u1", display_name: "Ana", photo_url: null, personal_hub_enabled: false }} />,
 };
 const open = (place: keyof typeof PLACES) => {
   render(
