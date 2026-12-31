@@ -36,7 +36,9 @@ import { ExercisePreviews } from "./ExercisePreviews";
 import { RoutineLineCard } from "./RoutineLineCard";
 import { SetSheet } from "./SetSheet";
 import { SelectField } from "./SelectField";
+import { StartButton } from "./StartButton";
 import { useDeleteRoutine, useSaveRoutine, whyNotSaved } from "./useGym";
+import { useTraining } from "./useTraining";
 
 const GYM_HREF = "/personal/gym";
 
@@ -49,20 +51,24 @@ function without(set: Set<string>, id: string): Set<string> {
 export function RoutineEditor({
   id,
   initial,
+  routine,
   others,
   unit,
-  isNew,
 }: {
   id: string;
+  /** As it is saved. Missing while it is new. */
+  routine: Routine | undefined;
   /** Only its first value counts: what is typed is never replaced by a refetch. */
   initial: RoutineDraft;
   others: Routine[];
   unit: WeightUnit;
-  isNew: boolean;
 }) {
   const router = useRouter();
+  const training = useTraining();
+  const isNew = !routine;
   const [draft, setDraft] = useState(initial);
   const [saved] = useState(draft);
+  const [askingToSave, setAskingToSave] = useState(false);
   const [open, setOpen] = useState(new Set<string>());
   const [attempts, setAttempts] = useState(0);
   // In the address, so going back closes it instead of leaving what is typed.
@@ -98,8 +104,7 @@ export function RoutineEditor({
   const announcement =
     movedTo < 0 ? "" : `${draft.lines[movedTo].name}, puesto ${movedTo + 1} de ${draft.lines.length}`;
 
-  function submit(event: React.FormEvent) {
-    event.preventDefault();
+  function store(onSaved: (saved: Routine) => void) {
     if (save.isPending) return;
     setAttempts(attempts + 1);
     const found = checkDraft(draft, unit);
@@ -111,12 +116,17 @@ export function RoutineEditor({
     save.mutate(
       { id, body: toRequest(draft, unit) },
       {
-        onSuccess: () => {
+        onSuccess: (now) => {
           pushToast({ message: "Rutina guardada", type: "success" });
-          router.push(GYM_HREF);
+          onSaved(now);
         },
       },
     );
+  }
+
+  function submit(event: React.FormEvent) {
+    event.preventDefault();
+    store(() => router.push(GYM_HREF));
   }
 
   const panelSets = draft.lines.find((line) => line.id === panel.lineId)?.sets ?? [];
@@ -129,9 +139,18 @@ export function RoutineEditor({
   return (
     <ExercisePreviews>
       <form ref={root} onSubmit={submit} noValidate className="flex flex-col gap-4">
-        <h1 className="text-[1.75rem] font-bold leading-9 tracking-tight">
-          {isNew ? "Nueva rutina" : "Editar rutina"}
-        </h1>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-[1.75rem] font-bold leading-9 tracking-tight">
+            {isNew ? "Nueva rutina" : "Editar rutina"}
+          </h1>
+          {routine ? (
+            <StartButton
+              open={training.open}
+              disabled={!draft.lines.length || save.isPending || remove.isPending}
+              onStart={() => (changed ? setAskingToSave(true) : training.begin(routine))}
+            />
+          ) : null}
+        </div>
         <div className="hub-card grid items-start gap-4 p-4 sm:grid-cols-2">
           <Input
             label="Nombre"
@@ -271,6 +290,30 @@ export function RoutineEditor({
             : undefined
         }
       />
+      <Sheet
+        open={askingToSave}
+        onClose={() => setAskingToSave(false)}
+        title="Guarda antes de empezar"
+        animated
+      >
+        <p className="text-sm text-text-muted">
+          Cambiaste esta rutina y aún no la has guardado.
+        </p>
+        <div className="mt-4 flex flex-wrap justify-end gap-2">
+          <Button type="button" variant="secondary" onClick={() => setAskingToSave(false)}>
+            Seguir editando
+          </Button>
+          <Button
+            type="button"
+            onClick={() => {
+              setAskingToSave(false);
+              store(training.begin);
+            }}
+          >
+            Guardar y empezar
+          </Button>
+        </div>
+      </Sheet>
       <Sheet open={guard.asking} onClose={guard.stay} title="Cambios sin guardar" animated>
         <p className="text-sm text-text-muted">
           Si sales ahora, se pierde lo que cambiaste en esta rutina.

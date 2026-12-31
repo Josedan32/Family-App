@@ -191,7 +191,7 @@ test("today, the training and its swap show how an exercise is done", async ({ p
   await preview.getByRole("button", { name: "Cerrar" }).click();
   await expect(preview).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Empezar" }).click();
+  await page.getByRole("button", { name: "Empezar", exact: true }).click();
   const squat = page.getByRole("listitem", { name: "Sentadilla con barra" });
   await squat.getByRole("button", { name: "Serie 1 hecha" }).click();
   await expect(squat.locator("img")).toHaveCount(1);

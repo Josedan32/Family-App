@@ -1,16 +1,20 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitForElementToBeRemoved, within } from "@testing-library/react";
+import { render, screen, waitFor, waitForElementToBeRemoved, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const push = vi.fn();
 vi.mock("next/navigation", async () => ({
-  useRouter: () => ({ push }),
+  useRouter: () => ({ push, prefetch: () => undefined }),
   useSearchParams: (await import("@/test/browserSearch")).useBrowserSearch,
 }));
 
+import { clearGymStorage, entriesOf, start } from "@/lib/gym/sessionStore";
+import { startFree } from "@/lib/gym/session";
+
+import { GymSync } from "../gym/GymSync";
 import { RoutinePage } from "../gym/RoutinePage";
 import { gymServer } from "@/test/gymServer";
-import { planned } from "@/test/gymSession";
+import { planned, routineLine, routineOf } from "@/test/gymSession";
 import { user } from "@/test/gymUser";
 
 
@@ -316,5 +320,79 @@ describe("leaving the routine editor", () => {
     window.history.back();
     await waitForElementToBeRemoved(() => screen.queryByRole("dialog", { name: "Agregar ejercicios" }));
     expect(question()).toBeNull();
+  });
+});
+
+describe("starting it from its page", () => {
+  const friday = () => ({ ...routineOf(routineLine()), weekday: 4 });
+  const show = () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <GymSync userId="u1"><RoutinePage id="r1" /></GymSync>
+      </QueryClientProvider>,
+    );
+  };
+  const saves = (server: ReturnType<typeof gymServer>) =>
+    server.calls.filter((c) => c.method === "PUT" && c.path.startsWith("/routines"));
+
+  beforeEach(() => {
+    push.mockReset();
+    clearGymStorage();
+    visit("");
+  });
+
+  it("starts it on any day and leaves it as it was", async () => {
+    const server = gymServer({ routines: [friday()] });
+    show();
+    await user.click(await screen.findByRole("button", { name: "Empezar" }));
+    const [{ session }] = entriesOf("u1");
+    expect(session).toMatchObject({ name: "Empuje", routineId: "r1" });
+    expect(push).toHaveBeenCalledWith(`/personal/gym/sesion/${session.id}`);
+    expect(saves(server)).toEqual([]);
+  });
+
+  it("asks to save the changes first, and starts with them", async () => {
+    const server = gymServer({ routines: [friday()] });
+    show();
+    await user.type(await screen.findByLabelText("Nombre"), " fuerte");
+    await user.click(screen.getByRole("button", { name: "Empezar" }));
+    const question = within(screen.getByRole("dialog", { name: "Guarda antes de empezar" }));
+    expect(entriesOf("u1")).toEqual([]);
+    await user.click(question.getByRole("button", { name: "Guardar y empezar" }));
+    await waitFor(() => expect(entriesOf("u1")).toHaveLength(1));
+    const [{ session }] = entriesOf("u1");
+    expect(session.name).toBe("Empuje fuerte");
+    expect(push.mock.calls).toEqual([[`/personal/gym/sesion/${session.id}`]]);
+    expect(saves(server)).toHaveLength(1);
+  });
+
+  it("does not start when the changes are not saved", async () => {
+    const server = gymServer({ routines: [friday()] });
+    show();
+    await user.type(await screen.findByLabelText("Nombre"), " fuerte");
+    server.fail = "offline";
+    await user.click(screen.getByRole("button", { name: "Empezar" }));
+    await user.click(screen.getByRole("button", { name: "Guardar y empezar" }));
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(entriesOf("u1")).toEqual([]);
+    expect(push).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("Nombre")).toHaveValue("Empuje fuerte");
+  });
+
+  it("offers to go on with the open one instead", async () => {
+    gymServer({ routines: [friday()] });
+    start("u1", startFree("s9", new Date()));
+    show();
+    expect(await screen.findByRole("link", { name: "Continuar" })).toHaveAttribute("href", "/personal/gym/sesion/s9");
+    expect(screen.queryByRole("button", { name: "Empezar" })).toBeNull();
+  });
+
+  it("is not there until a new one is saved", async () => {
+    visit("?nueva=1");
+    gymServer();
+    show();
+    await screen.findByLabelText("Nombre");
+    expect(screen.queryByRole("button", { name: "Empezar" })).toBeNull();
   });
 });
