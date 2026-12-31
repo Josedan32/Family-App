@@ -1,8 +1,9 @@
 from dataclasses import dataclass
 from datetime import date
+from typing import Any
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy import select as sa_select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -232,18 +233,13 @@ async def list_expenses(
     ]
 
 
-async def update_expense(
-    session: AsyncSession,
-    member: HouseholdMember,
-    expense_id: UUID,
-    category_id: UUID | None,
-    occurred_on: date | None,
-    name: str | None,
-    note: str | None,
+async def _editable_expense(
+    session: AsyncSession, member: HouseholdMember, expense_id: UUID
 ) -> HouseholdExpense:
-    """Amount and funding are never accepted here — see
-    `UpdateHouseholdExpenseRequest`. Changing either would silently rewrite the
-    pot balance or someone's personal ledger."""
+    """Pot expenses are anyone's to correct except a guest's; one that somebody
+    paid is only theirs or an admin's."""
+    if member.role == "guest":
+        raise ForbiddenRoleError
     expense = await session.scalar(
         sa_select(HouseholdExpense).where(
             HouseholdExpense.id == expense_id,
@@ -258,24 +254,87 @@ async def update_expense(
         and member.role != "admin"
     ):
         raise ForbiddenRoleError
+    return expense
 
-    if category_id is not None:
+
+async def _linked_contribution(
+    session: AsyncSession, transaction_id: UUID
+) -> Contribution | None:
+    contribution: Contribution | None = await session.scalar(
+        sa_select(Contribution).where(Contribution.expense_transaction_id == transaction_id)
+    )
+    return contribution
+
+
+async def _replace_category(
+    session: AsyncSession, transaction: Transaction, category_id: UUID
+) -> None:
+    """Swaps the primary category in place, so it stays the first one. It may
+    already be there as an extra one, and a pair cannot be repeated."""
+    if category_id == transaction.category_id:
+        return
+    of_transaction = TransactionCategory.transaction_id == transaction.id
+    await session.execute(
+        delete(TransactionCategory).where(
+            of_transaction, TransactionCategory.category_id == category_id
+        )
+    )
+    await session.execute(
+        update(TransactionCategory)
+        .where(of_transaction, TransactionCategory.category_id == transaction.category_id)
+        .values(category_id=category_id)
+    )
+    transaction.category_id = category_id
+
+
+async def _update_mirrors(
+    session: AsyncSession, transaction_id: UUID, expense: HouseholdExpense
+) -> None:
+    """Brings the payer's own row and the contribution in line with the expense.
+
+    The contribution keeps its period, whatever the new date: moving it would
+    change what the household collected in two months.
+    """
+    transaction = await session.get(Transaction, transaction_id)
+    assert transaction is not None
+    await _replace_category(session, transaction, expense.category_id)
+    transaction.occurred_on = expense.occurred_on
+    transaction.name = expense.name
+    transaction.note = expense.note
+
+    contribution = await _linked_contribution(session, transaction_id)
+    if contribution is not None:
+        contribution.paid_on = expense.occurred_on
+        contribution.note = expense.note
+
+
+async def update_expense(
+    session: AsyncSession,
+    member: HouseholdMember,
+    expense_id: UUID,
+    changes: dict[str, Any],
+) -> HouseholdExpense:
+    """Applies only what `changes` holds; a null name or note takes it away.
+
+    Amount and funding are never accepted here — see
+    `UpdateHouseholdExpenseRequest`. Changing either would silently rewrite the
+    pot balance or someone's personal ledger."""
+    expense = await _editable_expense(session, member, expense_id)
+
+    if "category_id" in changes:
         category = await session.scalar(
-            sa_select(Category).where(
-                Category.id == category_id,
+            sa_select(Category.id).where(
+                Category.id == changes["category_id"],
                 Category.household_id == member.household_id,
                 Category.kind == "expense",
             )
         )
         if category is None:
             raise NotFoundError
-        expense.category_id = category.id
-    if occurred_on is not None:
-        expense.occurred_on = occurred_on
-    if name is not None:
-        expense.name = name
-    if note is not None:
-        expense.note = note
+    for field, value in changes.items():
+        setattr(expense, field, value)
+    if expense.expense_transaction_id is not None:
+        await _update_mirrors(session, expense.expense_transaction_id, expense)
 
     await session.flush()
     return expense
@@ -286,31 +345,13 @@ async def delete_expense(
 ) -> None:
     """Removes the expense, its mirrored transaction and any in-kind
     contribution, atomically and in FK-safe order."""
-    expense = await session.scalar(
-        sa_select(HouseholdExpense).where(
-            HouseholdExpense.id == expense_id,
-            HouseholdExpense.household_id == member.household_id,
-        )
-    )
-    if expense is None:
-        raise NotFoundError
-    if (
-        expense.paid_by_member_id is not None
-        and expense.paid_by_member_id != member.id
-        and member.role != "admin"
-    ):
-        raise ForbiddenRoleError
-
+    expense = await _editable_expense(session, member, expense_id)
     transaction_id = expense.expense_transaction_id
     await session.delete(expense)
     await session.flush()
 
     if transaction_id is not None:
-        contribution = await session.scalar(
-            sa_select(Contribution).where(
-                Contribution.expense_transaction_id == transaction_id
-            )
-        )
+        contribution = await _linked_contribution(session, transaction_id)
         if contribution is not None:
             await session.delete(contribution)
             await session.flush()

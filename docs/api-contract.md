@@ -438,9 +438,12 @@ Always visible to every household member (FR-M4-15). No visibility resolution.
 | ------ | ---- | ---- | ----- |
 | `GET` | `/household-expenses?period=&funding=&category_id=` | member | The household's own ledger. |
 | `POST` | `/household-expenses` | member | See below. |
-| `PATCH` | `/household-expenses/{id}` | payer or admin | Category, date and note only. **Amount and funding are immutable** — changing either would silently rewrite the pot balance and, for member-funded rows, someone's personal ledger. Delete and re-create instead. |
-| `DELETE` | `/household-expenses/{id}` | payer or admin | Removes the expense, its mirrored transaction and any in-kind contribution, atomically. |
+| `PATCH` | `/household-expenses/{id}` | see below | Any of `category_id`, `occurred_on`, `name` and `note`, and only the ones sent; a null `name` or `note` takes it away. The payer's mirrored expense and the in-kind contribution change in the same transaction; the contribution keeps its period. **Amount and funding are immutable** — changing either would silently rewrite the pot balance and, for member-funded rows, someone's personal ledger. Delete and re-create instead. |
+| `DELETE` | `/household-expenses/{id}` | see below | Removes the expense, its mirrored transaction and any in-kind contribution, atomically. |
 | `GET` | `/household-expenses/pot` | member | `{balance_minor, collected_minor, spent_minor, currency}`. All derived (FR-M4-13). |
+
+A pot-funded expense is corrected by any member except a guest; one that a
+member paid, only by them or an admin. Anyone else gets `403 forbidden_role`.
 
 Create request:
 
