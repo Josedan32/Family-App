@@ -8,22 +8,13 @@ import { NoticesBell } from "@/components/notices/NoticesBell";
 import { Avatar } from "@/components/ui/Avatar";
 import { IconLogout, IconSidebarSimple } from "@/components/ui/Icons";
 import { rememberSidebar } from "@/lib/sidebar";
-import { useLocate } from "@/lib/useLocate";
 import { useModules } from "@/lib/useModules";
 
+import { RowLabel, SIDEBAR_ROW, SidebarMenu } from "./SidebarMenu";
 import type { CurrentUser } from "./types";
 import { useLogout } from "./useLogout";
 
-/** Collapsed, a label stays in the link and only leaves the eye until it is asked for. */
-const TOOLTIP =
-  "pointer-events-none absolute left-full z-30 ml-3 whitespace-nowrap rounded-lg border " +
-  "border-border bg-surface px-2 py-1 text-xs font-semibold text-text shadow-lg " +
-  "opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100";
-
 const LABELS = { personal: "Módulos", family: "Navegación lateral" };
-
-const row =
-  "group relative flex min-h-[44px] items-center gap-2 rounded-[10px] text-base font-medium";
 
 /** The desktop menu of both spaces. Below `md` each shell draws its own bottom bar. */
 export function AppSidebar({
@@ -36,14 +27,8 @@ export function AppSidebar({
   collapsed: boolean;
 }) {
   const modules = useModules(space);
-  const location = useLocate();
   const { leave, leaving, warning } = useLogout();
   const [collapsed, setCollapsed] = useState(initiallyCollapsed);
-  const align = collapsed ? "justify-center" : "px-3";
-  const text = collapsed
-    ? TOOLTIP
-    : "truncate transition-opacity duration-200 starting:opacity-0 motion-reduce:transition-none";
-  const current = modules.findIndex(({ id }) => id === location.tab);
 
   function toggle() {
     rememberSidebar(!collapsed);
@@ -80,42 +65,19 @@ export function AppSidebar({
           <SpaceSwitcher compact={collapsed} />
         </div>
       ) : null}
-      <ul className="relative flex flex-col gap-1">
-        {/* One mark for the whole menu: it travels to where the member goes.
-            Each row is 44px and the gap 4px. */}
-        {current >= 0 ? (
-          <li
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 h-11 rounded-[10px] bg-surface-sunken transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none"
-            style={{ transform: `translateY(${current * 48}px)` }}
-          />
-        ) : null}
-        {modules.map((item) => {
-          const active = item.id === location.tab;
-          return (
-            <li key={item.href}>
-              <Link
-                href={item.href}
-                aria-current={active ? "page" : undefined}
-                className={`${row} ${align} hub-press ${active ? "text-brand" : "text-text-muted"}`}
-              >
-                <item.Icon filled={active} className="flex-none text-[1.375rem]" />
-                <span key={String(collapsed)} className={text}>
-                  {item.label}
-                </span>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
+      <SidebarMenu modules={modules} collapsed={collapsed} />
       <div
-        className={`mt-auto flex gap-1 border-t border-border pt-3 ${
+        className={`mt-2 flex gap-1 border-t border-border pt-3 ${
           collapsed ? "flex-col items-center" : "items-center"
         }`}
       >
-        <Link href="/ajustes/perfil" className={`${row} min-w-0 ${collapsed ? "w-11 justify-center" : "flex-1 px-2"}`}>
+        <Link href="/ajustes/perfil" className={`${SIDEBAR_ROW} min-w-0 ${collapsed ? "w-11 justify-center" : "flex-1 px-2"}`}>
           <Avatar displayName={user.display_name} photoUrl={user.photo_url} seed={user.id} size="sm" />
-          <span className={collapsed ? TOOLTIP : "truncate text-sm"}>{user.display_name}</span>
+          {collapsed ? (
+            <RowLabel collapsed>{user.display_name}</RowLabel>
+          ) : (
+            <span className="truncate text-sm">{user.display_name}</span>
+          )}
         </Link>
         <button
           type="button"

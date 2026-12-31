@@ -1,7 +1,7 @@
 import { expect, test, type Locator } from "@playwright/test";
 
 import { ROUTINE_CSV } from "../src/test/routineCsv";
-import { expectSound, join } from "./helpers";
+import { expectSound, join, onPhone, openModule } from "./helpers";
 
 const EXERCISES = [
   "Barbell_Bench_Press_-_Medium_Grip", "Barbell_Squat", "Wide-Grip_Lat_Pulldown",
@@ -22,9 +22,9 @@ test("a member builds a routine from the catalog and finds it as they left it", 
   test.setTimeout(150_000);
   await join(page, `gym-${info.project.name}-${Date.now()}@example.com`);
   const menu = page.getByRole("navigation", { name: "Módulos" }).filter({ visible: true });
-  await menu.getByRole("link", { name: "Gym" }).click();
+  await openModule(page, "Vida", "Gym");
   await expect(page.getByRole("heading", { name: "Gym", level: 1 })).toBeVisible();
-  await expect(menu.locator('[aria-current="page"]')).toHaveText("Gym");
+  await expect(menu.locator("ul [aria-current]")).toHaveText(onPhone(page) ? "Vida" : "Gym");
   await expect(page.getByText("Aún no tienes rutinas.")).toBeVisible();
   await expectSound(page);
 
@@ -277,8 +277,7 @@ test("a member imports a routine from a csv, after reviewing it", async ({ page 
 test("leaving a routine with unsaved changes asks first", async ({ page }, info) => {
   test.setTimeout(120_000);
   await join(page, `gym-leave-${info.project.name}-${Date.now()}@example.com`);
-  const menu = page.getByRole("navigation", { name: "Módulos" }).filter({ visible: true });
-  await menu.getByRole("link", { name: "Gym" }).click();
+  await openModule(page, "Vida", "Gym");
   await page.getByRole("button", { name: "Crear rutina" }).click();
   const name = page.getByLabel("Nombre");
   await name.fill("Piernas");
@@ -290,14 +289,7 @@ test("leaving a routine with unsaved changes asks first", async ({ page }, info)
   const editor = page.url();
   const question = page.getByRole("dialog", { name: "Cambios sin guardar" });
 
-  const openSavings = async () => {
-    // A phone keeps the finance sections inside the circle.
-    const circle = menu.getByRole("button", { name: "Finanzas" });
-    if (!(await circle.isVisible())) return menu.getByRole("link", { name: "Ahorros" }).click();
-    await circle.click();
-    const finances = page.getByRole("dialog", { name: "Finanzas" });
-    await finances.getByRole("link", { name: "Ahorros" }).click();
-  };
+  const openSavings = () => openModule(page, "Finanzas", "Ahorros");
 
   const exits = [
     openSavings,

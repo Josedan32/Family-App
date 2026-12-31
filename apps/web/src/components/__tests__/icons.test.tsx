@@ -1,4 +1,4 @@
-import { render } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 let pathname = "/";
@@ -27,14 +27,15 @@ describe("the menus", () => {
 
   it("fill only the tab on screen", () => {
     pathname = "/personal/finanzas";
-    const hub = render(
+    const { container: hub } = render(
       <AppSidebar user={{ id: "u1", display_name: "D", photo_url: null }} space="personal" collapsed={false} />,
       { wrapper: Providers },
-    ).container.querySelector("ul")!;
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Vida" }));
     pathname = "/tareas";
     const family = render(<BottomTabBar />).container;
     const shown = [hub, family].flatMap((menu) =>
-      [...menu.querySelectorAll("a")].map((a) => [
+      [...menu.querySelectorAll("ul ul a, .safe-bottom a")].map((a) => [
         a.textContent,
         a.querySelector("path")!.getAttribute("d"),
       ]),

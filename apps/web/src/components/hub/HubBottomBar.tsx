@@ -2,33 +2,35 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 
-import { IconPlus, IconWallet } from "@/components/ui/Icons";
+import { IconPlus } from "@/components/ui/Icons";
 import { Sheet } from "@/components/ui/Sheet";
 import { LEAVE_HELD } from "@/lib/leaveGuard";
-import type { Module } from "@/lib/modules";
+import { groupModules, type GroupId, type Module, type ModuleGroup } from "@/lib/modules";
 import { ENTRY_HREF, useEntryPanel } from "@/lib/urlPanel";
-import { useLocate } from "@/lib/useLocate";
+import { useAddress, useLocate } from "@/lib/useLocate";
 import { useModules } from "@/lib/useModules";
-
-/** The bubbles come out of the circle: each one needs to know how far it is. */
-const COLUMNS = 3;
 
 const tabClass = (active: boolean) =>
   `hub-press flex min-h-[52px] w-full flex-col items-center justify-center gap-1 py-2 text-xs ${
     active ? "text-brand" : "text-text-muted"
   }`;
 
-function TopicTab({ topic, active }: { topic: Module; active: boolean }) {
-  const { href, label, Icon } = topic;
+const circleClass = (active: boolean) =>
+  `flex items-center justify-center rounded-full border ${
+    active ? "border-brand bg-brand text-brand-contrast" : "border-border bg-surface text-brand"
+  }`;
+
+/** The raised circle of a group, or of the only module left in it. */
+function Raised({ item, active }: { item: Pick<Module, "Icon" | "label">; active: boolean }) {
   return (
-    <li>
-      <Link href={href} aria-current={active ? "page" : undefined} className={tabClass(active)}>
-        <Icon filled={active} className="text-[1.375rem]" />
-        {label}
-      </Link>
-    </li>
+    <>
+      <span className={`-mt-4 h-12 w-12 text-[1.375rem] shadow-lg ${circleClass(active)}`}>
+        <item.Icon filled={active} />
+      </span>
+      {item.label}
+    </>
   );
 }
 
@@ -64,100 +66,143 @@ function RecordMovement() {
   );
 }
 
+/** What a circle holds, flying out of it: each bubble has to know how far it is. */
+function Bubbles({
+  modules,
+  current,
+  pourFrom,
+  onLeave,
+}: {
+  modules: readonly Module[];
+  current: string | null;
+  pourFrom: number;
+  onLeave: () => void;
+}) {
+  const columns = modules.length === 2 || modules.length === 4 ? 2 : 3;
+  const rows = Math.ceil(modules.length / columns);
+  return (
+    <ul className={`grid gap-x-2 gap-y-4 pb-2 pt-2 ${columns === 2 ? "grid-cols-2" : "grid-cols-3"}`}>
+      {modules.map(({ id, href, label, Icon }, index) => {
+        const active = current === id;
+        return (
+          <li
+            key={id}
+            className="hub-bubble"
+            style={
+              {
+                "--column": (index % columns) + 0.5 - pourFrom * columns,
+                "--row": rows - Math.floor(index / columns),
+                "--order": index,
+              } as React.CSSProperties
+            }
+          >
+            <Link
+              href={href}
+              aria-current={active ? "page" : undefined}
+              onClick={onLeave}
+              className="hub-press flex min-h-[96px] flex-col items-center gap-2 text-center text-xs font-medium"
+            >
+              <span className={`h-16 w-16 text-[1.75rem] ${circleClass(active)}`}>
+                <Icon filled={active} />
+              </span>
+              {label}
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 /**
- * Below `md`, where thumbs are. The bar holds topics, not pages: everything
- * about money is one circle, which leaves room for the topics still to come.
+ * Below `md`, where thumbs are. The bar holds groups, not pages: each circle
+ * opens its modules, and recording a movement stays one touch away between them.
  */
 export function HubBottomBar() {
   const { tab } = useLocate();
-  const modules = useModules("personal");
-  const finances = modules.filter(({ group }) => group === "money");
-  const [open, setOpen] = useState(false);
-  const inFinances = finances.some(({ id }) => id === tab);
+  const address = useAddress();
+  const groups = groupModules(useModules("personal"));
+  const [state, setState] = useState<{ address: string; open: GroupId | null }>({
+    address,
+    open: null,
+  });
+  // Going anywhere closes it, also with the browser's Back.
+  if (state.address !== address) setState({ address, open: null });
+  const close = () => setState({ address, open: null });
 
   useEffect(() => {
-    const close = () => setOpen(false);
-    window.addEventListener(LEAVE_HELD, close);
-    return () => window.removeEventListener(LEAVE_HELD, close);
+    const onHeld = () => setState((now) => ({ ...now, open: null }));
+    window.addEventListener(LEAVE_HELD, onHeld);
+    return () => window.removeEventListener(LEAVE_HELD, onHeld);
   }, []);
+
+  const holds = (group: ModuleGroup) => group.modules.some(({ id }) => id === tab);
+  const columns = groups.length + 1;
+  /** Recording goes in the middle, so it pushes the second half one place on. */
+  const middle = Math.ceil(groups.length / 2);
+  const record = (
+    <li>
+      <RecordMovement />
+    </li>
+  );
+
   return (
     <>
       <nav
         aria-label="Módulos"
         className="hub-glass safe-bottom fixed inset-x-0 bottom-0 z-10 border-t border-border md:hidden"
       >
-        {/* Five columns keep the circle in the middle with two topics to its left. */}
-        <ul className="grid grid-cols-5 items-end">
-          {modules
-            .filter(({ group }) => group === "life")
-            .map((topic) => (
-              <TopicTab key={topic.id} topic={topic} active={tab === topic.id} />
-            ))}
-          <li>
-            <button
-              type="button"
-              aria-haspopup="dialog"
-              aria-expanded={open}
-              aria-current={inFinances ? "true" : undefined}
-              onClick={() => setOpen(true)}
-              className={`${tabClass(inFinances)} font-semibold`}
-            >
-              <span
-                className={`-mt-4 flex h-12 w-12 items-center justify-center rounded-full border text-[1.375rem] shadow-lg ${
-                  inFinances
-                    ? "border-brand bg-brand text-brand-contrast"
-                    : "border-border bg-surface text-brand"
-                }`}
-              >
-                <IconWallet filled={inFinances} />
-              </span>
-              Finanzas
-            </button>
-          </li>
-          <li className="col-span-2">
-            <RecordMovement />
-          </li>
+        <ul className="grid auto-cols-fr grid-flow-col items-end">
+          {groups.map((group, index) => {
+            const active = holds(group);
+            const only = group.modules.length === 1 ? group.modules[0] : null;
+            return (
+              <Fragment key={group.id}>
+                {index === middle ? record : null}
+                <li>
+                  {only ? (
+                    <Link
+                      href={only.href}
+                      aria-current={active ? "page" : undefined}
+                      className={`${tabClass(active)} font-semibold`}
+                    >
+                      <Raised item={only} active={active} />
+                    </Link>
+                  ) : (
+                    <button
+                      type="button"
+                      aria-haspopup="dialog"
+                      aria-expanded={state.open === group.id}
+                      aria-current={active ? "true" : undefined}
+                      onClick={() => setState({ address, open: group.id })}
+                      className={`${tabClass(active)} font-semibold`}
+                    >
+                      <Raised item={group} active={active} />
+                    </button>
+                  )}
+                </li>
+              </Fragment>
+            );
+          })}
+          {groups.length <= middle ? record : null}
         </ul>
       </nav>
       {/* Outside the bar: its blur would trap a fixed child. */}
-      <Sheet animated liquid open={open} onClose={() => setOpen(false)} title="Finanzas">
-        <ul className="grid grid-cols-3 gap-x-2 gap-y-4 pb-2 pt-2">
-          {finances.map(({ id, href, label, Icon }, index) => {
-            const active = tab === id;
-            return (
-              <li
-                key={id}
-                className="hub-bubble"
-                style={
-                  {
-                    "--column": (index % COLUMNS) - 1,
-                    "--row": Math.floor(index / COLUMNS),
-                    "--order": index,
-                  } as React.CSSProperties
-                }
-              >
-                <Link
-                  href={href}
-                  aria-current={active ? "page" : undefined}
-                  onClick={() => setOpen(false)}
-                  className="hub-press flex min-h-[96px] flex-col items-center gap-2 text-center text-xs font-medium"
-                >
-                  <span
-                    className={`flex h-16 w-16 items-center justify-center rounded-full border text-[1.75rem] ${
-                      active
-                        ? "border-brand bg-brand text-brand-contrast"
-                        : "border-border bg-surface text-brand"
-                    }`}
-                  >
-                    <Icon filled={active} />
-                  </span>
-                  {label}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </Sheet>
+      {groups.map((group, index) => {
+        const pourFrom = (index + (index >= middle ? 1.5 : 0.5)) / columns;
+        return (
+          <Sheet
+            key={group.id}
+            animated
+            pourFrom={pourFrom}
+            open={state.open === group.id}
+            onClose={close}
+            title={group.label}
+          >
+            <Bubbles modules={group.modules} current={tab} pourFrom={pourFrom} onLeave={close} />
+          </Sheet>
+        );
+      })}
     </>
   );
 }
