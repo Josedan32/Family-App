@@ -71,6 +71,15 @@ describe("ToastStack", () => {
     expect(screen.queryByText("Cuenta creada")).toBeNull();
   });
 
+  it("offers one action, and leaves once it is used", () => {
+    const run = vi.fn();
+    render(<ToastStack />);
+    act(() => pushToast({ message: "Quitaste Perú", action: { label: "Deshacer", run } }));
+    fireEvent.click(screen.getByRole("button", { name: "Deshacer" }));
+    expect(run).toHaveBeenCalledOnce();
+    expect(screen.queryByText("Quitaste Perú")).toBeNull();
+  });
+
   it("auto-dismisses after a timeout", () => {
     vi.useFakeTimers();
     render(<ToastStack />);

@@ -16,6 +16,7 @@ describe("locate", () => {
       "/finanzas/tarjetas", "/finanzas/tarjetas/c1", "/finanzas/tarjetas/c1/extractos",
       "/finanzas/prestamos"]],
     ["gym", ["/personal/gym", "/personal/gym/ejercicios", "/personal/gym/rutinas/r1"]],
+    ["travel", ["/personal/viajes"]],
   ])("marks %s in the personal space", (tab, urls) => {
     for (const url of urls) expect(at(url), url).toEqual({ space: "personal", tab });
   });
@@ -35,7 +36,7 @@ describe("locate", () => {
   );
 
   it("marks the space alone on a page no menu leads to", () => {
-    expect(at("/personal/viajes")).toEqual({ space: "personal", tab: null });
+    expect(at("/personal/otra")).toEqual({ space: "personal", tab: null });
   });
 
   it("does not take a longer word for a section", () => {

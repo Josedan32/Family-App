@@ -9,9 +9,6 @@ const SRC = join(__dirname, "..", "..");
 // and 40 do not, so they are written out, and nothing else is.
 const WRITTEN_OUT = new Set(["1.375rem", "1.75rem", "2.5rem"]);
 
-/** The coming-soon page is Viajes. */
-const LATER = [/ComingSoon/];
-
 function components(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const path = join(dir, entry.name);
@@ -24,7 +21,6 @@ describe("the type scale", () => {
   it("has no size outside 12, 14, 16, 18, 22, 28 and 40 px", () => {
     const strays = components(SRC)
       .map((path) => relative(SRC, path).split(sep).join("/"))
-      .filter((path) => !LATER.some((area) => area.test(path)))
       .flatMap((path) => {
         const source = readFileSync(join(SRC, path), "utf8");
         const named = source.match(/\btext-(?:[2-9]?xl)\b/g) ?? [];

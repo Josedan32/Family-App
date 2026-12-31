@@ -116,10 +116,82 @@ test("a new member records an expense and sees a budget exceeded", async ({ page
   }
 
   await expectAccessible(page);
+});
 
-  await page.goto("/personal/viajes");
-  await expect(page.getByRole("heading", { name: "Viajes" })).toBeVisible();
-  await expect(page.getByText("Próximamente")).toBeVisible();
+test("a member marks where they were and where they want to go", async ({ page }, info) => {
+  test.setTimeout(120_000);
+  await register(page, `viajes-${info.project.name}-${Date.now()}@example.com`, "Daniel");
+  await createHousehold(page);
+  const files: string[] = [];
+  page.on("request", (request) => {
+    const { pathname } = new URL(request.url());
+    if (pathname.startsWith("/travel/")) files.push(pathname);
+  });
+
+  await page.goto("/personal/finanzas", { waitUntil: "networkidle" });
+  expect(files).toEqual([]);
+  const menu = page.getByRole("navigation", { name: "Módulos" }).filter({ visible: true });
+  await menu.getByRole("link", { name: "Viajes" }).click();
+  await expect(page.getByText("Toca un país o agrega tu primer lugar")).toBeVisible();
+  await expect(menu.locator('[aria-current="page"]')).toHaveText("Viajes");
+  expect(files).toEqual(["/travel/map.v1.json"]);
+  await expectAccessible(page);
+
+  // From the panel, with the keyboard alone and without accents.
+  const add = page.getByRole("button", { name: "Agregar lugar" });
+  for (const [query, result, status] of [
+    ["medellin", /^Medellín.*Antioquia/, "Vivo aquí"], ["peru", /^Perú/, "Estuve"],
+    ["japon", /^Japón/, "Quiero ir"], ["ciudad del vaticano", /^Ciudad del Vaticano/, "Estuve"],
+  ] as const) {
+    await add.press("Enter");
+    const panel = page.getByRole("dialog", { name: "Agregar lugar" });
+    await panel.getByRole("searchbox").pressSequentially(query);
+    await panel.getByRole("button", { name: result }).first().press("Enter");
+    await panel.getByRole("radio", { name: "Estuve" }).focus();
+    for (const step of ["Estuve", "Quiero ir", "Vivo aquí"].slice(1, ["Estuve", "Quiero ir", "Vivo aquí"].indexOf(status) + 1)) {
+      await page.keyboard.press("ArrowRight");
+      await expect(panel.getByRole("radio", { name: step })).toBeChecked();
+    }
+    await panel.getByRole("button", { name: "Guardar" }).press("Enter");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  }
+  await expect(page.locator('[data-code="VA"]')).toHaveAttribute("data-status", "visited");
+  await expect(page.locator('[data-code="JP"]')).toHaveAttribute("data-status", "wish");
+
+  // The list opens the same card as the map, and what it changes stays.
+  const list = page.getByRole("region", { name: "Tus lugares" });
+  await list.getByRole("radio", { name: "Quiero ir" }).click();
+  await list.getByRole("button", { name: "Japón" }).press("Enter");
+  await page.getByRole("button", { name: "Ya fui a Japón" }).press("Enter");
+  await expect(page.locator('[data-code="JP"]')).toHaveAttribute("data-status", "visited");
+  await expect(page.locator("dl")).toContainText("Países4");
+  await expectAccessible(page);
+  await page.waitForLoadState("networkidle");
+  await page.reload({ waitUntil: "networkidle" });
+  await expect(page.locator('[data-code="JP"]')).toHaveAttribute("data-status", "visited");
+  await expect(list.getByRole("button", { name: "Japón" })).toBeVisible();
+
+  // A tap on the map, once closer. Singapore is only a few pixels.
+  await page.getByRole("radio", { name: "Asia" }).click();
+  await page.waitForTimeout(600);
+  const map = page.getByRole("img", { name: /Mapa del mundo/ });
+  await map.scrollIntoViewIfNeeded();
+  const at = await page.locator('[data-code="SG"]').evaluate((dot) => {
+    const { x, y, width, height } = dot.getBoundingClientRect();
+    return { x: x + width / 2, y: y + height / 2 };
+  });
+  await page.mouse.click(at.x, at.y);
+  const singapore = page.getByRole("region", { name: "Singapur" });
+  await singapore.getByRole("button", { name: "Quiero ir" }).click();
+  await singapore.getByRole("button", { name: "Quitar Singapur" }).click();
+  await expect(page.locator('[data-code="SG"]')).toHaveAttribute("data-status", "none");
+  await page.getByRole("button", { name: "Deshacer" }).click();
+  await expect(page.locator('[data-code="SG"]')).toHaveAttribute("data-status", "wish");
+
+  for (const width of [360, 430, 768, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await overflows(page), `horizontal overflow at ${width}px`).toBe(false);
+  }
 });
 
 test("a month of several pages can be searched, filtered and read as a table", async ({
@@ -244,7 +316,7 @@ test("a member's own finances never leave the personal space", async ({ page }, 
     await menu.getByRole("link", { name: "Ahorros" }).click();
   }
 
-  await page.getByRole("link", { name: /Viaje/ }).click();
+  await page.getByRole("link", { name: /^Viaje\b/ }).click();
   await expect(page).toHaveURL(/\/finanzas\/ahorros\/.+/);
   await expectSection("Ahorros");
   await page.getByRole("button", { name: "Volver" }).click();

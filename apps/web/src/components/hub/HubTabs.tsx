@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { IconDumbbell, IconHandCoins, IconPiggyBank, IconPlus, IconWallet } from "@/components/ui/Icons";
+import { IconDumbbell, IconHandCoins, IconMap, IconPiggyBank, IconPlus, IconWallet } from "@/components/ui/Icons";
 import { ENTRY_HREF, useEntryPanel } from "@/lib/urlPanel";
 import { useLocate } from "@/lib/useLocate";
 
@@ -12,6 +12,7 @@ export const HUB_TABS = [
   { id: "savings", href: "/finanzas?tab=savings", label: "Ahorros", Icon: IconPiggyBank },
   { id: "debts", href: "/finanzas?tab=debts", label: "Deudas", Icon: IconHandCoins },
   { id: "gym", href: "/personal/gym", label: "Gym", Icon: IconDumbbell },
+  { id: "travel", href: "/personal/viajes", label: "Viajes", Icon: IconMap },
 ] as const;
 
 /** In the header from `md` up. */

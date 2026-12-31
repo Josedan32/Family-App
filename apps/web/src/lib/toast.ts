@@ -3,6 +3,8 @@ export type ToastType = "info" | "success" | "warning" | "danger";
 export interface ToastInput {
   message: string;
   type?: ToastType;
+  /** One thing to do about it, such as undoing. Using it closes the toast. */
+  action?: { label: string; run: () => void };
 }
 
 export interface ToastEvent extends ToastInput {
@@ -18,8 +20,8 @@ type Listener = (toast: ToastEvent) => void;
  */
 const listeners = new Set<Listener>();
 
-export function pushToast({ message, type = "info" }: ToastInput): void {
-  const event: ToastEvent = { id: crypto.randomUUID(), message, type };
+export function pushToast({ message, type = "info", action }: ToastInput): void {
+  const event: ToastEvent = { id: crypto.randomUUID(), message, type, action };
   for (const listener of listeners) listener(event);
 }
 
