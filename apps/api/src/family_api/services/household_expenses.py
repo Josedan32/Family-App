@@ -7,7 +7,7 @@ from sqlalchemy import delete, func, select, update
 from sqlalchemy import select as sa_select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from family_api.db.models.contribution import Contribution
+from family_api.db.models.contribution import Contribution, ContributionPeriod
 from family_api.db.models.household import Household, HouseholdMember
 from family_api.db.models.household_expense import HouseholdExpense
 from family_api.db.models.seeded import Category
@@ -15,7 +15,8 @@ from family_api.db.models.transaction import Transaction
 from family_api.db.models.transaction_category import TransactionCategory
 from family_api.errors import DomainError, ForbiddenRoleError, NotFoundError
 from family_api.ids import new_id
-from family_api.services.contributions import get_open_period
+from family_api.services import contributions as contribution_service
+from family_api.services.contributions import PeriodClosedError, get_open_period
 
 
 @dataclass(frozen=True)
@@ -288,7 +289,10 @@ async def _replace_category(
 
 
 async def _update_mirrors(
-    session: AsyncSession, transaction_id: UUID, expense: HouseholdExpense
+    session: AsyncSession,
+    transaction_id: UUID,
+    expense: HouseholdExpense,
+    amount_changed: bool,
 ) -> None:
     """Brings the payer's own row and the contribution in line with the expense.
 
@@ -301,11 +305,15 @@ async def _update_mirrors(
     transaction.occurred_on = expense.occurred_on
     transaction.name = expense.name
     transaction.note = expense.note
+    if amount_changed:
+        transaction.amount_minor = expense.amount_minor
 
     contribution = await _linked_contribution(session, transaction_id)
     if contribution is not None:
         contribution.paid_on = expense.occurred_on
         contribution.note = expense.note
+        if amount_changed:
+            contribution.amount_minor = expense.amount_minor
 
 
 async def update_expense(
@@ -316,9 +324,9 @@ async def update_expense(
 ) -> HouseholdExpense:
     """Applies only what `changes` holds; a null name or note takes it away.
 
-    Amount and funding are never accepted here — see
-    `UpdateHouseholdExpenseRequest`. Changing either would silently rewrite the
-    pot balance or someone's personal ledger."""
+    Funding is never accepted, and the amount only from `update_contribution`:
+    `UpdateHouseholdExpenseRequest` has neither, because there they would
+    silently rewrite the pot balance or someone's personal ledger."""
     expense = await _editable_expense(session, member, expense_id)
 
     if "category_id" in changes:
@@ -334,7 +342,9 @@ async def update_expense(
     for field, value in changes.items():
         setattr(expense, field, value)
     if expense.expense_transaction_id is not None:
-        await _update_mirrors(session, expense.expense_transaction_id, expense)
+        await _update_mirrors(
+            session, expense.expense_transaction_id, expense, "amount_minor" in changes
+        )
 
     await session.flush()
     return expense
@@ -360,3 +370,72 @@ async def delete_expense(
         if transaction is not None:
             await session.delete(transaction)
     await session.flush()
+
+
+async def _expense_behind(
+    session: AsyncSession, member: HouseholdMember, contribution_id: UUID
+) -> HouseholdExpense | None:
+    """The household expense an in-kind contribution came from, for whoever may
+    correct it. None for an ordinary contribution."""
+    row = (
+        await session.execute(
+            sa_select(HouseholdExpense.id, ContributionPeriod.status)
+            .join(
+                Contribution,
+                Contribution.expense_transaction_id == HouseholdExpense.expense_transaction_id,
+            )
+            .join(ContributionPeriod, ContributionPeriod.id == Contribution.period_id)
+            .where(
+                Contribution.id == contribution_id,
+                Contribution.household_id == member.household_id,
+            )
+        )
+    ).one_or_none()
+    if row is None:
+        return None
+    expense_id, period_status = row
+    expense = await _editable_expense(session, member, expense_id)
+    if period_status == "closed":
+        raise PeriodClosedError
+    return expense
+
+
+async def update_contribution(
+    session: AsyncSession,
+    member: HouseholdMember,
+    contribution_id: UUID,
+    changes: dict[str, Any],
+) -> Contribution:
+    """An in-kind contribution is a household expense seen from the other side,
+    so it is corrected there and its three rows stay equal. Its categories are
+    the expense's own: `category_ids` changes nothing here."""
+    expense = await _expense_behind(session, member, contribution_id)
+    if expense is None:
+        return await contribution_service.update_contribution(
+            session, member, contribution_id, changes.get("amount_minor"),
+            changes.get("paid_on"), changes.get("note"), changes.get("category_ids"),
+        )
+
+    of_expense: dict[str, Any] = {}
+    if changes.get("amount_minor") is not None:
+        of_expense["amount_minor"] = changes["amount_minor"]
+    if changes.get("paid_on") is not None:
+        of_expense["occurred_on"] = changes["paid_on"]
+    if "note" in changes:
+        of_expense["note"] = changes["note"]
+    await update_expense(session, member, expense.id, of_expense)
+
+    contribution = await session.get(Contribution, contribution_id)
+    assert contribution is not None
+    return contribution
+
+
+async def delete_contribution(
+    session: AsyncSession, member: HouseholdMember, contribution_id: UUID
+) -> None:
+    """An in-kind contribution goes together with its household expense."""
+    expense = await _expense_behind(session, member, contribution_id)
+    if expense is None:
+        await contribution_service.delete_contribution(session, member, contribution_id)
+    else:
+        await delete_expense(session, member, expense.id)

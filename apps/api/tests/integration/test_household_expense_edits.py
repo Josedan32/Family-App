@@ -249,3 +249,165 @@ async def test_deleting_one_that_was_a_contribution_leaves_nothing(
     assert deleted.status_code == 204
     for model in (HouseholdExpense, Transaction, Contribution, TransactionCategory):
         assert (await db_session.scalars(select(model))).all() == []
+
+
+# --- The same three rows, corrected from Aportes ------------------------------
+
+
+async def _contributed(home: Home) -> str:
+    """Mamá pays 250.000 of groceries that count as her contribution."""
+    await home.expense("mama", counts_as_contribution=True)
+    mine = await home.client.get(
+        f"/api/v1/contribution-periods/{home.period_id}/contributions/mine",
+        headers=home.headers["mama"],
+    )
+    assert [c["in_kind"] for c in mine.json()] == [True]
+    return f"/api/v1/contributions/{mine.json()[0]['id']}"
+
+
+async def _collected(home: Home) -> int:
+    period = await home.client.get(
+        f"/api/v1/contribution-periods/{home.period_id}", headers=home.headers["daniel"]
+    )
+    return int(period.json()["collected_minor"])
+
+
+async def _amounts(session: AsyncSession) -> list[int]:
+    """What the expense, the movement and the contribution say."""
+    session.expire_all()
+    return [
+        amount
+        for model in (HouseholdExpense, Transaction, Contribution)
+        for amount in await session.scalars(select(model.amount_minor))
+    ]
+
+
+async def test_correcting_it_from_contributions_reaches_the_three_rows(
+    home: Home, db_session: AsyncSession
+) -> None:
+    path = await _contributed(home)
+    pot = await home.balance()
+
+    edited = await home.client.patch(
+        path,
+        json={"amount_minor": 300_000, "paid_on": "2026-10-02", "note": None},
+        headers=home.headers["mama"],
+    )
+
+    assert edited.status_code == 200, edited.text
+    body = edited.json()
+    assert (body["amount_minor"], body["paid_on"], body["note"]) == (300_000, "2026-10-02", None)
+    assert body["in_kind"] is True
+
+    assert await _amounts(db_session) == [300_000, 300_000, 300_000]
+    expense = (await db_session.scalars(select(HouseholdExpense))).one()
+    transaction = (await db_session.scalars(select(Transaction))).one()
+    assert expense.occurred_on == transaction.occurred_on
+    assert expense.occurred_on.isoformat() == "2026-10-02"
+    assert (expense.note, transaction.note) == (None, None)
+    assert (expense.name, transaction.name) == ("Mercado", "Mercado")
+
+    assert await _collected(home) == 300_000
+    assert await home.balance() == pot
+    assert await home.figures("mama", "2026-09") == (0, {})
+    assert await home.figures("mama", "2026-10") == (300_000, {"Comida": 300_000})
+
+
+async def test_from_contributions_only_what_is_sent_changes(
+    home: Home, db_session: AsyncSession
+) -> None:
+    path = await _contributed(home)
+
+    edited = await home.client.patch(
+        path, json={"amount_minor": 90_000}, headers=home.headers["mama"]
+    )
+
+    assert (edited.json()["paid_on"], edited.json()["note"]) == ("2026-09-07", "D1")
+    assert await _amounts(db_session) == [90_000, 90_000, 90_000]
+
+
+async def test_from_contributions_the_categories_stay(home: Home) -> None:
+    path = await _contributed(home)
+
+    edited = await home.client.patch(
+        path,
+        json={"amount_minor": 90_000, "category_ids": [home.categories["Otros"]]},
+        headers=home.headers["mama"],
+    )
+
+    assert edited.status_code == 200
+    assert await home.figures("mama", "2026-09") == (90_000, {"Comida": 90_000})
+
+
+async def test_deleting_it_from_contributions_leaves_nothing(
+    home: Home, db_session: AsyncSession
+) -> None:
+    path = await _contributed(home)
+    pot = await home.balance()
+
+    deleted = await home.client.delete(path, headers=home.headers["mama"])
+
+    assert deleted.status_code == 204
+    for model in (HouseholdExpense, Transaction, Contribution, TransactionCategory):
+        assert (await db_session.scalars(select(model))).all() == []
+    assert await _collected(home) == 0
+    assert await home.balance() == pot
+    assert await home.figures("mama", "2026-09") == (0, {})
+
+
+async def test_a_closed_period_keeps_its_in_kind_contributions(
+    home: Home, db_session: AsyncSession
+) -> None:
+    path = await _contributed(home)
+    await home.client.post(
+        f"/api/v1/contribution-periods/{home.period_id}/close", headers=home.headers["daniel"]
+    )
+
+    for refused in (
+        await home.client.patch(path, json={"amount_minor": 1}, headers=home.headers["mama"]),
+        await home.client.delete(path, headers=home.headers["mama"]),
+    ):
+        assert refused.status_code == 409
+        assert refused.json()["type"] == "period_closed"
+    assert await _amounts(db_session) == [250_000, 250_000, 250_000]
+
+
+async def test_from_contributions_only_the_payer_or_an_admin(
+    home: Home, db_session: AsyncSession
+) -> None:
+    path = await _contributed(home)
+
+    for other in ("papa", "visita"):
+        for refused in (
+            await home.client.patch(path, json={"amount_minor": 1}, headers=home.headers[other]),
+            await home.client.delete(path, headers=home.headers[other]),
+        ):
+            assert refused.status_code == 403
+            assert refused.json()["type"] == "forbidden_role"
+    assert await _amounts(db_session) == [250_000, 250_000, 250_000]
+
+    admin = home.headers["daniel"]
+    edited = await home.client.patch(path, json={"amount_minor": 90_000}, headers=admin)
+    assert edited.status_code == 200
+    assert await _amounts(db_session) == [90_000, 90_000, 90_000]
+    assert (await home.client.delete(path, headers=admin)).status_code == 204
+
+
+async def test_an_ordinary_contribution_is_not_in_kind(home: Home) -> None:
+    created = await home.client.post(
+        f"/api/v1/contribution-periods/{home.period_id}/contributions",
+        json={"amount_minor": 500_000, "paid_on": "2026-09-05"}, headers=home.headers["mama"],
+    )
+    assert created.json()["in_kind"] is False
+    path = f"/api/v1/contributions/{created.json()['id']}"
+
+    edited = await home.client.patch(
+        path,
+        json={"amount_minor": 400_000, "category_ids": [home.categories["Otros"]]},
+        headers=home.headers["mama"],
+    )
+
+    assert edited.json()["category_ids"] == [home.categories["Otros"]]
+    assert (await _collected(home), await home.balance()) == (400_000, 400_000)
+    assert (await home.client.delete(path, headers=home.headers["mama"])).status_code == 204
+    assert (await _collected(home), await home.balance()) == (0, 0)

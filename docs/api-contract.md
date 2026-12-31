@@ -355,7 +355,8 @@ member, resolved against the **borrower's** `debts` setting.
 | `POST` | `/contribution-periods/{id}/reopen` | admin | No-op if already open. `409 period_already_open` if a different period is currently open — close it first. |
 | `PUT` | `/contribution-periods/{id}/pledges` | admin | `{pledges: [{member_id, expected_amount_minor}]}`. Replaces the set. |
 | `POST` | `/contribution-periods/{id}/contributions` | member | `{amount_minor, paid_on, note?}`. **Creates the mirrored expense atomically** (FR-M4-05). `409 period_closed`. |
-| `DELETE` | `/contributions/{id}` | owner or admin | Deletes contribution and its mirrored expense atomically (FR-M4-06). |
+| `PATCH` | `/contributions/{id}` | owner or admin | `{amount_minor?, paid_on?, note?, category_ids?}`. Updates the contribution and its mirrored expense atomically. One with `in_kind: true` also updates its household expense and ignores `category_ids`, which are changed in the household expense. `409 period_closed`. |
+| `DELETE` | `/contributions/{id}` | owner or admin | Deletes contribution and its mirrored expense atomically (FR-M4-06). One with `in_kind: true` also deletes its household expense, and gives `409 period_closed` in a closed period. |
 
 Response for `/contribution-periods/current`:
 
