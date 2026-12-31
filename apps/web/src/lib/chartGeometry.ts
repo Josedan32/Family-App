@@ -8,6 +8,27 @@ export function barHeights(values: number[], max: number): number[] {
   );
 }
 
+export interface TimedValue {
+  /** ISO. */
+  day: string;
+  value: number;
+}
+
+/**
+ * Each point at its place in time, `x` from 0 to 100. The scale goes from the
+ * lowest to the highest, not from zero: what matters is how it changes.
+ */
+export function timeline(points: TimedValue[], height: number): { x: number; y: number }[] {
+  const days = points.map(({ day }) => Date.parse(day));
+  const values = points.map(({ value }) => value);
+  const [first, last] = [Math.min(...days), Math.max(...days)];
+  const [low, high] = [Math.min(...values), Math.max(...values)];
+  return points.map((_, i) => ({
+    x: last === first ? 50 : ((days[i] - first) / (last - first)) * 100,
+    y: high === low ? height / 2 : height - ((values[i] - low) / (high - low)) * height,
+  }));
+}
+
 /** One point per column, centred in it. The scale always includes zero. */
 export function linePoints(
   values: number[],

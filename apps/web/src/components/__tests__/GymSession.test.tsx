@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const push = vi.fn();
@@ -9,7 +9,7 @@ vi.mock("next/navigation", async () => ({
 }));
 
 import { startRoutine } from "@/lib/gym/session";
-import { clearGymStorage, entriesOf, readEntry, start } from "@/lib/gym/sessionStore";
+import { clearGymStorage, entriesOf, readEntry, start, updateEntry } from "@/lib/gym/sessionStore";
 import { gymServer } from "@/test/gymServer";
 import { apiLine, apiSession, apiSet, lastTime, PLANK, planned, routineLine, routineOf } from "@/test/gymSession";
 import { user } from "@/test/gymUser";
@@ -346,7 +346,34 @@ describe("changing the plan of that day", () => {
   });
 });
 
+describe("the page of an exercise", () => {
+  it("is one touch from its preview, and what was noted stays", async () => {
+    gymServer();
+    begin();
+    open();
+    fireEvent.change(press().getByLabelText("Repeticiones, serie 1"), { target: { value: "9" } });
+    await user.click(await press().findByRole("button", { name: `Ver cómo se hace ${PRESS}` }));
+    expect(screen.getByRole("link", { name: "Ver ficha y progreso" })).toHaveAttribute(
+      "href", "/personal/gym/ejercicios/Bench",
+    );
+    cleanup();
+    open();
+    expect(press().getByLabelText("Repeticiones, serie 1")).toHaveValue("9");
+  });
+});
+
 describe("finishing", () => {
+  it("still shows the records this device kept before they had detail", () => {
+    gymServer();
+    begin();
+    updateEntry("u1", "s1", (entry) => ({
+      ...entry, dirty: false, session: { ...entry.session, finishedAt: "2026-12-30T23:47:00Z" },
+      records: [{ exercise_key: "Bench", custom_exercise_id: null, name: PRESS, weight_g: 20412, reps: 8, seconds: null }] as never,
+    }));
+    open();
+    expect(within(screen.getByRole("region", { name: "Récords" })).getByText("45 × 8")).toBeInTheDocument();
+  });
+
   it("asks when there are sets left, and sums it up with the records", async () => {
     const server = gymServer();
     begin();
@@ -359,7 +386,13 @@ describe("finishing", () => {
       const saved = await response.json();
       return Response.json({
         ...saved,
-        records: [{ exercise_key: "Bench", custom_exercise_id: null, name: PRESS, weight_g: 20412, reps: 8, seconds: null }],
+        records: [{
+          exercise_key: "Bench", custom_exercise_id: null, name: PRESS, weight_g: 20412, reps: 8, seconds: null,
+          bests: [
+            { kind: "weight", weight_g: 20412, reps: 8, seconds: null, estimated_1rm_g: null },
+            { kind: "one_rep_max", weight_g: 20412, reps: 8, seconds: null, estimated_1rm_g: 25855 },
+          ],
+        }],
       });
     };
     await user.click(screen.getByRole("button", { name: "Terminar" }));
@@ -370,7 +403,12 @@ describe("finishing", () => {
     expect(screen.getByText("1 de 4")).toBeInTheDocument();
     expect(screen.getByText("Los récords se ven cuando se envíe.")).toBeInTheDocument();
     const records = await screen.findByRole("region", { name: "Récords" }, { timeout: 3000 });
-    expect(await within(records).findByText("45 × 8")).toBeInTheDocument();
+    expect(await within(records).findByText("45 lb × 8")).toBeInTheDocument();
+    expect(within(records).getByText("1RM estimado")).toBeInTheDocument();
+    expect(within(records).getByText("57 lb")).toBeInTheDocument();
+    expect(within(records).getByRole("link", { name: PRESS })).toHaveAttribute(
+      "href", "/personal/gym/ejercicios/Bench",
+    );
     expect(localStorage.getItem("fh:gym:u1:s1")).toBeNull();
     expect(entriesOf("u1")).toHaveLength(1);
   });

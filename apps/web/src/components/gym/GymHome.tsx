@@ -228,6 +228,9 @@ function Home({ today }: { today: string }) {
             Entrenamiento libre
           </button>
         )}
+        <Link href="/personal/gym/progreso" className={PILL}>
+          Progreso
+        </Link>
         <Link href="/personal/gym/historial" className={PILL}>
           Historial
         </Link>

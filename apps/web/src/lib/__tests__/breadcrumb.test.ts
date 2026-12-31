@@ -61,10 +61,19 @@ describe("deriveBreadcrumb", () => {
     ["/personal/gym/importar", "Importar"],
     ["/personal/gym/sesion/s1", "Entrenamiento"],
     ["/personal/gym/historial", "Historial"],
+    ["/personal/gym/progreso", "Progreso"],
   ])("leads from %s back to the gym", (pathname, label) => {
     expect(deriveBreadcrumb(pathname)).toEqual([
       { href: "/personal/gym", label: "Gym" },
       { href: pathname, label },
+    ]);
+  });
+
+  it("leads from an exercise back to the catalog", () => {
+    expect(deriveBreadcrumb("/personal/gym/ejercicios/Bench")).toEqual([
+      { href: "/personal/gym", label: "Gym" },
+      { href: "/personal/gym/ejercicios", label: "Ejercicios" },
+      { href: "/personal/gym/ejercicios/Bench", label: "Detalle" },
     ]);
   });
 

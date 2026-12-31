@@ -339,7 +339,9 @@ One set: [Phosphor](https://phosphoricons.com) 2.1.1 (MIT), copied as paths into
 | `/personal/gym/historial` | The finished sessions by month; each one opens, and is corrected or deleted there |
 | `/personal/gym/rutinas/[id]` | Create or edit a routine and its exercises. Leaving with unsaved changes asks first |
 | `/personal/gym/importar` | Reads a routine from a CSV, reviews it and only then saves it |
-| `/personal/gym/ejercicios` | The exercise catalog, and the member's own exercises |
+| `/personal/gym/ejercicios` | The exercise catalog, and the member's own exercises. Filters by muscle from its list or from a map of the body |
+| `/personal/gym/ejercicios/[ref]` | One exercise: drawings, muscles, steps and tips, its chart, its records and the last sets. Whatever it lacks is left out. Reached from the preview in the catalog, the routine and the training |
+| `/personal/gym/progreso` | The last 12 weeks: trainings of each one, sets per muscle on a map of the body with the same in a list, and the records broken |
 | `/finanzas?tab=savings`, `/finanzas?tab=debts` | Own savings goals; own debts, cards and loans |
 | `/finanzas/movimientos/[id]` | One movement: detail, edit, delete |
 | `/finanzas/prestamos` | Loans between members, both perspectives |

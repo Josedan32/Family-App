@@ -55,6 +55,9 @@ export const MUSCLE_LABEL: Record<Muscle, string> = {
   triceps: "Tríceps",
 };
 
+export const isMuscle = (text: string | null): text is Muscle =>
+  text !== null && Object.hasOwn(MUSCLE_LABEL, text);
+
 export const EQUIPMENT_LABEL: Record<Equipment, string> = {
   bands: "Banda",
   barbell: "Barra",
