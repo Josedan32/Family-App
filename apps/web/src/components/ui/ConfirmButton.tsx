@@ -10,6 +10,7 @@ import { Button } from "./Button";
  */
 export function ConfirmButton({
   label,
+  accessibleLabel,
   pendingLabel,
   question,
   confirmLabel,
@@ -20,6 +21,8 @@ export function ConfirmButton({
   className = "",
 }: {
   label: string;
+  /** Says which one it is about, where several share the same `label`. */
+  accessibleLabel?: string;
   /** Replaces `label` while the change is being saved. */
   pendingLabel?: string;
   question: string;
@@ -55,6 +58,7 @@ export function ConfirmButton({
           type="button"
           variant={primary ? "primary" : "secondary"}
           className={danger ? "!text-danger" : ""}
+          aria-label={accessibleLabel}
           disabled={pending}
           onClick={() => setAsking(true)}
         >

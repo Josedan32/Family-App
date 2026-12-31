@@ -4,7 +4,13 @@ import { useState } from "react";
 
 import { MoneyDisplay } from "@/components/finance/MoneyDisplay";
 import { methodLabel, TransactionsTable } from "@/components/finance/tables";
-import { mainCategory, transactionTitle, type Transaction } from "@/components/finance/transaction";
+import {
+  comesFromRule,
+  mainCategory,
+  RECURRING_PILL,
+  transactionTitle,
+  type Transaction,
+} from "@/components/finance/transaction";
 import { derivedSource } from "@/components/finance/transactionSource";
 import { Button } from "@/components/ui/Button";
 import { CategoryIcon } from "@/components/ui/CategoryIcon";
@@ -29,6 +35,7 @@ import { useViewMode } from "@/lib/viewMode";
 
 import { MovementSheet } from "./MovementSheet";
 import { Panel } from "./Panel";
+import { RecurringSheet } from "./RecurringSheet";
 import { isUnsaved, useMovements } from "./useMovements";
 
 const KINDS = [
@@ -61,6 +68,8 @@ function MovementRow({
   const derived = derivedSource(movement.source);
   const details = [
     ...(dated ? [formatDayMonth(movement.occurred_on)] : []),
+    // Before the categories: a long list of them is cut short.
+    ...(comesFromRule(movement) ? [RECURRING_PILL] : []),
     ...(movement.name ? movement.categories.map((c) => c.name) : []),
     ...(derived ? [derived.pill] : []),
   ];
@@ -126,6 +135,22 @@ function DayGroups({
       </ul>
     </section>
   ));
+}
+
+function useRecurringButton(onAdd?: () => void) {
+  const [open, setOpen] = useState(false);
+  return {
+    button: (
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="hub-press min-h-[44px] rounded-full bg-brand-tint px-4 text-sm font-semibold text-brand"
+      >
+        Recurrentes
+      </button>
+    ),
+    sheet: <RecurringSheet open={open} onClose={() => setOpen(false)} onAdd={onAdd} />,
+  };
 }
 
 function NothingYet({ onAdd }: { onAdd?: () => void }) {
@@ -319,11 +344,13 @@ export function MovementsPanel({
   const query = useMovements(month);
   const items = query.data?.items ?? [];
   const browser = useMovementBrowser(items, false);
+  const recurring = useRecurringButton(onAdd);
 
   return (
     <>
       <Panel
         title="Movimientos"
+        action={recurring.button}
         loading={query.isPending}
         error={query.isError && !query.data}
         onRetry={() => void query.refetch()}
@@ -334,6 +361,7 @@ export function MovementsPanel({
         {items.length === 0 ? <NothingYet onAdd={onAdd} /> : browser.list}
       </Panel>
       {browser.sheets()}
+      {recurring.sheet}
     </>
   );
 }
@@ -346,6 +374,7 @@ export function RecentMovements({ month, onAdd }: { month: string; onAdd?: () =>
   const query = useMovements(month);
   const items = query.data?.items ?? [];
   const browser = useMovementBrowser(items, true);
+  const recurring = useRecurringButton(onAdd);
   const all = useUrlPanel("ver", "movimientos");
   // Back closes the list, and with it whatever was open on top of it.
   const [wasOpen, setWasOpen] = useState(all.open);
@@ -359,6 +388,7 @@ export function RecentMovements({ month, onAdd }: { month: string; onAdd?: () =>
     <>
       <Panel
         title="Últimos movimientos"
+        action={recurring.button}
         loading={query.isPending}
         error={failed}
         onRetry={() => void query.refetch()}
@@ -405,6 +435,7 @@ export function RecentMovements({ month, onAdd }: { month: string; onAdd?: () =>
         </div>
       </Sheet>
       {browser.sheets(all.open)}
+      {recurring.sheet}
     </>
   );
 }

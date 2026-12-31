@@ -674,6 +674,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/recurring-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Rules */
+        get: operations["list_rules_api_v1_me_recurring_rules_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/recurring-rules/{rule_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Rule */
+        delete: operations["delete_rule_api_v1_me_recurring_rules__rule_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Rule */
+        patch: operations["update_rule_api_v1_me_recurring_rules__rule_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/me/recurring-rules/{rule_id}/pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pause Rule */
+        post: operations["pause_rule_api_v1_me_recurring_rules__rule_id__pause_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/recurring-rules/{rule_id}/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resume Rule */
+        post: operations["resume_rule_api_v1_me_recurring_rules__rule_id__resume_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/hub/access": {
         parameters: {
             query?: never;
@@ -3375,6 +3444,55 @@ export interface components {
             /** Notices */
             notices: components["schemas"]["NoticeResponse"][];
         };
+        /** OwnTransactionListResponse */
+        OwnTransactionListResponse: {
+            /** Items */
+            items: components["schemas"]["OwnTransactionResponse"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /**
+         * OwnTransactionResponse
+         * @description What only the owner is told: the rules are private, whatever they share.
+         *
+         *     `recurring_on` alone means that its rule was deleted.
+         */
+        OwnTransactionResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Categories */
+            categories: components["schemas"]["CategoryRef"][];
+            /** Amount Minor */
+            amount_minor: number;
+            /** Currency */
+            currency: string;
+            /**
+             * Occurred On
+             * Format: date
+             */
+            occurred_on: string;
+            /** Name */
+            name: string | null;
+            /** Note */
+            note: string | null;
+            /** Source */
+            source: string;
+            /** Is Recurring */
+            is_recurring: boolean;
+            /** Frequency */
+            frequency: string | null;
+            /** Payment Method */
+            payment_method: string;
+            /** Recurring Rule Id */
+            recurring_rule_id: string | null;
+            /** Recurring On */
+            recurring_on: string | null;
+        };
         /**
          * PeriodDetailResponse
          * @description Always visible to every household member (FR-M4-07).
@@ -3615,6 +3733,42 @@ export interface components {
             name: string;
             /** Bests */
             bests: components["schemas"]["BestResponse"][];
+        };
+        /** RecurringRuleResponse */
+        RecurringRuleResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Categories */
+            categories: components["schemas"]["CategoryRef"][];
+            /** Amount Minor */
+            amount_minor: number;
+            /** Currency */
+            currency: string;
+            /** Name */
+            name: string | null;
+            /** Note */
+            note: string | null;
+            /** Payment Method */
+            payment_method: string;
+            /** Frequency */
+            frequency: string;
+            /**
+             * Starts On
+             * Format: date
+             */
+            starts_on: string;
+            /**
+             * Next On
+             * Format: date
+             */
+            next_on: string;
+            /** Is Active */
+            is_active: boolean;
         };
         /** RefreshRequest */
         RefreshRequest: {
@@ -4244,6 +4398,26 @@ export interface components {
             photo_url?: string | null;
             /** Birth Date */
             birth_date?: string | null;
+        };
+        /**
+         * UpdateRecurringRuleRequest
+         * @description Only the fields sent change. A null name or note takes it away.
+         */
+        UpdateRecurringRuleRequest: {
+            /** Amount Minor */
+            amount_minor?: number | null;
+            /** Category Ids */
+            category_ids?: string[] | null;
+            /** Name */
+            name?: string | null;
+            /** Note */
+            note?: string | null;
+            /** Payment Method */
+            payment_method?: ("cash" | "nequi" | "bancolombia") | null;
+            /** Frequency */
+            frequency?: ("monthly" | "biweekly") | null;
+            /** Next On */
+            next_on?: string | null;
         };
         /**
          * UpdateTransactionRequest
@@ -5159,7 +5333,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TransactionListResponse"];
+                    "application/json": components["schemas"]["OwnTransactionListResponse"];
                 };
             };
             /** @description Validation Error */
@@ -5194,7 +5368,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TransactionResponse"];
+                    "application/json": components["schemas"]["OwnTransactionResponse"];
                 };
             };
             /** @description Validation Error */
@@ -5227,7 +5401,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TransactionResponse"];
+                    "application/json": components["schemas"]["OwnTransactionResponse"];
                 };
             };
             /** @description Validation Error */
@@ -5295,7 +5469,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TransactionResponse"];
+                    "application/json": components["schemas"]["OwnTransactionResponse"];
                 };
             };
             /** @description Validation Error */
@@ -6246,6 +6420,171 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_rules_api_v1_me_recurring_rules_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecurringRuleResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_rule_api_v1_me_recurring_rules__rule_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_rule_api_v1_me_recurring_rules__rule_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateRecurringRuleRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecurringRuleResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pause_rule_api_v1_me_recurring_rules__rule_id__pause_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecurringRuleResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resume_rule_api_v1_me_recurring_rules__rule_id__resume_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecurringRuleResponse"];
+                };
             };
             /** @description Validation Error */
             422: {

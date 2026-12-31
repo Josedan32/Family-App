@@ -24,9 +24,9 @@ export async function join(page: Page, email: string) {
 }
 
 /** At every width, in both themes; then back to the size it had. */
-export async function expectSound(page: Page) {
+export async function expectSound(page: Page, widths = [360, 430, 768, 1280, 1440]) {
   const size = page.viewportSize()!;
-  for (const width of [360, 430, 768, 1280, 1440]) {
+  for (const width of widths) {
     await page.setViewportSize({ width, height: 900 });
     const [content, room] = await page.evaluate(() => [
       document.documentElement.scrollWidth, document.documentElement.clientWidth,

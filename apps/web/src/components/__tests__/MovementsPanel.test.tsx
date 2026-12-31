@@ -112,6 +112,32 @@ afterEach(() => {
 });
 
 describe("MovementsPanel", () => {
+  it.each(["cards", "table"])("says which ones come from a rule, as %s", async (view) => {
+    window.localStorage.setItem(VIEW_MODE_STORAGE_KEY, view);
+    items = [
+      movement({ is_recurring: true, frequency: "monthly", recurring_on: "2026-09-04" }),
+      // Marked by hand before the rules existed: nothing creates it.
+      movement({ id: "t2", name: "Bus", is_recurring: true, frequency: "monthly" }),
+    ];
+    show();
+    const row = (name: string) =>
+      screen.getByText(name).closest(view === "table" ? "tr" : "button");
+    await screen.findByText("Mercado");
+    expect(row("Mercado")).toHaveTextContent("Recurrente");
+    expect(row("Bus")).not.toHaveTextContent("Recurrente");
+  });
+
+  it("opens the recurring ones without changing the address", async () => {
+    show();
+    await screen.findByText("Mercado");
+    const before = window.location.href;
+
+    fireEvent.click(screen.getByRole("button", { name: "Recurrentes" }));
+
+    expect(await screen.findByRole("dialog", { name: "Recurrentes" })).toBeInTheDocument();
+    expect(window.location.href).toBe(before);
+  });
+
   it("asks for the whole month", async () => {
     show();
     await screen.findByText("Mercado");

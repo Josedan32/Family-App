@@ -57,6 +57,21 @@ describe("TransactionDetailView", () => {
     expect(screen.getByText("Invitación de Ema")).toBeInTheDocument();
   });
 
+  it.each([
+    ["an old one keeps its frequency", {}, "Mensual", false],
+    ["one of a rule", { recurring_rule_id: "r1", recurring_on: "2026-09-04" }, "Mensual", true],
+    [
+      "one whose rule was deleted",
+      { recurring_rule_id: null, recurring_on: "2026-09-04" }, "Ya no se repite", true,
+    ],
+    ["once is not recurring", { frequency: "once" }, "No se repite", false],
+  ])("says in words whether it repeats: %s", async (_case, over, repeats, tagged) => {
+    renderView({ ...expense, ...over });
+    await waitFor(() => expect(screen.getByText("Naty Papas")).toBeInTheDocument());
+    expect(screen.getByText(repeats)).toBeInTheDocument();
+    expect(screen.queryAllByText("Recurrente")).toHaveLength(tagged ? 1 : 0);
+  });
+
   it("offers edit and delete for a manual movement", async () => {
     renderView(expense);
     await waitFor(() => expect(screen.getByText("Naty Papas")).toBeInTheDocument());

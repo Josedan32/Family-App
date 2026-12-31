@@ -13,18 +13,19 @@ import { Sheet } from "@/components/ui/Sheet";
 import { clientFetch } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import { formatDayMonthYear } from "@/lib/dates";
+import { frequencyLabel } from "@/lib/recurring";
 import { pushToast } from "@/lib/toast";
 
 import { MoneyDisplay } from "./MoneyDisplay";
 import { PAYMENT_METHOD_LABEL, TransactionForm } from "./TransactionForm";
-import { transactionTitle, type Transaction } from "./transaction";
+import { comesFromRule, RECURRING_PILL, transactionTitle, type Transaction } from "./transaction";
 import { derivedSource } from "./transactionSource";
 
-const FREQUENCY_LABEL: Record<string, string> = {
-  monthly: "Mensual",
-  biweekly: "Quincenal",
-  once: "Único",
-};
+function repeats(transaction: Transaction): string {
+  if (!transaction.is_recurring || transaction.frequency === "once") return "No se repite";
+  if (comesFromRule(transaction) && !transaction.recurring_rule_id) return "Ya no se repite";
+  return frequencyLabel(transaction.frequency) ?? "Sí";
+}
 
 function DetailRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -120,6 +121,11 @@ export function TransactionDetailView({
               {derived.pill}
             </span>
           ) : null}
+          {comesFromRule(transaction) ? (
+            <span className="rounded-full border border-brand px-2 py-0.5 text-xs font-semibold text-brand">
+              {RECURRING_PILL}
+            </span>
+          ) : null}
         </div>
         <MoneyDisplay
           amountMinor={transaction.amount_minor}
@@ -149,9 +155,7 @@ export function TransactionDetailView({
             transaction.payment_method}
         </DetailRow>
         <DetailRow label="Se repite">
-          {transaction.is_recurring
-            ? (FREQUENCY_LABEL[transaction.frequency ?? ""] ?? "Sí")
-            : "No se repite"}
+          {repeats(transaction)}
         </DetailRow>
         {transaction.note ? (
           <DetailRow label="Nota">
