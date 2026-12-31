@@ -131,7 +131,7 @@ function MemberEditModal({
           <ConfirmButton
             label="Retirar del hogar"
             pendingLabel="Retirando…"
-            question={`¿Retirar a ${member.display_name}? Sus registros se conservan, pero ya no podrá entrar a este hogar.`}
+            question={`¿Retirar a ${member.display_name}? Sus registros se conservan, pero ya no podrá entrar a este hogar ni volver con la misma cuenta.`}
             confirmLabel="Sí, retirar"
             pending={remove.isPending}
             onConfirm={() => remove.mutate()}
