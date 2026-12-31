@@ -7,14 +7,13 @@ import { driver, type DriveStep, type PopoverDOM } from "driver.js";
 import { useEffect } from "react";
 
 import { prefersReducedMotion } from "@/lib/liquid";
-import { MODULES, type ModuleId } from "@/lib/modules";
+import type { ModuleId } from "@/lib/modules";
 import { TOUR } from "@/lib/tour/content";
+import { labelOf } from "@/lib/tour/labels";
 import { leaveTour, nextModule, previousModule, type Tour } from "@/lib/tour/progress";
 import { pushToast } from "@/lib/toast";
 
 import { findAnchor, findTitle, pageSettled } from "./onScreen";
-
-const labelOf = (id: ModuleId) => MODULES.find((module) => module.id === id)!.label;
 
 /** What the module is for stands in when none of its steps are on screen. */
 function stepsOf(id: ModuleId): DriveStep[] {

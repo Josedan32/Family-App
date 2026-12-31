@@ -94,7 +94,9 @@ export function previousModule(): void {
 
 export const travelFrom = (path: string) => change({ trip: { from: path } });
 
-export const arrive = () => change({ trip: "arrived" });
+export function arrive(): void {
+  if (readTour()?.trip !== "arrived") change({ trip: "arrived" });
+}
 
 /**
  * What to do from where the member is. Away from a module they had reached,

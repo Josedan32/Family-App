@@ -3,9 +3,11 @@ import { pageFetch } from "@/lib/api/server";
 import { NoticeEmailSwitch } from "../avisos/NoticeEmailSwitch";
 import { SettingsPage } from "../SettingsPage";
 import { ThemeSettings } from "./ThemeSettings";
+import { TourSettings } from "./TourSettings";
 import { ViewModeSettings } from "./ViewModeSettings";
 
 interface Me {
+  id: string;
   email: string;
   personal_hub_enabled: boolean;
 }
@@ -56,6 +58,9 @@ export default async function PreferencesPage() {
           }
         >
           {emails ? <NoticeEmailSwitch initial={emails.emails_enabled} /> : null}
+        </Row>
+        <Row title="Recorrido" hint="Repite la explicación de toda la app o de un solo módulo.">
+          <TourSettings userId={me.id} hasPersonal={me.personal_hub_enabled} />
         </Row>
         <Row
           title="Créditos"
