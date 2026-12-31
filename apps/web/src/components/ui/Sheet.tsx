@@ -68,6 +68,8 @@ export function Sheet({
     if (!open) return;
     const sheet = {};
     const opener = document.activeElement;
+    // The sheet or panel it is in, for when the opener is gone on closing.
+    const around = opener?.parentElement?.closest<HTMLElement>('[tabindex="-1"]');
     function onKey(event: KeyboardEvent) {
       if (openSheets.at(-1) !== sheet) return;
       if (event.key === "Escape") onCloseRef.current();
@@ -79,7 +81,8 @@ export function Sheet({
     return () => {
       openSheets.splice(openSheets.indexOf(sheet), 1);
       document.removeEventListener("keydown", onKey);
-      if (opener instanceof HTMLElement) opener.focus({ preventScroll: true });
+      const back = opener?.isConnected ? opener : around;
+      if (back instanceof HTMLElement) back.focus({ preventScroll: true });
     };
   }, [open]);
 

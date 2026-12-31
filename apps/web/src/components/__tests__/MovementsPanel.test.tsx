@@ -29,6 +29,8 @@ const MIXED = [
 let items: Transaction[];
 let broken: boolean;
 let laterPagesBroken: boolean;
+/** After a delete, nothing that is asked for again ever arrives. */
+let stuckAfterDelete: boolean;
 let requests: string[];
 
 function show(props: Partial<React.ComponentProps<typeof MovementsPanel>> = {}) {
@@ -52,6 +54,15 @@ const choose = (...names: string[]) => {
   for (const name of names) fireEvent.click(within(sheet).getByRole("button", { name }));
   fireEvent.click(within(sheet).getByRole("button", { name: /^Ver \d+ resultados?$/ }));
 };
+/** As with the keyboard: the focus is on the row when it opens. */
+const deleteFrom = async (list: HTMLElement, name: RegExp) => {
+  const row = await within(list).findByRole("button", { name });
+  row.focus();
+  fireEvent.click(row);
+  const dialog = within(screen.getByRole("dialog", { name: "Movimiento" }));
+  fireEvent.click(await dialog.findByRole("button", { name: "Eliminar" }));
+  fireEvent.click(dialog.getByRole("button", { name: "Sí, eliminar" }));
+};
 const open = async (name: RegExp) => {
   fireEvent.click(await screen.findByRole("button", { name }));
   return screen.findByRole("dialog");
@@ -62,6 +73,7 @@ beforeEach(() => {
   items = MIXED;
   broken = false;
   laterPagesBroken = false;
+  stuckAfterDelete = false;
   requests = [];
   vi.stubGlobal(
     "fetch",
@@ -72,6 +84,9 @@ beforeEach(() => {
         ok: status < 400, status, json: async () => body,
       });
       if (broken) return reply(500, null);
+      if (stuckAfterDelete && requests.some((r) => r.startsWith("DELETE")) && !init?.method) {
+        return new Promise(() => undefined);
+      }
       if (init?.method === "DELETE") {
         items = items.filter((m) => !path.endsWith(m.id));
         return reply(204, null);
@@ -222,6 +237,17 @@ describe("MovementsPanel", () => {
     expect(push).not.toHaveBeenCalled();
     const after = requests.slice(requests.indexOf("DELETE /me/transactions/t1") + 1);
     expect(after).not.toContain("GET /me/transactions/t1");
+  });
+
+  it("closes at once after deleting and leaves the focus on the panel", async () => {
+    stuckAfterDelete = true;
+    show();
+    const panel = await screen.findByRole("region", { name: "Movimientos" });
+    await deleteFrom(panel, /Mercado/);
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(titles()).toHaveLength(2);
+    expect(panel).toHaveFocus();
   });
 
   it("does not offer to change a derived movement", async () => {
@@ -401,6 +427,28 @@ describe("RecentMovements", () => {
     fireEvent.keyDown(document, { key: "Escape" });
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Movimiento" })).toBeNull());
     expect(await sheet()).toBeInTheDocument();
+  });
+
+  it("closes the month with Escape right after deleting one of its movements", async () => {
+    stuckAfterDelete = true;
+    showRecent();
+    const all = await openAll();
+    // Pressed the very moment the row goes: not even one paint later.
+    const pressed = new Promise<void>((resolve) => {
+      const watcher = new MutationObserver(() => {
+        if (within(all).queryByText("Tinto")) return;
+        watcher.disconnect();
+        expect(screen.getAllByRole("dialog")).toEqual([all]);
+        expect(all).toHaveFocus();
+        fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+        resolve();
+      });
+      watcher.observe(all, { childList: true, subtree: true });
+    });
+    await deleteFrom(all, /^Tinto/);
+    await pressed;
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(window.location.search).toBe("?mes=2026-12");
   });
 
   it("keeps the table for who prefers it", async () => {

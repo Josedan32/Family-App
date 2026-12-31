@@ -5,6 +5,9 @@ import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
+// Without the service worker, whose requests `page.route` cannot hold back.
+test.use({ serviceWorkers: "block" });
+
 const PASSWORD = "correct-horse-battery";
 const API = path.resolve(process.cwd(), "../api");
 const LONG_NAME = "Suscripciones y membresías digitales de toda la familia 2026";
@@ -174,13 +177,20 @@ test("a month of several pages can be searched, filtered and read as a table", a
   await table.getByRole("button", { name: "Café viejo" }).click();
   const movement = page.getByRole("dialog", { name: "Movimiento" });
   await movement.getByRole("button", { name: "Eliminar" }).click();
+  // However long the figures take, the sheet is done once it is deleted.
+  await page.route("**/finance-overview?*", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 3000));
+    await route.continue();
+  });
   await movement.getByRole("button", { name: "Sí, eliminar" }).click();
   await expect(movements.getByText("0 de 200 movimientos")).toBeVisible();
   expect(new URL(page.url()).pathname).toBe("/personal/finanzas");
 
+  if (!phone) await expect(movements).toBeFocused();
   if (phone) {
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toHaveCount(0);
+    await page.unroute("**/finance-overview?*");
     await page.getByRole("button", { name: "Mes anterior" }).click();
     const before = page.url();
     await page.getByRole("button", { name: "Mes siguiente" }).click();
