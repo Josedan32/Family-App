@@ -8,7 +8,8 @@ import {
 
 const option = (n: number, measure: "reps" | "time" = "reps"): ExerciseOption => ({
   id: `k${n}`, exerciseKey: `k${n}`, customExerciseId: null, name: `Ejercicio ${n}`, nameEn: null,
-  aliases: [], muscles: ["chest"], equipment: "dumbbell", category: "strength", measure,
+  aliases: [], muscles: ["chest"], secondaryMuscles: [], equipment: "dumbbell", category: "strength",
+  measure, drawing: null, poses: 0,
 });
 
 const saved: Routine = {

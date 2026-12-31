@@ -9,7 +9,9 @@ import { Sheet } from "@/components/ui/Sheet";
 import { customOption, toOptions, type ExerciseOption } from "@/lib/gym/exercises";
 
 import { CustomExerciseSheet, type CustomExerciseDraft } from "./CustomExerciseSheet";
-import { exerciseCount, ExerciseBrowser, ExerciseLabel } from "./ExerciseBrowser";
+import { exerciseCount, ExerciseBrowser } from "./ExerciseBrowser";
+import { ExercisePreview } from "./ExercisePreview";
+import { ExerciseRow } from "./ExerciseRow";
 import { Loading } from "./Loading";
 import { useExercises } from "./useGym";
 
@@ -34,6 +36,7 @@ export function ExercisePicker({
   const exercises = useMemo(() => data && toOptions(data), [data]);
   const [chosen, setChosen] = useState<ExerciseOption[]>([]);
   const [draft, setDraft] = useState<CustomExerciseDraft | null>(null);
+  const [preview, setPreview] = useState<ExerciseOption | null>(null);
 
   return (
     <>
@@ -47,9 +50,10 @@ export function ExercisePicker({
               {(option) => {
                 const picked = chosen.some(({ id }) => id === option.id);
                 return (
-                  <button
-                    type="button"
-                    aria-pressed={single ? undefined : picked}
+                  <ExerciseRow
+                    exercise={option}
+                    onPreview={setPreview}
+                    pressed={single ? undefined : picked}
                     onClick={() =>
                       single
                         ? onPick([option])
@@ -59,17 +63,14 @@ export function ExercisePicker({
                               : [...chosen, option],
                           )
                     }
-                    className={`hub-press flex min-h-[52px] w-full items-center gap-2 rounded-xl px-2 py-1 text-left ${
-                      picked ? "bg-brand-tint" : "hub-row"
-                    }`}
-                  >
-                    <ExerciseLabel exercise={option} />
-                    {picked ? (
-                      <IconCheck className="flex-none text-lg text-brand" />
-                    ) : (
-                      <IconPlus className="flex-none text-lg text-text-muted" />
-                    )}
-                  </button>
+                    icon={
+                      picked ? (
+                        <IconCheck className="flex-none text-lg text-brand" />
+                      ) : (
+                        <IconPlus className="flex-none text-lg text-text-muted" />
+                      )
+                    }
+                  />
                 );
               }}
             </ExerciseBrowser>
@@ -98,6 +99,8 @@ export function ExercisePicker({
         onClose={() => setDraft(null)}
         onSaved={(exercise) => setChosen([...chosen, customOption(exercise)])}
       />
+      {/* Going back closes the list, and what is over it. */}
+      <ExercisePreview exercise={open ? preview : null} onClose={() => setPreview(null)} />
     </>
   );
 }

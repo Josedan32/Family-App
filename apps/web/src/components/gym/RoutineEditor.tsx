@@ -29,6 +29,7 @@ import { pushToast } from "@/lib/toast";
 import { useUrlPanel } from "@/lib/urlPanel";
 
 import { ExercisePicker } from "./ExercisePicker";
+import { LineDrawings, WITH_DRAWINGS } from "./LineDrawings";
 import { RoutineLineCard } from "./RoutineLineCard";
 import { SelectField } from "./SelectField";
 import { useDeleteRoutine, useSaveRoutine, whyNotSaved } from "./useGym";
@@ -66,6 +67,7 @@ export function RoutineEditor({
   const [moved, setMoved] = useState<{ id: string; step: 1 | -1 } | null>(null);
   const root = useRef<HTMLFormElement>(null);
   const addButton = useRef<HTMLButtonElement>(null);
+  const [list, setList] = useState<HTMLOListElement | null>(null);
   const save = useSaveRoutine();
   const remove = useDeleteRoutine();
 
@@ -162,7 +164,11 @@ export function RoutineEditor({
           {announcement}
         </p>
         {draft.lines.length ? (
-          <ol aria-label="Ejercicios de la rutina" className="flex flex-col gap-2">
+          <ol
+            ref={setList}
+            aria-label="Ejercicios de la rutina"
+            className={`flex flex-col gap-2 ${WITH_DRAWINGS}`}
+          >
             {draft.lines.map((line, index) => (
               <RoutineLineCard
                 key={line.id}
@@ -233,6 +239,7 @@ export function RoutineEditor({
           </Button>
         </div>
       </form>
+      <LineDrawings list={list} lines={draft.lines} />
       <ExercisePicker
         key={round}
         open={picker.open}

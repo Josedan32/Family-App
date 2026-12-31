@@ -136,10 +136,76 @@ test("a member builds a routine from the catalog and finds it as they left it", 
 
   await page.goto("/personal/gym/ejercicios", { waitUntil: "networkidle" });
   await expect(page.getByRole("list", { name: "Ejercicios" }).getByRole("listitem")).toHaveCount(40);
-  await page.getByRole("button", { name: "Filtros" }).click();
   await page.getByLabel("Músculo").selectOption({ label: "Glúteos" });
   await expect(page.getByRole("list", { name: "Ejercicios" })).toContainText("Hip thrust con barra");
   await expectSound(page);
+});
+
+test("an exercise shows how it is done, in the list and in the routine", async ({ page, browserName }, info) => {
+  test.setTimeout(120_000);
+  await join(page, `dibujos-${info.project.name}-${Date.now()}@example.com`);
+  const saved = await page.request.put(`/api/proxy/me/hub/gym/routines/${crypto.randomUUID()}`, {
+    data: {
+      name: "Con dibujos", weekday: null,
+      // One of ours with a drawing, one of theirs, one without.
+      exercises: ["Barbell_Squat", "repdb-kettlebell-squat", "Zottman_Curl"].map((key) => ({
+        exercise_key: key, sets: 3,
+      })),
+    },
+  });
+  expect(saved.ok()).toBe(true);
+  await page.goto("/personal/gym", { waitUntil: "networkidle" });
+  await page.getByRole("link", { name: /Con dibujos/ }).click();
+  const lines = page.getByRole("list", { name: "Ejercicios de la rutina" }).getByRole("listitem");
+  const loaded = (images: Locator) =>
+    expect(async () => {
+      const widths = await images.evaluateAll((all) => all.map((img) => (img as HTMLImageElement).naturalWidth));
+      expect(widths.length).toBeGreaterThan(0);
+      expect(widths.every(Boolean)).toBe(true);
+    }).toPass();
+  await expect(lines.locator("img")).toHaveCount(3);
+  await loaded(lines.locator("img"));
+  await expectSound(page);
+
+  await page.getByRole("button", { name: "Agregar ejercicios" }).click();
+  const picker = page.getByRole("dialog", { name: "Agregar ejercicios" });
+  await picker.getByLabel("Músculo").selectOption({ label: "Pecho" });
+  await picker.getByLabel("Equipo").selectOption({ label: "Kettlebell" });
+  await expect(picker.getByRole("listitem").first()).toContainText("Pecho · Kettlebell");
+  await loaded(picker.getByRole("listitem").locator("img"));
+
+  // Holding the row opens the preview, and lifting the finger chooses nothing.
+  const row = picker.getByRole("listitem").first().getByRole("button").first();
+  const name = (await row.locator("span > span").first().textContent())!;
+  const box = (await row.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  const preview = page.getByRole("dialog", { name, exact: true });
+  await expect(preview).toBeVisible();
+  await page.mouse.up();
+  await expect(preview.getByRole("img")).toHaveCount(2);
+  await loaded(preview.getByRole("img"));
+  await expect(preview.getByRole("heading", { name: "Instrucciones" })).toBeVisible();
+  await expect(preview.getByRole("heading", { name: "Consejos" })).toBeVisible();
+  await expectSound(page);
+  await preview.getByRole("button", { name: "Cerrar" }).click();
+  await expect(preview).toHaveCount(0);
+  await expect(row).toHaveAttribute("aria-pressed", "false");
+
+  // What keeps Safari's own menu and selection away. Only WebKit knows the first.
+  const held = await row.evaluate((button) => {
+    const style = getComputedStyle(button.parentElement!);
+    return [
+      style.getPropertyValue("-webkit-user-select"), style.getPropertyValue("-webkit-touch-callout"),
+    ];
+  });
+  expect(held[0]).toBe("none");
+  if (browserName === "webkit" && held[1]) expect(held[1]).toBe("none");
+
+  await page.goto("/ajustes/visualizacion", { waitUntil: "networkidle" });
+  await expect(page.getByRole("link", { name: "Exercise data by RepDB (repdb.co)" })).toHaveAttribute(
+    "href", "https://repdb.co",
+  );
 });
 
 test("a routine sent twice is one, even at the same time", async ({ page }, info) => {

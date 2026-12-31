@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 
 import { AddButton } from "@/components/ui/AddButton";
-import { ActiveFilters, FilterButton, SearchField } from "@/components/ui/filters";
+import { SearchField } from "@/components/ui/filters";
 import {
   CATEGORY_LABEL,
   EQUIPMENT_LABEL,
@@ -15,9 +15,9 @@ import {
   type ExerciseOption,
 } from "@/lib/gym/exercises";
 
-import { LabelOptions, SelectField } from "./SelectField";
+import { LabelOptions } from "./SelectField";
 
-/** There are nearly a thousand: a screenful or two at a time. */
+/** There are more than a thousand: a screenful or two at a time. */
 const PAGE = 40;
 
 const FILTERS = [
@@ -89,42 +89,42 @@ export function ExerciseBrowser({
 }) {
   const [query, setQuery] = useState("");
   const [filters, setFilters] = useState<ExerciseFilters>(NO_EXERCISE_FILTERS);
-  const [open, setOpen] = useState(false);
   const found = useMemo(
     () => searchExercises(filterExercises(exercises, filters), query),
     [exercises, filters, query],
   );
   const set = (name: keyof ExerciseFilters, value: string | null) =>
     setFilters({ ...filters, [name]: value });
-  const active = FILTERS.flatMap(({ name, labels }) => {
-    const value = filters[name];
-    if (!value) return [];
-    const label = (labels as Record<string, string>)[value];
-    return [{ key: name, label, onRemove: () => set(name, null) }];
-  });
+  const filtered = FILTERS.some(({ name }) => filters[name]);
 
   return (
     <div className="flex min-w-0 flex-col gap-3">
-      <div className="flex items-center gap-2">
-        <SearchField value={query} onChange={setQuery} placeholder="Buscar ejercicio" />
-        <FilterButton count={active.length} expanded={open} onClick={() => setOpen(!open)} />
+      <SearchField value={query} onChange={setQuery} placeholder="Buscar ejercicio" />
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        {FILTERS.map(({ name, label, labels }) => (
+          <select
+            key={name}
+            aria-label={label}
+            value={filters[name] ?? ""}
+            onChange={(event) => set(name, event.target.value || null)}
+            className={`min-h-11 w-full min-w-0 rounded-full border px-3 text-base ${
+              filters[name] ? "border-brand bg-brand-tint font-semibold text-brand" : "border-outline bg-surface"
+            }`}
+          >
+            <option value="">{label}</option>
+            <LabelOptions labels={labels} />
+          </select>
+        ))}
+        {filtered ? (
+          <button
+            type="button"
+            onClick={() => setFilters(NO_EXERCISE_FILTERS)}
+            className="hub-press min-h-11 rounded-full px-4 text-sm font-semibold text-brand sm:col-start-3"
+          >
+            Limpiar
+          </button>
+        ) : null}
       </div>
-      {open ? (
-        <div className="grid gap-3 sm:grid-cols-3">
-          {FILTERS.map(({ name, label, labels }) => (
-            <SelectField
-              key={name}
-              label={label}
-              value={filters[name] ?? ""}
-              onChange={(value) => set(name, value || null)}
-            >
-              <option value="">Todos</option>
-              <LabelOptions labels={labels} />
-            </SelectField>
-          ))}
-        </div>
-      ) : null}
-      <ActiveFilters items={active} onClear={() => setFilters(NO_EXERCISE_FILTERS)} />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p role="status" className="text-xs text-text-muted">
           {exerciseCount(found.length)}

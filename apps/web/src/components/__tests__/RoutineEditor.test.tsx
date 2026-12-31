@@ -13,6 +13,9 @@ import { gymServer } from "@/test/gymServer";
 import { user } from "@/test/gymUser";
 
 
+// One that runs out of time goes on touching the page of the next ones.
+vi.setConfig({ testTimeout: 20_000 });
+
 const visit = (search: string) =>
   window.history.pushState(null, "", `/personal/gym/rutinas/r1${search}`);
 
@@ -29,7 +32,10 @@ function open(id = "r1") {
 async function pick(...names: string[]) {
   await user.click(await screen.findByRole("button", { name: "Agregar ejercicios" }));
   const sheet = await screen.findByRole("dialog", { name: "Agregar ejercicios" });
-  for (const name of names) await user.click(await within(sheet).findByRole("button", { name: new RegExp(`^${name}`) }));
+  // Asking whether each of its many rows is visible is most of what this file takes.
+  for (const name of names) {
+    await user.click(await within(sheet).findByRole("button", { name: new RegExp(`^${name}`), hidden: true }));
+  }
   await user.click(within(sheet).getByRole("button", { name: /^Agregar \d+ ejercicio/ }));
 }
 
@@ -123,6 +129,27 @@ describe("the routine editor", () => {
     await waitForElementToBeRemoved(() => screen.queryByRole("dialog"));
     expect(screen.getByLabelText("Nombre")).toHaveValue("Empuje");
     expect(window.location.search).toBe("?nueva=1&dia=0");
+  });
+
+  it("shows the drawing of each exercise, and how it is done when touched", async () => {
+    gymServer();
+    open();
+    await pick("Curl", "Press de banca");
+    const drawing = (name: RegExp) => within(line(name)).getByRole("button", { name: /^Ver cómo se hace/ });
+    expect(drawing(/Press/).querySelector("img")!.src).toMatch(/thumb\/bench\.webp$/);
+    expect(drawing(/Curl/).querySelector("img")!.src).toMatch(/muscle\/biceps-brachii\.webp$/);
+
+    await user.click(screen.getByRole("button", { name: "Subir Press de banca con barra" }));
+    expect(lines()[0]).toHaveTextContent("Press");
+    expect(within(lines()[0]).getAllByRole("button", { name: /^Ver cómo se hace Press/ })).toHaveLength(1);
+    await user.click(drawing(/Press/));
+    expect(await screen.findByRole("dialog", { name: "Press de banca con barra" })).toHaveTextContent("Empújala.");
+    await user.click(screen.getByRole("button", { name: "Cerrar" }));
+
+    await user.click(within(line(/Curl/)).getByRole("button", { name: /^Curl/ }));
+    await user.click(screen.getByRole("button", { name: "Quitar" }));
+    expect(lines()).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: /^Ver cómo se hace/ })).toHaveLength(1);
   });
 
   it("duplicates and removes an exercise", async () => {
