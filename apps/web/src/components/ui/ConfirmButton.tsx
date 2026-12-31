@@ -18,6 +18,7 @@ export function ConfirmButton({
   pending = false,
   danger = true,
   primary = false,
+  quiet = false,
   className = "",
 }: {
   label: string;
@@ -33,6 +34,8 @@ export function ConfirmButton({
   danger?: boolean;
   /** For the main action of the page. */
   primary?: boolean;
+  /** Without an edge, where it repeats on every row. */
+  quiet?: boolean;
   className?: string;
 }) {
   const [asking, setAsking] = useState(false);
@@ -57,7 +60,7 @@ export function ConfirmButton({
         <Button
           type="button"
           variant={primary ? "primary" : "secondary"}
-          className={danger ? "!text-danger" : ""}
+          className={`${danger ? "!text-danger" : ""} ${quiet ? "!border-transparent !bg-transparent text-sm" : ""}`}
           aria-label={accessibleLabel}
           disabled={pending}
           onClick={() => setAsking(true)}
