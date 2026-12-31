@@ -138,7 +138,7 @@ create a household again: both answer `409 already_in_household`.
 | ------ | ---- | ---- | ----- |
 | `GET` | `/categories?kind=income\|expense&include_archived=false` | member | Household categories. |
 | `POST` | `/categories` | all but guest | `{kind, name, icon?}`. The name loses the spaces around it and has 1 to 60 characters. `409 duplicate_category`. |
-| `PATCH` | `/categories/{id}` | admin | `{name?, icon?}`. `409 duplicate_category`, `409 system_category`. |
+| `PATCH` | `/categories/{id}` | admin | `{name?, icon?}`. A category of the app changes only its icon: a name on one is `409 system_category`. `409 duplicate_category`. |
 | `DELETE` | `/categories/{id}` | admin | Archives, never deletes (FR-M2-02). Movements keep it, and so does a budget with a limit. `409 system_category`. |
 
 ---
@@ -169,7 +169,7 @@ a member always sees their own data in full.
 | `PATCH` / `DELETE` | `/me/debts/{id}` | |
 | `POST` | `/me/debts/{id}/payments` | `{amount_minor, paid_on, note?}`. Flips status to `paid` at zero. |
 | `DELETE` | `/me/debts/{id}/payments/{payment_id}` | Reopens the debt if it was `paid`. |
-| `GET` / `POST` | `/me/credit-cards` | Each with `latest_statement` and the derived `outstanding_minor` and `remaining_minimum_minor` (left to pay today), `current_cycle_balance_minor` (new charges only), `deferred_minor` (installment capital not due yet), `available_minor`, `credit_used_ratio`, `total_debt_minor`, `next_cutoff_on`, `next_statement_minor` and `payment_due_on` (the bank's when confirmed). `POST` also takes `minimum_method?`, `interest_from_purchase?`, `advance_rate_monthly_pct?`, `management_fee_minor?`. Rules in `data-model.md` §8D. |
+| `GET` / `POST` | `/me/credit-cards` | Each with `latest_statement` and the derived `outstanding_minor` and `remaining_minimum_minor` (left to pay today), `current_cycle_balance_minor` (new charges only), `deferred_minor` (installment capital not due yet), `available_minor`, `credit_used_ratio`, `total_debt_minor`, `next_cutoff_on`, `next_statement_minor` and `payment_due_on` (the bank's when confirmed). `POST` also takes `minimum_method?`, `interest_from_purchase?`, `advance_rate_monthly_pct?`, `management_fee_minor?` and the face of the card, `network?` (`visa`, `mastercard`, `amex`), `last_four?` and `expires?` (`MM/YY`); the full number is never accepted. Rules in `data-model.md` §8D. |
 | `POST` | `/me/credit-cards/quote` | `{card_id, amount_minor, kind?, purchased_on, installments_total?}` → `{monthly_rate_pct, installments: [{number, due_on, capital_minor, interest_minor, total_minor}], total_interest_minor, total_minor, currency}`. Writes nothing. |
 | `GET` | `/me/credit-cards/{id}` | Adds `purchases` (each with `kind`, `monthly_rate_pct`, `remaining_minor`, `installments_billed`), `payments`, `statements`. |
 | `PATCH` | `/me/credit-cards/{id}` | Any of the card's terms, and `status`. Applies from the open cycle on. `409 credit_card_has_balance` if cancelled with debt. |
@@ -197,6 +197,7 @@ route here answers them `404 not_found`.
 | ------ | ---- | ----- |
 | `GET` | `/me/hub/access` | `{enabled: true}`. |
 | `GET` | `/me/hub/finance-overview?period=YYYY-MM` | The whole finance page in one read: `summary` (same body as `/me/monthly-summary`), `categories` (by primary category, tail grouped as "Otras"), `months` (six, ending in `period`), `budgets`, `uncategorized_card_minor`, `category_usage`. `422` for a malformed period. |
+| `GET` | `/me/hub/upcoming` | `{items: [{kind: debt\|card\|recurring, source_id, name, due_on, amount_minor, currency, category, frequency, overdue}]}`, by date: overdue debts and cards, then what falls due in 30 days. A recurring expense is an active rule on its `next_on`, with `source_id` the id of the rule. |
 | `PUT` | `/me/hub/budgets/{category_id}` | `{amount_minor}` → creates or replaces the monthly limit. `422` for an income category. |
 | `DELETE` | `/me/hub/budgets/{category_id}` | `204`, whether or not there was a limit. |
 | `GET` | `/me/hub/notices` | `{notices: [...]}`, most urgent first, without the dismissed ones. Each has `key`, `kind` (`card_payment`, `debt_installment`, `budget`), `state` (`overdue`, `soon`, `exceeded`, `near`), `subject_id` (the card, the debt or the category), `name`, `due_on`, `days_left` and `can_dismiss`. No amounts. Payments warn from 5 days before, budgets from 80 %. |

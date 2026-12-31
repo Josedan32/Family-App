@@ -193,3 +193,33 @@ async def test_card_reports_the_share_of_the_limit_in_use(client: AsyncClient) -
     )
     fetched = await client.get(f"/api/v1/me/credit-cards/{card_id}", headers=headers)
     assert fetched.json()["credit_used_ratio"] == pytest.approx(0.1)
+
+
+@pytest.mark.asyncio
+async def test_a_card_keeps_what_is_printed_on_its_face(client: AsyncClient) -> None:
+    headers = await _member(client)
+    face = {"network": "visa", "last_four": "9982", "expires": "10/29"}
+    created = await client.post(
+        "/api/v1/me/credit-cards", json={**CARD, **face}, headers=headers
+    )
+    assert created.status_code == 201
+    assert {name: created.json()[name] for name in face} == face
+
+    cleared = await client.patch(
+        f"/api/v1/me/credit-cards/{created.json()['id']}",
+        json={"last_four": None, "network": "mastercard"},
+        headers=headers,
+    )
+    assert cleared.json()["last_four"] is None
+    assert cleared.json()["network"] == "mastercard"
+
+
+@pytest.mark.asyncio
+async def test_a_card_never_takes_more_than_the_last_four(client: AsyncClient) -> None:
+    headers = await _member(client)
+    for face in ({"last_four": "4111111111111111"}, {"last_four": "12a4"},
+                 {"expires": "13/29"}, {"network": "diners"}):
+        response = await client.post(
+            "/api/v1/me/credit-cards", json={**CARD, **face}, headers=headers
+        )
+        assert response.status_code == 422, face
