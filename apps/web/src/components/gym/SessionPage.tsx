@@ -17,6 +17,7 @@ import {
   removeSet, resumeLine, sameExercise, setText, skipLine, swapLine,
   type ApiSession, type Exercise, type TrainedLine, type TrainedSession, type TrainedSet,
 } from "@/lib/gym/session";
+import { exerciseHref } from "@/lib/gym/progress";
 import { DEFAULT_REST, run, stop } from "@/lib/gym/rest";
 import {
   adopt, edit, editRest, isPending, readEntry, useGymStore, type Entry,
@@ -24,6 +25,7 @@ import {
 import { fetchSession, refresh, removeSession } from "@/lib/gym/sessionSync";
 import { pushToast } from "@/lib/toast";
 
+import { BestList } from "./BestList";
 import { ExercisePicker } from "./ExercisePicker";
 import { ExercisePreviews } from "./ExercisePreviews";
 import { useGymUser } from "./gymUser";
@@ -98,10 +100,20 @@ function Finished({ entry }: { entry: Entry }) {
             {records.map((record) => (
               <li
                 key={record.exercise_key ?? record.custom_exercise_id}
-                className="flex items-baseline justify-between gap-3 py-2"
+                className="flex flex-col gap-1 py-3 first:pt-0 last:pb-0"
               >
-                <span className="min-w-0 break-words text-sm font-medium">{record.name}</span>
-                <span className="tabular flex-none font-bold text-brand">{setText(record, unit)}</span>
+                <Link
+                  href={exerciseHref(record.exercise_key ?? record.custom_exercise_id ?? "")}
+                  className="flex min-h-11 items-center break-words font-medium"
+                >
+                  {record.name}
+                </Link>
+                {/* The ones this device kept from before have no detail. */}
+                {record.bests ? (
+                  <BestList bests={record.bests} unit={unit} />
+                ) : (
+                  <span className="tabular font-bold text-brand">{setText(record, unit)}</span>
+                )}
               </li>
             ))}
           </ul>

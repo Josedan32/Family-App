@@ -31,6 +31,7 @@ const GYM_PAGES: Record<string, string> = {
   rutinas: "Rutina",
   sesion: "Entrenamiento",
   historial: "Historial",
+  progreso: "Progreso",
 };
 
 /**
@@ -68,6 +69,11 @@ export function deriveBreadcrumb(pathname: string): Crumb[] {
   if (segments[0] === "finanzas") return financeTrail(segments.slice(1), pathname);
   if (segments[0] === "personal" && segments[1] === "gym" && segments[2]) {
     const label = GYM_PAGES[segments[2]];
+    if (segments[2] === "ejercicios" && segments[3]) {
+      return [
+        GYM, { href: "/personal/gym/ejercicios", label }, { href: pathname, label: "Detalle" },
+      ];
+    }
     return label ? [GYM, { href: pathname, label }] : [GYM];
   }
   // Reached from Tareas, although its address hangs from the settings.

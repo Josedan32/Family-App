@@ -48,6 +48,7 @@ export function GymSync({ userId, children }: { userId: string; children: React.
       // What was lifted is now the last time of its exercises.
       if (confirmed.some(({ session }) => session.finishedAt)) {
         void client.invalidateQueries({ queryKey: KEYS.routines });
+        void client.invalidateQueries({ queryKey: KEYS.progress });
       }
       if (reached) retry = FIRST_RETRY_MS;
       if (!sendable()) return;

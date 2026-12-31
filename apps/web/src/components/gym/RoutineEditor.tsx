@@ -314,19 +314,22 @@ export function RoutineEditor({
           </Button>
         </div>
       </Sheet>
-      <Sheet open={guard.asking} onClose={guard.stay} title="Cambios sin guardar" animated>
-        <p className="text-sm text-text-muted">
-          Si sales ahora, se pierde lo que cambiaste en esta rutina.
-        </p>
-        <div className="mt-4 flex flex-wrap justify-end gap-2">
-          <Button type="button" variant="secondary" onClick={guard.stay}>
-            Seguir editando
-          </Button>
-          <Button type="button" variant="danger" onClick={guard.leave}>
-            Salir sin guardar
-          </Button>
-        </div>
-      </Sheet>
+      {/* Also over a preview, whose link leaves this page. */}
+      <div className="relative z-30">
+        <Sheet open={guard.asking} onClose={guard.stay} title="Cambios sin guardar" animated>
+          <p className="text-sm text-text-muted">
+            Si sales ahora, se pierde lo que cambiaste en esta rutina.
+          </p>
+          <div className="mt-4 flex flex-wrap justify-end gap-2">
+            <Button type="button" variant="secondary" onClick={guard.stay}>
+              Seguir editando
+            </Button>
+            <Button type="button" variant="danger" onClick={guard.leave}>
+              Salir sin guardar
+            </Button>
+          </div>
+        </Sheet>
+      </div>
     </ExercisePreviews>
   );
 }

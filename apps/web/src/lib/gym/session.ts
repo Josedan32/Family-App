@@ -312,9 +312,9 @@ export function setGoalText(one: TrainedSet, timed: boolean): string {
   ].join(" ");
 }
 
-export function setText(
-  one: Pick<ApiSet, "weight_g" | "reps" | "seconds">, unit: WeightUnit,
-): string {
+type Lifted = Pick<ApiSet, "weight_g" | "reps" | "seconds">;
+
+export function setText(one: Lifted, unit: WeightUnit): string {
   const { weight_g, reps, seconds } = one;
   const amount = seconds != null ? `${seconds} seg` : reps != null ? String(reps) : "";
   if (!weight_g) return seconds == null && amount ? `${amount} reps` : amount || "—";
@@ -323,7 +323,7 @@ export function setText(
 }
 
 /** "45 × 8 · 12 reps · 40 seg". */
-export function setsText(sets: ApiSet[], unit: WeightUnit): string {
+export function setsText(sets: Lifted[], unit: WeightUnit): string {
   return sets.map((one) => setText(one, unit)).join(" · ");
 }
 

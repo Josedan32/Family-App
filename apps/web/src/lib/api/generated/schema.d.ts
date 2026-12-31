@@ -794,6 +794,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/hub/gym/exercises/{ref}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Exercise */
+        get: operations["read_exercise_api_v1_me_hub_gym_exercises__ref__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/hub/gym/exercises/{ref}/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Exercise Progress */
+        get: operations["read_exercise_progress_api_v1_me_hub_gym_exercises__ref__progress_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/hub/gym/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Progress */
+        get: operations["read_progress_api_v1_me_hub_gym_progress_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/hub/gym/exercises/{exercise_id}": {
         parameters: {
             query?: never;
@@ -1644,6 +1695,29 @@ export interface components {
              * Format: date
              */
             payment_due_on: string;
+        };
+        /**
+         * BestResponse
+         * @description The set that holds a record.
+         */
+        BestResponse: {
+            /** Weight G */
+            weight_g: number | null;
+            /** Reps */
+            reps: number | null;
+            /** Seconds */
+            seconds: number | null;
+            /**
+             * Kind
+             * @description `reps` are the most with one same weight, or with none
+             * @enum {string}
+             */
+            kind: "weight" | "one_rep_max" | "reps" | "seconds";
+            /**
+             * Estimated 1Rm G
+             * @description Only of `one_rep_max`
+             */
+            estimated_1rm_g: number | null;
         };
         /** BudgetLimitResponse */
         BudgetLimitResponse: {
@@ -2723,6 +2797,40 @@ export interface components {
             members: components["schemas"]["EffortBalanceRow"][];
         };
         /**
+         * ExerciseCardResponse
+         * @description One exercise on its own page. The lists are empty when there is nothing to say.
+         */
+        ExerciseCardResponse: {
+            /** Exercise Key */
+            exercise_key: string | null;
+            /** Custom Exercise Id */
+            custom_exercise_id: string | null;
+            /** Name */
+            name: string;
+            /**
+             * Measure
+             * @enum {string}
+             */
+            measure: "reps" | "time";
+            /**
+             * Equipment
+             * @enum {string}
+             */
+            equipment: "bands" | "barbell" | "body_only" | "cable" | "dumbbell" | "exercise_ball" | "ez_bar" | "foam_roll" | "kettlebells" | "machine" | "medicine_ball" | "other";
+            /** Primary Muscles */
+            primary_muscles: ("abdominals" | "abductors" | "adductors" | "biceps" | "calves" | "chest" | "forearms" | "glutes" | "hamstrings" | "lats" | "lower_back" | "middle_back" | "neck" | "quadriceps" | "shoulders" | "traps" | "triceps")[];
+            /** Secondary Muscles */
+            secondary_muscles: ("abdominals" | "abductors" | "adductors" | "biceps" | "calves" | "chest" | "forearms" | "glutes" | "hamstrings" | "lats" | "lower_back" | "middle_back" | "neck" | "quadriceps" | "shoulders" | "traps" | "triceps")[];
+            /** Drawing */
+            drawing: string | null;
+            /** Poses */
+            poses: number;
+            /** Instructions */
+            instructions: string[];
+            /** Tips */
+            tips: string[];
+        };
+        /**
          * ExerciseGuideResponse
          * @description How to do it. Apart from the list, which would weigh three times as much.
          */
@@ -2731,6 +2839,21 @@ export interface components {
             instructions: string[];
             /** Tips */
             tips: string[];
+        };
+        /** ExerciseProgressResponse */
+        ExerciseProgressResponse: {
+            /**
+             * Measured By
+             * @enum {string}
+             */
+            measured_by: "weight" | "reps" | "seconds";
+            /**
+             * Sessions
+             * @description Oldest first
+             */
+            sessions: components["schemas"]["SessionProgressResponse"][];
+            /** Records */
+            records: components["schemas"]["HeldRecordResponse"][];
         };
         /** ExercisesResponse */
         ExercisesResponse: {
@@ -2777,6 +2900,31 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** HeldRecordResponse */
+        HeldRecordResponse: {
+            /** Weight G */
+            weight_g: number | null;
+            /** Reps */
+            reps: number | null;
+            /** Seconds */
+            seconds: number | null;
+            /**
+             * Kind
+             * @description `reps` are the most with one same weight, or with none
+             * @enum {string}
+             */
+            kind: "weight" | "one_rep_max" | "reps" | "seconds";
+            /**
+             * Estimated 1Rm G
+             * @description Only of `one_rep_max`
+             */
+            estimated_1rm_g: number | null;
+            /**
+             * Performed On
+             * Format: date
+             */
+            performed_on: string;
         };
         /** HouseholdDetailResponse */
         HouseholdDetailResponse: {
@@ -2900,6 +3048,18 @@ export interface components {
             performed_on: string;
             /** Sets */
             sets: components["schemas"]["SetBody"][];
+        };
+        /**
+         * LiftResponse
+         * @description A working set that was done.
+         */
+        LiftResponse: {
+            /** Weight G */
+            weight_g: number | null;
+            /** Reps */
+            reps: number | null;
+            /** Seconds */
+            seconds: number | null;
         };
         /** LoanDetailResponse */
         LoanDetailResponse: {
@@ -3086,6 +3246,19 @@ export interface components {
              */
             status: "healthy" | "tight" | "overspent";
         };
+        /** MuscleSetsResponse */
+        MuscleSetsResponse: {
+            /**
+             * Muscle
+             * @enum {string}
+             */
+            muscle: "abdominals" | "abductors" | "adductors" | "biceps" | "calves" | "chest" | "forearms" | "glutes" | "hamstrings" | "lats" | "lower_back" | "middle_back" | "neck" | "quadriceps" | "shoulders" | "traps" | "triceps";
+            /**
+             * Sets
+             * @description 1 for each set that trains it, 0.5 for each that helps
+             */
+            sets: number;
+        };
         /**
          * NoticeResponse
          * @description `subject_id` is the card, the debt or the budget's category.
@@ -3235,6 +3408,19 @@ export interface components {
             /** Currency */
             currency: string;
         };
+        /** ProgressResponse */
+        ProgressResponse: {
+            /**
+             * Weeks
+             * @description Oldest first, also those without training
+             */
+            weeks: components["schemas"]["WeekResponse"][];
+            /**
+             * Records
+             * @description Of these weeks, newest first
+             */
+            records: components["schemas"]["RecentRecordResponse"][];
+        };
         /** QuoteCreditCardPurchaseRequest */
         QuoteCreditCardPurchaseRequest: {
             /**
@@ -3285,20 +3471,52 @@ export interface components {
              */
             member_id: string;
         };
-        /** RecordResponse */
-        RecordResponse: {
-            /** Exercise Key */
-            exercise_key: string | null;
-            /** Custom Exercise Id */
-            custom_exercise_id: string | null;
-            /** Name */
-            name: string;
+        /** RecentRecordResponse */
+        RecentRecordResponse: {
             /** Weight G */
             weight_g: number | null;
             /** Reps */
             reps: number | null;
             /** Seconds */
             seconds: number | null;
+            /** Exercise Key */
+            exercise_key: string | null;
+            /** Custom Exercise Id */
+            custom_exercise_id: string | null;
+            /** Name */
+            name: string;
+            /** Bests */
+            bests: components["schemas"]["BestResponse"][];
+            /**
+             * Session Id
+             * Format: uuid
+             */
+            session_id: string;
+            /**
+             * Performed On
+             * Format: date
+             */
+            performed_on: string;
+        };
+        /**
+         * RecordResponse
+         * @description Its own set is the first of `bests`, for the previous web.
+         */
+        RecordResponse: {
+            /** Weight G */
+            weight_g: number | null;
+            /** Reps */
+            reps: number | null;
+            /** Seconds */
+            seconds: number | null;
+            /** Exercise Key */
+            exercise_key: string | null;
+            /** Custom Exercise Id */
+            custom_exercise_id: string | null;
+            /** Name */
+            name: string;
+            /** Bests */
+            bests: components["schemas"]["BestResponse"][];
         };
         /** RefreshRequest */
         RefreshRequest: {
@@ -3591,6 +3809,24 @@ export interface components {
             items: components["schemas"]["SessionSummaryResponse"][];
             /** Next Cursor */
             next_cursor: string | null;
+        };
+        /** SessionProgressResponse */
+        SessionProgressResponse: {
+            /**
+             * Session Id
+             * Format: uuid
+             */
+            session_id: string;
+            /**
+             * Performed On
+             * Format: date
+             */
+            performed_on: string;
+            best: components["schemas"]["LiftResponse"];
+            /** Estimated 1Rm G */
+            estimated_1rm_g: number | null;
+            /** Sets */
+            sets: components["schemas"]["LiftResponse"][];
         };
         /** SessionResponse */
         SessionResponse: {
@@ -3997,6 +4233,22 @@ export interface components {
             debts: "private" | "summary" | "public";
             /** Disclosures */
             disclosures: string[];
+        };
+        /** WeekResponse */
+        WeekResponse: {
+            /**
+             * Starts On
+             * Format: date
+             * @description Its Monday
+             */
+            starts_on: string;
+            /** Sessions */
+            sessions: number;
+            /**
+             * Muscles
+             * @description The most trained first
+             */
+            muscles: components["schemas"]["MuscleSetsResponse"][];
         };
     };
     responses: never;
@@ -6128,6 +6380,105 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExerciseGuideResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_exercise_api_v1_me_hub_gym_exercises__ref__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExerciseCardResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_exercise_progress_api_v1_me_hub_gym_exercises__ref__progress_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExerciseProgressResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_progress_api_v1_me_hub_gym_progress_get: {
+        parameters: {
+            query?: {
+                weeks?: number;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgressResponse"];
                 };
             };
             /** @description Validation Error */

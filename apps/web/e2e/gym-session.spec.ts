@@ -112,8 +112,8 @@ test("a member trains without a signal, closes the page and loses nothing", asyn
   await again.getByRole("button", { name: "Terminar" }).click();
   await again.getByRole("button", { name: "Sí, terminar" }).click();
   await expect(again.getByText("5 de 6")).toBeVisible();
-  // More weight for fewer repetitions than ever is not one: 115 × 6 stays out.
-  await expect(again.getByRole("region", { name: "Récords" })).toContainText("100 × 8", { timeout: 20_000 });
+  // More weight is one, although with fewer repetitions than ever.
+  await expect(again.getByRole("region", { name: "Récords" })).toContainText("115 lb × 6", { timeout: 20_000 });
   expect((await stored(again)).filter((key) => !key.endsWith(":unit"))).toEqual([]);
   await expectSound(again);
 
