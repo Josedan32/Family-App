@@ -343,3 +343,93 @@ async def test_a_guest_changes_nothing_an_administrator_does(client: AsyncClient
     ]:
         response = await client.request(method, f"{API}{path}", json=body, headers=papa)
         assert (path, response.status_code) == (path, 403)
+
+
+async def _lend(family: Family, lender: str, borrower: str):
+    return await family.client.post(
+        f"{API}/loans",
+        json={
+            "lender_member_id": lender, "borrower_member_id": borrower,
+            "amount_minor": 200_000, "lent_on": TODAY.isoformat(),
+        },
+        headers=family.admin,
+    )
+
+
+async def _spend_for_papa(family: Family, counts_as_contribution: bool = False):
+    category = (await family.get("/categories?kind=expense"))[0]["id"]
+    return await family.client.post(
+        f"{API}/household-expenses",
+        json={
+            "category_id": category, "amount_minor": 50_000, "occurred_on": TODAY.isoformat(),
+            "funding": "member", "paid_by_member_id": family.papa_id,
+            "counts_as_contribution": counts_as_contribution,
+        },
+        headers=family.admin,
+    )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("papa_lends", [True, False])
+async def test_no_new_loan_names_them(family: Family, papa_lends: bool) -> None:
+    parties = [await family.admin_id(), family.papa_id]
+    if papa_lends:
+        parties.reverse()
+    assert (await _lend(family, *parties)).status_code == 201
+    await family.remove_papa()
+    before = (await family.get("/loans"), await family.get("/me/transactions"))
+
+    response = await _lend(family, *parties)
+
+    assert (response.status_code, response.json()["type"]) == (409, "member_inactive")
+    assert (await family.get("/loans"), await family.get("/me/transactions")) == before
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("counts_as_contribution", [True, False])
+async def test_no_new_household_expense_is_theirs(
+    family: Family, counts_as_contribution: bool
+) -> None:
+    assert (await _spend_for_papa(family, counts_as_contribution)).status_code == 201
+    await family.remove_papa()
+    period = f"/contribution-periods/{family.period_id}"
+    before = (await family.get("/household-expenses"), await family.get(period))
+
+    response = await _spend_for_papa(family, counts_as_contribution)
+
+    assert (response.status_code, response.json()["type"]) == (409, "member_inactive")
+    assert (await family.get("/household-expenses"), await family.get(period)) == before
+
+
+@pytest.mark.asyncio
+async def test_the_loan_they_had_is_still_paid_and_cancelled(family: Family) -> None:
+    admin_id = await family.admin_id()
+    loan = (await _lend(family, admin_id, family.papa_id)).json()["id"]
+    await family.remove_papa()
+
+    paid = await family.client.post(
+        f"{API}/loans/{loan}/payments",
+        json={"amount_minor": 50_000, "paid_on": TODAY.isoformat()}, headers=family.admin,
+    )
+    listed = (await family.get("/loans"))[0]
+    cancelled = await family.client.delete(f"{API}/loans/{loan}", headers=family.admin)
+
+    assert paid.status_code in (200, 201)
+    assert (listed["borrower_name"], listed["outstanding_minor"]) == ("Papá", 150_000)
+    assert cancelled.status_code == 204
+
+
+@pytest.mark.asyncio
+async def test_the_expense_they_paid_is_still_corrected_and_deleted(family: Family) -> None:
+    await family.remove_papa()
+    expense = (await family.get("/household-expenses"))[0]
+    path = f"{API}/household-expenses/{expense['id']}"
+
+    corrected = await family.client.patch(path, json={"name": "Plaza"}, headers=family.admin)
+    listed = (await family.get("/household-expenses"))[0]
+    deleted = await family.client.delete(path, headers=family.admin)
+
+    assert corrected.status_code == 200
+    assert (listed["name"], listed["paid_by_name"]) == ("Plaza", "Papá")
+    assert listed["amount_minor"] == expense["amount_minor"]
+    assert deleted.status_code == 204

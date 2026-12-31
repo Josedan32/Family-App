@@ -50,7 +50,7 @@ Related: `docs/visibility-rules.md`, `docs/data-model.md`
 | `not_found` | 404 | Resource absent, and its absence is not itself sensitive. |
 | `already_in_household` | 409 | FR-M1-02. |
 | `last_admin` | 409 | INV-R-01. |
-| `member_inactive` | 409 | A chore or a new pledge was given to someone removed from the household. |
+| `member_inactive` | 409 | A chore, a new pledge, a new loan or a new household expense was given to someone removed from the household. |
 | `derived_record` | 409 | FR-M2-05 — edit or delete a contribution-generated transaction. |
 | `period_closed` | 409 | FR-M4-08. |
 | `period_exists` | 409 | A period already exists for that month. |
@@ -115,10 +115,11 @@ counts by connection. The browser's own copies of both headers are dropped.
 **A removed member** gets `404 not_found` from every household route on their next
 request, open sessions included. Nothing they recorded is deleted or renamed and
 no total changes. They stay in the member list as `inactive` and in the periods
-they pledged or paid into, but take no part in a new draw, a reassignment or a new
-pledge. The chores already dealt to them stay theirs until an administrator
-reassigns them. The account cannot join or create a household again: both answer
-`409 already_in_household`.
+they pledged or paid into, but take no part in a new draw, a reassignment, a new
+pledge, a new loan or a new household expense. The loans and expenses they already
+had are still paid, corrected and deleted as before. The chores already dealt to
+them stay theirs until an administrator reassigns them. The account cannot join or
+create a household again: both answer `409 already_in_household`.
 
 ### 3.1 Invites
 
@@ -363,7 +364,7 @@ member, resolved against the **borrower's** `debts` setting.
 | Method | Path | Notes |
 | ------ | ---- | ----- |
 | `GET` | `/loans?role=lender\|borrower\|all&status=` | Loans the caller may see. Each carries `outstanding_minor` and the caller's `perspective` (`"lender"` or `"borrower"`). |
-| `POST` | `/loans` | `{lender_member_id, borrower_member_id, amount_minor, lent_on, due_on?, note?}`. The caller must be one of the two parties. Neither may be a guest. |
+| `POST` | `/loans` | `{lender_member_id, borrower_member_id, amount_minor, lent_on, due_on?, note?}`. The caller must be one of the two parties. Neither may be a guest or have been removed: `409 member_inactive`. |
 | `GET` | `/loans/{id}` | |
 | `POST` | `/loans/{id}/payments` | `{amount_minor, paid_on}`. **Either party may record** (FR-M2-14). Advances status. |
 | `DELETE` | `/loans/{id}` | Cancels. **Lender only** (FR-M2-14). |
