@@ -15,12 +15,18 @@ interface Pot {
   currency: string;
 }
 
+interface Household {
+  my_member_id: string;
+  my_role: string;
+}
+
 export default async function HouseholdLedgerPage() {
   // Server Component: no visibility rules apply here at all (FR-M4-15) — the
   // household ledger is shared money, never wrapped in PrivateBlock.
-  const [pot, expenses] = await Promise.all([
+  const [pot, expenses, household] = await Promise.all([
     pageFetch<Pot>("/household-expenses/pot"),
     pageFetch<HouseholdExpense[]>("/household-expenses"),
+    pageFetch<Household>("/households/current"),
   ]);
 
   const newExpense = (first: boolean) => (
@@ -43,7 +49,10 @@ export default async function HouseholdLedgerPage() {
       />
 
       {expenses.length ? (
-        <HouseholdExpenseList expenses={expenses} />
+        <HouseholdExpenseList
+          expenses={expenses}
+          me={{ id: household.my_member_id, role: household.my_role }}
+        />
       ) : (
         <EmptyState
           icon={<IconWallet />}
