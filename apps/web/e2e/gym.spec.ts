@@ -286,6 +286,7 @@ test("leaving a routine with unsaved changes asks first", async ({ page }, info)
   await page.getByRole("button", { name: "Agregar ejercicios" }).click();
   await choose(page.getByRole("dialog"), "hip thrust", "Hip thrust con barra");
   await page.getByRole("button", { name: "Agregar 1 ejercicio" }).click();
+  await expect(page).not.toHaveURL(/ver=/);
   const editor = page.url();
   const question = page.getByRole("dialog", { name: "Cambios sin guardar" });
 
