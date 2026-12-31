@@ -29,6 +29,8 @@ const GYM_PAGES: Record<string, string> = {
   ejercicios: "Ejercicios",
   importar: "Importar",
   rutinas: "Rutina",
+  sesion: "Entrenamiento",
+  historial: "Historial",
 };
 
 /**

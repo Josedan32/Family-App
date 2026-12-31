@@ -23,11 +23,25 @@ export function parseWeight(text: string, unit: WeightUnit): number | null {
   return grams <= MAX_GRAMS ? grams : null;
 }
 
+/** In the unit, to two decimals. */
+export function weightNumber(grams: number, unit: WeightUnit): number {
+  return Math.round((grams / GRAMS_PER[unit]) * 100) / 100;
+}
+
 /** 7938 → "17,5" in lb, "7,94" in kg. Rounds what is shown, never what is kept. */
 export function weightText(grams: number, unit: WeightUnit): string {
-  return String(Math.round((grams / GRAMS_PER[unit]) * 100) / 100).replace(".", ",");
+  return String(weightNumber(grams, unit)).replace(".", ",");
 }
 
 export function formatWeight(grams: number, unit: WeightUnit): string {
   return `${weightText(grams, unit)} ${unit}`;
+}
+
+/** What the buttons add and take away. */
+export const WEIGHT_STEPS: Record<WeightUnit, [number, number]> = { lb: [2.5, 5], kg: [1.25, 2.5] };
+
+/** From the number on screen, so 17,5 lb plus 2,5 is 20 and stays 20. */
+export function stepWeight(grams: number | null, step: number, unit: WeightUnit): number {
+  const next = Math.max(0, weightNumber(grams ?? 0, unit) + step);
+  return Math.min(MAX_GRAMS, Math.round(next * GRAMS_PER[unit]));
 }

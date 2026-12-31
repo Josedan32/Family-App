@@ -98,7 +98,8 @@ amount is under it. In the personal space, recording a movement is the last
 item of the bottom bar, `Registrar movimiento`; it is an action, so it never
 marks a tab. It opens `?registrar=1` on `/personal/finanzas`. Creating anything
 else (a goal, a debt, a household expense, a chore, a routine) is an
-`AddButton` by the page's title, in both spaces.
+`AddButton` by the page's title, in both spaces. The one exception is the timer
+of a gym session, which stays in sight above the tab bar while training.
 
 **One way back**: `PageHeader`, an arrow and the trail from `lib/breadcrumb.ts`.
 A page reached from somewhere its address does not say, such as
@@ -333,7 +334,9 @@ One set: [Phosphor](https://phosphoricons.com) 2.1.1 (MIT), copied as paths into
 | `/onboarding/hogar` | Create a household or join with a code |
 | `/` | Family home — contribution progress, pot, household expenses by category, each member's contribution to the open period |
 | `/personal/finanzas` | Own income and expenses, with the quick entry (see §9C) |
-| `/personal/gym` | Today's routine and the week, Monday to Sunday; lb or kg |
+| `/personal/gym` | Today's routine and the week, Monday to Sunday; lb or kg. Starts a session, or goes on with the open one |
+| `/personal/gym/sesion/[id]` | One session, for one hand: a table per exercise with a row per set (the same set of the last time, weight, reps over its goal, done), the timer, records at the end. Works without a signal and says "Guardado" or "Pendiente" |
+| `/personal/gym/historial` | The finished sessions by month; each one opens, and is corrected or deleted there |
 | `/personal/gym/rutinas/[id]` | Create or edit a routine and its exercises. Leaving with unsaved changes asks first |
 | `/personal/gym/importar` | Reads a routine from a CSV, reviews it and only then saves it |
 | `/personal/gym/ejercicios` | The exercise catalog, and the member's own exercises |
