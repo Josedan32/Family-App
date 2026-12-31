@@ -16,7 +16,7 @@ import pytest
 import pytest_asyncio
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient, Response
-from sqlalchemy import delete, func, select, text, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from family_api.config import get_settings
@@ -35,6 +35,8 @@ from family_api.security.tokens import hash_refresh_token
 from family_api.services import auth as auth_service
 from family_api.services.email import FakeSender, ResendSender, get_email_sender
 
+from .locks import until_waiting
+
 EMAIL = "recovery@example.com"
 UNKNOWN = "nobody-recovery@example.com"
 PASSWORD = "correct-horse-battery"
@@ -47,10 +49,6 @@ RESET = "/api/v1/auth/reset-password"
 Factory = async_sessionmaker[AsyncSession]
 
 LOCK_ACCOUNT = select(User.id).where(User.email == EMAIL).with_for_update(key_share=True)
-WAITING = text(
-    "SELECT count(*) FROM pg_stat_activity"
-    " WHERE datname = current_database() AND wait_event_type = 'Lock'"
-)
 
 
 @pytest.fixture(autouse=True)
@@ -168,18 +166,9 @@ async def _together(factory: Factory, *requests: Coroutine[Any, Any, Response]) 
     async with factory() as holder:
         await holder.execute(LOCK_ACCOUNT)
         tasks = [asyncio.create_task(request) for request in requests]
-        await _until_waiting(factory, len(tasks))
+        await until_waiting(factory, len(tasks))
         await holder.commit()
     return list(await asyncio.gather(*tasks))
-
-
-async def _until_waiting(factory: Factory, count: int) -> None:
-    """Until `count` connections wait for a lock, or a second goes by."""
-    async with factory() as session:
-        for _ in range(50):
-            if (await session.scalar(WAITING) or 0) >= count:
-                return
-            await asyncio.sleep(0.02)
 
 
 def _assert_dead_link(response: Response) -> None:
@@ -313,7 +302,7 @@ async def test_a_request_counts_the_links_of_one_still_unfinished(
         )
         await other.flush()
         request = asyncio.create_task(_forgot(api))
-        await _until_waiting(factory, 1)
+        await until_waiting(factory, 1)
         await other.commit()
 
     assert (await request).status_code == 202
@@ -474,7 +463,7 @@ async def test_a_login_with_the_old_password_loses_to_an_unfinished_change(
         await auth_service.replace_password(other, user, NEW_PASSWORD)
         await other.flush()
         login = asyncio.create_task(_login(api))
-        await _until_waiting(factory, 1)
+        await until_waiting(factory, 1)
         await other.commit()
 
     assert (await login).status_code == 401
