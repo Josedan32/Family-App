@@ -9,7 +9,14 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { clientFetch } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
-import { todayLocal } from "@/lib/dates";
+import { formatDayMonthYear, todayLocal } from "@/lib/dates";
+import {
+  isRecurringFrequency,
+  nextRecurringDate,
+  RECURRING_FREQUENCIES,
+  RECURRING_RULES_KEY,
+  type RecurringFrequency,
+} from "@/lib/recurring";
 import { pushToast } from "@/lib/toast";
 
 import { rejectionMessage, saveMemberContribution } from "./memberContribution";
@@ -31,6 +38,8 @@ interface EditableTransaction {
   is_recurring: boolean;
   frequency: string | null;
   payment_method: string;
+  recurring_rule_id?: string | null;
+  recurring_on?: string | null;
 }
 
 /** What another form already knows about a movement that does not exist yet. */
@@ -43,15 +52,6 @@ export interface TransactionDraft {
   as_contribution: boolean;
 }
 
-const FREQUENCIES = ["monthly", "once", "biweekly"] as const;
-type Frequency = (typeof FREQUENCIES)[number];
-
-const FREQUENCY_LABEL: Record<Frequency, string> = {
-  monthly: "Mensual",
-  once: "Único",
-  biweekly: "Quincenal",
-};
-
 export const PAYMENT_METHODS = ["cash", "nequi", "bancolombia"] as const;
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 
@@ -60,10 +60,6 @@ export const PAYMENT_METHOD_LABEL: Record<PaymentMethod, string> = {
   nequi: "Nequi",
   bancolombia: "Bancolombia",
 };
-
-function isFrequency(value: string | null | undefined): value is Frequency {
-  return FREQUENCIES.includes(value as Frequency);
-}
 
 export function isPaymentMethod(value: string | null | undefined): value is PaymentMethod {
   return PAYMENT_METHODS.includes(value as PaymentMethod);
@@ -96,10 +92,19 @@ export function TransactionForm({
   );
   const [name, setName] = useState(transaction?.name ?? "");
   const [note, setNote] = useState(transaction?.note ?? initial?.note ?? "");
-  const [isRecurring, setIsRecurring] = useState(transaction?.is_recurring ?? false);
-  const [frequency, setFrequency] = useState<Frequency>(
-    isFrequency(transaction?.frequency) ? transaction.frequency : "monthly",
+  const ofRule = Boolean(transaction?.recurring_rule_id);
+  // Saving it ticked starts a rule. One saved as "once", or whose rule was
+  // deleted, only starts another if they tick it.
+  const startsTicked =
+    Boolean(transaction?.is_recurring) &&
+    !transaction?.recurring_on &&
+    isRecurringFrequency(transaction?.frequency);
+  const [isRecurring, setIsRecurring] = useState(startsTicked);
+  const [frequency, setFrequency] = useState<RecurringFrequency>(
+    isRecurringFrequency(transaction?.frequency) ? transaction.frequency : "monthly",
   );
+  const leavesRecurrence =
+    ofRule || (Boolean(transaction?.is_recurring) && !startsTicked && !isRecurring);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(
     isPaymentMethod(transaction?.payment_method) 
       ? transaction.payment_method
@@ -144,8 +149,9 @@ export function TransactionForm({
               occurred_on: occurredOn,
               name: name || null,
               note: note || null,
-              is_recurring: isRecurring,
-              frequency: isRecurring ? frequency : null,
+              ...(leavesRecurrence
+                ? {}
+                : { is_recurring: isRecurring, frequency: isRecurring ? frequency : null }),
               payment_method: paymentMethod,
             }),
           })
@@ -166,6 +172,7 @@ export function TransactionForm({
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["transactions"] });
       await queryClient.invalidateQueries({ queryKey: ["personal-finance"] });
+      await queryClient.invalidateQueries({ queryKey: RECURRING_RULES_KEY });
       if (asContribution) {
         pushToast({ message: "Gasto registrado como tu aporte", type: "success" });
       }
@@ -281,7 +288,12 @@ export function TransactionForm({
         </div>
       </div>
 
-      {asContribution ? null : (
+      {asContribution ? null : ofRule ? (
+        <p className="rounded-xl border border-border bg-surface p-4 text-sm text-text-muted">
+          Es un movimiento recurrente. Aquí solo cambia este movimiento; los próximos se cambian en
+          Finanzas, en «Recurrentes».
+        </p>
+      ) : (
         <>
           <label className="flex items-start gap-2 rounded-xl border border-border bg-surface p-4">
             <input
@@ -301,8 +313,8 @@ export function TransactionForm({
               <span className="text-xs font-semibold uppercase tracking-wide text-text-muted">
                 Frecuencia
               </span>
-              <div role="radiogroup" aria-label="Frecuencia" className="grid grid-cols-3 gap-2">
-                {FREQUENCIES.map((value) => {
+              <div role="radiogroup" aria-label="Frecuencia" className="grid grid-cols-2 gap-2">
+                {RECURRING_FREQUENCIES.map(({ value, label }) => {
                   const selected = frequency === value;
                   return (
                     <button
@@ -317,11 +329,17 @@ export function TransactionForm({
                           : "border-border bg-surface text-text active:bg-surface-sunken"
                       }`}
                     >
-                      {FREQUENCY_LABEL[value]}
+                      {label}
                     </button>
                   );
                 })}
               </div>
+              {occurredOn ? (
+                <p aria-live="polite" className="text-sm text-text-muted">
+                  El próximo se creará solo el{" "}
+                  {formatDayMonthYear(nextRecurringDate(frequency, occurredOn, todayLocal()))}
+                </p>
+              ) : null}
             </div>
           ) : null}
         </>

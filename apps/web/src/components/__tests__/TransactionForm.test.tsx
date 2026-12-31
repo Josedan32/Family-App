@@ -39,8 +39,29 @@ describe("TransactionForm", () => {
 
     expect(screen.getByRole("radiogroup", { name: "Frecuencia" })).toBeInTheDocument();
     expect(screen.getByText("Mensual")).toBeInTheDocument();
-    expect(screen.getByText("Único")).toBeInTheDocument();
     expect(screen.getByText("Quincenal")).toBeInTheDocument();
+    // It does not repeat, so it is not offered.
+    expect(screen.queryByText("Único")).not.toBeInTheDocument();
+  });
+
+  it("announces when the next one is created", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 11, 31, 12) });
+    try {
+      renderForm(vi.fn(async () => jsonResponse(categories)));
+      await waitFor(() => expect(screen.getByText("Comida")).toBeInTheDocument());
+      expect(screen.queryByText(/se creará solo/)).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole("checkbox", { name: /recurrente/ }));
+      expect(screen.getByText("El próximo se creará solo el 31 ene 2027")).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole("radio", { name: "Quincenal" }));
+      expect(screen.getByText("El próximo se creará solo el 15 ene 2027")).toBeInTheDocument();
+
+      fireEvent.change(screen.getByLabelText("Fecha"), { target: { value: "" } });
+      expect(screen.queryByText(/se creará solo/)).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("shows the Spanish payment method options", async () => {
@@ -146,14 +167,14 @@ describe("TransactionForm", () => {
       payment_method: "nequi",
     };
 
-    function renderEdit(fetchMock: ReturnType<typeof vi.fn>) {
+    function renderEdit(fetchMock: ReturnType<typeof vi.fn>, over: object = {}) {
       vi.stubGlobal("fetch", fetchMock);
       render(
         <QueryClientProvider client={new QueryClient()}>
           <TransactionForm
             kind="expense"
             currency="COP"
-            transaction={existing}
+            transaction={{ ...existing, ...over }}
             onDone={vi.fn()}
           />
         </QueryClientProvider>,
@@ -196,6 +217,67 @@ describe("TransactionForm", () => {
         is_recurring: false,
         frequency: null,
       });
+    });
+  });
+
+  describe("editing what a rule or an older version left", () => {
+    async function save(over: object) {
+      let sent: Record<string, unknown> | null = null;
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (url: string, init?: RequestInit) => {
+          if (url.includes("/categories")) return jsonResponse(categories);
+          sent = JSON.parse(init?.body as string);
+          return jsonResponse({ id: "t1" });
+        }),
+      );
+      render(
+        <QueryClientProvider client={new QueryClient()}>
+          <TransactionForm
+            kind="expense"
+            currency="COP"
+            transaction={{
+              id: "t1", categories: [{ id: "c1", name: "Comida" }], amount_minor: 15000,
+              occurred_on: "2026-09-02", name: null, note: null, is_recurring: true,
+              frequency: "monthly", payment_method: "nequi", ...over,
+            }}
+            onDone={vi.fn()}
+          />
+        </QueryClientProvider>,
+      );
+      await waitFor(() => expect(screen.getByText("Comida")).toBeInTheDocument());
+      return async () => {
+        fireEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
+        await waitFor(() => expect(sent).not.toBeNull());
+        return sent;
+      };
+    }
+
+    it("changes only this movement when it comes from a rule", async () => {
+      const submit = await save({ recurring_rule_id: "r1", recurring_on: "2026-09-02" });
+      expect(screen.queryByRole("checkbox", { name: /recurrente/ })).not.toBeInTheDocument();
+      expect(screen.getByText(/solo cambia este movimiento/)).toBeInTheDocument();
+
+      const sent = await submit();
+      expect(sent).not.toHaveProperty("is_recurring");
+      expect(sent).not.toHaveProperty("frequency");
+    });
+
+    it.each([
+      ["its rule was deleted", { recurring_rule_id: null, recurring_on: "2026-09-02" }],
+      ["it was saved as once", { frequency: "once" }],
+    ])("starts nothing unasked when %s", async (_why, over) => {
+      const submit = await save(over);
+      expect(screen.getByRole("checkbox", { name: /recurrente/ })).not.toBeChecked();
+
+      expect(await submit()).not.toHaveProperty("is_recurring");
+    });
+
+    it("starts an old one that is saved as recurring", async () => {
+      const submit = await save({ recurring_rule_id: null, recurring_on: null });
+      expect(screen.getByText(/El próximo se creará solo el/)).toBeInTheDocument();
+
+      expect(await submit()).toMatchObject({ is_recurring: true, frequency: "monthly" });
     });
   });
 
