@@ -3,25 +3,16 @@
 import Link from "next/link";
 import { useState } from "react";
 
-import { HUB_TABS } from "@/components/hub/hubTabs";
 import { SpaceSwitcher } from "@/components/hub/SpaceSwitcher";
 import { NoticesBell } from "@/components/notices/NoticesBell";
 import { Avatar } from "@/components/ui/Avatar";
-import { IconLogout, IconSidebarSimple, type IconComponent } from "@/components/ui/Icons";
-import type { Tab } from "@/lib/navigation";
+import { IconLogout, IconSidebarSimple } from "@/components/ui/Icons";
 import { rememberSidebar } from "@/lib/sidebar";
 import { useLocate } from "@/lib/useLocate";
+import { useModules } from "@/lib/useModules";
 
-import { TABS } from "./BottomTabBar";
 import type { CurrentUser } from "./types";
 import { useLogout } from "./useLogout";
-
-export interface NavItem {
-  id: Tab;
-  href: string;
-  label: string;
-  Icon: IconComponent;
-}
 
 /** Collapsed, a label stays in the link and only leaves the eye until it is asked for. */
 const TOOLTIP =
@@ -29,14 +20,7 @@ const TOOLTIP =
   "border-border bg-surface px-2 py-1 text-xs font-semibold text-text shadow-lg " +
   "opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100";
 
-/**
- * Chosen here, not by the shell: the shells render on the server and an icon is
- * a function, which cannot be sent to the browser.
- */
-const MENUS: Record<"personal" | "family", { label: string; items: () => readonly NavItem[] }> = {
-  personal: { label: "Módulos", items: () => HUB_TABS },
-  family: { label: "Navegación lateral", items: () => TABS },
-};
+const LABELS = { personal: "Módulos", family: "Navegación lateral" };
 
 const row =
   "group relative flex min-h-[44px] items-center gap-2 rounded-[10px] text-base font-medium";
@@ -51,7 +35,7 @@ export function AppSidebar({
   space: "personal" | "family";
   collapsed: boolean;
 }) {
-  const { label, items } = MENUS[space];
+  const modules = useModules(space);
   const location = useLocate();
   const { leave, leaving, warning } = useLogout();
   const [collapsed, setCollapsed] = useState(initiallyCollapsed);
@@ -59,7 +43,7 @@ export function AppSidebar({
   const text = collapsed
     ? TOOLTIP
     : "truncate transition-opacity duration-200 starting:opacity-0 motion-reduce:transition-none";
-  const current = items().findIndex((item) => item.id === location.tab);
+  const current = modules.findIndex(({ id }) => id === location.tab);
 
   function toggle() {
     rememberSidebar(!collapsed);
@@ -68,7 +52,7 @@ export function AppSidebar({
 
   return (
     <nav
-      aria-label={label}
+      aria-label={LABELS[space]}
       data-collapsed={collapsed}
       className={`relative z-20 hidden shrink-0 flex-col gap-1 border-r border-border bg-surface py-4 md:flex transition-[width,padding] duration-[250ms] ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none ${
         collapsed ? "w-[4.5rem] px-2" : "w-60 px-3"
@@ -106,7 +90,7 @@ export function AppSidebar({
             style={{ transform: `translateY(${current * 48}px)` }}
           />
         ) : null}
-        {items().map((item) => {
+        {modules.map((item) => {
           const active = item.id === location.tab;
           return (
             <li key={item.href}>

@@ -4,23 +4,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
-import { IconHandshake, IconPlus, IconWallet } from "@/components/ui/Icons";
+import { IconPlus, IconWallet } from "@/components/ui/Icons";
 import { Sheet } from "@/components/ui/Sheet";
 import { LEAVE_HELD } from "@/lib/leaveGuard";
+import type { Module } from "@/lib/modules";
 import { ENTRY_HREF, useEntryPanel } from "@/lib/urlPanel";
 import { useLocate } from "@/lib/useLocate";
-
-import type { NavItem } from "@/components/layout/AppSidebar";
-import { FINANCE_SECTIONS, GYM, TRAVEL } from "./hubTabs";
-
-const LOANS = "/finanzas/prestamos";
-
-const FINANCE_MENU = [
-  ...FINANCE_SECTIONS.map((section) =>
-    section.id === "finances" ? { ...section, label: "Resumen" } : section,
-  ),
-  { id: "loans", href: LOANS, label: "Préstamos", Icon: IconHandshake },
-];
+import { useModules } from "@/lib/useModules";
 
 /** The bubbles come out of the circle: each one needs to know how far it is. */
 const COLUMNS = 3;
@@ -30,7 +20,7 @@ const tabClass = (active: boolean) =>
     active ? "text-brand" : "text-text-muted"
   }`;
 
-function TopicTab({ topic, active }: { topic: NavItem; active: boolean }) {
+function TopicTab({ topic, active }: { topic: Module; active: boolean }) {
   const { href, label, Icon } = topic;
   return (
     <li>
@@ -74,10 +64,10 @@ function RecordMovement() {
  */
 export function HubBottomBar() {
   const { tab } = useLocate();
-  const pathname = usePathname();
+  const modules = useModules("personal");
+  const finances = modules.filter(({ group }) => group === "money");
   const [open, setOpen] = useState(false);
-  const inFinances = FINANCE_SECTIONS.some((section) => section.id === tab);
-  const current = pathname.startsWith(LOANS) ? "loans" : tab;
+  const inFinances = finances.some(({ id }) => id === tab);
 
   useEffect(() => {
     const close = () => setOpen(false);
@@ -92,8 +82,11 @@ export function HubBottomBar() {
       >
         {/* Five columns keep the circle in the middle with two topics to its left. */}
         <ul className="grid grid-cols-5 items-end">
-          <TopicTab topic={GYM} active={tab === GYM.id} />
-          <TopicTab topic={TRAVEL} active={tab === TRAVEL.id} />
+          {modules
+            .filter(({ group }) => group === "life")
+            .map((topic) => (
+              <TopicTab key={topic.id} topic={topic} active={tab === topic.id} />
+            ))}
           <li>
             <button
               type="button"
@@ -123,8 +116,8 @@ export function HubBottomBar() {
       {/* Outside the bar: its blur would trap a fixed child. */}
       <Sheet animated liquid open={open} onClose={() => setOpen(false)} title="Finanzas">
         <ul className="grid grid-cols-3 gap-x-2 gap-y-4 pb-2 pt-2">
-          {FINANCE_MENU.map(({ id, href, label, Icon }, index) => {
-            const active = current === id;
+          {finances.map(({ id, href, label, Icon }, index) => {
+            const active = tab === id;
             return (
               <li
                 key={id}

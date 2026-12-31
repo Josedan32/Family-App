@@ -2,18 +2,12 @@
 
 import Link from "next/link";
 
-import { IconCoins, IconHome, IconListChecks, IconUsers } from "@/components/ui/Icons";
 import { useLocate } from "@/lib/useLocate";
-
-export const TABS = [
-  { id: "home", href: "/", label: "Inicio", Icon: IconHome },
-  { id: "pot", href: "/aportes", label: "Pozo", Icon: IconCoins },
-  { id: "chores", href: "/tareas", label: "Tareas", Icon: IconListChecks },
-  { id: "household", href: "/hogar", label: "Hogar", Icon: IconUsers },
-] as const;
+import { useModules } from "@/lib/useModules";
 
 export function BottomTabBar() {
   const location = useLocate();
+  const tabs = useModules("family");
 
   return (
     <nav
@@ -21,7 +15,7 @@ export function BottomTabBar() {
       className="safe-bottom fixed inset-x-0 bottom-0 z-10 border-t border-border bg-surface md:hidden"
     >
       <ul className="flex justify-around">
-        {TABS.map((tab) => {
+        {tabs.map((tab) => {
           const active = tab.id === location.tab;
           return (
             <li key={tab.href} className="flex-1">

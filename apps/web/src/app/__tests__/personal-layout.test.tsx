@@ -88,12 +88,13 @@ describe("personal space layout", () => {
     await expect(PersonalLayout({ children: null })).rejects.toThrow("REDIRECT /onboarding/hogar");
   });
 
-  const SECTIONS = ["Finanzas", "Ahorros", "Deudas", "Tarjetas", "Presupuestos", "Gym", "Viajes"];
+  const SECTIONS = ["Resumen", "Ahorros", "Deudas", "Tarjetas", "Presupuestos", "Préstamos", "Gym", "Viajes"];
 
   it.each([
-    ["/personal/finanzas", "", "Finanzas"],
+    ["/personal/finanzas", "", "Resumen"],
     ["/finanzas", "tab=savings", "Ahorros"],
     ["/finanzas/deudas/d1", "", "Deudas"],
+    ["/finanzas/prestamos", "", "Préstamos"],
     ["/finanzas/tarjetas/c1", "", "Tarjetas"],
     ["/personal/presupuestos", "", "Presupuestos"],
     ["/personal/gym/ejercicios", "", "Gym"],
