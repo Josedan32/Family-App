@@ -55,7 +55,8 @@ Two spaces, each with its own menu. A **Personal / Familia** switcher moves
 between them; a member whose personal space was closed never sees it, and
 `/personal/*` and `/finanzas/*` answer 404 for them.
 
-**Mobile: bottom tab bar**, four or five items, because that is where thumbs
+**Mobile: bottom tab bar**, four items in Familia and five plus recording in
+Personal, because that is where thumbs
 are and what iOS users expect.
 
 | Space | Tab | Opens | Stays active on |
@@ -64,6 +65,7 @@ are and what iOS users expect.
 | Personal | Ahorros | `/finanzas?tab=savings` | `/finanzas/ahorros/*` |
 | Personal | Deudas | `/finanzas?tab=debts` | `/finanzas/deudas/*`, `/finanzas/tarjetas/*`, `/finanzas/prestamos` |
 | Personal | Gym | `/personal/gym` | `/personal/gym/*` |
+| Personal | Viajes | `/personal/viajes` | |
 | Familia | Inicio | `/` | |
 | Familia | Pozo | `/aportes` | `/aportes/*`, `/hogar/gastos` |
 | Familia | Tareas | `/tareas` | `/tareas/*`, `/ajustes/ausencias` |
@@ -149,7 +151,7 @@ Semantic names only — no component may reference a raw hex value.
 | `--danger` | `#B91C1C` | `#F87171` | Error, overdue, limit exceeded, delete |
 | `--warning` | `#8A5300` | `#FBBF24` | Needs attention, nothing failed |
 | `--success` | `#137333` | `#4ADE80` | Done, healthy, paid |
-| `--chart-neutral` | `#C9C9CF` | `#48484C` | Expenses in the split bar of the month |
+| `--chart-neutral` | `#C9C9CF` | `#48484C` | Expenses in the split bar of the month; land on the travel map |
 | `--glass` | `rgb(255 255 255 / 0.72)` | `rgb(28 28 30 / 0.72)` | Header, tab bar and sheets of the personal space |
 | `--card-shadow` | two soft layers | `none` | Every card, through `hub-card` |
 
@@ -318,7 +320,7 @@ One set: [Phosphor](https://phosphoricons.com) 2.1.1 (MIT), copied as paths into
   none stands for a menu or a section. A small color dot in a legend is fine.
 - Arrows are icons too, never the characters `›`, `‹` or `▾`.
 - No two tabs share an icon: Finanzas wallet, Ahorros piggy bank, Deudas hand
-  with coins, Gym dumbbell, Inicio house, Pozo coins, Tareas checklist, Hogar people.
+  with coins, Gym dumbbell, Viajes map, Inicio house, Pozo coins, Tareas checklist, Hogar people.
 - `CategoryIcon` picks by the category's **name**, ignoring case and accents,
   because movements and budgets come without an icon. A category someone made up
   gets a tag.
@@ -342,6 +344,7 @@ One set: [Phosphor](https://phosphoricons.com) 2.1.1 (MIT), copied as paths into
 | `/personal/gym/ejercicios` | The exercise catalog, and the member's own exercises. Filters by muscle from its list or from a map of the body |
 | `/personal/gym/ejercicios/[ref]` | One exercise: drawings, muscles, steps and tips, its chart, its records and the last sets. Whatever it lacks is left out. Reached from the preview in the catalog, the routine and the training |
 | `/personal/gym/progreso` | The last 12 weeks: trainings of each one, sets per muscle on a map of the body with the same in a list, and the records broken |
+| `/personal/viajes` | A world map of where one was and wants to go, the figures, and the list with the same places (see §9D) |
 | `/finanzas?tab=savings`, `/finanzas?tab=debts` | Own savings goals; own debts, cards and loans |
 | `/finanzas/movimientos/[id]` | One movement: detail, edit, delete |
 | `/finanzas/prestamos` | Loans between members, both perspectives |
@@ -424,6 +427,25 @@ panels above the budgets, and `Movimientos` is the whole searchable list.
 
 **Rankings are bars, not a pie.** Shades of one color cannot be told apart;
 lengths can.
+
+---
+
+## 9D. The travel map
+
+An SVG of our own, without a map library or service. Its data is
+`public/travel/map.v1.json`, written by `scripts/build-travel-map.mjs`.
+
+- **One accent.** Estuve is filled with `--brand`; Quiero ir is `--brand-tint` with
+  a dashed `--brand` edge; the rest is `--chart-neutral`. Vivo aquí is a dot with a
+  ring. The legend is always in sight.
+- **The map is never the only way.** The list holds the same places, and each
+  country in it opens the same card a tap on the map does.
+- Without zoom, one finger scrolls the page. Two fingers, the buttons and the
+  trackpad zoom; once closer, one finger moves the map.
+- Only strokes, colors and the transform of one group move. No blur or filter.
+- **Ver mi recorrido** lasts 15 seconds at most and can be stopped. It plays by
+  itself once per session, and never with `prefers-reduced-motion`.
+- Removing a place does not ask: the toast offers **Deshacer**.
 
 ---
 
