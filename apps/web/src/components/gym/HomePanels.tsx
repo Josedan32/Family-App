@@ -46,17 +46,42 @@ export function OpenSessionPanel({ session }: { session: TrainedSession }) {
   );
 }
 
+function Exercises({ routine, unit }: { routine: Routine; unit: WeightUnit }) {
+  return (
+    <ol className="flex flex-col divide-y divide-border xl:grid xl:grid-cols-2 xl:gap-x-6 xl:divide-y-0">
+      {toDraft(routine, unit).lines.map((line) => (
+        <li key={line.id} className="py-2">
+          <WithDrawing exerciseId={line.exerciseKey ?? line.customExerciseId}>
+            <p className="text-sm font-medium">{line.name}</p>
+            <p className="tabular text-xs text-text-muted">{lineSummary(line, unit)}</p>
+          </WithDrawing>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** The routine of the closest day after this one, going around the week. */
+function nextRoutine(routines: Routine[], day: number): Routine | undefined {
+  for (let ahead = 1; ahead < WEEKDAYS.length; ahead += 1) {
+    const found = routines.find(({ weekday }) => weekday === (day + ahead) % WEEKDAYS.length);
+    if (found) return found;
+  }
+}
+
 export function TodayPanel({
-  routine,
+  routines,
   day,
   unit,
   training,
 }: {
-  routine?: Routine;
+  routines: Routine[];
   day: number;
   unit: WeightUnit;
   training: Training;
 }) {
+  const routine = routines.find(({ weekday }) => weekday === day);
+  const next = routine ? undefined : nextRoutine(routines, day);
   return (
     <Panel
       title={`Hoy, ${WEEKDAYS[day].toLowerCase()}`}
@@ -72,16 +97,7 @@ export function TodayPanel({
         <>
           <p className="text-[1.375rem] font-bold leading-7">{routine.name}</p>
           {routine.notes ? <p className="text-sm text-text-muted">{routine.notes}</p> : null}
-          <ol className="flex flex-col divide-y divide-border">
-            {toDraft(routine, unit).lines.map((line) => (
-              <li key={line.id} className="py-2">
-                <WithDrawing exerciseId={line.exerciseKey ?? line.customExerciseId}>
-                  <p className="text-sm font-medium">{line.name}</p>
-                  <p className="tabular text-xs text-text-muted">{lineSummary(line, unit)}</p>
-                </WithDrawing>
-              </li>
-            ))}
-          </ol>
+          <Exercises routine={routine} unit={unit} />
           <StartButton
             wide
             open={training.open}
@@ -90,7 +106,17 @@ export function TodayPanel({
           />
         </>
       ) : (
-        <p className="py-4 text-sm text-text-muted">Hoy no tienes rutina. Buen día para descansar.</p>
+        <>
+          <p className="text-sm text-text-muted">Hoy no tienes rutina. Buen día para descansar.</p>
+          {next ? (
+            <div className="hidden flex-col gap-2 border-t border-border pt-4 lg:flex">
+              <h3 className="text-sm font-semibold">
+                Sigue el {WEEKDAYS[next.weekday!].toLowerCase()}: {next.name}
+              </h3>
+              <Exercises routine={next} unit={unit} />
+            </div>
+          ) : null}
+        </>
       )}
     </Panel>
   );

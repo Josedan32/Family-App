@@ -20,7 +20,9 @@ const reached: Goal = {
   used_on: null,
 };
 
-function renderDetail(goal: Goal, fetchMock = vi.fn(async () => ({ ok: true, status: 200, json: async () => ({}) }))) {
+function renderDetail(goal: Goal, fetchMock = vi.fn(async (url: string) => ({
+  ok: true, status: 200, json: async () => (url.endsWith("/entries") ? [] : {}),
+}))) {
   vi.stubGlobal("fetch", fetchMock);
   render(
     <QueryClientProvider client={new QueryClient()}>
@@ -28,6 +30,16 @@ function renderDetail(goal: Goal, fetchMock = vi.fn(async () => ({ ok: true, sta
     </QueryClientProvider>,
   );
   return fetchMock;
+}
+
+/** The goal reads its entries too: only the call about using it matters here. */
+async function useCall(fetchMock: ReturnType<typeof renderDetail>) {
+  return waitFor(() => {
+    const call = (fetchMock.mock.calls as unknown as [string, RequestInit][]).find(([url]) =>
+      url.endsWith("/me/savings-goals/g1/use"));
+    expect(call).toBeDefined();
+    return call![1];
+  });
 }
 
 afterEach(() => vi.unstubAllGlobals());
@@ -38,9 +50,7 @@ describe("GoalDetail", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Marcar como usada" }));
 
-    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
-    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
-    expect(url).toContain("/me/savings-goals/g1/use");
+    const init = await useCall(fetchMock);
     expect(init.method).toBe("POST");
   });
 
@@ -55,9 +65,7 @@ describe("GoalDetail", () => {
     expect(screen.queryByRole("radiogroup", { name: "Tipo de movimiento" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Deshacer" }));
 
-    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
-    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
-    expect(url).toContain("/me/savings-goals/g1/use");
+    const init = await useCall(fetchMock);
     expect(init.method).toBe("DELETE");
   });
 });

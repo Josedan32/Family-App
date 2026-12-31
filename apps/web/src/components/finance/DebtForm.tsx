@@ -69,7 +69,7 @@ export function DebtForm({ onDone }: { onDone: () => void }) {
 
   return (
     <form
-      className="flex flex-col gap-4"
+      className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2 lg:grid-rows-[auto_1fr]"
       onSubmit={(event) => {
         event.preventDefault();
         setNameTouched(true);
@@ -78,7 +78,7 @@ export function DebtForm({ onDone }: { onDone: () => void }) {
         if (canSubmit) create.mutate();
       }}
     >
-      <section className="hub-card flex flex-col gap-4 p-4">
+      <section className="hub-card flex flex-col gap-4 p-4 lg:row-span-2">
         <h2 className="text-base font-bold">La deuda</h2>
       <MoneyInput
         label="Monto"
@@ -185,11 +185,11 @@ export function DebtForm({ onDone }: { onDone: () => void }) {
       </section>
 
       {create.isError ? (
-        <p role="alert" className="text-sm text-danger">
+        <p role="alert" className="text-sm text-danger lg:col-span-2">
           {(create.error as Error).message}
         </p>
       ) : null}
-      <Button type="submit" disabled={create.isPending || !canSubmit} className="sticky bottom-0 z-10">
+      <Button type="submit" disabled={create.isPending || !canSubmit} className="sticky bottom-0 z-10 lg:col-span-2">
         {create.isPending ? "Guardando…" : "Guardar"}
       </Button>
     </form>

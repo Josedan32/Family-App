@@ -123,10 +123,9 @@ describe("CardForm", () => {
     const done = vi.fn();
     wrap(<CardForm onDone={done} />);
     fill();
-    type("Últimos 4 dígitos", "4111 1111 9982");
+    type("Últimos 4 dígitos", "4111 1111 1111 9982");
     type("Vence (MM/AA)", "1029");
-    expect(screen.getByLabelText("Últimos 4 dígitos")).toHaveValue("4111");
-    type("Últimos 4 dígitos", "9982");
+    expect(screen.getByLabelText("Últimos 4 dígitos")).toHaveValue("9982");
     press("Guardar tarjeta");
     await waitFor(() => expect(done).toHaveBeenCalled());
     expect(sent("/me/credit-cards")!.body).toMatchObject({ last_four: "9982", expires: "10/29" });

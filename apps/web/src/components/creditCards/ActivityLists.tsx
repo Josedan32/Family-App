@@ -262,16 +262,18 @@ export function StatementsTab({ card, today }: Pick<ListProps, "card" | "today">
     return <p className="text-sm text-text-muted">Aún no hay extractos cerrados.</p>;
   }
   return (
-    <div className="flex flex-col gap-2.5">
-      {newestFirst.map((statement, index) => (
-        <StatementListItem
-          key={statement.id}
-          statement={statement}
-          currency={card.currency}
-          today={today}
-          latest={index === 0}
-        />
-      ))}
+    <div className="@container">
+      <div className="grid grid-cols-1 items-start gap-2.5 @2xl:grid-cols-2 @5xl:grid-cols-3">
+        {newestFirst.map((statement, index) => (
+          <StatementListItem
+            key={statement.id}
+            statement={statement}
+            currency={card.currency}
+            today={today}
+            latest={index === 0}
+          />
+        ))}
+      </div>
     </div>
   );
 }

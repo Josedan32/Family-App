@@ -243,9 +243,9 @@ export function ChoreAdminClient({ chores, isAdmin }: { chores: Chore[]; isAdmin
         </div>
       ) : null}
 
-      <ul className="flex flex-col gap-2">
+      <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">
         {!isAdmin ? (
-          <li className="flex items-start gap-2 rounded-2xl border border-border bg-surface-sunken p-4">
+          <li className="flex items-start gap-2 rounded-2xl md:col-span-2 border border-border bg-surface-sunken p-4">
             <span aria-hidden="true" className="mt-0.5 flex-none text-text-muted">
               <IconLock />
             </span>

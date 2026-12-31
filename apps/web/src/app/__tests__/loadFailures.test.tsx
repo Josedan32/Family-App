@@ -173,7 +173,7 @@ const VIEWS: View[] = [
   },
   {
     name: "goal activity",
-    node: <GoalDetail goal={goal} activityOpen onDeleted={vi.fn()} />,
+    node: <GoalDetail goal={goal} onDeleted={vi.fn()} />,
     path: /\/savings-goals\/g1\/entries$/,
     data: [
       {
@@ -185,7 +185,7 @@ const VIEWS: View[] = [
         currency: "COP",
       },
     ],
-    shown: "3 sep 2026",
+    shown: "Abono",
     empty: [],
     emptyText: "Todavía no hay movimientos.",
   },

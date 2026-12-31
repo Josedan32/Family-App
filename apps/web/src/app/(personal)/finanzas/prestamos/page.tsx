@@ -333,14 +333,16 @@ export default function PrestamosPage() {
   });
 
   return (
-    <div className="flex flex-col gap-4">
+    <div data-wide className="flex flex-col gap-4">
       <PageHeader />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-[1.75rem] font-bold tracking-tight">Préstamos</h1>
         <Button onClick={() => setSheetOpen(true)}>Registrar</Button>
       </div>
 
-      <Tabs tabs={TABS} active={filter} onChange={(id) => setFilter(id as Filter)} />
+      <div className="lg:w-[22.5rem]">
+        <Tabs tabs={TABS} active={filter} onChange={(id) => setFilter(id as Filter)} />
+      </div>
 
       {loans.isLoading ? (
         <div
@@ -351,7 +353,7 @@ export default function PrestamosPage() {
       ) : !loans.data ? (
         <LoadError onRetry={() => void loans.refetch()} />
       ) : loans.data.length ? (
-        <div className="flex flex-col gap-2">
+        <div className="grid grid-cols-1 items-start gap-2 md:grid-cols-2 lg:gap-3 xl:grid-cols-3">
           {loans.data.map((loan) => (
             <div key={loan.id} className="flex flex-col gap-2">
               <button

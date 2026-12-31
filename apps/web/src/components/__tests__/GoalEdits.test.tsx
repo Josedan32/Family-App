@@ -227,3 +227,31 @@ it("a used goal can only be undone", async () => {
     expect(screen.queryByRole("button", { name })).toBeNull();
   }
 });
+
+describe("moving money on a phone", () => {
+  it("opens the form in a sheet, on what was asked for", async () => {
+    await show();
+    fireEvent.click(screen.getByRole("button", { name: "Retirar" }));
+    const sheet = within(screen.getByRole("dialog", { name: "Moto" }));
+    expect(sheet.getByRole("radio", { name: "Retirar" })).toBeChecked();
+    expect(sheet.getByLabelText("Monto")).toBeInTheDocument();
+  });
+
+  it("keeps the rest of the entries, and deleting them, one tap away", async () => {
+    entries = Array.from({ length: 7 }, (_, i) => ({ ...DEPOSIT, id: `e${i}`, amount_minor: 1_000 }));
+    await show();
+    const history = within(screen.getByRole("region", { name: "Movimientos de la meta" }));
+    fireEvent.click(history.getByRole("button", { name: "Editar" }));
+    expect(history.getByRole("button", { name: "Listo" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(history.getByRole("button", { name: "Ver los 7" }));
+    expect(history.queryByRole("button", { name: "Ver los 7" })).toBeNull();
+    expect(history.getAllByRole("listitem")).toHaveLength(7);
+  });
+
+  it("says when the last deposit was and when the goal ends", async () => {
+    await show();
+    const fact = (label: string) => screen.getByText(label, { selector: "dt" }).nextElementSibling;
+    await waitFor(() => expect(fact("Último abono")).toHaveTextContent("5 dic 2026"));
+    expect(fact("Fecha meta")).toHaveTextContent("30 jun 2027");
+  });
+});

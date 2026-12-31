@@ -7,10 +7,10 @@ import { LoadError } from "@/components/ui/LoadError";
 import { clientFetch } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 
-import { GoalCard, type Goal } from "./GoalCard";
+import type { Goal } from "./GoalCard";
 import { GoalDetail } from "./GoalDetail";
 
-/** A savings goal's own page: its progress on top, deposits and actions below. */
+/** A savings goal's own page. */
 export function GoalDetailPage({ goalId }: { goalId: string }) {
   const router = useRouter();
   // Under "savings-goals" so every deposit, withdrawal or "usada" refreshes it.
@@ -31,16 +31,6 @@ export function GoalDetailPage({ goalId }: { goalId: string }) {
   }
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 md:grid-cols-2">
-      {/* Its own box, so the card keeps its height beside a taller column. */}
-      <div>
-        <GoalCard goal={goal.data} titleAs="h1" />
-      </div>
-      <GoalDetail
-        goal={goal.data}
-        activityOpen
-        onDeleted={() => router.push("/finanzas?tab=savings")}
-      />
-    </div>
+    <GoalDetail goal={goal.data} onDeleted={() => router.push("/finanzas?tab=savings")} />
   );
 }
