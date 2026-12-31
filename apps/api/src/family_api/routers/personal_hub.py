@@ -22,10 +22,14 @@ from family_api.schemas.personal_hub import (
     HubAccessResponse,
     MonthPoint,
     SetBudgetRequest,
+    UpcomingItemResponse,
+    UpcomingResponse,
 )
+from family_api.schemas.transaction import CategoryRef
 from family_api.security.hub import HubMember
 from family_api.services import budgets as budget_service
 from family_api.services import personal_finance as personal_finance_service
+from family_api.services import upcoming as upcoming_service
 from family_api.services.transactions import CategoryKindMismatchError
 
 router = APIRouter(prefix="/me/hub", tags=["personal-hub"])
@@ -59,6 +63,33 @@ async def finance_overview(
         budgets=[BudgetLine.model_validate(b) for b in overview.budgets],
         uncategorized_card_minor=overview.uncategorized_card_minor,
         category_usage=overview.category_usage,
+    )
+
+
+@router.get("/upcoming")
+async def upcoming(member: HubMember, session: SessionDep) -> UpcomingResponse:
+    household = await session.get_one(Household, member.household_id)
+    today = today_in(household.timezone)
+    items = await upcoming_service.list_upcoming(session, member, today)
+    return UpcomingResponse(
+        items=[
+            UpcomingItemResponse(
+                kind=item.kind,
+                source_id=item.source_id,
+                name=item.name,
+                due_on=item.due_on,
+                amount_minor=item.amount_minor,
+                currency=household.currency,
+                category=(
+                    CategoryRef(id=item.category_id, name=item.category_name)
+                    if item.category_id and item.category_name
+                    else None
+                ),
+                frequency=item.frequency,
+                overdue=item.due_on < today,
+            )
+            for item in items
+        ]
     )
 
 

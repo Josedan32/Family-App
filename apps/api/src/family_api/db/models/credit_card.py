@@ -58,6 +58,13 @@ class CreditCard(Base, TimestampMixin):
             "management_fee_minor IS NULL OR management_fee_minor > 0",
             name="ck_credit_card_fee_positive",
         ),
+        CheckConstraint(
+            "network IN ('visa', 'mastercard', 'amex')", name="ck_credit_card_network"
+        ),
+        CheckConstraint("last_four ~ '^[0-9]{4}$'", name="ck_credit_card_last_four"),
+        CheckConstraint(
+            "expires ~ '^(0[1-9]|1[0-2])/[0-9]{2}$'", name="ck_credit_card_expires"
+        ),
     )
 
     id: Mapped[UUID] = mapped_column(PgUUID(as_uuid=True), primary_key=True)
@@ -87,6 +94,10 @@ class CreditCard(Base, TimestampMixin):
     # Empty means advances pay the ordinary rate.
     advance_rate_monthly_pct: Mapped[Decimal | None] = mapped_column(Numeric(5, 2), nullable=True)
     management_fee_minor: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    # The face of the card, to tell it apart. Never the full number.
+    network: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    last_four: Mapped[str | None] = mapped_column(String(4), nullable=True)
+    expires: Mapped[str | None] = mapped_column(String(5), nullable=True)
 
 
 class CreditCardPurchase(Base, TimestampMixin):

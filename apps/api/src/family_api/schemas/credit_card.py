@@ -8,6 +8,9 @@ from family_api.schemas.amounts import AmountOrZero, PositiveAmount
 
 MinimumMethod = Literal["installments", "percentage"]
 PurchaseKind = Literal["purchase", "advance", "charge", "opening"]
+CardNetwork = Literal["visa", "mastercard", "amex"]
+LAST_FOUR = r"^[0-9]{4}$"
+EXPIRES = r"^(0[1-9]|1[0-2])/[0-9]{2}$"
 
 
 class CreateCreditCardRequest(BaseModel):
@@ -23,6 +26,9 @@ class CreateCreditCardRequest(BaseModel):
     interest_from_purchase: bool = False
     advance_rate_monthly_pct: float | None = Field(default=None, ge=0, le=999.99)
     management_fee_minor: PositiveAmount | None = None
+    network: CardNetwork | None = None
+    last_four: str | None = Field(default=None, pattern=LAST_FOUR)
+    expires: str | None = Field(default=None, pattern=EXPIRES)
 
 
 class UpdateCreditCardRequest(BaseModel):
@@ -41,11 +47,15 @@ class UpdateCreditCardRequest(BaseModel):
     management_fee_minor: PositiveAmount | None = None
     interest_from_purchase: bool | None = None
     status: Literal["active", "cancelled"] | None = None
+    network: CardNetwork | None = None
+    last_four: str | None = Field(default=None, pattern=LAST_FOUR)
+    expires: str | None = Field(default=None, pattern=EXPIRES)
 
     @model_validator(mode="after")
     def only_optional_terms_are_cleared(self) -> "UpdateCreditCardRequest":
         clearable = {
             "advance_rate_monthly_pct", "management_fee_minor", "minimum_payment_floor_minor",
+            "network", "last_four", "expires",
         }
         for name in self.model_fields_set - clearable:
             if getattr(self, name) is None:
@@ -223,7 +233,15 @@ class CreditCardResponse(BaseModel):
     latest_statement: CreditCardStatementResponse | None
 
 
-class CreditCardDetailResponse(CreditCardResponse):
+class OwnCreditCardResponse(CreditCardResponse):
+    """Plus the face of the card, which only its owner is told."""
+
+    network: CardNetwork | None
+    last_four: str | None
+    expires: str | None
+
+
+class CreditCardDetailResponse(OwnCreditCardResponse):
     purchases: list[CreditCardPurchaseResponse]
     payments: list[CreditCardPaymentResponse]
     statements: list[CreditCardStatementResponse]

@@ -188,14 +188,32 @@ async def test_an_administrator_renames_one_of_the_household(house: House) -> No
         ("income", "Retiro de ahorro"), ("expense", "Préstamo familiar"),
     ],
 )
-async def test_the_ones_of_the_app_never_change(house: House, kind: str, name: str) -> None:
+async def test_the_ones_of_the_app_keep_their_name(
+    house: House, kind: str, name: str
+) -> None:
     category = await house.named(name, kind)
 
-    for method, body in (("PATCH", {"name": "Otra"}), ("PATCH", {"icon": "x"}), ("DELETE", None)):
+    for method, body in (
+        ("PATCH", {"name": "Otra"}),
+        ("PATCH", {"name": "Otra", "icon": "coffee"}),
+        ("DELETE", None),
+    ):
         response = await house.send(method, f"/{category['id']}", body)
         assert (response.status_code, response.json()["type"]) == (409, "system_category")
 
     assert await house.named(name, kind) == category
+
+
+@pytest.mark.asyncio
+async def test_an_administrator_changes_only_the_icon_of_one_of_the_app(house: House) -> None:
+    category = await house.named("Comida")
+
+    refused = await house.send("PATCH", f"/{category['id']}", {"icon": "coffee"}, "adult")
+    changed = await house.send("PATCH", f"/{category['id']}", {"icon": "coffee"})
+
+    assert (refused.status_code, refused.json()["type"]) == (403, "forbidden_role")
+    assert changed.status_code == 200
+    assert await house.named("Comida") == {**category, "icon": "coffee"}
 
 
 @pytest.mark.asyncio

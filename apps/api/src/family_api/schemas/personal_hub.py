@@ -1,9 +1,12 @@
+from datetime import date
+from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict
 
 from family_api.schemas.amounts import PositiveAmount
 from family_api.schemas.finance_summary import MonthlySummaryResponse
+from family_api.schemas.transaction import CategoryRef
 
 
 class HubAccessResponse(BaseModel):
@@ -61,3 +64,21 @@ class FinanceOverviewResponse(BaseModel):
     budgets: list[BudgetLine]
     uncategorized_card_minor: int
     category_usage: list[UUID]
+
+
+class UpcomingItemResponse(BaseModel):
+    """Only ever the caller's own: there is no summary variant to leak."""
+
+    kind: Literal["debt", "card", "recurring"]
+    source_id: UUID
+    name: str
+    due_on: date
+    amount_minor: int | None
+    currency: str
+    category: CategoryRef | None
+    frequency: str | None
+    overdue: bool
+
+
+class UpcomingResponse(BaseModel):
+    items: list[UpcomingItemResponse]
