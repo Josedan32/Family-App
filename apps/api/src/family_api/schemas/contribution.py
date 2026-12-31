@@ -5,7 +5,8 @@ from pydantic import BaseModel, Field, field_validator
 
 
 class UpdatePeriodRequest(BaseModel):
-    goal_amount_minor: int | None = Field(default=None, gt=0)
+    # The largest integer a browser reads back exactly. It also fits the column.
+    goal_amount_minor: int | None = Field(default=None, gt=0, le=2**53 - 1)
 
 
 class PledgeItem(BaseModel):
