@@ -446,4 +446,29 @@ describe("CardDetailPage", () => {
     expect(await screen.findByText("No pudimos cargar esta tarjeta.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Reintentar" })).toBeInTheDocument();
   });
+
+  it("names an archived category in the activity without offering it for a new purchase", async () => {
+    const active = { id: "cat-food", name: "Comida" };
+    respondWith(detail, (path) =>
+      path.startsWith("/categories")
+        ? Promise.resolve(
+            path.includes("include_archived=true")
+              ? [active, { id: "cat-home", name: "Casa vieja" }]
+              : [active],
+          )
+        : undefined,
+    );
+    // What was read once is not asked for again: a shared entry would show.
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+    });
+    render(<QueryClientProvider client={client}><CardDetailPage id="c1" /></QueryClientProvider>);
+    fireEvent.click(await screen.findByRole("tab", { name: "Compras" }));
+    expect(await screen.findByText(/Casa vieja · a 6 cuotas/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Agregar compra" }));
+    const form = await screen.findByRole("dialog");
+    expect(await within(form).findByText("Comida")).toBeInTheDocument();
+    expect(within(form).queryByText("Casa vieja")).not.toBeInTheDocument();
+  });
 });
