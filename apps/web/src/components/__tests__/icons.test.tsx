@@ -1,4 +1,4 @@
-import { render } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 let pathname = "/";
@@ -9,9 +9,9 @@ vi.mock("next/navigation", () => ({
 }));
 
 import { Providers } from "@/lib/query";
-import { HUB_TABS } from "../hub/hubTabs";
+import { MODULES } from "@/lib/modules";
 import { AppSidebar } from "../layout/AppSidebar";
-import { BottomTabBar, TABS } from "../layout/BottomTabBar";
+import { BottomTabBar } from "../layout/BottomTabBar";
 import { CategoryIcon } from "../ui/CategoryIcon";
 import * as Icons from "../ui/Icons";
 
@@ -21,27 +21,28 @@ const category = (name: string) => drawing(<CategoryIcon name={name} />);
 
 describe("the menus", () => {
   it.each([false, true])("give no two tabs the same icon (filled: %s)", (filled) => {
-    const drawings = [...HUB_TABS, ...TABS].map(({ Icon }) => drawing(<Icon filled={filled} />));
+    const drawings = MODULES.map(({ Icon }) => drawing(<Icon filled={filled} />));
     expect(new Set(drawings).size).toBe(drawings.length);
   });
 
   it("fill only the tab on screen", () => {
     pathname = "/personal/finanzas";
-    const hub = render(
+    const { container: hub } = render(
       <AppSidebar user={{ id: "u1", display_name: "D", photo_url: null }} space="personal" collapsed={false} />,
       { wrapper: Providers },
-    ).container.querySelector("ul")!;
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Vida" }));
     pathname = "/tareas";
     const family = render(<BottomTabBar />).container;
     const shown = [hub, family].flatMap((menu) =>
-      [...menu.querySelectorAll("a")].map((a) => [
+      [...menu.querySelectorAll("ul ul a, .safe-bottom a")].map((a) => [
         a.textContent,
         a.querySelector("path")!.getAttribute("d"),
       ]),
     );
-    const expected = [...HUB_TABS, ...TABS].map(({ label, Icon }) => [
+    const expected = MODULES.map(({ label, Icon }) => [
       label,
-      drawing(<Icon filled={label === "Finanzas" || label === "Tareas"} />),
+      drawing(<Icon filled={label === "Resumen" || label === "Tareas"} />),
     ]);
     expect(shown).toEqual(expected);
   });

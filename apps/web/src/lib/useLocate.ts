@@ -8,3 +8,8 @@ import { locate, type Location } from "./navigation";
 export function useLocate(): Location {
   return locate(usePathname(), useSearchParams().get("tab"));
 }
+
+/** Changes with every navigation: what a menu left open has to forget. */
+export function useAddress(): string {
+  return `${usePathname()}?${useSearchParams()}`;
+}

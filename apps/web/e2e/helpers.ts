@@ -23,6 +23,24 @@ export async function join(page: Page, email: string) {
   }).toPass();
 }
 
+/** Where the phone bar takes the place of the sidebar. */
+export const onPhone = (page: Page) => (page.viewportSize()?.width ?? 0) < 768;
+
+/** To a module of the personal space, through the button of its group. */
+export async function openModule(page: Page, group: string, module: string) {
+  const menu = page.getByRole("navigation", { name: "Módulos" }).filter({ visible: true });
+  const button = menu.getByRole("button", { name: group });
+  if (onPhone(page)) {
+    await button.click();
+    const sheet = page.getByRole("dialog", { name: group });
+    await sheet.getByRole("link", { name: module }).click();
+    await expect(sheet).toHaveCount(0);
+    return;
+  }
+  if ((await button.getAttribute("aria-expanded")) === "false") await button.click();
+  await menu.getByRole("link", { name: module }).click();
+}
+
 /** At every width, in both themes; then back to the size it had. */
 export async function expectSound(page: Page, widths = [360, 430, 768, 1280, 1440]) {
   const size = page.viewportSize()!;

@@ -3,43 +3,18 @@
 import Link from "next/link";
 import { useState } from "react";
 
-import { HUB_TABS } from "@/components/hub/hubTabs";
 import { SpaceSwitcher } from "@/components/hub/SpaceSwitcher";
 import { NoticesBell } from "@/components/notices/NoticesBell";
 import { Avatar } from "@/components/ui/Avatar";
-import { IconLogout, IconSidebarSimple, type IconComponent } from "@/components/ui/Icons";
-import type { Tab } from "@/lib/navigation";
+import { IconLogout, IconSidebarSimple } from "@/components/ui/Icons";
 import { rememberSidebar } from "@/lib/sidebar";
-import { useLocate } from "@/lib/useLocate";
+import { useModules } from "@/lib/useModules";
 
-import { TABS } from "./BottomTabBar";
+import { RowLabel, SIDEBAR_ROW, SidebarMenu } from "./SidebarMenu";
 import type { CurrentUser } from "./types";
 import { useLogout } from "./useLogout";
 
-export interface NavItem {
-  id: Tab;
-  href: string;
-  label: string;
-  Icon: IconComponent;
-}
-
-/** Collapsed, a label stays in the link and only leaves the eye until it is asked for. */
-const TOOLTIP =
-  "pointer-events-none absolute left-full z-30 ml-3 whitespace-nowrap rounded-lg border " +
-  "border-border bg-surface px-2 py-1 text-xs font-semibold text-text shadow-lg " +
-  "opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100";
-
-/**
- * Chosen here, not by the shell: the shells render on the server and an icon is
- * a function, which cannot be sent to the browser.
- */
-const MENUS: Record<"personal" | "family", { label: string; items: () => readonly NavItem[] }> = {
-  personal: { label: "Módulos", items: () => HUB_TABS },
-  family: { label: "Navegación lateral", items: () => TABS },
-};
-
-const row =
-  "group relative flex min-h-[44px] items-center gap-2 rounded-[10px] text-base font-medium";
+const LABELS = { personal: "Módulos", family: "Navegación lateral" };
 
 /** The desktop menu of both spaces. Below `md` each shell draws its own bottom bar. */
 export function AppSidebar({
@@ -51,15 +26,9 @@ export function AppSidebar({
   space: "personal" | "family";
   collapsed: boolean;
 }) {
-  const { label, items } = MENUS[space];
-  const location = useLocate();
+  const modules = useModules(space);
   const { leave, leaving, warning } = useLogout();
   const [collapsed, setCollapsed] = useState(initiallyCollapsed);
-  const align = collapsed ? "justify-center" : "px-3";
-  const text = collapsed
-    ? TOOLTIP
-    : "truncate transition-opacity duration-200 starting:opacity-0 motion-reduce:transition-none";
-  const current = items().findIndex((item) => item.id === location.tab);
 
   function toggle() {
     rememberSidebar(!collapsed);
@@ -68,13 +37,13 @@ export function AppSidebar({
 
   return (
     <nav
-      aria-label={label}
+      aria-label={LABELS[space]}
       data-collapsed={collapsed}
-      className={`relative z-20 hidden shrink-0 flex-col gap-1 border-r border-border bg-surface py-4 md:flex transition-[width,padding] duration-[250ms] ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none ${
+      className={`relative z-20 hidden shrink-0 flex-col gap-1 border-r border-border bg-surface py-4 [@media(max-height:45rem)]:gap-0 [@media(max-height:45rem)]:py-2 [@media(max-height:23rem)]:overflow-y-auto md:flex transition-[width,padding] duration-[250ms] ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none ${
         collapsed ? "w-[4.5rem] px-2" : "w-60 px-3"
       }`}
     >
-      <div className={`mb-4 flex items-center gap-1 ${collapsed ? "flex-col" : "pl-3"}`}>
+      <div className={`mb-4 flex flex-none items-center gap-1 [@media(max-height:45rem)]:mb-2 ${collapsed ? "flex-col" : "pl-3"}`}>
         {collapsed ? null : (
           <span className="min-w-0 flex-1 truncate text-sm font-semibold">Orbit</span>
         )}
@@ -92,46 +61,23 @@ export function AppSidebar({
         </button>
       </div>
       {user.personal_hub_enabled ? (
-        <div className="mb-4">
+        <div className="mb-4 flex-none [@media(max-height:45rem)]:mb-2">
           <SpaceSwitcher compact={collapsed} />
         </div>
       ) : null}
-      <ul className="relative flex flex-col gap-1">
-        {/* One mark for the whole menu: it travels to where the member goes.
-            Each row is 44px and the gap 4px. */}
-        {current >= 0 ? (
-          <li
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 h-11 rounded-[10px] bg-surface-sunken transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none"
-            style={{ transform: `translateY(${current * 48}px)` }}
-          />
-        ) : null}
-        {items().map((item) => {
-          const active = item.id === location.tab;
-          return (
-            <li key={item.href}>
-              <Link
-                href={item.href}
-                aria-current={active ? "page" : undefined}
-                className={`${row} ${align} hub-press ${active ? "text-brand" : "text-text-muted"}`}
-              >
-                <item.Icon filled={active} className="flex-none text-[1.375rem]" />
-                <span key={String(collapsed)} className={text}>
-                  {item.label}
-                </span>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
+      <SidebarMenu modules={modules} collapsed={collapsed} />
       <div
-        className={`mt-auto flex gap-1 border-t border-border pt-3 ${
+        className={`mt-2 flex flex-none gap-1 border-t border-border pt-3 [@media(max-height:45rem)]:mt-1 [@media(max-height:45rem)]:pt-2 ${
           collapsed ? "flex-col items-center" : "items-center"
         }`}
       >
-        <Link href="/ajustes/perfil" className={`${row} min-w-0 ${collapsed ? "w-11 justify-center" : "flex-1 px-2"}`}>
+        <Link href="/ajustes/perfil" className={`${SIDEBAR_ROW} min-w-0 ${collapsed ? "w-11 justify-center" : "flex-1 px-2"}`}>
           <Avatar displayName={user.display_name} photoUrl={user.photo_url} seed={user.id} size="sm" />
-          <span className={collapsed ? TOOLTIP : "truncate text-sm"}>{user.display_name}</span>
+          {collapsed ? (
+            <RowLabel collapsed>{user.display_name}</RowLabel>
+          ) : (
+            <span className="truncate text-sm">{user.display_name}</span>
+          )}
         </Link>
         <button
           type="button"

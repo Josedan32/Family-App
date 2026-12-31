@@ -5,6 +5,8 @@ import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
+import { onPhone, openModule } from "./helpers";
+
 // Without the service worker, whose requests `page.route` cannot hold back.
 test.use({ serviceWorkers: "block" });
 
@@ -133,9 +135,9 @@ test("a member marks where they were and where they want to go", async ({ page }
   await page.goto("/personal/finanzas", { waitUntil: "networkidle" });
   expect(files).toEqual([]);
   const menu = page.getByRole("navigation", { name: "Módulos" }).filter({ visible: true });
-  await menu.getByRole("link", { name: "Viajes" }).click();
+  await openModule(page, "Vida", "Viajes");
   await expect(page.getByText("Toca un país o agrega tu primer lugar")).toBeVisible();
-  await expect(menu.locator('[aria-current="page"]')).toHaveText("Viajes");
+  await expect(menu.locator("ul [aria-current]")).toHaveText(onPhone(page) ? "Vida" : "Viajes");
   expect(files).toEqual(["/travel/map.v1.json"]);
   await expectAccessible(page);
 
@@ -299,22 +301,17 @@ test("a member's own finances never leave the personal space", async ({ page }, 
   });
 
   const menu = page.getByRole("navigation", { name: "Módulos" }).filter({ visible: true });
-  const phone = (page.viewportSize()?.width ?? 0) < 768;
-  // A phone keeps every finance section inside the circle, which is what it marks.
-  const go = async (label: string) => {
-    if (!phone) return menu.getByRole("link", { name: label }).click();
-    await menu.getByRole("button", { name: "Finanzas" }).click();
-    await page.getByRole("dialog", { name: "Finanzas" }).getByRole("link", { name: label }).click();
-    await expect(page.getByRole("dialog", { name: "Finanzas" })).toHaveCount(0);
-  };
+  const phone = onPhone(page);
+  const go = (label: string) => openModule(page, "Finanzas", label);
   const expectSection = async (section: string) => {
+    // A phone keeps every section inside the circle, which is what it marks.
     const label = phone ? "Finanzas" : section;
     await expect(page.locator('[data-space="personal"]')).toHaveCount(1);
-    await expect(menu.locator('[aria-current="page"], button[aria-current="true"]')).toHaveText(label);
+    await expect(menu.locator("ul [aria-current]")).toHaveText(label);
   };
 
   await page.goto("/personal/finanzas", { waitUntil: "networkidle" });
-  await expectSection("Finanzas");
+  await expectSection("Resumen");
   await go("Ahorros");
   await expect(page.getByRole("heading", { name: "Ahorros", level: 1 })).toBeVisible();
   await expectSection("Ahorros");
@@ -337,7 +334,7 @@ test("a member's own finances never leave the personal space", async ({ page }, 
 
   await go("Deudas");
   await expect(page.getByRole("heading", { name: "Deudas", level: 1 })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Préstamos" })).toBeVisible();
+  await expect(page.getByRole("main").getByRole("link", { name: "Préstamos" })).toBeVisible();
   await expect(page.getByText("En mora").first()).toBeVisible();
   await expectSection("Deudas");
   await expectAccessible(page);
@@ -346,6 +343,28 @@ test("a member's own finances never leave the personal space", async ({ page }, 
   await page.getByRole("link", { name: /Ver movimientos y extractos/ }).click();
   await expect(page.getByRole("heading", { name: "Visa", level: 1 })).toBeVisible();
   await expectSection("Tarjetas");
+
+  // Collapsed on a short screen the menu scrolls, and each name stays by its icon.
+  if (!phone) {
+    const size = page.viewportSize()!;
+    await page.setViewportSize({ width: 1280, height: 500 });
+    await menu.getByRole("button", { name: "Contraer menú" }).click();
+    const loans = menu.getByRole("link", { name: "Préstamos" });
+    await loans.hover();
+    const name = loans.getByText("Préstamos");
+    await expect(name).toHaveCSS("opacity", "1");
+    const [row, label] = [(await loans.boundingBox())!, (await name.boundingBox())!];
+    expect(label.x).toBeGreaterThan(row.x + row.width);
+    expect(Math.abs(label.y + label.height / 2 - (row.y + row.height / 2))).toBeLessThan(2);
+    // Signing out never leaves the window, however little of the menu fits.
+    for (const height of [650, 500, 365]) {
+      await page.setViewportSize({ width: 1280, height });
+      const out = (await menu.getByRole("button", { name: "Cerrar sesión" }).boundingBox())!;
+      expect(out.y + out.height, `at ${height}px`).toBeLessThanOrEqual(height);
+    }
+    await menu.getByRole("button", { name: "Expandir menú" }).click();
+    await page.setViewportSize(size);
+  }
 
   // The page scrolls here, so what sticks to its bottom has the menu below it.
   if (phone) {

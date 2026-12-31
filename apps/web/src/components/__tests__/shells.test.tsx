@@ -8,7 +8,7 @@ vi.mock("../layout/AppSidebar", () => ({
     return null;
   },
 }));
-vi.mock("../layout/BottomTabBar", () => ({ BottomTabBar: () => null, TABS: [] }));
+vi.mock("../layout/BottomTabBar", () => ({ BottomTabBar: () => null }));
 vi.mock("../layout/ProfileLink", () => ({ ProfileLink: () => null }));
 vi.mock("../hub/HubBottomBar", () => ({ HubBottomBar: () => null }));
 vi.mock("../notices/NoticesBell", () => ({ NoticesBell: () => null }));

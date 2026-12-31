@@ -55,17 +55,26 @@ Two spaces, each with its own menu. A **Personal / Familia** switcher moves
 between them; a member whose personal space was closed never sees it, and
 `/personal/*` and `/finanzas/*` answer 404 for them.
 
-**Sections** of the personal space, in the sidebar and in this order:
+**One registry.** `lib/modules.ts` lists every module: key, name, icon, address,
+space and group. The sidebar, the phone bars and `locate()` read it, so a new
+module is one entry there. `useModules()` is the only place that decides which
+modules a member sees.
 
-| Tab | Opens | Stays active on |
-| --- | ----- | --------------- |
-| Finanzas | `/personal/finanzas` | `/finanzas/movimientos/*` |
-| Ahorros | `/finanzas?tab=savings` | `/finanzas/ahorros/*` |
-| Deudas | `/finanzas?tab=debts` | `/finanzas/deudas/*`, `/finanzas/prestamos` |
-| Tarjetas | `/finanzas/tarjetas` | `/finanzas/tarjetas/*` |
-| Presupuestos | `/personal/presupuestos` | |
-| Gym | `/personal/gym` | `/personal/gym/*` |
-| Viajes | `/personal/viajes` | |
+**Modules** of the personal space, behind a button per group and in this order:
+
+| Group | Module | Opens | Stays active on |
+| ----- | ------ | ----- | --------------- |
+| Finanzas | Resumen | `/personal/finanzas` | `/finanzas/movimientos/*` |
+| Finanzas | Ahorros | `/finanzas?tab=savings` | `/finanzas/ahorros/*` |
+| Finanzas | Deudas | `/finanzas?tab=debts` | `/finanzas/deudas/*` |
+| Finanzas | Tarjetas | `/finanzas/tarjetas` | `/finanzas/tarjetas/*` |
+| Finanzas | Presupuestos | `/personal/presupuestos` | |
+| Finanzas | Préstamos | `/finanzas/prestamos` | |
+| Vida | Gym | `/personal/gym` | `/personal/gym/*` |
+| Vida | Viajes | `/personal/viajes` | |
+
+A group with a single module leads straight to it, and one with none is not
+drawn. The mark is on the module, or on its group while that one is closed.
 
 **Family space:**
 
@@ -77,11 +86,11 @@ between them; a member whose personal space was closed never sees it, and
 | Hogar | `/hogar` | `/hogar/miembros/*` |
 
 **Mobile: bottom tab bar.** The family space shows its four tabs. The personal
-space holds topics, not pages: Gym and Viajes, **Finanzas** as a raised
-circle in the middle, and `Registrar movimiento`. The circle pours out a menu with Resumen,
-Ahorros, Deudas, Tarjetas, Presupuestos and Préstamos; its own button, spinning
-into place where the circle was, closes it. A new topic takes a slot of its own
-in the bar. Settings are reached through the profile in the header.
+space holds groups, not pages: a raised circle for each one, with
+`Registrar movimiento` in the middle. A circle pours out its modules; its own
+button, spinning into place where the circle was, closes them, and so do Escape,
+a touch outside and going to any page. Settings are reached through the profile
+in the header.
 
 `/finanzas` without one of those tabs, `/finanzas/nuevo` and
 `/finanzas/movimientos` are old addresses: they redirect to
@@ -110,14 +119,18 @@ it. With reduced motion, or without view
 transitions, it changes at once.
 
 **Desktop:** both spaces share one left sidebar (`layout/AppSidebar`): the
-space switcher on top, the sections, the profile at the foot. It collapses to
-icons, each naming itself in a tooltip on hover and focus. The choice lives in
+space switcher on top, the modules, the profile at the foot. A group opens its
+modules under its button, pushing the menu down and never over the page. Several
+can be open; after going to a page only the group of that page stays so. Escape
+closes the one that has the focus. In a short window only the modules scroll,
+with a shade where there are more: the profile and signing out stay in sight. It
+collapses to icons, each naming itself in a tooltip on hover and focus. The choice lives in
 the `fh-sidebar` cookie so the server renders it without a flash. Personal's
 carries the notices bell.
 
 **Nothing floats over the content** beyond the circle's rim: a button above the
 tab bar covers whatever amount is under it. On a phone, recording a movement is
-the last item of the bottom bar, `Registrar movimiento`; it is an action, so it
+the middle item of the bottom bar, `Registrar movimiento`; it is an action, so it
 never marks a tab. From `md` it is `Nuevo movimiento` in the page's header. Both
 open `?registrar=1` on `/personal/finanzas`. Creating anything else (a goal, a
 debt, a household expense, a chore, a routine) is an `AddButton` by the page's
@@ -344,8 +357,9 @@ One set: [Phosphor](https://phosphoricons.com) 2.1.1 (MIT), copied as paths into
 - An icon says what a thing is. A circle, square or diamond says nothing, so
   none stands for a menu or a section. A small color dot in a legend is fine.
 - Arrows are icons too, never the characters `›`, `‹` or `▾`.
-- No two tabs share an icon: Finanzas wallet, Ahorros piggy bank, Deudas hand
-  with coins, Gym dumbbell, Viajes map,
+- No two modules or groups share an icon: Finanzas wallet, Vida heart, Resumen
+  rising line, Ahorros piggy bank, Deudas hand
+  with coins, Préstamos handshake, Gym dumbbell, Viajes map,
   Inicio house, Pozo coins, Tareas checklist, Hogar people.
 - Each category can choose its icon from `ui/categoryIcons.ts` (stored in
   `category.icon`). Without a choice, `CategoryIcon` picks by the category's
