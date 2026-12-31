@@ -6,22 +6,37 @@ moves there.
 """
 
 import time
-from collections import defaultdict
 
 from family_api.errors import RateLimitedError
 
-_hits: dict[str, list[float]] = defaultdict(list)
+_SWEEP_SECONDS = 60
+
+# When each hit stops counting, oldest first.
+_hits: dict[str, list[float]] = {}
+_next_sweep = 0.0
 
 
 def check_rate_limit(key: str, limit: int, window_seconds: int) -> None:
     now = time.monotonic()
-    recent = [t for t in _hits[key] if now - t < window_seconds]
-    if len(recent) >= limit:
+    _forget_expired(now)
+    live = [expiry for expiry in _hits.get(key, []) if expiry > now]
+    if len(live) >= limit:
         raise RateLimitedError
-    recent.append(now)
-    _hits[key] = recent
+    _hits[key] = [*live, now + window_seconds]
+
+
+def _forget_expired(now: float) -> None:
+    """There is a key per visitor, so the ones that left must not pile up."""
+    global _next_sweep
+    if now < _next_sweep:
+        return
+    _next_sweep = now + _SWEEP_SECONDS
+    for key in [key for key, expiries in _hits.items() if expiries[-1] <= now]:
+        del _hits[key]
 
 
 def reset_rate_limits() -> None:
     """Test hook."""
+    global _next_sweep
     _hits.clear()
+    _next_sweep = 0.0

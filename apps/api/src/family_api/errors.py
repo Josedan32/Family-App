@@ -68,6 +68,12 @@ class InvalidDateRangeError(DomainError):
     title = "El rango de fechas no es válido"
 
 
+class InviteRequiredError(DomainError):
+    type_slug = "invite_required"
+    status = 403
+    title = "Necesitas una invitación para crear tu cuenta"
+
+
 class InviteNotFoundError(DomainError):
     type_slug = "invite_not_found"
     status = 400

@@ -1,13 +1,19 @@
 from datetime import date
 from uuid import UUID
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, field_validator
 
 
 class RegisterRequest(BaseModel):
     email: EmailStr
     password: str = Field(min_length=12, max_length=128)
     display_name: str = Field(min_length=1, max_length=120)
+    invite_code: str | None = Field(default=None, max_length=64)
+
+    @field_validator("invite_code")
+    @classmethod
+    def _blank_is_none(cls, code: str | None) -> str | None:
+        return (code or "").strip() or None
 
 
 class LoginRequest(BaseModel):
