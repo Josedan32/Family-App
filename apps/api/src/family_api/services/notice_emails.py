@@ -94,7 +94,8 @@ def _message(
     )
 
 
-def _recipients() -> Select[tuple[HouseholdMember, str, str]]:
+# Quoted: SQLAlchemy 2.0 cannot evaluate the row types as 2.1 writes them.
+def _recipients() -> "Select[HouseholdMember, str, str]":
     return (
         select(HouseholdMember, User.email, Household.timezone)
         .join(User, User.id == HouseholdMember.user_id)
