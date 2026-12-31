@@ -8,3 +8,4 @@ tests/
 .env
 .env.*
 *.md
+src/family_api/data/repdb.json

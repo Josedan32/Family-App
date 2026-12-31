@@ -46,6 +46,17 @@ class CatalogExerciseResponse(BaseModel):
     category: str
     level: str
     measure: Measure
+    drawing: str | None = Field(description="Names its picture files. null: it has none")
+    poses: int = Field(description="2 when it shows the start and the finish")
+
+
+class ExerciseGuideResponse(BaseModel):
+    """How to do it. Apart from the list, which would weigh three times as much."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    instructions: list[str]
+    tips: list[str]
 
 
 class CreateCustomExerciseRequest(BaseModel):

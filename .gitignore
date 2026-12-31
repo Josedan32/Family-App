@@ -9,3 +9,8 @@ node_modules/
 
 # Git worktrees for isolated feature work
 .worktrees/
+
+# RepDB: its license forbids publishing it again, and this repository is public.
+# Downloaded by apps/api/scripts/fetch_repdb.py and apps/web/scripts/fetch-repdb.mjs.
+apps/api/src/family_api/data/repdb.json
+apps/web/public/repdb/

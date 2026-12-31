@@ -244,6 +244,32 @@ async def test_exercises_lists_the_catalog_and_the_own_ones(client, daniel) -> N
     assert len(listed["catalog"]) >= 940
     squat = next(e for e in listed["catalog"] if e["key"] == SQUAT)
     assert (squat["name"], squat["primary_muscles"]) == ("Sentadilla con barra", ["quadriceps"])
+    assert (squat["drawing"], squat["poses"]) == ("squat", 2)
+    assert "instructions" not in squat
+
+
+@pytest.mark.asyncio
+async def test_the_guide_of_an_exercise(client, daniel) -> None:
+    guide = await client.get(f"{GYM}/exercises/{SQUAT}/guide", headers=daniel)
+    assert guide.status_code == 200
+    assert guide.json()["instructions"] and guide.json()["tips"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("key", ["Zottman_Curl", "no-such-exercise"])
+async def test_an_exercise_without_a_guide_answers_404(client, daniel, key: str) -> None:
+    guide = await client.get(f"{GYM}/exercises/{key}/guide", headers=daniel)
+    assert guide.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_a_routine_takes_a_repdb_exercise(client, daniel) -> None:
+    saved = await _put(client, daniel, _routine(_line("repdb-kettlebell-squat")))
+    assert saved.status_code == 200
+    [line] = saved.json()["exercises"]
+    assert (line["exercise_key"], line["name"]) == (
+        "repdb-kettlebell-squat", "Sentadilla con kettlebell"
+    )
 
 
 @pytest.mark.asyncio
