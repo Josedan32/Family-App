@@ -263,6 +263,11 @@ as one that does not exist, and naming their exercise in a routine or a session
 answers the same `422 unknown_exercise` as an invented one. Records, progress
 and the last time compare a member only with themselves.
 
+**Travel** (`/me/hub/travel/*`) follows the same rule: where someone was, lives or
+wants to go has no visibility setting, nothing of it reaches the family space and
+no administrator sees it. An id of another member answers `404 not_found`. The map
+and the search work inside the app: no place is sent to a third party.
+
 ---
 
 ## 6. No totals of personal money

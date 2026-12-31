@@ -295,6 +295,20 @@ with dumbbells, one of them; on a machine or cable, what it marks.
 
 ---
 
+## 5D. Travel (personal hub)
+
+| Spanish (UI) | English (code) | Notes |
+| ------------ | -------------- | ----- |
+| Viajes | `travel` | |
+| Lugar | `travel_place` | A country, or a city of one. |
+| Estuve | `status`: `visited` | A country counts as visited with any `visited` or `home` place. |
+| Quiero ir | `status`: `wish` | Visited wins over it. |
+| Vivo aquí | `status`: `home` | One per person. |
+| Ya fui | `wish` → `visited` | The action, not a status. |
+| Recorrido | `journey` | The places in order of year, drawn on the map. |
+
+---
+
 ## 6. Terms with no translation
 
 Kept in Spanish everywhere, code included:

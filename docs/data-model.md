@@ -46,6 +46,7 @@ CREATE TYPE assignment_status   AS ENUM ('pending','done','skipped','reassigned'
 CREATE TYPE gym_weight_unit     AS ENUM ('lb','kg');
 CREATE TYPE gym_measure         AS ENUM ('reps','time');
 CREATE TYPE gym_set_kind        AS ENUM ('warmup','working','drop');
+CREATE TYPE travel_status       AS ENUM ('visited','wish','home');
 ```
 
 ---
@@ -854,6 +855,40 @@ out on read, so correcting or deleting a session corrects them too.
 
 ---
 
+## 8F. Travel (personal hub)
+
+Private to each member: no other member reads any of it, whatever their role.
+
+### `travel_places`
+
+A country, or a city of one.
+
+| Column | Type | Notes |
+| ------ | ---- | ----- |
+| `id` | `UUID PK` | |
+| `household_id` | `UUID NOT NULL REFERENCES households ON DELETE CASCADE` | |
+| `member_id` | `UUID NOT NULL REFERENCES household_members ON DELETE CASCADE` | |
+| `status` | `travel_status NOT NULL` | |
+| `country_code` | `VARCHAR(2) NOT NULL` | Two capitals, on the list of `family_api/data/countries.json`. |
+| `city` | `VARCHAR(120)` | Null: the whole country. Never blank. |
+| `latitude`, `longitude` | `NUMERIC(7,4)` | Both or neither, and only with a city. A city that is not on the list has none. |
+| `year` | `SMALLINT CHECK (>= 1900)` | Only with `visited`. |
+| `created_at`, `updated_at` | `TIMESTAMPTZ` | |
+
+- Unique: `(member_id)` where `status = 'home'`
+- Unique: `(member_id, country_code, lower(coalesce(city, '')))` where `status = 'wish'`
+- Index: `(member_id)`
+- The service holds what a constraint cannot: the country is on the list, the
+  year is not after the current one in the household's timezone, and a member
+  has at most 1,000 places, counted with their row locked.
+- **Whether a country counts as visited is not stored.** It does when it has a
+  `visited` or `home` place.
+
+The list of countries is **not** a table. `apps/web/scripts/build-travel-map.mjs`
+writes it together with the map the web draws, so both have the same ones.
+
+---
+
 ## 9. Migration order
 
 Alembic revisions, in dependency order. One concern per revision.
@@ -883,6 +918,7 @@ Alembic revisions, in dependency order. One concern per revision.
 23. `notices` — `users.notice_emails_enabled`, `notice_log`
 24. `gym` — `gym_weight_unit`, `gym_measure`, `gym_settings`, `gym_custom_exercises`, `gym_routines`, `gym_routine_exercises`
 25. `gym_sessions` — `gym_set_kind`, `gym_sessions`, `gym_session_exercises`, `gym_sets`, `gym_routine_sets`
+26. `travel_places` — `travel_status`, `travel_places`
 
 Every revision must have a working `downgrade()`. Every revision is applied and
 rolled back once in CI against an empty database before it is considered done.
