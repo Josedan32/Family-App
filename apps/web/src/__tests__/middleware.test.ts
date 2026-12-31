@@ -158,7 +158,7 @@ describe("middleware", () => {
       "/api/proxy/me/transactions",
       "/api/session",
       "/_next/static/chunks/a.js",
-      "/icon-192.png",
+      "/orbit-192.png",
       "/manifest.webmanifest",
       "/sw.js",
       "/login",

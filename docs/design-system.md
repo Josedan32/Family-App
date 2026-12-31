@@ -70,8 +70,8 @@ modules a member sees.
 | Finanzas | Tarjetas | `/finanzas/tarjetas` | `/finanzas/tarjetas/*` |
 | Finanzas | Presupuestos | `/personal/presupuestos` | |
 | Finanzas | Préstamos | `/finanzas/prestamos` | |
-| Vida | Gym | `/personal/gym` | `/personal/gym/*` |
-| Vida | Viajes | `/personal/viajes` | |
+| Espacio | Gym | `/personal/gym` | `/personal/gym/*` |
+| Espacio | Viajes | `/personal/viajes` | |
 
 A group with a single module leads straight to it, and one with none is not
 drawn. The mark is on the module, or on its group while that one is closed.
@@ -357,7 +357,7 @@ One set: [Phosphor](https://phosphoricons.com) 2.1.1 (MIT), copied as paths into
 - An icon says what a thing is. A circle, square or diamond says nothing, so
   none stands for a menu or a section. A small color dot in a legend is fine.
 - Arrows are icons too, never the characters `›`, `‹` or `▾`.
-- No two modules or groups share an icon: Finanzas wallet, Vida heart, Resumen
+- No two modules or groups share an icon: Finanzas wallet, Espacio heart, Resumen
   rising line, Ahorros piggy bank, Deudas hand
   with coins, Préstamos handshake, Gym dumbbell, Viajes map,
   Inicio house, Pozo coins, Tareas checklist, Hogar people.
@@ -532,7 +532,9 @@ on a spinner per transaction is how an app stops being used.
 - `manifest.webmanifest`: name "Family Hub", `display: standalone`,
   `theme_color` `#0F766E`, 192/512 px icons plus a maskable icon.
 - `apple-touch-icon` and `apple-mobile-web-app-status-bar-style` — iOS ignores
-  parts of the manifest and reads these meta tags instead.
+  parts of the manifest and reads these meta tags instead. Devices keep the icon
+  they saw at an address: a new drawing gets new file names, the old addresses
+  rewrite to them in `next.config.ts`, and the cache in `sw.js` gets a new name.
 - Service worker caches the app shell; API responses are **never** cached to
   disk. A cached financial response is a copy of private data sitting in
   browser storage after a member's visibility setting has changed.

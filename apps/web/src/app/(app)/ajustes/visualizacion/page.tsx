@@ -51,7 +51,7 @@ export default async function PreferencesPage() {
                 <span className="break-all font-medium text-text">{me.email}</span>
               </>
             ) : (
-              "Los avisos son del espacio Personal, que está cerrado para tu cuenta."
+              "Los avisos son de Personal, que está cerrado para tu cuenta."
             )
           }
         >
