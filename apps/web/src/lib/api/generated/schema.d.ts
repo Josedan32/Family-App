@@ -404,10 +404,12 @@ export interface paths {
         get: operations["get_goal_api_v1_me_savings_goals__goal_id__get"];
         put?: never;
         post?: never;
-        delete?: never;
+        /** Delete Goal */
+        delete: operations["delete_goal_api_v1_me_savings_goals__goal_id__delete"];
         options?: never;
         head?: never;
-        patch?: never;
+        /** Update Goal */
+        patch: operations["update_goal_api_v1_me_savings_goals__goal_id__patch"];
         trace?: never;
     };
     "/api/v1/me/savings-goals/{goal_id}/entries": {
@@ -423,6 +425,23 @@ export interface paths {
         /** Add Entry */
         post: operations["add_entry_api_v1_me_savings_goals__goal_id__entries_post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/savings-goals/{goal_id}/entries/{entry_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Entry */
+        delete: operations["delete_entry_api_v1_me_savings_goals__goal_id__entries__entry_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -4151,8 +4170,24 @@ export interface components {
             measure?: ("reps" | "time") | null;
         };
         /**
+         * UpdateGoalRequest
+         * @description Only the fields sent change. A null date takes it away.
+         */
+        UpdateGoalRequest: {
+            /** Name */
+            name?: string | null;
+            /** Target Amount Minor */
+            target_amount_minor?: number | null;
+            /** Target Date */
+            target_date?: string | null;
+            /** Priority */
+            priority?: ("alta" | "media" | "baja") | null;
+        };
+        /**
          * UpdateHouseholdExpenseRequest
-         * @description Amount and funding are deliberately absent.
+         * @description Only the fields sent change; a null name or note takes it away.
+         *
+         *     Amount and funding are deliberately absent.
          *
          *     Changing either would silently rewrite the pot balance and, for
          *     member-funded rows, someone's personal ledger. Delete and re-create.
@@ -5404,6 +5439,74 @@ export interface operations {
             };
         };
     };
+    delete_goal_api_v1_me_savings_goals__goal_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_goal_api_v1_me_savings_goals__goal_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateGoalRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavingsGoalResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_entries_api_v1_me_savings_goals__goal_id__entries_get: {
         parameters: {
             query?: never;
@@ -5462,6 +5565,38 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["SavingsGoalResponse"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_entry_api_v1_me_savings_goals__goal_id__entries__entry_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                goal_id: string;
+                entry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
