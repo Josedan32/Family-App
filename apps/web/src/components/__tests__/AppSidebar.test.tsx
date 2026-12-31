@@ -31,7 +31,7 @@ describe("AppSidebar", () => {
 
   it.each([true, false])("keeps every name readable when collapsed is %s", (collapsed) => {
     show(collapsed);
-    for (const name of ["Finanzas", "Presupuestos", "Personal", "Familia"]) {
+    for (const name of ["Resumen", "Presupuestos", "Personal", "Familia"]) {
       expect(screen.getByRole("link", { name })).toBeInTheDocument();
     }
     expect(screen.getByRole("navigation", { name: "Módulos" })).toHaveAttribute(
