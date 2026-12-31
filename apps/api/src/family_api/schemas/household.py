@@ -3,10 +3,11 @@ from uuid import UUID
 from pydantic import BaseModel, Field
 
 from family_api.schemas.member import MemberResponse
+from family_api.schemas.names import HouseholdName
 
 
 class CreateHouseholdRequest(BaseModel):
-    name: str = Field(min_length=1, max_length=120)
+    name: HouseholdName
     currency: str | None = Field(default=None, min_length=3, max_length=3)
     timezone: str | None = None
 
@@ -27,5 +28,5 @@ class HouseholdDetailResponse(HouseholdResponse):
 class UpdateHouseholdRequest(BaseModel):
     """Currency is deliberately absent: it is immutable after creation."""
 
-    name: str | None = Field(default=None, min_length=1, max_length=120)
+    name: HouseholdName | None = None
     timezone: str | None = None
