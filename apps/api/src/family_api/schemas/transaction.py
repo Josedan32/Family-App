@@ -68,6 +68,21 @@ class TransactionListResponse(BaseModel):
     next_cursor: str | None
 
 
+class OwnTransactionResponse(TransactionResponse):
+    """What only the owner is told: the rules are private, whatever they share.
+
+    `recurring_on` alone means that its rule was deleted.
+    """
+
+    recurring_rule_id: UUID | None
+    recurring_on: date | None
+
+
+class OwnTransactionListResponse(BaseModel):
+    items: list[OwnTransactionResponse]
+    next_cursor: str | None
+
+
 class MoneyTotalResponse(BaseModel):
     """A summary is exactly one number plus the period it covers.
 

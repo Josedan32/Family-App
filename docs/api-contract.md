@@ -143,6 +143,10 @@ a member always sees their own data in full.
 | `POST` | `/me/transactions` | `{kind, category_id, amount_minor, occurred_on, note?}`. Owner is always the caller (FR-M2-03). |
 | `PATCH` | `/me/transactions/{id}` | `409 derived_record` if `source <> 'manual'`. |
 | `DELETE` | `/me/transactions/{id}` | Same. |
+| `GET` | `/me/recurring-rules` | The caller's own, the next one first and the paused ones last: `{id, kind, categories, amount_minor, currency, name, note, payment_method, frequency, starts_on, next_on, is_active}`. |
+| `PATCH` | `/me/recurring-rules/{id}` | Only the fields sent: `amount_minor`, `category_ids`, `name`, `note`, `payment_method`, `frequency` (`monthly`, `biweekly`), `next_on`. A null `name` or `note` takes it away. Changes no movement. Another `next_on` becomes the day that repeats; `422 next_date_in_the_past` before today. |
+| `POST` | `/me/recurring-rules/{id}/pause`, `/me/recurring-rules/{id}/resume` | The rule. Resuming goes on from today and fills nothing. Both can be repeated. |
+| `DELETE` | `/me/recurring-rules/{id}` | `204`. Its movements stay. |
 | `GET` | `/me/savings-goals` | Each with derived `balance_minor` and `progress`. |
 | `POST` | `/me/savings-goals` | `{name, target_amount_minor, target_date?}`. |
 | `PATCH` | `/me/savings-goals/{id}` | Any of `{name, target_amount_minor, target_date, priority}`, and only the ones sent; a null `target_date` takes it away. `409 goal_used`. |
@@ -164,6 +168,13 @@ a member always sees their own data in full.
 | `DELETE` | `/me/credit-cards/{id}/purchases/{purchase_id}` | `409 purchase_already_billed` if folded into a generated statement. |
 | `POST` | `/me/credit-cards/{id}/payments` | `{amount_minor, paid_on, note?, settles_all?}` → the card with its figures already lowered; `latest_statement` never changes. Feeds `debt_payments_minor`, not `expenses_minor`. `settles_all` ends every plan: `409 payoff_amount_too_low` below `total_debt_minor`. |
 | `DELETE` | `/me/credit-cards/{id}/payments/{payment_id}` | `409 payment_already_billed` if folded into a generated statement. |
+
+**Recurring movements.** `POST /me/transactions` with `is_recurring` and
+`frequency` `monthly` or `biweekly` also creates the rule. So does a `PATCH` that
+sends `is_recurring: true`, when the movement has no rule yet. A movement of the
+caller's own carries `recurring_rule_id` and `recurring_on`; `recurring_on` alone
+means that its rule was deleted. Editing or deleting it changes only itself.
+Someone else's rule answers `404 not_found`, like one that does not exist.
 
 ### 5.1 Personal hub
 
