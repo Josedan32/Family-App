@@ -122,7 +122,9 @@ transitions, it changes at once.
 space switcher on top, the modules, the profile at the foot. A group opens its
 modules under its button, pushing the menu down and never over the page. Several
 can be open; after going to a page only the group of that page stays so. Escape
-closes the one that has the focus. It collapses to icons, each naming itself in a tooltip on hover and focus. The choice lives in
+closes the one that has the focus. In a short window only the modules scroll,
+with a shade where there are more: the profile and signing out stay in sight. It
+collapses to icons, each naming itself in a tooltip on hover and focus. The choice lives in
 the `fh-sidebar` cookie so the server renders it without a flash. Personal's
 carries the notices bell.
 

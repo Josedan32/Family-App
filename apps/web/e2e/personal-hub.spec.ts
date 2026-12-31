@@ -334,7 +334,7 @@ test("a member's own finances never leave the personal space", async ({ page }, 
 
   await go("Deudas");
   await expect(page.getByRole("heading", { name: "Deudas", level: 1 })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Préstamos" })).toBeVisible();
+  await expect(page.getByRole("main").getByRole("link", { name: "Préstamos" })).toBeVisible();
   await expect(page.getByText("En mora").first()).toBeVisible();
   await expectSection("Deudas");
   await expectAccessible(page);
@@ -356,6 +356,12 @@ test("a member's own finances never leave the personal space", async ({ page }, 
     const [row, label] = [(await loans.boundingBox())!, (await name.boundingBox())!];
     expect(label.x).toBeGreaterThan(row.x + row.width);
     expect(Math.abs(label.y + label.height / 2 - (row.y + row.height / 2))).toBeLessThan(2);
+    // Signing out never leaves the window, however little of the menu fits.
+    for (const height of [650, 500, 365]) {
+      await page.setViewportSize({ width: 1280, height });
+      const out = (await menu.getByRole("button", { name: "Cerrar sesión" }).boundingBox())!;
+      expect(out.y + out.height, `at ${height}px`).toBeLessThanOrEqual(height);
+    }
     await menu.getByRole("button", { name: "Expandir menú" }).click();
     await page.setViewportSize(size);
   }

@@ -92,6 +92,17 @@ describe("the groups of the sidebar", () => {
     expect(group("Finanzas")).toHaveAttribute("aria-expanded", "true");
   });
 
+  it("bring the place on screen into view, for a window too short for them all", () => {
+    const seen: (string | null)[] = [];
+    Element.prototype.scrollIntoView = function () {
+      seen.push(this.textContent);
+    };
+    pathname = "/personal/viajes";
+    show();
+    expect(seen).toEqual(["Viajes"]);
+    Reflect.deleteProperty(Element.prototype, "scrollIntoView");
+  });
+
   it("mark the place once: the module, or its group while closed", () => {
     show();
     const marked = () =>
