@@ -80,16 +80,32 @@ export function Results({
 /** Search, filters and results. Each screen decides what a row does. */
 export function ExerciseBrowser({
   exercises,
+  muscle,
+  onMuscle,
+  above,
   onCreate,
   children,
 }: {
   exercises: ExerciseOption[];
+  /** Kept by the screen, if it has somewhere else to choose it. */
+  muscle?: string | null;
+  onMuscle?: (muscle: string | null) => void;
+  /** Another way to filter, over the results. */
+  above?: React.ReactNode;
   /** Gets what was searched: likely the name of the one that is missing. */
   onCreate: (search: string) => void;
   children: (exercise: ExerciseOption) => React.ReactNode;
 }) {
   const [query, setQuery] = useState("");
-  const [filters, setFilters] = useState<ExerciseFilters>(NO_EXERCISE_FILTERS);
+  const [own, setOwn] = useState<ExerciseFilters>(NO_EXERCISE_FILTERS);
+  const filters = useMemo(
+    () => (muscle === undefined ? own : { ...own, muscle }),
+    [own, muscle],
+  );
+  const setFilters = (next: ExerciseFilters) => {
+    setOwn(next);
+    if (next.muscle !== filters.muscle) onMuscle?.(next.muscle);
+  };
   const found = useMemo(
     () => searchExercises(filterExercises(exercises, filters), query),
     [exercises, filters, query],
@@ -126,6 +142,7 @@ export function ExerciseBrowser({
           </button>
         ) : null}
       </div>
+      {above}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p role="status" className="text-xs text-text-muted">
           {exerciseCount(found.length)}

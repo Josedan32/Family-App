@@ -1,11 +1,14 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 
 import { IconPencil } from "@/components/ui/Icons";
 import { LoadError } from "@/components/ui/LoadError";
-import { toOptions, type ExerciseOption } from "@/lib/gym/exercises";
+import { isMuscle, MUSCLE_LABEL, toOptions, type ExerciseOption } from "@/lib/gym/exercises";
+import { addressWith } from "@/lib/urlPanel";
 
+import { BodyMap } from "./BodyMap";
 import { CustomExerciseSheet, type CustomExerciseDraft } from "./CustomExerciseSheet";
 import { ExerciseBrowser } from "./ExerciseBrowser";
 import { ExercisePreview } from "./ExercisePreview";
@@ -14,6 +17,12 @@ import { Loading } from "./Loading";
 import { useExercises } from "./useGym";
 
 export function ExerciseCatalog() {
+  const asked = useSearchParams().get("musculo");
+  const muscle = isMuscle(asked) ? asked : null;
+  const [mapOpen, setMapOpen] = useState(false);
+  // In the address, so coming back from an exercise finds the same list.
+  const filter = (value: string | null) =>
+    window.history.replaceState(null, "", addressWith({ musculo: value }));
   const { data, isLoading, isFetching, refetch } = useExercises();
   const exercises = useMemo(() => data && toOptions(data), [data]);
   const [draft, setDraft] = useState<CustomExerciseDraft | null>(null);
@@ -26,6 +35,27 @@ export function ExerciseCatalog() {
         <div className="hub-card p-4">
           <ExerciseBrowser
             exercises={exercises}
+            muscle={muscle}
+            onMuscle={filter}
+            above={
+              <>
+                <button
+                  type="button"
+                  aria-expanded={mapOpen}
+                  onClick={() => setMapOpen(!mapOpen)}
+                  className="hub-press min-h-11 self-start rounded-full bg-brand-tint px-4 text-sm font-semibold text-brand"
+                >
+                  {mapOpen ? "Ocultar el cuerpo" : "Elegir en el cuerpo"}
+                </button>
+                {mapOpen ? (
+                  <BodyMap
+                    selected={muscle}
+                    describe={(one) => MUSCLE_LABEL[one]}
+                    onPick={(one) => filter(one === muscle ? null : one)}
+                  />
+                ) : null}
+              </>
+            }
             onCreate={(name) => setDraft({ exercise: null, name })}
           >
             {(option) => {
@@ -48,7 +78,7 @@ export function ExerciseCatalog() {
         <LoadError onRetry={() => void refetch()} />
       )}
       <CustomExerciseSheet draft={draft} onClose={() => setDraft(null)} />
-      <ExercisePreview exercise={preview} onClose={() => setPreview(null)} />
+      <ExercisePreview linked exercise={preview} onClose={() => setPreview(null)} />
     </>
   );
 }

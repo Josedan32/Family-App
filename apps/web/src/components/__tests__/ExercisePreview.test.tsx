@@ -117,7 +117,24 @@ describe("the preview of an exercise", () => {
     await open();
     await user.click(thumb("Jalón al pecho"));
     expect(screen.getByRole("dialog", { name: "Jalón al pecho" })).toHaveTextContent("Dorsales");
-    expect(server.calls.some((c) => c.path.endsWith("/guide"))).toBe(false);
+    expect(server.calls.some((c) => c.path.startsWith("/exercises/"))).toBe(false);
+  });
+
+  it("shows no empty section when there is a drawing without steps", async () => {
+    const server = gymServer();
+    server.withoutGuide = true;
+    await open();
+    await user.click(thumb(PRESS));
+    await screen.findAllByRole("img");
+    expect(within(preview()!).queryByRole("heading", { name: "Instrucciones" })).toBeNull();
+    expect(within(preview()!).queryByRole("heading", { name: "Consejos" })).toBeNull();
+  });
+
+  it("does not lead away from a list where things are being chosen", async () => {
+    gymServer();
+    await open();
+    await user.click(thumb(PRESS));
+    expect(within(preview()!).queryByRole("link")).toBeNull();
   });
 
   it("keeps the drawings when the steps do not arrive", async () => {

@@ -35,7 +35,7 @@ export function ExercisePreviews({ children }: { children: React.ReactNode }) {
     <Context.Provider value={value}>
       {children}
       {/* Last, to open over any sheet of the screen. */}
-      <ExercisePreview exercise={preview} onClose={() => setPreview(null)} />
+      <ExercisePreview linked exercise={preview} onClose={() => setPreview(null)} />
     </Context.Provider>
   );
 }

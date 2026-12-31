@@ -2,8 +2,8 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tansta
 
 import { clientFetch } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
-import type { components } from "@/lib/api/generated/schema";
 import type { CustomExercise, ExerciseList } from "@/lib/gym/exercises";
+import type { ExerciseCard, ExerciseProgress, Progress } from "@/lib/gym/progress";
 import type { Routine, SaveRoutine } from "@/lib/gym/routineDraft";
 import type { SessionPage } from "@/lib/gym/session";
 import { rememberedUnit, rememberUnit } from "@/lib/gym/sessionStore";
@@ -20,6 +20,8 @@ export const KEYS = {
   sessions: ["gym", "sessions"],
   active: ["gym", "sessions", "active"],
   settings: ["gym", "settings"],
+  cards: ["gym", "cards"],
+  progress: ["gym", "progress"],
 } as const;
 
 /** Without a connection a save fails at once, instead of waiting for one. */
@@ -41,16 +43,33 @@ export function useExercises() {
   });
 }
 
-/** Its steps and tips, for one that has a drawing. */
-export function useExerciseGuide(key: string) {
+/** What its page and its preview show, with its steps and tips. */
+export function useExerciseCard(id: string) {
   return useQuery({
-    queryKey: ["gym", "guide", key],
+    queryKey: [...KEYS.cards, id],
     queryFn: () =>
-      clientFetch<components["schemas"]["ExerciseGuideResponse"]>(
-        `${GYM}/exercises/${encodeURIComponent(key)}/guide`, undefined, { quiet: true },
+      clientFetch<ExerciseCard>(
+        `${GYM}/exercises/${encodeURIComponent(id)}`, undefined, { quiet: true },
       ),
-    // It only changes with a release.
+    // It changes with a release, or when the member edits their own.
     staleTime: Infinity,
+  });
+}
+
+export function useProgress(weeks: number) {
+  return useQuery({
+    queryKey: [...KEYS.progress, weeks],
+    queryFn: () => clientFetch<Progress>(`${GYM}/progress?weeks=${weeks}`),
+  });
+}
+
+export function useExerciseProgress(id: string) {
+  return useQuery({
+    queryKey: [...KEYS.progress, "exercise", id],
+    queryFn: () =>
+      clientFetch<ExerciseProgress>(
+        `${GYM}/exercises/${encodeURIComponent(id)}/progress`, undefined, { quiet: true },
+      ),
   });
 }
 
@@ -72,6 +91,7 @@ export function useSaveExercise() {
       client.setQueryData<ExerciseList>(KEYS.exercises, (list) =>
         list && { ...list, custom: [saved, ...list.custom.filter((e) => e.id !== saved.id)] },
       );
+      void client.invalidateQueries({ queryKey: KEYS.cards });
       void client.invalidateQueries({ queryKey: KEYS.routines });
     },
   });
