@@ -32,7 +32,8 @@ Mobile-first. Breakpoints are Tailwind defaults; only two matter in Phase 1.
 | ----- | ------ |
 | `< 768px` | Single column. Bottom tab bar. Full-screen sheets for forms. Cards stack. |
 | `≥ 768px` | Two columns on the dashboard. A collapsible sidebar replaces the tab bar. Family forms become centred modals, max width `32rem`; personal forms are a panel from the right edge. |
-| `≥ 1280px` | The family space is capped at `72rem` and centred. The personal space uses up to `110rem`: see §9C. |
+| `≥ 1024px` | Pages split: the content on the left, a `22.5rem` column with the actions and figures on the right. |
+| `≥ 1280px` | A page that marks itself `data-wide` uses up to `90rem`; the others stay at `72rem` (family) or `64rem` (`/finanzas`). The personal space uses up to `110rem`: see §9C. |
 
 Content gutter `1rem` on mobile, `1.5rem` from `md` up. Space goes in multiples
 of 8px. 4px is only for what reads as one thing: an icon and its text, or two
@@ -41,6 +42,15 @@ lines of the same item. The padding inside a control is its own business.
 **What a page is about comes first.** On a phone, settings, links and summaries
 that are not for today go after it, folded if they are long. Filters fold behind
 `FilterButton`.
+
+**Use the width by adding columns, not by stretching.** Lists of cards gain
+columns; a row never puts a name and its amount a whole screen apart. A detail
+page (`GoalDetail`, `DebtDetail`) has its summary on top, its history below in a
+`HistoryCard` that scrolls by itself, and its actions on the right.
+
+**A phone shows the first few, and says how many there are.** Long lists start
+with five and end in "Ver los N". Editing or deleting a row waits behind
+"Editar" or "Corregir". Nothing is hidden without a button that brings it back.
 
 **Text at 200 % must fit at 390px.** A row with a name and an amount uses
 `flex-wrap`: the amount goes down a line, and is never cut. A long name takes two

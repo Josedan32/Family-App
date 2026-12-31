@@ -49,7 +49,7 @@ describe("the gym's progress", () => {
     ]);
     expect(muscles().getAllByRole("listitem")).toHaveLength(2);
     expect(within(screen.getByRole("list", { name: "Sin trabajar" })).getAllByRole("listitem")).toHaveLength(15);
-    const summary = within(screen.getByRole("region", { name: "Resumen de la semana" }));
+    const summary = within(screen.getByLabelText("Resumen de la semana"));
     expect(summary.getByText("Series", { selector: "dt" }).nextElementSibling).toHaveTextContent("10,5");
     expect(summary.getByText("Músculos", { selector: "dt" }).nextElementSibling).toHaveTextContent("2 de 17");
     expect(muscles().getAllByRole("listitem")[0]).toHaveTextContent("Dorsales10 series");

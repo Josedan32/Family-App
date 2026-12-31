@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 
 import { Panel } from "@/components/personalFinance/Panel";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -76,6 +77,47 @@ function totals(items: Item[]): string {
   return `${trainings} · ${sets === 1 ? "1 serie" : `${sets} series`}`;
 }
 
+const FEW = 5;
+
+/** On a phone, the last few and the rest when asked. */
+function Month({ items }: { items: Item[] }) {
+  const [all, setAll] = useState(false);
+  return (
+    <>
+      <ul className={`grid gap-2 md:grid-cols-2 2xl:grid-cols-3 ${all ? "" : "max-md:[&>li:nth-child(n+6)]:hidden"}`}>
+        {items.map((item) => (
+          <li key={item.id} className="flex items-center gap-2 rounded-2xl bg-surface-sunken">
+            <Link
+              href={sessionHref(item.id)}
+              className="hub-row hub-press flex min-h-[64px] min-w-0 flex-1 items-center gap-3 rounded-2xl px-3 py-2"
+            >
+              <span aria-hidden="true" className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-brand-tint text-lg text-brand">
+                <IconDumbbell />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block break-words text-sm font-medium">{item.name}</span>
+                <span className="tabular block text-xs text-text-muted">
+                  {weekdayDayMonth(item.day)} · {durationText(item.startedAt, item.finishedAt)} ·{" "}
+                  {item.sets === 1 ? "1 serie" : `${item.sets} series`}
+                </span>
+              </span>
+              <IconChevronRight className="flex-none text-text-muted" />
+            </Link>
+            {item.pending ? (
+              <span className="mr-3 flex-none text-xs font-medium text-warning">Pendiente</span>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+      {items.length > FEW && !all ? (
+        <button type="button" onClick={() => setAll(true)} className={`${PILL} self-center md:hidden`}>
+          Ver los {items.length} entrenamientos
+        </button>
+      ) : null}
+    </>
+  );
+}
+
 export function GymHistory({ timeZone }: { timeZone: string }) {
   const history = useSessionHistory();
   const items = useItems(timeZone, history);
@@ -106,31 +148,7 @@ export function GymHistory({ timeZone }: { timeZone: string }) {
           // The oldest month may go on in the next page: no total until it is whole.
           note={index === months.length - 1 && history.hasNextPage ? undefined : totals(ones)}
         >
-          <ul className="grid gap-2 md:grid-cols-2">
-            {ones.map((item) => (
-              <li key={item.id} className="flex items-center gap-2 rounded-2xl bg-surface-sunken">
-                <Link
-                  href={sessionHref(item.id)}
-                  className="hub-row hub-press flex min-h-[64px] min-w-0 flex-1 items-center gap-3 rounded-2xl px-3 py-2"
-                >
-                  <span aria-hidden="true" className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-brand-tint text-lg text-brand">
-                    <IconDumbbell />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block break-words text-sm font-medium">{item.name}</span>
-                    <span className="tabular block text-xs text-text-muted">
-                      {weekdayDayMonth(item.day)} · {durationText(item.startedAt, item.finishedAt)} ·{" "}
-                      {item.sets === 1 ? "1 serie" : `${item.sets} series`}
-                    </span>
-                  </span>
-                  <IconChevronRight className="flex-none text-text-muted" />
-                </Link>
-                {item.pending ? (
-                  <span className="mr-3 flex-none text-xs font-medium text-warning">Pendiente</span>
-                ) : null}
-              </li>
-            ))}
-          </ul>
+          <Month items={ones} />
         </Panel>
       ))}
       {history.data ? null : waiting ? <Loading /> : <LoadError onRetry={() => void history.refetch()} />}

@@ -37,7 +37,7 @@ export function FinanceLists({ tab }: { tab: TabId }) {
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div data-wide className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-[1.75rem] font-bold leading-9 tracking-tight">{TITLE[tab]}</h1>
         <AddButton tour={ANCHORS[tab].add} onClick={openCreateFlow}>{CREATE_LABEL[tab]}</AddButton>

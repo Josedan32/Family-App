@@ -19,9 +19,17 @@ const KINDS = [
 ] as const;
 
 /** A deposit into a savings goal, or a withdrawal from it. */
-export function GoalEntryForm({ goal, onDone }: { goal: Goal; onDone?: () => void }) {
+export function GoalEntryForm({
+  goal,
+  initialKind = "deposit",
+  onDone,
+}: {
+  goal: Goal;
+  initialKind?: "deposit" | "withdrawal";
+  onDone?: () => void;
+}) {
   const queryClient = useQueryClient();
-  const [kind, setKind] = useState<"deposit" | "withdrawal">("deposit");
+  const [kind, setKind] = useState(initialKind);
   const [amount, setAmount] = useState(0);
   const [occurredOn, setOccurredOn] = useState(todayLocal());
 

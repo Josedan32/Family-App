@@ -9,7 +9,7 @@ export default async function CreditCardStatementsPage({
 }) {
   const { id } = await params;
   return (
-    <div className="mx-auto flex w-full max-w-xl flex-col gap-4">
+    <div data-wide className="flex flex-col gap-4">
       <PageHeader />
       <StatementsHistoryPage id={id} />
     </div>

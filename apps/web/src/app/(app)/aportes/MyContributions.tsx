@@ -190,14 +190,14 @@ function ContributionRow({ contribution }: { contribution: OwnContribution }) {
           <button
             type="button"
             onClick={() => setEditing(true)}
-            className="text-sm font-semibold text-brand"
+            className="min-h-11 text-sm font-semibold text-brand"
           >
             Editar
           </button>
           <button
             type="button"
             onClick={() => setConfirmingDelete(true)}
-            className="text-sm font-semibold text-danger"
+            className="min-h-11 text-sm font-semibold text-danger"
           >
             Eliminar
           </button>
@@ -220,7 +220,7 @@ export function MyContributions({ periodId }: { periodId: string }) {
   if (contributions.isLoading || contributions.data?.length === 0) return null;
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-2 lg:w-[22.5rem] lg:flex-none">
       <h2 className="text-sm font-semibold">Mis aportes</h2>
       {!contributions.data ? (
         <LoadError onRetry={() => void contributions.refetch()} />

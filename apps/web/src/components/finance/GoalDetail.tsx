@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { ConfirmButton } from "@/components/ui/ConfirmButton";
+import { IconArrowDownLeft, IconArrowUpRight } from "@/components/ui/Icons";
 import { LoadError } from "@/components/ui/LoadError";
 import { Sheet } from "@/components/ui/Sheet";
 import { clientFetch } from "@/lib/api/client";
@@ -15,8 +16,9 @@ import { pushToast } from "@/lib/toast";
 
 import { GoalEntryForm } from "./GoalEntryForm";
 import { MoneyDisplay } from "./MoneyDisplay";
-import type { Goal } from "./GoalCard";
+import { GoalCard, type Goal } from "./GoalCard";
 import { GoalForm } from "./GoalForm";
+import { HistoryCard } from "./HistoryCard";
 
 interface Entry {
   id: string;
@@ -36,21 +38,54 @@ const ENTRY = {
   },
 } as const;
 
-function ActivityList({
+const useEntries = (goalId: string) =>
+  useQuery({
+    queryKey: ["savings-entries", goalId],
+    queryFn: () => clientFetch<Entry[]>(`/me/savings-goals/${goalId}/entries`),
+  });
+
+/** What the card does not say, from the same entries listed below it. */
+function GoalFacts({ goal }: { goal: Goal }) {
+  const entries = useEntries(goal.id);
+  const last = entries.data?.find((entry) => entry.kind === "deposit");
+  const facts = [
+    ["Fecha meta", goal.target_date ? formatDayMonthYear(goal.target_date) : "Sin fecha"],
+    [
+      "Último abono",
+      last ? (
+        <>
+          <MoneyDisplay amountMinor={last.amount_minor} currency={last.currency} />
+          <span className="block text-xs font-normal text-text-muted">{formatDayMonthYear(last.occurred_on)}</span>
+        </>
+      ) : entries.data ? "Ninguno" : "—",
+    ],
+  ] as const;
+  return (
+    <dl className="grid grid-cols-2 gap-4 border-t border-border pt-4 text-sm lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
+      {facts.map(([label, value]) => (
+        <div key={label} className="flex min-w-0 flex-col gap-1">
+          <dt className="text-xs text-text-muted">{label}</dt>
+          <dd className="font-semibold">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function Activity({
   goalId,
   locked,
   onEntryDeleted,
+  className,
 }: {
   goalId: string;
   /** A used goal keeps its entries as they are. */
   locked: boolean;
   onEntryDeleted: () => Promise<void>;
+  className: string;
 }) {
-  const listRef = useRef<HTMLDivElement>(null);
-  const entries = useQuery({
-    queryKey: ["savings-entries", goalId],
-    queryFn: () => clientFetch<Entry[]>(`/me/savings-goals/${goalId}/entries`),
-  });
+  const listRef = useRef<HTMLElement>(null);
+  const entries = useEntries(goalId);
 
   const remove = useMutation({
     ...AT_ONCE,
@@ -65,27 +100,35 @@ function ActivityList({
     onError: tellNotSaved,
   });
 
-  if (entries.isLoading) return null;
-  if (!entries.data) return <LoadError onRetry={() => void entries.refetch()} />;
-
   return (
-    <div
-      ref={listRef}
-      role="region"
-      aria-label="Movimientos de la meta"
-      tabIndex={-1}
-      className="outline-none"
+    <HistoryCard
+      title="Movimientos"
+      regionLabel="Movimientos de la meta"
+      count={entries.data?.length ?? 0}
+      editable={!locked}
+      listRef={listRef}
+      className={className}
     >
-      {entries.data.length ? (
-        <ul className="flex flex-col gap-2">
+      {entries.isLoading ? null : !entries.data ? (
+        <LoadError onRetry={() => void entries.refetch()} />
+      ) : entries.data.length ? (
+        <ul className="flex flex-col divide-y divide-border">
           {entries.data.map((entry) => (
-            <li key={entry.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+            <li key={entry.id} className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-2 py-2 text-sm">
+              <span
+                aria-hidden="true"
+                className={`flex h-9 w-9 flex-none items-center justify-center rounded-xl bg-surface-sunken text-base ${
+                  entry.kind === "deposit" ? "text-savings" : "text-text-muted"
+                }`}
+              >
+                {entry.kind === "deposit" ? <IconArrowDownLeft /> : <IconArrowUpRight />}
+              </span>
               <div className="flex min-w-24 flex-1 flex-col [overflow-wrap:anywhere]">
-                <span>{ENTRY[entry.kind].label}</span>
+                <span className="font-medium">{ENTRY[entry.kind].label}</span>
                 <span className="text-xs text-text-muted">
                   {formatDayMonthYear(entry.occurred_on)}
+                  {entry.note ? ` · ${entry.note}` : ""}
                 </span>
-                {entry.note ? <span className="text-xs text-text-muted">{entry.note}</span> : null}
               </div>
               <MoneyDisplay
                 amountMinor={entry.amount_minor}
@@ -95,6 +138,8 @@ function ActivityList({
               />
               {locked ? null : (
                 <ConfirmButton
+                  quiet
+                  className="history-remove"
                   label="Eliminar"
                   pendingLabel={remove.variables?.id === entry.id ? "Eliminando…" : undefined}
                   question={ENTRY[entry.kind].question}
@@ -109,22 +154,17 @@ function ActivityList({
       ) : (
         <p className="text-sm text-text-muted">Todavía no hay movimientos.</p>
       )}
-    </div>
+    </HistoryCard>
   );
 }
 
-export function GoalDetail({
-  goal,
-  activityOpen = false,
-  onDeleted,
-}: {
-  goal: Goal;
-  onDeleted: () => void;
-  /** On the goal's own page the history is the point, so it starts open. */
-  activityOpen?: boolean;
-}) {
+/**
+ * A savings goal: how it is going across the top, what happened beside what
+ * can be done. Below `lg` the form waits in a sheet behind its two buttons.
+ */
+export function GoalDetail({ goal, onDeleted }: { goal: Goal; onDeleted: () => void }) {
   const queryClient = useQueryClient();
-  const [showActivity, setShowActivity] = useState(activityOpen);
+  const [moving, setMoving] = useState<"deposit" | "withdrawal" | null>(null);
   const [editing, setEditing] = useState(false);
   const used = goal.state === "usada";
 
@@ -173,63 +213,76 @@ export function GoalDetail({
   });
 
   return (
-    <div className="hub-card flex flex-col gap-4 p-4">
-      {goal.state === "completado" ? (
-        <div className="flex flex-col gap-2 rounded-xl bg-surface-sunken p-4">
-          <p className="text-sm">
-            ¿Ya usaste este ahorro para lo que era? Márcalo y dejará de contar como ahorro.
-          </p>
-          <Button
-            type="button"
-            disabled={markUsed.isPending}
-            onClick={() => markUsed.mutate(true)}
-          >
-            Marcar como usada
-          </Button>
-        </div>
-      ) : null}
-
-      {used ? (
-        <div className="flex items-center justify-between gap-2 rounded-xl bg-surface-sunken p-4">
-          <p className="text-sm text-text-muted">
-            Esta meta ya se usó. No recibe abonos ni retiros.
-          </p>
-          <Button
-            type="button"
-            variant="secondary"
-            disabled={markUsed.isPending}
-            onClick={() => markUsed.mutate(false)}
-          >
-            Deshacer
-          </Button>
-        </div>
-      ) : (
-        <GoalEntryForm goal={goal} />
-      )}
-
-      <div className="flex flex-col gap-2 border-t border-border pt-4">
-        <button
-          type="button"
-          onClick={() => setShowActivity((v) => !v)}
-          className="self-start text-sm font-semibold text-brand"
-        >
-          {showActivity ? "Ocultar actividad" : "Ver actividad"}
-        </button>
-        {showActivity ? (
-          <ActivityList
-            goalId={goal.id}
-            locked={used}
-            onEntryDeleted={async () => {
-              // The reason the goal could not be deleted may be gone.
-              remove.reset();
-              await refreshEntries();
-            }}
-          />
-        ) : null}
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_22.5rem] lg:grid-rows-[auto_auto_minmax(0,1fr)]">
+      <div className="lg:col-span-2">
+        <GoalCard goal={goal} titleAs="h1" facts={<GoalFacts goal={goal} />} />
       </div>
 
+      <div className="flex flex-col gap-4 lg:col-start-2">
+        {goal.state === "completado" ? (
+          <div className="hub-card flex flex-col gap-3 p-4">
+            <p className="text-sm">
+              ¿Ya usaste este ahorro para lo que era? Márcalo y dejará de contar como ahorro.
+            </p>
+            <Button type="button" disabled={markUsed.isPending} onClick={() => markUsed.mutate(true)}>
+              Marcar como usada
+            </Button>
+          </div>
+        ) : null}
+
+        {used ? (
+          <div className="hub-card flex items-center justify-between gap-2 p-4">
+            <p className="text-sm text-text-muted">
+              Esta meta ya se usó. No recibe abonos ni retiros.
+            </p>
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={markUsed.isPending}
+              onClick={() => markUsed.mutate(false)}
+            >
+              Deshacer
+            </Button>
+          </div>
+        ) : (
+          <>
+            <div className="hub-card hidden p-4 lg:block">
+              <GoalEntryForm goal={goal} />
+            </div>
+            <div className="grid grid-cols-2 gap-2 lg:hidden">
+              <Button
+                type="button"
+                variant={goal.state === "completado" ? "secondary" : "primary"}
+                onClick={() => setMoving("deposit")}
+              >
+                Abonar
+              </Button>
+              <Button type="button" variant="secondary" onClick={() => setMoving("withdrawal")}>
+                Retirar
+              </Button>
+            </div>
+            <Sheet animated open={moving !== null} onClose={() => setMoving(null)} title={goal.name}>
+              {moving ? (
+                <GoalEntryForm goal={goal} initialKind={moving} onDone={() => setMoving(null)} />
+              ) : null}
+            </Sheet>
+          </>
+        )}
+      </div>
+
+      <Activity
+        className="lg:col-start-1 lg:row-span-2 lg:row-start-2 lg:max-h-full"
+        goalId={goal.id}
+        locked={used}
+        onEntryDeleted={async () => {
+          // The reason the goal could not be deleted may be gone.
+          remove.reset();
+          await refreshEntries();
+        }}
+      />
+
       {used ? null : (
-        <div className="flex flex-col gap-2 border-t border-border pt-4">
+        <div className="flex flex-col gap-2 lg:col-start-2">
           {remove.isError ? (
             <p role="alert" className="text-sm text-danger">
               {remove.error instanceof ApiError && remove.error.type === "goal_has_entries"
@@ -237,17 +290,20 @@ export function GoalDetail({
                 : whyNotSaved(remove.error)}
             </p>
           ) : null}
-          <Button type="button" variant="secondary" onClick={() => setEditing(true)}>
-            Editar meta
-          </Button>
-          <ConfirmButton
-            label="Eliminar meta"
-            pendingLabel="Eliminando…"
-            question="¿Eliminar esta meta?"
-            confirmLabel="Sí, eliminar"
-            pending={remove.isPending}
-            onConfirm={() => remove.mutate()}
-          />
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" variant="secondary" className="flex-1" onClick={() => setEditing(true)}>
+              Editar meta
+            </Button>
+            <ConfirmButton
+              className="flex-1"
+              label="Eliminar meta"
+              pendingLabel="Eliminando…"
+              question="¿Eliminar esta meta?"
+              confirmLabel="Sí, eliminar"
+              pending={remove.isPending}
+              onConfirm={() => remove.mutate()}
+            />
+          </div>
           <Sheet open={editing} onClose={() => setEditing(false)} title="Editar meta">
             <GoalForm goal={goal} onDone={() => setEditing(false)} />
           </Sheet>
