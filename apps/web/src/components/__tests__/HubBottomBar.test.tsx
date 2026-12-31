@@ -20,8 +20,8 @@ describe("HubBottomBar", () => {
     path = "/personal/gym";
     render(<HubBottomBar />);
     const items = within(bar()).getAllByRole("listitem");
-    expect(items.map((item) => item.textContent)).toEqual(["Finanzas", "Registrar", "Vida"]);
-    for (const name of ["Finanzas", "Vida"]) {
+    expect(items.map((item) => item.textContent)).toEqual(["Finanzas", "Registrar", "Espacio"]);
+    for (const name of ["Finanzas", "Espacio"]) {
       expect(circle(name)).toHaveAttribute("aria-expanded", "false");
     }
   });
@@ -29,10 +29,10 @@ describe("HubBottomBar", () => {
   it("opens one group at a time, each with its own modules", () => {
     path = "/personal/finanzas";
     render(<HubBottomBar />);
-    fireEvent.click(circle("Vida"));
+    fireEvent.click(circle("Espacio"));
     const menu = screen.getByRole("dialog");
-    expect(menu).toHaveAccessibleName("Vida");
-    expect(circle("Vida")).toHaveAttribute("aria-expanded", "true");
+    expect(menu).toHaveAccessibleName("Espacio");
+    expect(circle("Espacio")).toHaveAttribute("aria-expanded", "true");
     expect(circle("Finanzas")).toHaveAttribute("aria-expanded", "false");
     expect(
       within(menu).getAllByRole("link").map((a) => [a.textContent, a.getAttribute("href")]),
@@ -42,7 +42,7 @@ describe("HubBottomBar", () => {
   it("closes when the page changes by itself, as with Back", async () => {
     path = "/personal/gym";
     const { rerender } = render(<HubBottomBar />);
-    fireEvent.click(circle("Vida"));
+    fireEvent.click(circle("Espacio"));
     path = "/personal/finanzas";
     rerender(<HubBottomBar />);
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
@@ -51,17 +51,17 @@ describe("HubBottomBar", () => {
   it("closes with Escape and gives the focus back to its circle", async () => {
     path = "/personal/gym";
     render(<HubBottomBar />);
-    circle("Vida").focus();
-    fireEvent.click(circle("Vida"));
+    circle("Espacio").focus();
+    fireEvent.click(circle("Espacio"));
     fireEvent.keyDown(document, { key: "Escape" });
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(circle("Vida")).toHaveFocus();
+    expect(circle("Espacio")).toHaveFocus();
   });
 
   it("closes on a touch outside the menu, not on one inside", async () => {
     path = "/personal/gym";
     render(<HubBottomBar />);
-    fireEvent.click(circle("Vida"));
+    fireEvent.click(circle("Espacio"));
     const menu = screen.getByRole("dialog");
     fireEvent.click(menu);
     expect(screen.getByRole("dialog")).toBeInTheDocument();
@@ -119,14 +119,14 @@ describe("HubBottomBar", () => {
     path = "/personal/gym/ejercicios";
     render(<HubBottomBar />);
     expect(circle()).not.toHaveAttribute("aria-current");
-    expect(circle("Vida")).toHaveAttribute("aria-current", "true");
+    expect(circle("Espacio")).toHaveAttribute("aria-current", "true");
   });
 
   it("marks Viajes and leaves the circle unmarked there", () => {
     path = "/personal/viajes";
     render(<HubBottomBar />);
     expect(circle()).not.toHaveAttribute("aria-current");
-    fireEvent.click(circle("Vida"));
+    fireEvent.click(circle("Espacio"));
     expect(within(screen.getByRole("dialog")).getByRole("link", { name: "Viajes" }))
       .toHaveAttribute("aria-current", "page");
   });

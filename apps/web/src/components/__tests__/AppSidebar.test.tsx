@@ -44,7 +44,7 @@ describe("AppSidebar", () => {
     for (const name of ["Resumen", "Presupuestos", "Personal", "Familia"]) {
       expect(screen.getByRole("link", { name })).toBeInTheDocument();
     }
-    for (const name of ["Finanzas", "Vida"]) expect(group(name)).toBeInTheDocument();
+    for (const name of ["Finanzas", "Espacio"]) expect(group(name)).toBeInTheDocument();
     expect(screen.getByRole("navigation", { name: "Módulos" })).toHaveAttribute(
       "data-collapsed",
       String(collapsed),
@@ -56,39 +56,39 @@ describe("the groups of the sidebar", () => {
   it("start with the one on screen open and the others closed", () => {
     show();
     expect(group("Finanzas")).toHaveAttribute("aria-expanded", "true");
-    expect(group("Vida")).toHaveAttribute("aria-expanded", "false");
+    expect(group("Espacio")).toHaveAttribute("aria-expanded", "false");
     expect(link("Gym")).toBeNull();
   });
 
   it("open and close with their button, each on its own", () => {
     show();
-    fireEvent.click(group("Vida"));
-    const life = within(screen.getByRole("list", { name: "Vida" })).getAllByRole("link");
+    fireEvent.click(group("Espacio"));
+    const life = within(screen.getByRole("list", { name: "Espacio" })).getAllByRole("link");
     expect(life.map((a) => [a.textContent, a.getAttribute("href")])).toEqual([
       ["Gym", "/personal/gym"],
       ["Viajes", "/personal/viajes"],
     ]);
     expect(link("Ahorros")).toBeInTheDocument();
-    fireEvent.click(group("Vida"));
+    fireEvent.click(group("Espacio"));
     expect(link("Gym")).toBeNull();
   });
 
   it("go back to the one on screen after going to another page", () => {
     const { rerender } = show();
-    fireEvent.click(group("Vida"));
+    fireEvent.click(group("Espacio"));
     pathname = "/personal/gym";
     rerender(sidebar(false));
-    expect(group("Vida")).toHaveAttribute("aria-expanded", "true");
+    expect(group("Espacio")).toHaveAttribute("aria-expanded", "true");
     expect(group("Finanzas")).toHaveAttribute("aria-expanded", "false");
   });
 
   it("close with Escape, and the focus goes to the button", () => {
     show();
-    fireEvent.click(group("Vida"));
+    fireEvent.click(group("Espacio"));
     link("Viajes")!.focus();
     fireEvent.keyDown(link("Viajes")!, { key: "Escape" });
     expect(link("Viajes")).toBeNull();
-    expect(group("Vida")).toHaveFocus();
+    expect(group("Espacio")).toHaveFocus();
     expect(group("Finanzas")).toHaveAttribute("aria-expanded", "true");
   });
 

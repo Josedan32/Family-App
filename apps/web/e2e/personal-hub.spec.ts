@@ -135,9 +135,9 @@ test("a member marks where they were and where they want to go", async ({ page }
   await page.goto("/personal/finanzas", { waitUntil: "networkidle" });
   expect(files).toEqual([]);
   const menu = page.getByRole("navigation", { name: "Módulos" }).filter({ visible: true });
-  await openModule(page, "Vida", "Viajes");
+  await openModule(page, "Espacio", "Viajes");
   await expect(page.getByText("Toca un país o agrega tu primer lugar")).toBeVisible();
-  await expect(menu.locator("ul [aria-current]")).toHaveText(onPhone(page) ? "Vida" : "Viajes");
+  await expect(menu.locator("ul [aria-current]")).toHaveText(onPhone(page) ? "Espacio" : "Viajes");
   expect(files).toEqual(["/travel/map.v1.json"]);
   await expectAccessible(page);
 

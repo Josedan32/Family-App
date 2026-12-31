@@ -31,7 +31,7 @@ describe("the menus", () => {
       <AppSidebar user={{ id: "u1", display_name: "D", photo_url: null }} space="personal" collapsed={false} />,
       { wrapper: Providers },
     );
-    fireEvent.click(screen.getByRole("button", { name: "Vida" }));
+    fireEvent.click(screen.getByRole("button", { name: "Espacio" }));
     pathname = "/tareas";
     const family = render(<BottomTabBar />).container;
     const shown = [hub, family].flatMap((menu) =>
