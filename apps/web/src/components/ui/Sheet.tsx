@@ -40,7 +40,7 @@ export function Sheet({
   stacked = false,
   tall = false,
   side = false,
-  liquid = false,
+  pourFrom,
 }: {
   open: boolean;
   onClose: () => void;
@@ -55,11 +55,13 @@ export function Sheet({
   /** A panel from the right edge from md up; a bottom sheet on a phone. */
   side?: boolean;
   /**
-   * Pours out of a round button at the bottom, which then closes it. Needs
-   * `animated`; the button sits where the caller's own circle is.
+   * Pours out of a round button at the bottom, which then closes it, as does a
+   * touch outside. How far along the width that button is, from 0 to 1: where
+   * the caller's own circle sits. Needs `animated`.
    */
-  liquid?: boolean;
+  pourFrom?: number;
 }) {
+  const liquid = pourFrom !== undefined;
   const ref = useRef<HTMLDivElement>(null);
   // Callers pass an inline onClose, so it is a new function on every render.
   // Reading it through a ref keeps the effect below tied to `open` alone:
@@ -104,17 +106,17 @@ export function Sheet({
 
   useLayoutEffect(() => {
     const dialog = ref.current;
-    if (!liquid || !dialog?.animate || prefersReducedMotion()) return;
+    if (pourFrom === undefined || !dialog?.animate || prefersReducedMotion()) return;
     const { width, height } = dialog.getBoundingClientRect();
-    const x = width / 2;
+    const x = width * pourFrom;
     const y = height - DROP_FROM_BOTTOM;
-    const frames = liquidFrames(x, y, Math.hypot(x, y));
+    const frames = liquidFrames(x, y, Math.hypot(Math.max(x, width - x), y));
     const pour = dialog.animate(
       { clipPath: open ? frames : [...frames].reverse() },
       { duration: open ? POUR_MS : EXIT_MS, easing: "linear", fill: open ? "none" : "forwards" },
     );
     return () => pour.cancel();
-  }, [open, liquid]);
+  }, [open, pourFrom]);
 
   if (!open && !lingering) return null;
 
@@ -122,6 +124,9 @@ export function Sheet({
     <div
       aria-hidden={open ? undefined : true}
       data-closing={open ? undefined : ""}
+      onClick={(event) => {
+        if (liquid && event.target === event.currentTarget) onClose();
+      }}
       className={`fixed inset-0 z-20 flex items-end justify-center bg-black/40 ${
         side ? "md:items-stretch md:justify-end" : "md:items-center"
       } ${animated ? "hub-backdrop" : ""} ${open ? "" : "pointer-events-none"}`}
@@ -159,11 +164,12 @@ export function Sheet({
         </div>
         <div className="scroll-area min-h-0 flex-1 px-4 pb-4">{children}</div>
         {liquid ? (
-          <div className="flex justify-center pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))]">
+          <div className="pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))]">
             <button
               type="button"
               onClick={onClose}
               aria-label="Cerrar"
+              style={{ marginLeft: `calc(${pourFrom * 100}% - 1.75rem)` }}
               className="hub-orb hub-press flex h-14 w-14 items-center justify-center rounded-full bg-brand text-[1.375rem] text-brand-contrast"
             >
               <IconClose />
