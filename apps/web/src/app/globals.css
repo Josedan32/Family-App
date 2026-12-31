@@ -303,14 +303,13 @@ a[role="button"] {
   }
 }
 
-/* No scrollbars drawn, on the page or inside a card. Wheel, touch and
-   keyboard scroll as before. */
-* {
-  scrollbar-width: none;
-}
-
-*::-webkit-scrollbar {
-  display: none;
+/* With a mouse, a thin bar says that a page or a card goes on. A phone draws
+   its own while it scrolls. */
+@media (pointer: fine) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--outline) transparent;
+  }
 }
 
 /* Progress of goals and debts (finance/GoalProgress.tsx). */
