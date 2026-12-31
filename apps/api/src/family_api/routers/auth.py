@@ -69,7 +69,7 @@ def _notify_password_change(
 async def register(body: RegisterRequest, session: SessionDep, request: Request) -> TokenPair:
     _limit_auth(request)
     _, pair = await auth_service.register_user(
-        session, body.email, body.password, body.display_name
+        session, body.email, body.password, body.display_name, body.invite_code
     )
     await session.commit()
     return pair

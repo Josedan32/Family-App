@@ -10,6 +10,7 @@ from family_api.errors import (
     AlreadyInHouseholdError,
     IncorrectPasswordError,
     InvalidCredentialsError,
+    InviteRequiredError,
     PhotoTooLargeError,
     TokenExpiredError,
     TokenReusedError,
@@ -22,6 +23,7 @@ from family_api.security.tokens import (
     generate_refresh_token,
     hash_refresh_token,
 )
+from family_api.services.invites import lock_valid_invite, redeem_invite
 
 # Client-side resize targets ~128px JPEG data URLs, well under this. The cap
 # only guards against a stray huge payload bloating the users table.
@@ -45,8 +47,18 @@ async def _issue_pair(session: AsyncSession, user_id: UUID, session_id: UUID) ->
 
 
 async def register_user(
-    session: AsyncSession, email: str, password: str, display_name: str
+    session: AsyncSession,
+    email: str,
+    password: str,
+    display_name: str,
+    invite_code: str | None = None,
 ) -> tuple[User, TokenPair]:
+    # Settled before the email is looked up, so that without a good code the
+    # answer never depends on whether the account exists.
+    if invite_code is not None:
+        await lock_valid_invite(session, invite_code)
+    elif not get_settings().registration_open:
+        raise InviteRequiredError
     existing = await session.scalar(select(User).where(User.email == email))
     if existing is not None:
         # Reuses the 409 slug family; the API contract lists this as a conflict.
@@ -59,6 +71,8 @@ async def register_user(
     )
     session.add(user)
     await session.flush()
+    if invite_code is not None:
+        await redeem_invite(session, user, invite_code)
     return user, await _issue_pair(session, user.id, new_id())
 
 

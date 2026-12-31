@@ -148,6 +148,7 @@ ever committed.
 | `CORS_ORIGINS` | Comma-separated web origins |
 | `RATE_LIMIT_AUTH_PER_MINUTE` | Default `10` |
 | `RATE_LIMIT_INVITE_PER_HOUR` | Default `20` |
+| `REGISTRATION_OPEN` | Default `false`: registering takes an invitation code. `true` lets anyone create an account, which the first household needs |
 | `WEB_PROXY_SECRET` | Same value in the API and the web. The web sends each visitor's address with it, and rate limits count by that address. Empty, they count by connection |
 | `DEFAULT_CURRENCY` | Default `COP` |
 | `DEFAULT_TIMEZONE` | Default `America/Bogota` |

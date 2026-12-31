@@ -53,6 +53,7 @@ Related: `docs/visibility-rules.md`, `docs/data-model.md`
 | `derived_record` | 409 | FR-M2-05 — edit or delete a contribution-generated transaction. |
 | `period_closed` | 409 | FR-M4-08. |
 | `period_exists` | 409 | A period already exists for that month. |
+| `invite_required` | 403 | Registration is closed and no invitation code was sent. |
 | `invite_not_found` / `invite_expired` / `invite_exhausted` / `invite_revoked` | 400 | FR-M1-04. |
 | `insufficient_pot` | 409 | FR-M4-14 — a pot-funded expense would overdraw the pot. |
 | `no_open_period` | 409 | An in-kind contribution was requested with no open contribution period. |
@@ -73,7 +74,7 @@ Related: `docs/visibility-rules.md`, `docs/data-model.md`
 
 | Method | Path | Notes |
 | ------ | ---- | ----- |
-| `POST` | `/auth/register` | `{email, password, display_name}` → `201` + token pair. Rate limited. |
+| `POST` | `/auth/register` | `{email, password, display_name, invite_code?}` → `201` + token pair. Rate limited. With a code, creates the account and joins its household in one transaction; the `invite_*` errors create nothing. Without one, `403 invite_required` unless `REGISTRATION_OPEN` is on. The code is checked before the email. |
 | `POST` | `/auth/login` | `{email, password}` → `200` + token pair. Rate limited, uniform failure. |
 | `POST` | `/auth/refresh` | `{refresh_token}` → new pair. **Rotates**: the old token still renews the same session for 30 s after its first rotation, so simultaneous requests all succeed. After that, using it returns `token_reused` and revokes that session. Any token of a closed session returns `token_expired`. |
 | `POST` | `/auth/logout` | Closes the session: revokes every refresh token of the presented one's session. |
@@ -113,7 +114,7 @@ counts by connection. The browser's own copies of both headers are dropped.
 | `POST` | `/households/current/invites` | admin | `{role_granted, expires_in_days?, max_uses?}` → `{code, expires_at, ...}`. |
 | `GET` | `/households/current/invites` | admin | Active and revoked codes. |
 | `DELETE` | `/households/current/invites/{id}` | admin | Revokes. Irreversible. |
-| `POST` | `/households/join` | any | `{code}` → membership. Rate limited hard: this endpoint is the household's front door. |
+| `POST` | `/households/join` | any | `{code}` → membership. Rate limited hard: this endpoint is the household's front door. For whoever already has an account; a new one sends the code to `/auth/register`. |
 
 ---
 

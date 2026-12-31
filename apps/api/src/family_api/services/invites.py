@@ -77,9 +77,8 @@ async def revoke_invite(
     await session.flush()
 
 
-async def redeem_invite(session: AsyncSession, user: User, code: str) -> HouseholdMember:
-    await assert_not_in_household(session, user)
-
+async def lock_valid_invite(session: AsyncSession, code: str) -> InviteCode:
+    """The invite, held until the transaction ends, or why it cannot be used."""
     # FOR UPDATE serializes concurrent redemptions of the same code (INV-D-05).
     # The CHECK constraint on (uses <= max_uses) is the backstop if this is
     # ever bypassed.
@@ -94,6 +93,12 @@ async def redeem_invite(session: AsyncSession, user: User, code: str) -> Househo
         raise InviteExpiredError
     if invite.uses >= invite.max_uses:
         raise InviteExhaustedError
+    return invite
+
+
+async def redeem_invite(session: AsyncSession, user: User, code: str) -> HouseholdMember:
+    await assert_not_in_household(session, user)
+    invite = await lock_valid_invite(session, code)
 
     invite.uses += 1
     member = HouseholdMember(

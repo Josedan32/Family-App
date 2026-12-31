@@ -27,6 +27,8 @@ class Settings(BaseSettings):
     rate_limit_auth_per_minute: int = 10
     rate_limit_password_reset_per_minute: int = 30
     rate_limit_invite_per_hour: int = 20
+    # Closed, only someone with an invitation code can create an account.
+    registration_open: bool = False
     default_currency: str = "COP"
     default_timezone: str = "America/Bogota"
     # Email is off while any of these is empty. Only production sends for real.
