@@ -56,6 +56,12 @@ class LastAdminError(DomainError):
     title = "El hogar debe tener al menos un administrador"
 
 
+class InactiveMemberError(DomainError):
+    type_slug = "member_inactive"
+    status = 409
+    title = "Esa persona ya no está en el hogar"
+
+
 class DerivedRecordError(DomainError):
     type_slug = "derived_record"
     status = 409

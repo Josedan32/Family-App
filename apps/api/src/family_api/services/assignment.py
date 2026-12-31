@@ -23,7 +23,12 @@ from family_api.db.models.chore import (
 )
 from family_api.db.models.household import Household, HouseholdMember
 from family_api.db.models.user import User
-from family_api.errors import DomainError, ForbiddenRoleError, NotFoundError
+from family_api.errors import (
+    DomainError,
+    ForbiddenRoleError,
+    InactiveMemberError,
+    NotFoundError,
+)
 from family_api.ids import new_id
 from family_api.periods import today_in
 from family_api.recurrence import occurrences
@@ -371,6 +376,8 @@ async def reassign_assignment(
     target = await session.get(HouseholdMember, new_member_id)
     if target is None or target.household_id != member.household_id:
         raise NotFoundError
+    if target.status != "active":
+        raise InactiveMemberError
     if target.role == "guest":
         raise ForbiddenRoleError
 

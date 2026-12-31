@@ -50,6 +50,7 @@ Related: `docs/visibility-rules.md`, `docs/data-model.md`
 | `not_found` | 404 | Resource absent, and its absence is not itself sensitive. |
 | `already_in_household` | 409 | FR-M1-02. |
 | `last_admin` | 409 | INV-R-01. |
+| `member_inactive` | 409 | A chore or a new pledge was given to someone removed from the household. |
 | `derived_record` | 409 | FR-M2-05 — edit or delete a contribution-generated transaction. |
 | `period_closed` | 409 | FR-M4-08. |
 | `period_exists` | 409 | A period already exists for that month. |
@@ -104,11 +105,19 @@ counts by connection. The browser's own copies of both headers are dropped.
 | ------ | ---- | ---- | ----- |
 | `POST` | `/households` | any | `{name, currency?, timezone?}`. Creator becomes admin. Seeds categories and visibility settings. `409 already_in_household` if the user has one. |
 | `GET` | `/households/current` | member | The caller's household with member list. |
-| `PATCH` | `/households/current` | admin | `{name?, timezone?}`. **Currency is immutable** — changing it would reinterpret every stored amount. |
+| `PATCH` | `/households/current` | admin | `{name?, timezone?}`. The name loses the spaces around it and has 1 to 120 characters. **Currency is immutable** — changing it would reinterpret every stored amount. |
 | `GET` | `/households/current/members` | member | Members with derived `age`, role, relationship, status. No finance data. |
 | `PATCH` | `/households/current/members/{member_id}` | admin | `{role?, relationship?}`. `409 last_admin`. |
-| `DELETE` | `/households/current/members/{member_id}` | admin | Deactivates (FR-M1-08). `409 last_admin`. |
+| `DELETE` | `/households/current/members/{member_id}` | admin | Deactivates (FR-M1-08). `409 last_admin`. See below. |
 | `PATCH` | `/me/profile` | self | `{display_name?, photo_url?, birth_date?}`. |
+
+**A removed member** gets `404 not_found` from every household route on their next
+request, open sessions included. Nothing they recorded is deleted or renamed and
+no total changes. They stay in the member list as `inactive` and in the periods
+they pledged or paid into, but take no part in a new draw, a reassignment or a new
+pledge. The chores already dealt to them stay theirs until an administrator
+reassigns them. The account cannot join or create a household again: both answer
+`409 already_in_household`.
 
 ### 3.1 Invites
 
@@ -370,7 +379,7 @@ member, resolved against the **borrower's** `debts` setting.
 | `PATCH` | `/contribution-periods/{id}` | admin | `{goal_amount_minor?}`. `409 period_closed`. |
 | `POST` | `/contribution-periods/{id}/close` | admin | |
 | `POST` | `/contribution-periods/{id}/reopen` | admin | No-op if already open. `409 period_already_open` if a different period is currently open — close it first. |
-| `PUT` | `/contribution-periods/{id}/pledges` | admin | `{pledges: [{member_id, expected_amount_minor}]}`. Replaces the set. |
+| `PUT` | `/contribution-periods/{id}/pledges` | admin | `{pledges: [{member_id, expected_amount_minor}]}`. Replaces the set. A removed member can only keep the pledge they had: `409 member_inactive`. |
 | `POST` | `/contribution-periods/{id}/contributions` | member | `{amount_minor, paid_on, note?}`. **Creates the mirrored expense atomically** (FR-M4-05). `409 period_closed`. |
 | `PATCH` | `/contributions/{id}` | owner or admin | `{amount_minor?, paid_on?, note?, category_ids?}`. Updates the contribution and its mirrored expense atomically. One with `in_kind: true` also updates its household expense and ignores `category_ids`, which are changed in the household expense. `409 period_closed`. |
 | `DELETE` | `/contributions/{id}` | owner or admin | Deletes contribution and its mirrored expense atomically (FR-M4-06). One with `in_kind: true` also deletes its household expense, and gives `409 period_closed` in a closed period. |
@@ -542,7 +551,7 @@ Visible to the whole household (FR-M8-15). No visibility resolution.
 | `GET` | `/chore-cycles/current` | member | The cycle covering today, with all its assignments. |
 | `GET` | `/chore-assignments?member_id=&status=&from=&to=` | member | |
 | `POST` | `/chore-assignments/{id}/complete` | assignee or admin | Credits `completed_by_member_id` (FR-M8-10). |
-| `POST` | `/chore-assignments/{id}/reassign` | assignee or admin | `{member_id}`. Credit follows whoever does it (FR-M8-11). |
+| `POST` | `/chore-assignments/{id}/reassign` | assignee or admin | `{member_id}`. `409 member_inactive`. Credit follows whoever does it (FR-M8-11). |
 | `GET` | `/effort-balances` | member | Every member's balance over the household window. |
 | `GET` \| `POST` \| `DELETE` | `/me/absences`, `/me/absences/{id}` | member | `{starts_on, ends_on, reason?}` (FR-M8-12). |
 | `POST` | `/effort-adjustments` | **admin** | `{member_id, points, reason}`. `reason` is required — an unexplained adjustment to a fairness ledger is indistinguishable from favouritism (FR-M8-14). |
