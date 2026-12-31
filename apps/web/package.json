@@ -4,7 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "repdb": "node scripts/fetch-repdb.mjs",
+    "build": "node scripts/fetch-repdb.mjs && next build",
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
@@ -32,6 +33,7 @@
     "eslint-config-next": "16.3.5",
     "jsdom": "^29.1.1",
     "openapi-typescript": "^7.13.0",
+    "sharp": "^0.35.6",
     "tailwindcss": "^4",
     "typescript": "^5",
     "vitest": "^5.0.0"
