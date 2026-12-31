@@ -41,7 +41,7 @@ describe("choosing the modules", () => {
   it("explains each one, and asks someone new for their own", () => {
     show(ADMIN);
     expect(box(/Gym/)).not.toBeChecked();
-    expect(box(/Gym/)).toHaveAccessibleDescription("Tus rutinas, cada entrenamiento y tu progreso.");
+    expect(box(/Gym/)).toHaveAccessibleDescription("Rutinas, entrenamientos y tu progreso.");
     expect(box(/Pozo/)).toBeChecked();
   });
 

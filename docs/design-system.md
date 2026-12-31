@@ -86,6 +86,13 @@ modules a member sees.
 A group with a single module leads straight to it, and one with none is not
 drawn. The mark is on the module, or on its group while that one is closed.
 
+**A module that is off** leaves both menus and every shortcut to it, and
+`ModuleGate` answers any of its addresses with what it is, that nothing was
+deleted and, for whoever may, the button that brings it back. The totals never
+change: a card's debt still counts. Without `Resumen`, `Registrar movimiento`
+goes too, and the space opens on the first module left. When the API does not
+answer, everything is shown.
+
 **Family space:**
 
 | Tab | Opens | Stays active on |
@@ -404,6 +411,7 @@ One set: [Phosphor](https://phosphoricons.com) 2.1.1 (MIT), copied as paths into
 | `/aportes` | Current contribution period, per-member progress, record a contribution |
 | `/hogar` | Members, roles, invite codes |
 | `/hogar/miembros/[id]` | Another member's finances, rendered at the resolved level |
+| `/ajustes/modulos` | Which modules one uses, and the household's, which only an administrator switches |
 | `/ajustes/privacidad` | The visibility settings screen |
 | `/ajustes/perfil` | Own profile |
 | `/ajustes/avisos` | Whether notices also arrive by email, and which |
@@ -511,9 +519,10 @@ existing one keeps everything on and gets a single card, "Conoce Orbit", that
 blocks nothing. Whoever cannot switch the household's modules is told which are
 active. **Ajustes → Preferencias** repeats the tour, whole or one module.
 
-- **One place to write it.** `lib/tour/content.ts` holds one sentence and up to
-  three steps per module, typed by the module registry: a new module does not
-  compile without its entry.
+- **One place to write it.** `lib/tour/content.ts` holds up to three steps
+  per module, and `lib/moduleInfo.ts` the sentence its switch and the welcome
+  share. Both are typed by the module registry: a new module does not compile
+  without its entry.
 - **Anchors are `data-tour` attributes**, never classes or texts. Moving a card
   takes its attribute along; `tourContent.test.ts` fails if one is lost. A step
   whose anchor is not on the screen is skipped, and nothing invents data for it.

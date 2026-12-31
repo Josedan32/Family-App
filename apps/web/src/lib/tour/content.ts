@@ -1,3 +1,4 @@
+import { MODULE_ABOUT } from "@/lib/moduleInfo";
 import type { ModuleId } from "@/lib/modules";
 
 export interface TourStep {
@@ -11,7 +12,7 @@ export interface TourStep {
 }
 
 export interface ModuleTour {
-  /** What it is for, in one sentence: the choice of modules shows it. */
+  /** What it is for, in one sentence: the same one its switch has. */
   pitch: string;
   /** Three at most. */
   steps: readonly TourStep[];
@@ -23,7 +24,7 @@ export interface ModuleTour {
  */
 export const TOUR: Record<ModuleId, ModuleTour> = {
   finances: {
-    pitch: "Lo que entra, lo que sale y lo que te queda cada mes.",
+    pitch: MODULE_ABOUT.finances,
     steps: [
       {
         anchor: "finances.left",
@@ -43,7 +44,7 @@ export const TOUR: Record<ModuleId, ModuleTour> = {
     ],
   },
   savings: {
-    pitch: "Metas con un monto y tu avance hacia cada una.",
+    pitch: MODULE_ABOUT.savings,
     steps: [
       {
         anchor: "savings.add",
@@ -58,7 +59,7 @@ export const TOUR: Record<ModuleId, ModuleTour> = {
     ],
   },
   debts: {
-    pitch: "Lo que debes, tus cuotas y cuánto falta por pagar.",
+    pitch: MODULE_ABOUT.debts,
     steps: [
       {
         anchor: "debts.add",
@@ -73,7 +74,7 @@ export const TOUR: Record<ModuleId, ModuleTour> = {
     ],
   },
   cards: {
-    pitch: "Cuánto pagar de cada tarjeta de crédito y hasta cuándo.",
+    pitch: MODULE_ABOUT.cards,
     steps: [
       {
         anchor: "cards.add",
@@ -88,7 +89,7 @@ export const TOUR: Record<ModuleId, ModuleTour> = {
     ],
   },
   budgets: {
-    pitch: "Un límite de gasto al mes para cada categoría.",
+    pitch: MODULE_ABOUT.budgets,
     steps: [
       {
         anchor: "budgets.limits",
@@ -103,7 +104,7 @@ export const TOUR: Record<ModuleId, ModuleTour> = {
     ],
   },
   loans: {
-    pitch: "Lo que se prestan entre ustedes y lo que falta por devolver.",
+    pitch: MODULE_ABOUT.loans,
     steps: [
       {
         anchor: "loans.add",
@@ -118,7 +119,7 @@ export const TOUR: Record<ModuleId, ModuleTour> = {
     ],
   },
   gym: {
-    pitch: "Tus rutinas, cada entrenamiento y tu progreso.",
+    pitch: MODULE_ABOUT.gym,
     steps: [
       {
         anchor: "gym.create",
@@ -133,7 +134,7 @@ export const TOUR: Record<ModuleId, ModuleTour> = {
     ],
   },
   travel: {
-    pitch: "Un mapa de los lugares donde estuviste y a los que quieres ir.",
+    pitch: MODULE_ABOUT.travel,
     steps: [
       {
         anchor: "travel.add",
@@ -163,7 +164,7 @@ export const TOUR: Record<ModuleId, ModuleTour> = {
     ],
   },
   pot: {
-    pitch: "El dinero común: lo que aporta cada uno y en qué se gasta.",
+    pitch: MODULE_ABOUT.pot,
     steps: [
       {
         anchor: "pot.period",
@@ -183,7 +184,7 @@ export const TOUR: Record<ModuleId, ModuleTour> = {
     ],
   },
   chores: {
-    pitch: "Las tareas de la casa, repartidas según el esfuerzo de cada uno.",
+    pitch: MODULE_ABOUT.chores,
     steps: [
       {
         anchor: "chores.cycle",

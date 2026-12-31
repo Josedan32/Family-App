@@ -121,7 +121,9 @@ function Bubbles({
 export function HubBottomBar() {
   const { tab } = useLocate();
   const address = useAddress();
-  const groups = groupModules(useModules("personal"));
+  const modules = useModules("personal");
+  const groups = groupModules(modules);
+  const records = modules.some(({ id }) => id === "finances");
   const [state, setState] = useState<{ address: string; open: GroupId | null }>({
     address,
     open: null,
@@ -137,14 +139,15 @@ export function HubBottomBar() {
   }, []);
 
   const holds = (group: ModuleGroup) => group.modules.some(({ id }) => id === tab);
-  const columns = groups.length + 1;
+  const columns = groups.length + (records ? 1 : 0);
+  if (columns === 0) return null;
   /** Recording goes in the middle, so it pushes the second half one place on. */
-  const middle = Math.ceil(groups.length / 2);
-  const record = (
+  const middle = records ? Math.ceil(groups.length / 2) : groups.length;
+  const record = records ? (
     <li>
       <RecordMovement />
     </li>
-  );
+  ) : null;
 
   return (
     <>

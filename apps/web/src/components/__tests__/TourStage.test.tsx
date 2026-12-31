@@ -56,7 +56,7 @@ describe("the tour on a page", () => {
 
   it("still says what the module is for when none of its steps are there", async () => {
     show(["gym"], []);
-    expect(await step("Gym")).toHaveTextContent("Tus rutinas, cada entrenamiento y tu progreso.");
+    expect(await step("Gym")).toHaveTextContent("Rutinas, entrenamientos y tu progreso.");
   });
 
   it("goes back to the module before from the first step", async () => {

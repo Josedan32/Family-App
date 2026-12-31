@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect } from "react";
 
+import { useModuleOff } from "@/components/layout/ModulesProvider";
 import { MODULES } from "@/lib/modules";
 import { locate } from "@/lib/navigation";
 import { arrive, leaveTour, moveOf, nextModule, travelFrom, useTour } from "@/lib/tour/progress";
@@ -21,8 +22,9 @@ export function TourRunner({ userId }: { userId: string }) {
   const search = useSearchParams();
   const { tab } = locate(pathname, search.get("tab"));
   const address = `${pathname}?${search}`;
-  const move = tour?.running ? moveOf(tour, tab, address) : null;
-  const target = tour?.modules[tour.at];
+  const target = tour?.modules[tour.at] ?? null;
+  const off = useModuleOff()(target) !== undefined;
+  const move = !tour?.running ? null : off ? "skip" : moveOf(tour, tab, address);
 
   useEffect(() => {
     if (move === "go") {

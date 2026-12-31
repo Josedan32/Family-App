@@ -1,6 +1,7 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
+import { ModulesProvider } from "@/components/layout/ModulesProvider";
 import { TourRunner } from "@/components/tour/TourRunner";
 import { readTour, resetTourMemory, startTour } from "@/lib/tour/progress";
 
@@ -59,4 +60,15 @@ it("leaves another person's tour alone", () => {
   render(<TourRunner userId="luis" />);
   act(() => startTour("ana", ["gym"]));
   expect(push).not.toHaveBeenCalled();
+});
+
+it("passes over a module that was switched off since", () => {
+  render(
+    <ModulesProvider states={[{ key: "gym", scope: "personal", enabled: false, can_edit: true }]}>
+      <TourRunner userId="ana" />
+    </ModulesProvider>,
+  );
+  act(() => startTour("ana", ["gym", "travel"]));
+  expect(push).toHaveBeenLastCalledWith("/personal/viajes");
+  expect(push).not.toHaveBeenCalledWith("/personal/gym");
 });
