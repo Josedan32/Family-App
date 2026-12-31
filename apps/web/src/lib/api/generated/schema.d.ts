@@ -3473,55 +3473,6 @@ export interface components {
             /** Notices */
             notices: components["schemas"]["NoticeResponse"][];
         };
-        /** OwnTransactionListResponse */
-        OwnTransactionListResponse: {
-            /** Items */
-            items: components["schemas"]["OwnTransactionResponse"][];
-            /** Next Cursor */
-            next_cursor: string | null;
-        };
-        /**
-         * OwnTransactionResponse
-         * @description What only the owner is told: the rules are private, whatever they share.
-         *
-         *     `recurring_on` alone means that its rule was deleted.
-         */
-        OwnTransactionResponse: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Kind */
-            kind: string;
-            /** Categories */
-            categories: components["schemas"]["CategoryRef"][];
-            /** Amount Minor */
-            amount_minor: number;
-            /** Currency */
-            currency: string;
-            /**
-             * Occurred On
-             * Format: date
-             */
-            occurred_on: string;
-            /** Name */
-            name: string | null;
-            /** Note */
-            note: string | null;
-            /** Source */
-            source: string;
-            /** Is Recurring */
-            is_recurring: boolean;
-            /** Frequency */
-            frequency: string | null;
-            /** Payment Method */
-            payment_method: string;
-            /** Recurring Rule Id */
-            recurring_rule_id: string | null;
-            /** Recurring On */
-            recurring_on: string | null;
-        };
         /**
          * OwnCreditCardResponse
          * @description Plus the face of the card, which only its owner is told.
@@ -3590,6 +3541,55 @@ export interface components {
             last_four: string | null;
             /** Expires */
             expires: string | null;
+        };
+        /** OwnTransactionListResponse */
+        OwnTransactionListResponse: {
+            /** Items */
+            items: components["schemas"]["OwnTransactionResponse"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /**
+         * OwnTransactionResponse
+         * @description What only the owner is told: the rules are private, whatever they share.
+         *
+         *     `recurring_on` alone means that its rule was deleted.
+         */
+        OwnTransactionResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Categories */
+            categories: components["schemas"]["CategoryRef"][];
+            /** Amount Minor */
+            amount_minor: number;
+            /** Currency */
+            currency: string;
+            /**
+             * Occurred On
+             * Format: date
+             */
+            occurred_on: string;
+            /** Name */
+            name: string | null;
+            /** Note */
+            note: string | null;
+            /** Source */
+            source: string;
+            /** Is Recurring */
+            is_recurring: boolean;
+            /** Frequency */
+            frequency: string | null;
+            /** Payment Method */
+            payment_method: string;
+            /** Recurring Rule Id */
+            recurring_rule_id: string | null;
+            /** Recurring On */
+            recurring_on: string | null;
         };
         /**
          * PeriodDetailResponse
