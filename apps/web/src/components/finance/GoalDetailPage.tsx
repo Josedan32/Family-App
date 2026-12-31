@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
 
 import { LoadError } from "@/components/ui/LoadError";
 import { clientFetch } from "@/lib/api/client";
@@ -11,6 +12,7 @@ import { GoalDetail } from "./GoalDetail";
 
 /** A savings goal's own page: its progress on top, deposits and actions below. */
 export function GoalDetailPage({ goalId }: { goalId: string }) {
+  const router = useRouter();
   // Under "savings-goals" so every deposit, withdrawal or "usada" refreshes it.
   const goal = useQuery({
     queryKey: ["savings-goals", goalId],
@@ -31,7 +33,11 @@ export function GoalDetailPage({ goalId }: { goalId: string }) {
   return (
     <div className="flex flex-col gap-4">
       <GoalCard goal={goal.data} titleAs="h1" />
-      <GoalDetail goal={goal.data} activityOpen />
+      <GoalDetail
+        goal={goal.data}
+        activityOpen
+        onDeleted={() => router.push("/finanzas?tab=savings")}
+      />
     </div>
   );
 }

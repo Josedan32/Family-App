@@ -15,7 +15,7 @@ import { Input } from "@/components/ui/Input";
 import { MoneyInput } from "@/components/ui/MoneyInput";
 import { Sheet } from "@/components/ui/Sheet";
 import { clientFetch } from "@/lib/api/client";
-import { ApiError } from "@/lib/api/errors";
+import { AT_ONCE, whyNotSaved } from "@/lib/api/notSaved";
 import { pushToast } from "@/lib/toast";
 
 function firstOfNextMonth(): string {
@@ -38,21 +38,25 @@ export function CreatePeriodButton({
   const [goalAmount, setGoalAmount] = useState(0);
   const [goalTouched, setGoalTouched] = useState(false);
   const [pledges, setPledges] = useState<Pledges>({});
-  const [error, setError] = useState<string | null>(null);
 
   const goalError = goalTouched && goalAmount <= 0 ? "Ingresa un monto mayor a cero" : undefined;
   const canSubmit = !!periodMonth && goalAmount > 0;
 
   const create = useMutation({
+    ...AT_ONCE,
     mutationFn: () =>
-      clientFetch("/contribution-periods", {
-        method: "POST",
-        body: JSON.stringify({
-          period_month: periodMonth,
-          goal_amount_minor: goalAmount,
-          pledges: pledgesPayload(members, pledges),
-        }),
-      }),
+      clientFetch(
+        "/contribution-periods",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            period_month: periodMonth,
+            goal_amount_minor: goalAmount,
+            pledges: pledgesPayload(members, pledges),
+          }),
+        },
+        { quietOn: ["period_exists", "period_already_open"] },
+      ),
     onSuccess: () => {
       pushToast({ message: "Periodo creado", type: "success" });
       setOpen(false);
@@ -60,13 +64,6 @@ export function CreatePeriodButton({
       setGoalTouched(false);
       setPledges({});
       router.refresh();
-    },
-    onError: (err: unknown) => {
-      setError(
-        err instanceof ApiError && err.type === "period_exists"
-          ? err.message
-          : "No se pudo crear el periodo",
-      );
     },
   });
 
@@ -80,7 +77,6 @@ export function CreatePeriodButton({
           onSubmit={(event) => {
             event.preventDefault();
             setGoalTouched(true);
-            setError(null);
             if (canSubmit) create.mutate();
           }}
         >
@@ -106,9 +102,9 @@ export function CreatePeriodButton({
             onChange={setPledges}
             currency={currency}
           />
-          {error ? (
+          {create.isError ? (
             <p role="alert" className="text-sm text-danger">
-              {error}
+              {whyNotSaved(create.error)}
             </p>
           ) : null}
           <Button type="submit" disabled={create.isPending || !canSubmit}>
