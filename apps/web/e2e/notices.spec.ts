@@ -255,7 +255,7 @@ test("emails are off until the member turns them on", async ({ page }, info) => 
   await page.setViewportSize({ width: 360, height: 740 });
   await expectNoOverflow(page, "360, settings");
   const tabs = page.getByRole("tablist").getByRole("tab");
-  await expect(tabs).toHaveText(["Perfil", "Privacidad", "Preferencias"]);
+  await expect(tabs).toHaveText(["Perfil", "Módulos", "Privacidad", "Preferencias"]);
   for (const tab of await tabs.all()) {
     const label = await tab.textContent();
     await expectTouchable(tab);
