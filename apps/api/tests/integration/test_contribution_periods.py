@@ -395,6 +395,77 @@ async def test_the_period_reports_what_each_member_still_owes_and_the_pledged_to
     assert detail["pledged_minor"] == 2_000_000
 
 
+async def _open(client: AsyncClient, admin: dict) -> str:
+    created = await client.post("/api/v1/contribution-periods", json=PERIOD, headers=admin)
+    return f"/api/v1/contribution-periods/{created.json()['id']}"
+
+
+@pytest.mark.asyncio
+async def test_correcting_the_goal_moves_every_total_that_depends_on_it(
+    client: AsyncClient,
+) -> None:
+    admin, papa, _ = await _admin_and_papa(client)
+    path = await _open(client, admin)
+    await client.post(
+        f"{path}/contributions",
+        json={"amount_minor": 500_000, "paid_on": "2026-09-03"}, headers=papa,
+    )
+
+    response = await client.patch(path, json={"goal_amount_minor": 1_000_000}, headers=admin)
+
+    assert response.status_code == 200
+    detail = (await client.get(path, headers=papa)).json()
+    assert (detail["goal_amount_minor"], detail["collected_minor"]) == (1_000_000, 500_000)
+    assert detail["progress"] == 0.5
+    listed = (await client.get("/api/v1/contribution-periods", headers=papa)).json()
+    assert listed[0]["goal_amount_minor"] == 1_000_000
+
+
+@pytest.mark.asyncio
+async def test_the_goal_of_a_closed_period_stays(client: AsyncClient) -> None:
+    admin, _, _ = await _admin_and_papa(client)
+    path = await _open(client, admin)
+    await client.post(f"{path}/close", headers=admin)
+
+    response = await client.patch(path, json={"goal_amount_minor": 1}, headers=admin)
+
+    assert (response.status_code, response.json()["type"]) == (409, "period_closed")
+
+
+@pytest.mark.asyncio
+async def test_only_an_administrator_of_the_household_corrects_the_goal(
+    client: AsyncClient,
+) -> None:
+    admin, papa, _ = await _admin_and_papa(client)
+    path = await _open(client, admin)
+    registered = await client.post(
+        "/api/v1/auth/register",
+        json={
+            "email": "vecino@example.com", "password": "correct-horse-battery",
+            "display_name": "Vecino",
+        },
+    )
+    neighbour = {"Authorization": f"Bearer {registered.json()['access_token']}"}
+    await client.post("/api/v1/households", json={"name": "Vecinos"}, headers=neighbour)
+
+    by_member = await client.patch(path, json={"goal_amount_minor": 1}, headers=papa)
+    by_neighbour = await client.patch(path, json={"goal_amount_minor": 1}, headers=neighbour)
+
+    assert (by_member.status_code, by_member.json()["type"]) == (403, "forbidden_role")
+    assert by_neighbour.status_code == 404
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("goal", [0, -1, 2**63])
+async def test_a_goal_that_cannot_be_is_rejected(client: AsyncClient, goal: int) -> None:
+    admin, _, _ = await _admin_and_papa(client)
+    path = await _open(client, admin)
+
+    response = await client.patch(path, json={"goal_amount_minor": goal}, headers=admin)
+
+    assert response.status_code == 422
+
+
 JANUARY = {"period_month": "2027-01-01", "goal_amount_minor": 2_000_000}
 DECEMBER = {"period_month": "2026-12-01", "goal_amount_minor": 2_000_000}
 

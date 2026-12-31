@@ -38,7 +38,7 @@ class Category(Base):
     kind: Mapped[str] = mapped_column(category_kind, nullable=False)
     name: Mapped[str] = mapped_column(String(60), nullable=False)
     icon: Mapped[str | None] = mapped_column(Text, nullable=True)
-    # System categories archive but never delete (FR-M2-02).
+    # System categories never change (FR-M2-02).
     is_system: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
     archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 

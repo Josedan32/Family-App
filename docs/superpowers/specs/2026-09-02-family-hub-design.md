@@ -208,8 +208,9 @@ default; sharing is governed entirely by Module 3.
 - **Debt:** creditor types are an enum, not categories
 
 **FR-M2-02** A household can create, rename and archive its own categories.
-Seeded categories cannot be deleted, only archived. Archiving hides a category
-from pickers but preserves it on historical records.
+Seeded categories never change. Anyone but a guest creates one; only an
+administrator renames or archives. Archiving hides a category from pickers but
+preserves it on historical records.
 
 #### Transactions
 

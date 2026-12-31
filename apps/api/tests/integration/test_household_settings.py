@@ -48,3 +48,31 @@ async def test_currency_cannot_be_changed(client: AsyncClient) -> None:
         "/api/v1/households/current", headers={"Authorization": f"Bearer {token}"}
     )
     assert current.json()["currency"] == "COP"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("name", ["", "   ", "x" * 121, "Casa\x00"])
+async def test_a_name_nobody_could_read_is_rejected(client: AsyncClient, name: str) -> None:
+    token = await _admin(client)
+    headers = {"Authorization": f"Bearer {token}"}
+
+    response = await client.patch(
+        "/api/v1/households/current", json={"name": name}, headers=headers
+    )
+
+    assert response.status_code == 422
+    current = await client.get("/api/v1/households/current", headers=headers)
+    assert current.json()["name"] == "Familia Hernández"
+
+
+@pytest.mark.asyncio
+async def test_the_spaces_around_a_name_are_dropped(client: AsyncClient) -> None:
+    token = await _admin(client)
+
+    response = await client.patch(
+        "/api/v1/households/current",
+        json={"name": "  Casa Hernández "},
+        headers={"Authorization": f"Bearer {token}"},
+    )
+
+    assert response.json()["name"] == "Casa Hernández"

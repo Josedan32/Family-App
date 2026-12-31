@@ -13,7 +13,12 @@ from family_api.db.models.household_expense import HouseholdExpense
 from family_api.db.models.seeded import Category
 from family_api.db.models.transaction import Transaction
 from family_api.db.models.transaction_category import TransactionCategory
-from family_api.errors import DomainError, ForbiddenRoleError, NotFoundError
+from family_api.errors import (
+    DomainError,
+    ForbiddenRoleError,
+    InactiveMemberError,
+    NotFoundError,
+)
 from family_api.ids import new_id
 from family_api.services import contributions as contribution_service
 from family_api.services.contributions import PeriodClosedError, get_open_period
@@ -150,6 +155,8 @@ async def create_expense(
         payer = await session.get(HouseholdMember, paid_by_member_id)
         if payer is None or payer.household_id != member.household_id:
             raise NotFoundError
+        if payer.status != "active":
+            raise InactiveMemberError
 
         transaction = Transaction(
             id=new_id(), household_id=member.household_id, member_id=payer.id,

@@ -2,7 +2,7 @@ from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, status
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from family_api.db.models.contribution import Contribution, ContributionPeriod
@@ -17,13 +17,18 @@ from family_api.schemas.contribution import (
     PeriodDetailResponse,
     PeriodMemberRow,
     PeriodResponse,
+    PledgeItem,
     SetPledgesRequest,
     UpdateContributionRequest,
     UpdatePeriodRequest,
 )
 from family_api.services import contributions as contribution_service
 from family_api.services import household_expenses as ledger_service
-from family_api.services.members import CurrentMember
+from family_api.services.members import (
+    CurrentMember,
+    assert_still_members,
+    require_admin,
+)
 
 router = APIRouter(prefix="/contribution-periods", tags=["contributions"])
 contributions_router = APIRouter(prefix="/contributions", tags=["contributions"])
@@ -48,7 +53,11 @@ async def _detail(
             .join(User, User.id == HouseholdMember.user_id)
             .where(
                 HouseholdMember.household_id == member.household_id,
-                HouseholdMember.status == "active",
+                # Whoever was removed stays in the periods they took part in.
+                or_(
+                    HouseholdMember.status == "active",
+                    HouseholdMember.id.in_({*contributed, *pledged}),
+                ),
             )
         )
     ).all()
@@ -70,6 +79,25 @@ async def _detail(
             )
             for member_id, name in rows
         ],
+    )
+
+
+async def _replace_pledges(
+    session: AsyncSession,
+    member: HouseholdMember,
+    period: ContributionPeriod,
+    pledges: list[PledgeItem],
+) -> None:
+    """Whoever was removed keeps the pledge they had, and takes no other."""
+    require_admin(member)
+    _, _, current = await contribution_service.period_totals(session, period.id)
+    await assert_still_members(
+        session, member.household_id,
+        {p.member_id for p in pledges if current.get(p.member_id) != p.expected_amount_minor},
+    )
+    await contribution_service.set_pledges(
+        session, member, period.id,
+        [(p.member_id, p.expected_amount_minor) for p in pledges],
     )
 
 
@@ -98,10 +126,7 @@ async def create_period(
         session, member, body.period_month, body.goal_amount_minor
     )
     if body.pledges:
-        await contribution_service.set_pledges(
-            session, member, period.id,
-            [(p.member_id, p.expected_amount_minor) for p in body.pledges],
-        )
+        await _replace_pledges(session, member, period, body.pledges)
     await session.commit()
     return PeriodResponse(
         id=period.id, period_month=period.period_month,
@@ -181,12 +206,9 @@ async def set_pledges(
     member: CurrentMember,
     session: SessionDep,
 ) -> PeriodDetailResponse:
-    await contribution_service.set_pledges(
-        session, member, period_id,
-        [(p.member_id, p.expected_amount_minor) for p in body.pledges],
-    )
-    await session.commit()
     period = await contribution_service._load_period(session, member, period_id)
+    await _replace_pledges(session, member, period, body.pledges)
+    await session.commit()
     return await _detail(session, member, period)
 
 
