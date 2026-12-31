@@ -29,7 +29,7 @@ function Pitch({ module: { id, label, Icon }, pitchId }: { module: Module; pitch
       >
         <Icon />
       </span>
-      <span className="flex min-w-0 flex-1 flex-col">
+      <span className="flex min-w-0 flex-[1_1_10rem] flex-col">
         <span className="font-semibold">{label}</span>
         <span id={pitchId} className="text-sm text-text-muted">{TOUR[id].pitch}</span>
       </span>
@@ -48,7 +48,7 @@ function Option({
 }) {
   const id = useId();
   return (
-    <label className="hub-card relative flex cursor-pointer items-center gap-3 p-4 transition-colors duration-150 active:bg-surface-sunken has-[:checked]:border-brand has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand">
+    <label className="hub-card relative flex cursor-pointer flex-wrap items-center gap-3 p-4 transition-colors duration-150 active:bg-surface-sunken has-[:checked]:border-brand has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand">
       <input
         type="checkbox"
         aria-label={module.label}
@@ -86,7 +86,7 @@ function Group({
     <fieldset className="min-w-0">
       <legend className={HEADING}>{title}</legend>
       {note ? <p className="text-sm text-text-muted">{note}</p> : null}
-      <div className="mt-2 grid gap-2 md:grid-cols-2">
+      <div className="mt-2 grid grid-cols-[minmax(0,1fr)] gap-2 md:grid-cols-2">
         {modules.map((module) => (
           <Option
             key={module.id}
@@ -205,9 +205,9 @@ export function ModuleChooser({
         <section aria-labelledby={activeId}>
           <h2 id={activeId} className={HEADING}>En tu hogar</h2>
           <p className="text-sm text-text-muted">Ya están activos. Los decide quien administra el hogar.</p>
-          <ul className="mt-2 grid gap-2 md:grid-cols-2">
+          <ul className="mt-2 grid grid-cols-[minmax(0,1fr)] gap-2 md:grid-cols-2">
             {active.map((module) => (
-              <li key={module.id} className="flex items-center gap-3 rounded-[20px] bg-surface-sunken p-4">
+              <li key={module.id} className="flex flex-wrap items-center gap-3 rounded-[20px] bg-surface-sunken p-4">
                 <Pitch module={module} />
               </li>
             ))}
