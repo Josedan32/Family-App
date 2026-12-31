@@ -2,6 +2,7 @@ from datetime import date
 
 import pytest
 
+from family_api.errors import InvalidPeriodError
 from family_api.periods import current_period, month_bounds, parse_period
 
 
@@ -17,9 +18,9 @@ def test_month_bounds_handles_december() -> None:
     assert month_bounds("2026-12") == (date(2026, 12, 1), date(2026, 12, 31))
 
 
-@pytest.mark.parametrize("bad", ["2026", "2026-13", "26-09", "", "2026/09"])
+@pytest.mark.parametrize("bad", ["2026", "2026-13", "26-09", "", "2026/09", "0000-01"])
 def test_malformed_period_raises(bad: str) -> None:
-    with pytest.raises(ValueError, match="Invalid period"):
+    with pytest.raises(InvalidPeriodError):
         month_bounds(bad)
 
 

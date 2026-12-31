@@ -4,10 +4,12 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field, model_validator
 
+from family_api.schemas.amounts import PositiveAmount
+
 
 class CreateHouseholdExpenseRequest(BaseModel):
     category_id: UUID
-    amount_minor: int = Field(gt=0)
+    amount_minor: PositiveAmount
     occurred_on: date
     name: str | None = Field(default=None, max_length=120)
     note: str | None = None

@@ -7,8 +7,10 @@ household's timezone, which is why that is a separate function.
 
 import calendar
 import re
-from datetime import date, datetime
+from datetime import MINYEAR, date, datetime
 from zoneinfo import ZoneInfo
+
+from family_api.errors import InvalidPeriodError
 
 PERIOD_PATTERN = re.compile(r"^(\d{4})-(0[1-9]|1[0-2])$")
 
@@ -16,8 +18,11 @@ PERIOD_PATTERN = re.compile(r"^(\d{4})-(0[1-9]|1[0-2])$")
 def month_bounds(period: str) -> tuple[date, date]:
     match = PERIOD_PATTERN.match(period)
     if match is None:
-        raise ValueError(f"Invalid period: {period!r}. Expected YYYY-MM.")
+        raise InvalidPeriodError
     year, month = int(match.group(1)), int(match.group(2))
+    # Four digits reach one year further back than a date does.
+    if year < MINYEAR:
+        raise InvalidPeriodError
     last_day = calendar.monthrange(year, month)[1]
     return date(year, month, 1), date(year, month, last_day)
 

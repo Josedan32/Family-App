@@ -14,9 +14,9 @@ Related: `docs/visibility-rules.md`, `docs/data-model.md`
 | Topic | Rule |
 | ----- | ---- |
 | Auth | `Authorization: Bearer <access_token>` on everything except `/auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout`, `/auth/forgot-password`, `/auth/reset-password`. |
-| Money in JSON | `{"amount_minor": 2000000, "currency": "COP"}`. Integers only. **Never a decimal, never a formatted string.** Formatting is the client's job. |
+| Money in JSON | `{"amount_minor": 2000000, "currency": "COP"}`. Integers only. **Never a decimal, never a formatted string.** Formatting is the client's job. An amount sent goes up to 2^53 − 1; past that, `422`. |
 | Dates | Financial dates `"2026-09-02"`. Timestamps RFC 3339 UTC `"2026-09-02T14:03:00Z"`. |
-| Periods | `?period=2026-09` (a month) or `?from=&to=` (explicit dates). Boundaries computed in the household timezone. |
+| Periods | `?period=2026-09` (a month) or `?from=&to=` (explicit dates). Boundaries computed in the household timezone. `422 invalid_period` when it is not a month. |
 | Pagination | `?limit=` (default 50, max 200) `&cursor=`. Responses carry `next_cursor`, `null` when exhausted. **Never present on a summary response** (`visibility-rules.md` §3.1). |
 | Idempotency | `Idempotency-Key` header honoured on all money-writing `POST`s. |
 | Validation | `422` with `errors[]`, each naming `field` and `code`. |
@@ -54,6 +54,8 @@ Related: `docs/visibility-rules.md`, `docs/data-model.md`
 | `derived_record` | 409 | FR-M2-05 — edit or delete a contribution-generated transaction. |
 | `period_closed` | 409 | FR-M4-08. |
 | `period_exists` | 409 | A period already exists for that month. |
+| `photo_not_an_image` | 400 | The photo is not a JPEG, PNG or WebP `data:` URL, or its content is something else. |
+| `photo_too_large` | 400 | The photo is over 250,000 characters. |
 | `invite_required` | 403 | Registration is closed and no invitation code was sent. |
 | `period_already_open` | 409 | Another period is open. Creating one and reopening one both wait until it is closed. |
 | `invite_not_found` / `invite_expired` / `invite_exhausted` / `invite_revoked` | 400 | FR-M1-04. |
@@ -69,6 +71,7 @@ Related: `docs/visibility-rules.md`, `docs/data-model.md`
 | `session_in_progress` | 409 | The member already has another unfinished gym session. |
 | `session_changed` | 409 | The gym session was saved from another screen after the `revision` sent. Nothing is written. |
 | `unknown_exercise` | 422 | A gym routine or session names an exercise that is not in the catalog and is not the member's own. Uniform for both. |
+| `invalid_period` | 422 | `period` is not a month written `YYYY-MM`. |
 | `validation_error` | 422 | Field-level validation. |
 | `notice_overdue` | 409 | An overdue payment's notice cannot be dismissed. |
 | `rate_limited` | 429 | Carries `Retry-After`. |
@@ -110,7 +113,7 @@ counts by connection. The browser's own copies of both headers are dropped.
 | `GET` | `/households/current/members` | member | Members with derived `age`, role, relationship, status. No finance data. |
 | `PATCH` | `/households/current/members/{member_id}` | admin | `{role?, relationship?}`. `409 last_admin`. |
 | `DELETE` | `/households/current/members/{member_id}` | admin | Deactivates (FR-M1-08). `409 last_admin`. See below. |
-| `PATCH` | `/me/profile` | self | `{display_name?, photo_url?, birth_date?}`. |
+| `PATCH` | `/me/profile` | self | `{display_name?, photo_url?, birth_date?}`. `photo_url` is a JPEG, PNG or WebP as a base64 `data:` URL, never an address: `400 photo_not_an_image`, `400 photo_too_large`. |
 
 **A removed member** gets `404 not_found` from every household route on their next
 request, open sessions included. Nothing they recorded is deleted or renamed and
