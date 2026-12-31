@@ -6,6 +6,7 @@ import { Card } from "@/components/ui/Card";
 import { pageFetch } from "@/lib/api/server";
 
 import { ContributeButton } from "../ContributeButton";
+import { EditGoalButton } from "../EditGoalButton";
 import { ClosePeriodButton } from "./ClosePeriodButton";
 import { EditPledgesButton } from "./EditPledgesButton";
 import { ReopenPeriodButton } from "./ReopenPeriodButton";
@@ -135,7 +136,17 @@ export default async function PeriodDetailPage({
       </div>
 
       {period.status === "open" ? (
-        <ClosePeriodButton periodId={period.id} isAdmin={isAdmin} status={period.status} />
+        <>
+          {isAdmin ? (
+            <EditGoalButton
+              periodId={period.id}
+              month={monthLabel(period.period_month)}
+              goalMinor={period.goal_amount_minor}
+              currency={period.currency}
+            />
+          ) : null}
+          <ClosePeriodButton periodId={period.id} isAdmin={isAdmin} status={period.status} />
+        </>
       ) : (
         <ReopenPeriodButton periodId={period.id} isAdmin={isAdmin} status={period.status} />
       )}
