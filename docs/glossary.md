@@ -214,6 +214,8 @@ in any place where they might appear together (e.g. this glossary), use
 | ------------ | -------------- | ----- |
 | Ejercicio | `exercise` | From the catalog (`exercise_key`) or the member's own. |
 | Catálogo | `exercise catalog` | A file of the API package, not a table. |
+| Dibujo | `drawing` | RepDB's picture of an exercise, by its id. |
+| Instrucciones y consejos | `exercise guide` | `instructions` and `tips`, from RepDB. |
 | Ejercicio propio | `gym_custom_exercise` | Made up by a member; only they see it. |
 | Rutina | `gym_routine` | What a member plans to train, on one weekday or on none. |
 | Serie | `set` / `planned_sets` | Each has its own kind, range, weight and failure. |

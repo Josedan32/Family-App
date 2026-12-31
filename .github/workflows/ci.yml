@@ -80,6 +80,9 @@ jobs:
           alembic downgrade base
           alembic upgrade head
 
+      - name: Download RepDB's exercises
+        run: python scripts/fetch_repdb.py
+
       - name: pytest
         run: pytest -v
 

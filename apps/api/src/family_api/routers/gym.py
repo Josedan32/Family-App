@@ -14,10 +14,12 @@ from family_api.cursors import MalformedCursorError
 from family_api.db.models.gym import GymRoutine, GymRoutineExercise, GymSession
 from family_api.db.models.household import HouseholdMember
 from family_api.db.session import get_session
+from family_api.errors import NotFoundError
 from family_api.schemas.gym import (
     CatalogExerciseResponse,
     CreateCustomExerciseRequest,
     CustomExerciseResponse,
+    ExerciseGuideResponse,
     ExercisesResponse,
     GymSettingsBody,
     LastTimeResponse,
@@ -111,6 +113,14 @@ async def list_exercises(member: HubMember, session: SessionDep) -> ExercisesRes
         catalog=[CatalogExerciseResponse.model_validate(e) for e in load_catalog().values()],
         custom=[CustomExerciseResponse.model_validate(e) for e in custom],
     )
+
+
+@router.get("/exercises/{exercise_key}/guide")
+async def read_exercise_guide(exercise_key: str, member: HubMember) -> ExerciseGuideResponse:
+    exercise = load_catalog().get(exercise_key)
+    if exercise is None or not exercise.instructions:
+        raise NotFoundError
+    return ExerciseGuideResponse.model_validate(exercise)
 
 
 @router.post("/exercises", status_code=status.HTTP_201_CREATED)

@@ -32,6 +32,8 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/family_api"]
+# Ignored by git, and hatch leaves out what git ignores.
+artifacts = ["src/family_api/data/repdb.json"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
