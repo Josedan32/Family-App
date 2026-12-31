@@ -55,7 +55,7 @@ function Option({
         aria-describedby={id}
         checked={checked}
         onChange={(event) => onChange(event.target.checked)}
-        className="peer sr-only"
+        className="peer sr-only scroll-mb-32"
       />
       <Pitch module={module} pitchId={id} />
       <span
