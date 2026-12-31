@@ -29,6 +29,7 @@ const TABS: { id: Filter; label: string }[] = [
 interface HouseholdMember {
   id: string;
   display_name: string;
+  status: string;
 }
 
 function LoanForm({ onDone }: { onDone: () => void }) {
@@ -43,7 +44,8 @@ function LoanForm({ onDone }: { onDone: () => void }) {
     queryKey: ["household-members"],
     queryFn: () =>
       clientFetch<{ members: HouseholdMember[] }>("/households/current").then(
-        (data) => data.members,
+        // Whoever was removed takes no part in a new loan.
+        (data) => data.members.filter((member) => member.status !== "inactive"),
       ),
   });
 
