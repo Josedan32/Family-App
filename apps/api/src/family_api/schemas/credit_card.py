@@ -4,6 +4,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field, model_validator
 
+from family_api.schemas.amounts import AmountOrZero, PositiveAmount
+
 MinimumMethod = Literal["installments", "percentage"]
 PurchaseKind = Literal["purchase", "advance", "charge", "opening"]
 
@@ -11,16 +13,16 @@ PurchaseKind = Literal["purchase", "advance", "charge", "opening"]
 class CreateCreditCardRequest(BaseModel):
     nickname: str = Field(min_length=1, max_length=120)
     bank_label: str = Field(min_length=1, max_length=120)
-    credit_limit_minor: int = Field(gt=0)
+    credit_limit_minor: PositiveAmount
     interest_rate_monthly_pct: float = Field(ge=0, le=999.99)
     minimum_payment_pct: float = Field(ge=0, le=999.99)
-    minimum_payment_floor_minor: int | None = Field(default=None, gt=0)
+    minimum_payment_floor_minor: PositiveAmount | None = None
     statement_cutoff_day: int = Field(ge=1, le=31)
     payment_due_days: int = Field(default=15, gt=0)
     minimum_method: MinimumMethod = "installments"
     interest_from_purchase: bool = False
     advance_rate_monthly_pct: float | None = Field(default=None, ge=0, le=999.99)
-    management_fee_minor: int | None = Field(default=None, gt=0)
+    management_fee_minor: PositiveAmount | None = None
 
 
 class UpdateCreditCardRequest(BaseModel):
@@ -28,15 +30,15 @@ class UpdateCreditCardRequest(BaseModel):
 
     nickname: str | None = Field(default=None, min_length=1, max_length=120)
     bank_label: str | None = Field(default=None, min_length=1, max_length=120)
-    credit_limit_minor: int | None = Field(default=None, gt=0)
+    credit_limit_minor: PositiveAmount | None = None
     interest_rate_monthly_pct: float | None = Field(default=None, ge=0, le=999.99)
     advance_rate_monthly_pct: float | None = Field(default=None, ge=0, le=999.99)
     statement_cutoff_day: int | None = Field(default=None, ge=1, le=31)
     payment_due_days: int | None = Field(default=None, gt=0)
     minimum_method: MinimumMethod | None = None
     minimum_payment_pct: float | None = Field(default=None, ge=0, le=999.99)
-    minimum_payment_floor_minor: int | None = Field(default=None, gt=0)
-    management_fee_minor: int | None = Field(default=None, gt=0)
+    minimum_payment_floor_minor: PositiveAmount | None = None
+    management_fee_minor: PositiveAmount | None = None
     interest_from_purchase: bool | None = None
     status: Literal["active", "cancelled"] | None = None
 
@@ -62,7 +64,7 @@ def _assert_plan_fits(kind: str, amount_minor: int, installments_total: int | No
 
 class QuoteCreditCardPurchaseRequest(BaseModel):
     card_id: UUID
-    amount_minor: int = Field(gt=0)
+    amount_minor: PositiveAmount
     kind: PurchaseKind = "purchase"
     purchased_on: date
     installments_total: int = Field(default=1, gt=0, le=60)
@@ -90,8 +92,8 @@ class CreditCardQuoteResponse(BaseModel):
 
 
 class BankFiguresRequest(BaseModel):
-    minimum_payment_minor: int = Field(ge=0)
-    total_payment_minor: int = Field(ge=0)
+    minimum_payment_minor: AmountOrZero
+    total_payment_minor: AmountOrZero
     payment_due_on: date
 
     @model_validator(mode="after")
@@ -104,11 +106,11 @@ class BankFiguresRequest(BaseModel):
 class CreateCreditCardPurchaseRequest(BaseModel):
     description: str = Field(min_length=1, max_length=200)
     category_id: UUID | None = None
-    amount_minor: int = Field(gt=0)
+    amount_minor: PositiveAmount
     purchased_on: date
     kind: PurchaseKind = "purchase"
     installments_total: int | None = Field(default=None, gt=0, le=60)
-    installment_amount_minor: int | None = Field(default=None, gt=0)
+    installment_amount_minor: PositiveAmount | None = None
     first_installment_on: date | None = None
 
     @model_validator(mode="after")
@@ -130,7 +132,7 @@ class CreateCreditCardPurchaseRequest(BaseModel):
 
 
 class CreateCreditCardPaymentRequest(BaseModel):
-    amount_minor: int = Field(gt=0)
+    amount_minor: PositiveAmount
     paid_on: date
     note: str | None = None
     settles_all: bool = False

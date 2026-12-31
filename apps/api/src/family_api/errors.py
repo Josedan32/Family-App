@@ -74,6 +74,12 @@ class InvalidDateRangeError(DomainError):
     title = "El rango de fechas no es válido"
 
 
+class InvalidPeriodError(DomainError):
+    type_slug = "invalid_period"
+    status = 422
+    title = "El mes no es válido"
+
+
 class InviteRequiredError(DomainError):
     type_slug = "invite_required"
     status = 403

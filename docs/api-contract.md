@@ -14,9 +14,9 @@ Related: `docs/visibility-rules.md`, `docs/data-model.md`
 | Topic | Rule |
 | ----- | ---- |
 | Auth | `Authorization: Bearer <access_token>` on everything except `/auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout`, `/auth/forgot-password`, `/auth/reset-password`. |
-| Money in JSON | `{"amount_minor": 2000000, "currency": "COP"}`. Integers only. **Never a decimal, never a formatted string.** Formatting is the client's job. |
+| Money in JSON | `{"amount_minor": 2000000, "currency": "COP"}`. Integers only. **Never a decimal, never a formatted string.** Formatting is the client's job. An amount sent goes up to 2^53 − 1; past that, `422`. |
 | Dates | Financial dates `"2026-09-02"`. Timestamps RFC 3339 UTC `"2026-09-02T14:03:00Z"`. |
-| Periods | `?period=2026-09` (a month) or `?from=&to=` (explicit dates). Boundaries computed in the household timezone. |
+| Periods | `?period=2026-09` (a month) or `?from=&to=` (explicit dates). Boundaries computed in the household timezone. `422 invalid_period` when it is not a month. |
 | Pagination | `?limit=` (default 50, max 200) `&cursor=`. Responses carry `next_cursor`, `null` when exhausted. **Never present on a summary response** (`visibility-rules.md` §3.1). |
 | Idempotency | `Idempotency-Key` header honoured on all money-writing `POST`s. |
 | Validation | `422` with `errors[]`, each naming `field` and `code`. |
@@ -69,6 +69,7 @@ Related: `docs/visibility-rules.md`, `docs/data-model.md`
 | `session_in_progress` | 409 | The member already has another unfinished gym session. |
 | `session_changed` | 409 | The gym session was saved from another screen after the `revision` sent. Nothing is written. |
 | `unknown_exercise` | 422 | A gym routine or session names an exercise that is not in the catalog and is not the member's own. Uniform for both. |
+| `invalid_period` | 422 | `period` is not a month written `YYYY-MM`. |
 | `validation_error` | 422 | Field-level validation. |
 | `notice_overdue` | 409 | An overdue payment's notice cannot be dismissed. |
 | `rate_limited` | 429 | Carries `Retry-After`. |

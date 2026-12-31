@@ -4,6 +4,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field, model_validator
 
+from family_api.schemas.amounts import PositiveAmount
+
 
 class CategoryRef(BaseModel):
     id: UUID
@@ -13,7 +15,7 @@ class CategoryRef(BaseModel):
 class CreateTransactionRequest(BaseModel):
     kind: Literal["income", "expense"]
     category_ids: list[UUID] = Field(min_length=1)
-    amount_minor: int = Field(gt=0)
+    amount_minor: PositiveAmount
     occurred_on: date
     name: str | None = Field(default=None, max_length=120)
     note: str | None = None
@@ -39,7 +41,7 @@ class UpdateTransactionRequest(BaseModel):
     """
 
     category_ids: list[UUID] | None = Field(default=None, min_length=1)
-    amount_minor: int | None = Field(default=None, gt=0)
+    amount_minor: PositiveAmount | None = None
     occurred_on: date | None = None
     name: str | None = Field(default=None, max_length=120)
     note: str | None = None

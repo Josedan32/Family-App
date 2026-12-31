@@ -4,10 +4,12 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field, model_validator
 
+from family_api.schemas.amounts import PositiveAmount
+
 
 class CreateGoalRequest(BaseModel):
     name: str = Field(min_length=1, max_length=80)
-    target_amount_minor: int = Field(gt=0)
+    target_amount_minor: PositiveAmount
     target_date: date | None = None
     priority: Literal["alta", "media", "baja"] = "media"
 
@@ -16,7 +18,7 @@ class UpdateGoalRequest(BaseModel):
     """Only the fields sent change. A null date takes it away."""
 
     name: str | None = Field(default=None, min_length=1, max_length=80)
-    target_amount_minor: int | None = Field(default=None, gt=0)
+    target_amount_minor: PositiveAmount | None = None
     target_date: date | None = None
     priority: Literal["alta", "media", "baja"] | None = None
 
@@ -35,7 +37,7 @@ class UseGoalRequest(BaseModel):
 
 class CreateEntryRequest(BaseModel):
     kind: Literal["deposit", "withdrawal"]
-    amount_minor: int = Field(gt=0)
+    amount_minor: PositiveAmount
     occurred_on: date
     note: str | None = None
 

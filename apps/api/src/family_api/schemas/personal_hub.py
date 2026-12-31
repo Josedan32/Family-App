@@ -1,7 +1,8 @@
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict
 
+from family_api.schemas.amounts import PositiveAmount
 from family_api.schemas.finance_summary import MonthlySummaryResponse
 
 
@@ -10,7 +11,7 @@ class HubAccessResponse(BaseModel):
 
 
 class SetBudgetRequest(BaseModel):
-    amount_minor: int = Field(gt=0)
+    amount_minor: PositiveAmount
 
 
 class BudgetLimitResponse(BaseModel):

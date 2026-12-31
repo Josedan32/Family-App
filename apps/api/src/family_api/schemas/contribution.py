@@ -3,15 +3,16 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator
 
+from family_api.schemas.amounts import PositiveAmount
+
 
 class UpdatePeriodRequest(BaseModel):
-    # The largest integer a browser reads back exactly. It also fits the column.
-    goal_amount_minor: int | None = Field(default=None, gt=0, le=2**53 - 1)
+    goal_amount_minor: PositiveAmount | None = None
 
 
 class PledgeItem(BaseModel):
     member_id: UUID
-    expected_amount_minor: int = Field(gt=0)
+    expected_amount_minor: PositiveAmount
 
 
 def _one_pledge_per_member(pledges: list[PledgeItem]) -> list[PledgeItem]:
@@ -23,7 +24,7 @@ def _one_pledge_per_member(pledges: list[PledgeItem]) -> list[PledgeItem]:
 
 class CreatePeriodRequest(BaseModel):
     period_month: date
-    goal_amount_minor: int = Field(gt=0)
+    goal_amount_minor: PositiveAmount
     # What each member is expected to put in. Optional: a period can start
     # with only the household goal and get its pledges later.
     pledges: list[PledgeItem] = Field(default_factory=list)
@@ -38,7 +39,7 @@ class SetPledgesRequest(BaseModel):
 
 
 class CreateContributionRequest(BaseModel):
-    amount_minor: int = Field(gt=0)
+    amount_minor: PositiveAmount
     paid_on: date
     note: str | None = None
     # Optional, member-chosen expense categories, attached IN ADDITION to the
@@ -47,7 +48,7 @@ class CreateContributionRequest(BaseModel):
 
 
 class UpdateContributionRequest(BaseModel):
-    amount_minor: int | None = Field(default=None, gt=0)
+    amount_minor: PositiveAmount | None = None
     paid_on: date | None = None
     note: str | None = None
     # Replaces the chosen categories. The system one is never touched, and an
