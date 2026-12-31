@@ -2,6 +2,7 @@ import { pageFetch } from "@/lib/api/server";
 
 import { InvitesSection } from "./InvitesSection";
 import { MemberList, type Member } from "./MemberList";
+import { RenameHouseholdButton } from "./RenameHouseholdButton";
 
 interface HouseholdDetail {
   id: string;
@@ -19,7 +20,12 @@ export default async function HogarPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-[1.75rem] font-bold tracking-tight">{household.name}</h1>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="min-w-0 break-words text-[1.75rem] font-bold tracking-tight">
+          {household.name}
+        </h1>
+        {isAdmin ? <RenameHouseholdButton name={household.name} /> : null}
+      </div>
 
       <div className="flex flex-col gap-2">
         <h2 className="text-xs font-semibold uppercase tracking-wide text-text-muted">

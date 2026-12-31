@@ -3,11 +3,12 @@
 import { useMutation } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { ConfirmButton } from "@/components/ui/ConfirmButton";
 import { Input } from "@/components/ui/Input";
 import { Sheet } from "@/components/ui/Sheet";
 import { clientFetch } from "@/lib/api/client";
@@ -34,10 +35,14 @@ const ROLE_OPTIONS = ["admin", "adult", "teen", "guest"] as const;
 
 function MemberEditModal({
   member,
+  removable,
   onClose,
+  onRemoved,
 }: {
   member: Member;
+  removable: boolean;
   onClose: () => void;
+  onRemoved: () => void;
 }) {
   const router = useRouter();
   const [role, setRole] = useState(member.role);
@@ -55,6 +60,17 @@ function MemberEditModal({
     onSuccess: () => {
       pushToast({ message: "Miembro actualizado", type: "success" });
       router.refresh();
+      onClose();
+    },
+  });
+
+  const remove = useMutation({
+    mutationFn: () =>
+      clientFetch(`/households/current/members/${member.id}`, { method: "DELETE" }),
+    onSuccess: () => {
+      pushToast({ message: `${member.display_name} ya no está en el hogar`, type: "success" });
+      router.refresh();
+      onRemoved();
       onClose();
     },
   });
@@ -105,10 +121,28 @@ function MemberEditModal({
           </p>
         ) : null}
 
-        <Button type="submit" disabled={update.isPending}>
+        <Button type="submit" disabled={update.isPending || remove.isPending}>
           {update.isPending ? "Guardando…" : "Guardar"}
         </Button>
       </form>
+
+      {removable ? (
+        <div className="mt-4 flex flex-col gap-2 border-t border-border pt-4">
+          <ConfirmButton
+            label="Retirar del hogar"
+            pendingLabel="Retirando…"
+            question={`¿Retirar a ${member.display_name}? Sus registros se conservan, pero ya no podrá entrar a este hogar ni volver con la misma cuenta.`}
+            confirmLabel="Sí, retirar"
+            pending={remove.isPending}
+            onConfirm={() => remove.mutate()}
+          />
+          {remove.isError ? (
+            <p role="alert" className="text-sm text-danger">
+              {(remove.error as Error).message}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
     </Sheet>
   );
 }
@@ -123,14 +157,29 @@ export function MemberList({
   myMemberId: string;
 }) {
   const [editing, setEditing] = useState<Member | null>(null);
+  const isActive = (member: Member) => member.status !== "inactive";
+  const listed = [...members.filter(isActive), ...members.filter((member) => !isActive(member))];
+
+  // Their "Editar" had the focus and goes away with the refresh.
+  const justRemoved = useRef<string | null>(null);
+  const rows = useRef(new Map<string, HTMLAnchorElement | null>());
+  useEffect(() => {
+    const id = justRemoved.current;
+    if (!members.some((member) => member.id === id && member.status === "inactive")) return;
+    justRemoved.current = null;
+    rows.current.get(id!)?.focus();
+  }, [members]);
 
   return (
     <>
       <Card flush className="flex flex-col divide-y divide-border">
-        {members.map((member) => (
+        {listed.map((member) => (
           <div key={member.id} className="flex flex-col gap-2 p-4">
             <div className="flex flex-wrap items-center gap-2">
               <Link
+                ref={(element) => {
+                  rows.current.set(member.id, element);
+                }}
                 href={`/hogar/miembros/${member.id}`}
                 className="flex min-h-11 min-w-40 flex-1 items-center gap-2"
               >
@@ -143,10 +192,14 @@ export function MemberList({
                   </p>
                 </div>
               </Link>
-              <span className="flex-none rounded-lg border border-brand bg-surface-sunken px-2 py-1 text-xs font-semibold text-brand">
-                {ROLE_LABEL[member.role] ?? member.role}
+              <span
+                className={`flex-none rounded-lg border bg-surface-sunken px-2 py-1 text-xs font-semibold ${
+                  isActive(member) ? "border-brand text-brand" : "border-border text-text-muted"
+                }`}
+              >
+                {isActive(member) ? (ROLE_LABEL[member.role] ?? member.role) : "Retirado"}
               </span>
-              {isAdmin ? (
+              {isAdmin && isActive(member) ? (
                 <button
                   type="button"
                   onClick={() => setEditing(member)}
@@ -169,7 +222,17 @@ export function MemberList({
         ))}
       </Card>
 
-      {editing ? <MemberEditModal member={editing} onClose={() => setEditing(null)} /> : null}
+      {editing ? (
+        <MemberEditModal
+          member={editing}
+          // Nobody removes themselves, so an administrator always stays.
+          removable={editing.id !== myMemberId}
+          onClose={() => setEditing(null)}
+          onRemoved={() => {
+            justRemoved.current = editing.id;
+          }}
+        />
+      ) : null}
     </>
   );
 }

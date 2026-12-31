@@ -7,6 +7,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { IconCoins } from "@/components/ui/Icons";
 import { pageFetch } from "@/lib/api/server";
 
+import { EditGoalButton } from "../EditGoalButton";
 import { CreatePeriodButton } from "./CreatePeriodButton";
 
 interface Period {
@@ -20,7 +21,7 @@ interface Period {
 interface HouseholdDetail {
   my_role: string;
   currency: string;
-  members: { id: string; display_name: string; role: string }[];
+  members: { id: string; display_name: string; role: string; status: string }[];
 }
 
 function monthLabel(periodMonth: string): string {
@@ -44,7 +45,9 @@ export default async function PeriodListPage() {
         {isAdmin ? (
           <CreatePeriodButton
             currency={household.currency}
-            members={household.members.filter((member) => member.role !== "guest")}
+            members={household.members.filter(
+              (member) => member.role !== "guest" && member.status !== "inactive",
+            )}
           />
         ) : null}
       </div>
@@ -54,23 +57,34 @@ export default async function PeriodListPage() {
       ) : (
         <Card flush className="flex flex-col divide-y divide-border">
           {periods.map((period) => (
-            <Link
-              key={period.id}
-              href={`/aportes/${period.id}`}
-              className="flex items-center justify-between gap-2 p-4 active:bg-surface-sunken"
-            >
-              <div className="flex flex-col gap-0.5">
-                <span className="font-bold">{monthLabel(period.period_month)}</span>
-                <span className="text-xs text-text-muted">
-                  {period.status === "open" ? "Abierto" : "Cerrado"}
-                </span>
-              </div>
-              <MoneyDisplay
-                amountMinor={period.goal_amount_minor}
-                currency={period.currency}
-                className="text-sm font-semibold"
-              />
-            </Link>
+            <div key={period.id} className="flex flex-col">
+              <Link
+                href={`/aportes/${period.id}`}
+                className="flex flex-wrap items-center justify-between gap-2 p-4 active:bg-surface-sunken"
+              >
+                <div className="flex flex-col gap-0.5">
+                  <span className="font-bold">{monthLabel(period.period_month)}</span>
+                  <span className="text-xs text-text-muted">
+                    {period.status === "open" ? "Abierto" : "Cerrado"}
+                  </span>
+                </div>
+                <MoneyDisplay
+                  amountMinor={period.goal_amount_minor}
+                  currency={period.currency}
+                  className="text-sm font-semibold"
+                />
+              </Link>
+              {isAdmin && period.status === "open" ? (
+                <div className="flex justify-end px-4 pb-4">
+                  <EditGoalButton
+                    periodId={period.id}
+                    month={monthLabel(period.period_month)}
+                    goalMinor={period.goal_amount_minor}
+                    currency={period.currency}
+                  />
+                </div>
+              ) : null}
+            </div>
           ))}
         </Card>
       )}
