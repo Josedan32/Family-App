@@ -238,7 +238,8 @@ async def _editable_expense(
     session: AsyncSession, member: HouseholdMember, expense_id: UUID
 ) -> HouseholdExpense:
     """Pot expenses are anyone's to correct except a guest's; one that somebody
-    paid is only theirs or an admin's."""
+    paid is only theirs or an admin's. One that counted as a contribution stays
+    as it is once that period is closed: its total is settled."""
     if member.role == "guest":
         raise ForbiddenRoleError
     expense = await session.scalar(
@@ -255,6 +256,14 @@ async def _editable_expense(
         and member.role != "admin"
     ):
         raise ForbiddenRoleError
+    if expense.expense_transaction_id is not None:
+        period_status = await session.scalar(
+            sa_select(ContributionPeriod.status)
+            .join(Contribution, Contribution.period_id == ContributionPeriod.id)
+            .where(Contribution.expense_transaction_id == expense.expense_transaction_id)
+        )
+        if period_status == "closed":
+            raise PeriodClosedError
     return expense
 
 
@@ -377,27 +386,20 @@ async def _expense_behind(
 ) -> HouseholdExpense | None:
     """The household expense an in-kind contribution came from, for whoever may
     correct it. None for an ordinary contribution."""
-    row = (
-        await session.execute(
-            sa_select(HouseholdExpense.id, ContributionPeriod.status)
-            .join(
-                Contribution,
-                Contribution.expense_transaction_id == HouseholdExpense.expense_transaction_id,
-            )
-            .join(ContributionPeriod, ContributionPeriod.id == Contribution.period_id)
-            .where(
-                Contribution.id == contribution_id,
-                Contribution.household_id == member.household_id,
-            )
+    expense_id = await session.scalar(
+        sa_select(HouseholdExpense.id)
+        .join(
+            Contribution,
+            Contribution.expense_transaction_id == HouseholdExpense.expense_transaction_id,
         )
-    ).one_or_none()
-    if row is None:
+        .where(
+            Contribution.id == contribution_id,
+            Contribution.household_id == member.household_id,
+        )
+    )
+    if expense_id is None:
         return None
-    expense_id, period_status = row
-    expense = await _editable_expense(session, member, expense_id)
-    if period_status == "closed":
-        raise PeriodClosedError
-    return expense
+    return await _editable_expense(session, member, expense_id)
 
 
 async def update_contribution(

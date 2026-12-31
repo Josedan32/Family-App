@@ -448,6 +448,8 @@ Always visible to every household member (FR-M4-15). No visibility resolution.
 
 A pot-funded expense is corrected by any member except a guest; one that a
 member paid, only by them or an admin. Anyone else gets `403 forbidden_role`.
+One that counted as a contribution gives `409 period_closed` to an edit or a
+delete once that contribution's period is closed.
 
 Create request:
 

@@ -946,7 +946,7 @@ it, each with a named test.
 | INV-D-04 | A transaction's `category_id` belongs to the same household and matches the transaction's `kind`. |
 | INV-D-05 | Invite redemption never pushes `uses` past `max_uses` under concurrency. |
 | INV-D-06 | A derived transaction (`source <> 'manual'`) is never edited or deleted through the transactions API. |
-| INV-D-07 | A `member`-funded household expense and its mirrored personal transaction are created, edited and deleted atomically (FR-M4-11). An edit also reaches the in-kind contribution's date and note, never its period. Correcting or deleting that contribution reaches the expense the same way, amount included. |
+| INV-D-07 | A `member`-funded household expense and its mirrored personal transaction are created, edited and deleted atomically (FR-M4-11). An edit also reaches the in-kind contribution's date and note, never its period. Correcting or deleting that contribution reaches the expense the same way, amount included. None of the three changes once the contribution's period is closed. |
 | INV-D-08 | An in-kind contribution and its household expense reference the **same** transaction; no transaction is mirrored twice. |
 | INV-D-09 | A `pot`-funded expense never drives the pot balance below zero (FR-M4-14), checked under `SELECT ... FOR UPDATE` on the household. |
 | INV-D-10 | A chore assignment's `effort_points` equals the chore's weight **at assignment time**, not its current weight. |

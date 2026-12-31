@@ -411,3 +411,34 @@ async def test_an_ordinary_contribution_is_not_in_kind(home: Home) -> None:
     assert (await _collected(home), await home.balance()) == (400_000, 400_000)
     assert (await home.client.delete(path, headers=home.headers["mama"])).status_code == 204
     assert (await _collected(home), await home.balance()) == (0, 0)
+
+
+async def test_a_closed_period_keeps_the_expenses_that_counted(
+    home: Home, db_session: AsyncSession
+) -> None:
+    counted = await home.expense("mama", counts_as_contribution=True)
+    ordinary = await home.expense("mama", amount_minor=40_000)
+    period = f"/api/v1/contribution-periods/{home.period_id}"
+    admin = home.headers["daniel"]
+    await home.client.post(f"{period}/close", headers=admin)
+
+    path = f"{LEDGER}/{counted}"
+    for who in ("mama", "daniel"):
+        for refused in (
+            await home.client.patch(path, json={"name": "Otro"}, headers=home.headers[who]),
+            await home.client.delete(path, headers=home.headers[who]),
+        ):
+            assert refused.status_code == 409
+            assert refused.json()["type"] == "period_closed"
+    # Someone who may not touch it learns that, not the state of the period.
+    denied = await home.client.delete(path, headers=home.headers["papa"])
+    assert denied.status_code == 403
+    assert await _collected(home) == 250_000
+
+    # One that never counted is not the period's business.
+    gone = await home.client.delete(f"{LEDGER}/{ordinary}", headers=home.headers["mama"])
+    assert gone.status_code == 204
+
+    await home.client.post(f"{period}/reopen", headers=admin)
+    assert (await home.client.delete(path, headers=home.headers["mama"])).status_code == 204
+    assert await _amounts(db_session) == []
