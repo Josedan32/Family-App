@@ -10,7 +10,13 @@ import type { Goal } from "./GoalCard";
 import { HouseholdExpenseRow, type HouseholdExpense } from "./HouseholdExpenseRow";
 import { MoneyDisplay } from "./MoneyDisplay";
 import { PAYMENT_METHOD_LABEL } from "./TransactionForm";
-import { mainCategory, transactionTitle, type Transaction } from "./transaction";
+import {
+  comesFromRule,
+  mainCategory,
+  RECURRING_PILL,
+  transactionTitle,
+  type Transaction,
+} from "./transaction";
 import { derivedSource } from "./transactionSource";
 
 /**
@@ -49,7 +55,11 @@ export function TransactionsTable({
       rowClassName={(t) => (derivedSource(t.source) ? "bg-surface-sunken" : "")}
       mobileDetail={(t) => {
         const derived = derivedSource(t.source);
-        return `${formatDayMonthYear(t.occurred_on)} · ${derived ? derived.pill : categoryNames(t)}`;
+        return [
+          formatDayMonthYear(t.occurred_on),
+          ...(comesFromRule(t) ? [RECURRING_PILL] : []),
+          derived ? derived.pill : categoryNames(t),
+        ].join(" · ");
       }}
       columns={[
         {
@@ -91,6 +101,11 @@ export function TransactionsTable({
                 {derived && derived.pill !== t.categories[0]?.name ? (
                   <span className="whitespace-nowrap rounded-full border border-brand px-1.5 py-0.5 text-xs font-bold uppercase tracking-wide text-brand">
                     {derived.pill}
+                  </span>
+                ) : null}
+                {comesFromRule(t) ? (
+                  <span className="whitespace-nowrap rounded-full border border-brand px-1.5 py-0.5 text-xs font-bold uppercase tracking-wide text-brand">
+                    {RECURRING_PILL}
                   </span>
                 ) : null}
               </span>
