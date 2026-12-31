@@ -148,7 +148,9 @@ test("the timer follows the clock, can be handled and stays in sight", async ({ 
     const nav = (await menu.boundingBox())!;
     const size = page.viewportSize()!;
     expect(bar.y + bar.height).toBeLessThanOrEqual(size.height);
-    expect(bar.y + bar.height <= nav.y || bar.y >= nav.y + nav.height, "the menu covers the timer").toBe(true);
+    // Below, above or beside it: on a desktop the menu is a column of its own.
+    const clear = bar.y + bar.height <= nav.y || bar.y >= nav.y + nav.height || bar.x >= nav.x + nav.width;
+    expect(clear, "the menu covers the timer").toBe(true);
   }
 
   await page.getByRole("button", { name: "Pausar" }).click();

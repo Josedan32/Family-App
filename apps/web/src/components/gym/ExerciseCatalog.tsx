@@ -32,8 +32,9 @@ export function ExerciseCatalog() {
     <>
       <h1 className="text-[1.75rem] font-bold leading-9 tracking-tight">Ejercicios</h1>
       {exercises && data ? (
-        <div className="hub-card p-4">
+        <div>
           <ExerciseBrowser
+            split
             exercises={exercises}
             muscle={muscle}
             onMuscle={filter}
@@ -43,16 +44,18 @@ export function ExerciseCatalog() {
                   type="button"
                   aria-expanded={mapOpen}
                   onClick={() => setMapOpen(!mapOpen)}
-                  className="hub-press min-h-11 self-start rounded-full bg-brand-tint px-4 text-sm font-semibold text-brand"
+                  className="hub-press min-h-11 self-start rounded-full bg-brand-tint px-4 text-sm font-semibold text-brand md:min-h-9 md:self-center"
                 >
                   {mapOpen ? "Ocultar el cuerpo" : "Elegir en el cuerpo"}
                 </button>
                 {mapOpen ? (
-                  <BodyMap
-                    selected={muscle}
-                    describe={(one) => MUSCLE_LABEL[one]}
-                    onPick={(one) => filter(one === muscle ? null : one)}
-                  />
+                  <div data-body-map className="tonal-in basis-full">
+                    <BodyMap
+                      selected={muscle}
+                      describe={(one) => MUSCLE_LABEL[one]}
+                      onPick={(one) => filter(one === muscle ? null : one)}
+                    />
+                  </div>
                 ) : null}
               </>
             }

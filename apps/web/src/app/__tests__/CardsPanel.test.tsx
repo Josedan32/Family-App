@@ -75,7 +75,8 @@ describe("CardsPanel", () => {
     renderPanel();
     expect(await screen.findByRole("heading", { name: "Visa del día a día" })).toBeInTheDocument();
     expect(screen.getByText("Corte el 15 · Interés 1,89 % mensual")).toBeInTheDocument();
-    expect(screen.queryByRole("group", { name: "Visa del día a día" })).not.toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "Visa del día a día" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Tarjeta siguiente" })).not.toBeInTheDocument();
   });
 
   it("orders the panels: pay, limit, next statement, installments", async () => {

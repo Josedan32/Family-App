@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 
 import { IconCheck, IconPlus, IconSliders } from "@/components/ui/Icons";
 import { platesPerSide, platesText } from "@/lib/gym/plates";
@@ -26,7 +26,7 @@ const idOf = (line: TrainedLine) => line.exercise_key ?? line.custom_exercise_id
 type SetFields = Partial<Omit<TrainedSet, "id">>;
 
 function SetRow({
-  line, set, position, unit, current, onFocus, onChange, onOptions,
+  line, set, position, unit, current, onFocus, onWeightFocus, onChange, onOptions,
 }: {
   line: TrainedLine;
   set: TrainedSet;
@@ -34,6 +34,8 @@ function SetRow({
   unit: WeightUnit;
   current: boolean;
   onFocus: () => void;
+  /** With true when what is being typed is the weight. */
+  onWeightFocus: (weight: boolean) => void;
   onChange: (fields: SetFields) => void;
   onOptions: () => void;
 }) {
@@ -42,7 +44,11 @@ function SetRow({
   const last = lastSet(line, set);
   const goal = setGoalText(set, timed);
   return (
-    <tr className="align-top">
+    <tr
+      className={`align-top [&>td]:transition-colors [&>td]:duration-200 ${
+        set.done ? "[&>td]:bg-brand-tint [&>td:first-child]:rounded-l-xl [&>td:last-child]:rounded-r-xl" : ""
+      }`}
+    >
       <td className="[&>button]:w-full">
         <SetNumber position={position} kind={set.kind} current={current} onClick={onOptions} />
       </td>
@@ -58,7 +64,10 @@ function SetRow({
           value={set.weight_g}
           parse={(text) => (text.trim() ? (parseWeight(text, unit) ?? undefined) : null)}
           format={(grams) => weightText(grams, unit)}
-          onFocus={onFocus}
+          onFocus={() => {
+            onFocus();
+            onWeightFocus(true);
+          }}
           onChange={(weight_g) => onChange({ weight_g })}
         />
       </td>
@@ -67,7 +76,10 @@ function SetRow({
           label={`${timed ? "Segundos" : "Repeticiones"}, ${name}`}
           value={timed ? set.seconds : set.reps}
           parse={amount}
-          onFocus={onFocus}
+          onFocus={() => {
+            onFocus();
+            onWeightFocus(false);
+          }}
           onChange={(value) => onChange(timed ? { seconds: value } : { reps: value })}
         />
         {goal ? <span className="tabular block text-center text-xs text-text-muted">{goal}</span> : null}
@@ -81,16 +93,38 @@ function SetRow({
           aria-label={`Serie ${position} hecha`}
           aria-pressed={set.done}
           onClick={() => onChange({ done: !set.done })}
-          className={`hub-press flex h-12 w-full items-center justify-center rounded-xl border text-[1.375rem] ${
+          className={`hub-press flex h-11 w-full items-center justify-center rounded-xl border text-[1.375rem] ${
             set.done
               ? "border-brand bg-brand text-brand-contrast"
-              : `bg-surface text-text-muted ${current ? "border-brand" : "border-outline"}`
+              : `bg-surface-sunken text-text-muted ${current ? "border-brand" : "border-transparent"}`
           }`}
         >
-          <IconCheck />
+          <IconCheck key={String(set.done)} className={set.done ? "tonal-in" : undefined} />
         </button>
       </td>
     </tr>
+  );
+}
+
+function watchViewport(change: () => void) {
+  const view = window.visualViewport;
+  view?.addEventListener("resize", change);
+  view?.addEventListener("scroll", change);
+  return () => {
+    view?.removeEventListener("resize", change);
+    view?.removeEventListener("scroll", change);
+  };
+}
+
+/** How much of the bottom of the screen the keyboard covers. */
+function useKeyboardInset(): number {
+  return useSyncExternalStore(
+    watchViewport,
+    () => {
+      const view = window.visualViewport;
+      return view ? Math.max(0, Math.round(window.innerHeight - view.height - view.offsetTop)) : 0;
+    },
+    () => 0,
   );
 }
 
@@ -103,8 +137,16 @@ function WeightButtons({
   onChange: (weight: number) => void;
 }) {
   const [small, big] = WEIGHT_STEPS[unit];
+  const keyboard = useKeyboardInset();
   return (
-    <div className="flex flex-col gap-1">
+    <div
+      // Pressing a step must not take the focus, or the keyboard would close.
+      onPointerDown={(event) => event.preventDefault()}
+      onMouseDown={(event) => event.preventDefault()}
+      style={{ "--dock": keyboard ? `${keyboard}px` : "calc(5.5rem + env(safe-area-inset-bottom, 0px))" } as React.CSSProperties}
+      data-weight-dock
+      className="tonal-in flex flex-col gap-1 max-md:bg-surface max-md:fixed max-md:inset-x-0 max-md:bottom-[var(--dock)] max-md:z-30 max-md:border-t max-md:border-border max-md:p-2"
+    >
       <div className="grid grid-cols-4 gap-1.5">
         {[-big, -small, small, big].map((step) => {
           const size = String(Math.abs(step)).replace(".", ",");
@@ -158,13 +200,20 @@ export function SessionLineCard({
   onSetOptions: (set: TrainedSet) => void;
 }) {
   const [touched, setTouched] = useState<string | null>(null);
+  const [weighing, setWeighing] = useState(false);
   // The buttons work on the one being typed, or else on the next one to do.
   const current =
     line.sets.find((set) => set.id === touched) ?? line.sets.find((set) => !set.done);
   const done = line.sets.filter((set) => set.done);
 
   return (
-    <li aria-label={line.name} className="hub-card flex flex-col gap-3 p-3">
+    <li
+      aria-label={line.name}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setWeighing(false);
+      }}
+      className="hub-card flex flex-col gap-3 p-3"
+    >
       <Header line={line}>
         <button
           type="button"
@@ -187,7 +236,7 @@ export function SessionLineCard({
         </div>
       ) : (
         <>
-          <table className="-mx-0.5 w-[calc(100%+0.25rem)] table-fixed border-separate border-spacing-x-0.5 border-spacing-y-1">
+          <table className="-mx-0.5 w-[calc(100%+0.25rem)] table-fixed border-separate border-spacing-x-0 border-spacing-y-0.5 [&_td]:px-0.5 [&_td]:py-0.5">
             <thead className="text-xs text-text-muted">
               <tr className="[&>th]:font-normal">
                 <th scope="col" className="w-[3.25rem]">Serie</th>
@@ -207,6 +256,7 @@ export function SessionLineCard({
                   unit={unit}
                   current={set.id === current?.id}
                   onFocus={() => setTouched(set.id)}
+                  onWeightFocus={setWeighing}
                   onChange={(fields) => {
                     if ("done" in fields) setTouched(null);
                     onSet(set, fields);
@@ -216,14 +266,6 @@ export function SessionLineCard({
               ))}
             </tbody>
           </table>
-          {current && (line.equipment !== "body_only" || current.weight_g !== null) ? (
-            <WeightButtons
-              set={current}
-              barbell={line.equipment === "barbell"}
-              unit={unit}
-              onChange={(weight_g) => onSet(current, { weight_g })}
-            />
-          ) : null}
           <button
             type="button"
             disabled={line.sets.length >= MAX_SETS}
@@ -233,6 +275,15 @@ export function SessionLineCard({
             <IconPlus />
             Agregar serie
           </button>
+          {/* Last, so that closing it moves nothing that was about to be pressed. */}
+          {weighing && current && (line.equipment !== "body_only" || current.weight_g !== null) ? (
+            <WeightButtons
+              set={current}
+              barbell={line.equipment === "barbell"}
+              unit={unit}
+              onChange={(weight_g) => onSet(current, { weight_g })}
+            />
+          ) : null}
         </>
       )}
     </li>

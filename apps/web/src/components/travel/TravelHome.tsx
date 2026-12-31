@@ -5,13 +5,43 @@ import { useState } from "react";
 import { Panel } from "@/components/personalFinance/Panel";
 import { AddButton } from "@/components/ui/AddButton";
 import { CONTINENTS, type TravelMap } from "@/lib/travel/map";
-import { figures, isSamePlace, type NewPlace, type Place } from "@/lib/travel/places";
+import { countryStatuses, figures, isSamePlace, type NewPlace, type Place } from "@/lib/travel/places";
 
 import { AddPlaceSheet } from "./AddPlaceSheet";
 import { CountryCard } from "./CountryCard";
 import { PlaceList } from "./PlaceList";
 import { isPending, usePlaces, useTravelChanges, useTravelMap } from "./useTravel";
 import { WorldMap } from "./WorldMap";
+
+/** How much of each continent has been seen. */
+function ByContinent({ map, places }: { map: TravelMap; places: Place[] }) {
+  const statuses = countryStatuses(places);
+  return (
+    <Panel title="Por continente">
+      <ul className="flex flex-col gap-3 lg:grid lg:grid-cols-5">
+        {CONTINENTS.map((continent) => {
+          const all = map.countries.filter((country) => country.continent === continent);
+          const been = all.filter(({ code }) => statuses.get(code) === "visited").length;
+          return (
+            <li key={continent} className="flex flex-col gap-1 text-sm">
+              <span className="flex justify-between gap-2 lg:flex-col lg:gap-0">
+                <span className="font-medium">{continent}</span>
+                <span className="tabular text-text-muted">{been} de {all.length}</span>
+              </span>
+              <span aria-hidden="true" className="h-1.5 rounded-full bg-surface-sunken">
+                <span
+                  className="block h-full rounded-full bg-brand"
+                  // One country out of fifty still has to be seen.
+                  style={{ width: been ? `${Math.max((been / all.length) * 100, 4)}%` : 0 }}
+                />
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </Panel>
+  );
+}
 
 function Figures({ map, places }: { map: TravelMap; places: Place[] }) {
   const { countries, cities, continents, wishes } = figures(places, map);
@@ -20,11 +50,11 @@ function Figures({ map, places }: { map: TravelMap; places: Place[] }) {
     ["Continentes", `${continents} de ${CONTINENTS.length}`], ["Quiero ir", wishes],
   ];
   return (
-    <dl className="hub-card grid grid-cols-2 gap-4 p-4 sm:grid-cols-4 lg:order-first lg:col-span-2">
+    <dl className="hub-card grid grid-cols-4 gap-2 p-4 lg:grid-cols-2 lg:gap-x-4 lg:gap-y-5 lg:p-5">
       {all.map(([label, value]) => (
         <div key={label} className="flex min-w-0 flex-col-reverse justify-end">
-          <dt className="text-xs text-text-muted">{label}</dt>
-          <dd className="tabular text-[1.375rem] font-bold leading-7">{value}</dd>
+          <dt className="break-words text-xs text-text-muted">{label}</dt>
+          <dd className="tabular text-[1.375rem] font-bold leading-7 lg:text-[1.75rem] lg:leading-8">{value}</dd>
         </div>
       ))}
     </dl>
@@ -70,10 +100,12 @@ function Travel({
   return (
     <>
       <div
-        className={`grid items-start gap-4 ${places.length ? "lg:grid-cols-[minmax(0,1fr)_22rem]" : ""}`}
+        className={`grid items-start gap-4 ${places.length || country ? "lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[auto_1fr]" : ""}`}
       >
-        <div className="flex min-w-0 flex-col gap-4">
+        <div className="min-w-0">
           <WorldMap map={map} places={places} selected={selected} onSelect={setSelected} />
+        </div>
+        <div className="flex min-w-0 flex-col gap-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
           {country ? (
             <CountryCard
               key={country.code}
@@ -85,12 +117,18 @@ function Travel({
               onClose={() => setSelected(null)}
             />
           ) : null}
+          {places.length ? (
+            <>
+              <Figures map={map} places={places} />
+              <PlaceList map={map} places={places} onOpen={setSelected} />
+            </>
+          ) : null}
         </div>
+        {/* Last on a phone; under the map where there are two columns. */}
         {places.length ? (
-          <>
-            <Figures map={map} places={places} />
-            <PlaceList map={map} places={places} onOpen={setSelected} />
-          </>
+          <div className="min-w-0 lg:col-start-1">
+            <ByContinent map={map} places={places} />
+          </div>
         ) : null}
       </div>
       <AddPlaceSheet

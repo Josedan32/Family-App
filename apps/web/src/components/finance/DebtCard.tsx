@@ -1,9 +1,11 @@
 import { Card } from "@/components/ui/Card";
+import { IconCheckCircle } from "@/components/ui/Icons";
 import { formatDayMonthYear } from "@/lib/dates";
 
 import { standingLook, type Standing } from "./debtStanding";
 import { InstallmentSummary } from "./InstallmentSummary";
 import { MoneyDisplay } from "./MoneyDisplay";
+import { GoalProgress } from "./GoalProgress";
 
 export interface Debt {
   id: string;
@@ -56,7 +58,7 @@ export function DebtCard({
 
   return (
     <Card
-      className="flex flex-col gap-2 border-l-4"
+      className="flex h-full flex-col gap-2 border-l-4"
       style={{ backgroundColor: look.tint, borderLeftColor: look.edge }}
     >
       <div className="flex items-start justify-between gap-2">
@@ -86,25 +88,17 @@ export function DebtCard({
       </div>
 
       <div className="flex flex-col gap-1">
-        <div
-          role="progressbar"
-          aria-label={`Abonado de ${debt.name}`}
-          aria-valuenow={percent}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          className="h-1.5 overflow-hidden rounded-full bg-surface-sunken"
-        >
-          <div
-            className={`h-full ${paid ? "bg-success" : "bg-debt"}`}
-            style={{ width: `${percent}%` }}
-          />
-        </div>
+        <GoalProgress
+          percent={percent}
+          label={`Abonado de ${debt.name}`}
+          tone={paid ? "success" : "debt"}
+          finish={<IconCheckCircle />}
+        />
         <div className="flex flex-wrap items-center justify-between gap-x-2 text-xs text-text-muted">
           <span>
             Abonado{" "}
             <MoneyDisplay amountMinor={debt.paid_total_minor} currency={debt.currency} className="text-xs" />
           </span>
-          <span className="tabular">{percent}%</span>
         </div>
       </div>
 

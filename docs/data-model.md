@@ -564,6 +564,9 @@ A revolving debt with a statement cycle. Deliberately **not** a row in `debts`
 | `interest_from_purchase` | `BOOLEAN NOT NULL DEFAULT false` | Interest runs from the purchase date. |
 | `advance_rate_monthly_pct` | `NUMERIC(5,2) NULL CHECK (IS NULL OR >= 0)` | `NULL` means the ordinary rate. |
 | `management_fee_minor` | `BIGINT NULL CHECK (IS NULL OR > 0)` | Charged in every statement. |
+| `network` | `VARCHAR(10) NULL` | `visa`, `mastercard` or `amex`. |
+| `last_four` | `VARCHAR(4) NULL` | Four digits, to tell cards apart. The full number is never stored. |
+| `expires` | `VARCHAR(5) NULL` | `MM/YY`, as printed. |
 | `created_at`, `updated_at` | `TIMESTAMPTZ` | |
 
 ### `credit_card_purchases`

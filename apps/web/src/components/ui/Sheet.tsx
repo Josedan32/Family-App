@@ -1,10 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { IconClose } from "@/components/ui/Icons";
+import { liquidFrames, prefersReducedMotion } from "@/lib/liquid";
 
 const EXIT_MS = 300;
+const POUR_MS = 560;
+/** From the bottom of a liquid sheet to the middle of its round button. */
+const DROP_FROM_BOTTOM = 48;
 
 /** The sheets on screen, the top one last: Escape is for that one alone. */
 const openSheets: object[] = [];
@@ -26,13 +30,6 @@ function holdTab(event: KeyboardEvent, sheet: HTMLElement) {
   (event.shiftKey ? stops.at(-1) : stops[0])?.focus();
 }
 
-function prefersReducedMotion(): boolean {
-  return (
-    typeof window.matchMedia === "function" &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  );
-}
-
 /** Full-screen on mobile, centred modal from md up (design-system.md §2). */
 export function Sheet({
   open,
@@ -42,6 +39,8 @@ export function Sheet({
   animated = false,
   stacked = false,
   tall = false,
+  side = false,
+  liquid = false,
 }: {
   open: boolean;
   onClose: () => void;
@@ -53,6 +52,13 @@ export function Sheet({
   stacked?: boolean;
   /** As high as a phone's screen whatever it holds, for a list being filtered. */
   tall?: boolean;
+  /** A panel from the right edge from md up; a bottom sheet on a phone. */
+  side?: boolean;
+  /**
+   * Pours out of a round button at the bottom, which then closes it. Needs
+   * `animated`; the button sits where the caller's own circle is.
+   */
+  liquid?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   // Callers pass an inline onClose, so it is a new function on every render.
@@ -96,15 +102,29 @@ export function Sheet({
     return () => clearTimeout(timer);
   }, [open, lingering]);
 
+  useLayoutEffect(() => {
+    const dialog = ref.current;
+    if (!liquid || !dialog?.animate || prefersReducedMotion()) return;
+    const { width, height } = dialog.getBoundingClientRect();
+    const x = width / 2;
+    const y = height - DROP_FROM_BOTTOM;
+    const frames = liquidFrames(x, y, Math.hypot(x, y));
+    const pour = dialog.animate(
+      { clipPath: open ? frames : [...frames].reverse() },
+      { duration: open ? POUR_MS : EXIT_MS, easing: "linear", fill: open ? "none" : "forwards" },
+    );
+    return () => pour.cancel();
+  }, [open, liquid]);
+
   if (!open && !lingering) return null;
 
   return (
     <div
       aria-hidden={open ? undefined : true}
       data-closing={open ? undefined : ""}
-      className={`fixed inset-0 z-20 flex items-end justify-center bg-black/40 md:items-center ${
-        animated ? "hub-backdrop" : ""
-      } ${open ? "" : "pointer-events-none"}`}
+      className={`fixed inset-0 z-20 flex items-end justify-center bg-black/40 ${
+        side ? "md:items-stretch md:justify-end" : "md:items-center"
+      } ${animated ? "hub-backdrop" : ""} ${open ? "" : "pointer-events-none"}`}
     >
       <div
         ref={ref}
@@ -112,24 +132,44 @@ export function Sheet({
         aria-modal="true"
         aria-label={title}
         tabIndex={-1}
-        className={`flex max-h-[100dvh] w-full outline-none flex-col overflow-hidden rounded-t-2xl md:max-h-[90dvh] md:max-w-lg md:rounded-2xl ${
-          animated ? "hub-sheet" : ""
+        data-side={side || undefined}
+        data-liquid={liquid || undefined}
+        className={`flex w-full outline-none flex-col overflow-hidden rounded-t-2xl ${
+          side
+            ? "max-h-[calc(100dvh-2.5rem-env(safe-area-inset-top,0px))] md:max-h-none md:w-[28rem] md:rounded-none md:rounded-l-2xl"
+            : "max-h-[100dvh] md:max-h-[90dvh] md:max-w-lg md:rounded-2xl"
+        } ${
+          animated && !liquid ? "hub-sheet" : ""
         } ${animated && !stacked ? "hub-glass" : "bg-bg"} ${
           tall ? "h-[calc(100dvh-1rem-env(safe-area-inset-top,0px))] md:h-[90dvh]" : ""
         }`}
       >
         <div className="flex items-center justify-between px-4 pb-2 pt-4">
           <h2 className="text-[1.75rem] font-bold tracking-tight">{title}</h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Cerrar"
-            className="-mr-3 flex h-11 w-11 flex-none items-center justify-center text-text-muted"
-          >
-            <IconClose />
-          </button>
+          {liquid ? null : (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Cerrar"
+              className="-mr-3 flex h-11 w-11 flex-none items-center justify-center text-text-muted"
+            >
+              <IconClose />
+            </button>
+          )}
         </div>
         <div className="scroll-area min-h-0 flex-1 px-4 pb-4">{children}</div>
+        {liquid ? (
+          <div className="flex justify-center pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))]">
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Cerrar"
+              className="hub-orb hub-press flex h-14 w-14 items-center justify-center rounded-full bg-brand text-[1.375rem] text-brand-contrast"
+            >
+              <IconClose />
+            </button>
+          </div>
+        ) : null}
       </div>
     </div>
   );

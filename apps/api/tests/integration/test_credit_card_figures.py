@@ -19,6 +19,7 @@ from family_api.db.models.household import HouseholdMember
 from family_api.services import credit_cards as cards
 from family_api.services.households import create_household
 
+CARD_FACE = {"network", "last_four", "expires"}
 CREATED = datetime(2025, 12, 1, 17, tzinfo=UTC)
 CLOSED = date(2025, 12, 16)
 JANUARY_CLOSED = date(2026, 1, 16)
@@ -170,7 +171,9 @@ class Api:
                 f"/api/v1/members/{member_id}/credit-cards", headers=self.headers
             )
         ).json()
-        assert listed == seen == {name: detail[name] for name in listed}
+        assert listed == {name: detail[name] for name in listed}
+        # The face of the card is told to its owner only; the figures to both.
+        assert seen == {name: listed[name] for name in listed if name not in CARD_FACE}
         return dict(listed)
 
 

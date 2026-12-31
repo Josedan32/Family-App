@@ -16,6 +16,7 @@ import {
 } from "@/lib/gym/exercises";
 
 import { LabelOptions } from "./SelectField";
+import { PILL } from "./styles";
 
 /** There are more than a thousand: a screenful or two at a time. */
 const PAGE = 40;
@@ -48,9 +49,11 @@ export function ExerciseLabel({ exercise }: { exercise: ExerciseOption }) {
 /** A list that grows when asked. */
 export function Results({
   exercises,
+  cards = false,
   children,
 }: {
   exercises: ExerciseOption[];
+  cards?: boolean;
   children: (exercise: ExerciseOption) => React.ReactNode;
 }) {
   const [shown, setShown] = useState(PAGE);
@@ -59,16 +62,21 @@ export function Results({
   }
   return (
     <>
-      <ul aria-label="Ejercicios" className="grid gap-x-4 lg:grid-cols-[repeat(auto-fill,minmax(22rem,1fr))]">
+      <ul
+        aria-label="Ejercicios"
+        className={`grid lg:grid-cols-[repeat(auto-fill,minmax(18rem,1fr))] ${cards ? "gap-2" : "gap-x-4"}`}
+      >
         {exercises.slice(0, shown).map((exercise) => (
-          <li key={exercise.id}>{children(exercise)}</li>
+          <li key={exercise.id} className={cards ? "rounded-2xl bg-surface" : undefined}>
+            {children(exercise)}
+          </li>
         ))}
       </ul>
       {exercises.length > shown ? (
         <button
           type="button"
           onClick={() => setShown(shown + PAGE)}
-          className="hub-press min-h-11 self-center rounded-full bg-brand-tint px-4 text-sm font-semibold text-brand"
+          className={`${PILL} self-center`}
         >
           Ver más
         </button>
@@ -84,6 +92,7 @@ export function ExerciseBrowser({
   onMuscle,
   above,
   onCreate,
+  split = false,
   children,
 }: {
   exercises: ExerciseOption[];
@@ -94,6 +103,8 @@ export function ExerciseBrowser({
   above?: React.ReactNode;
   /** Gets what was searched: likely the name of the one that is missing. */
   onCreate: (search: string) => void;
+  /** A whole page: the filters stay beside the results, or over them on a phone. */
+  split?: boolean;
   children: (exercise: ExerciseOption) => React.ReactNode;
 }) {
   const [query, setQuery] = useState("");
@@ -115,16 +126,31 @@ export function ExerciseBrowser({
   const filtered = FILTERS.some(({ name }) => filters[name]);
 
   return (
-    <div className="flex min-w-0 flex-col gap-3">
-      <SearchField value={query} onChange={setQuery} placeholder="Buscar ejercicio" />
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+    <div
+      className={
+        split
+          ? "flex min-w-0 flex-col gap-4"
+          : "flex min-w-0 flex-col gap-3"
+      }
+    >
+      <div
+        className={
+          split
+            ? "hub-card sticky top-[calc(4.25rem+env(safe-area-inset-top,0px))] z-10 flex max-h-[70dvh] flex-col gap-2 overflow-y-auto p-2 md:top-2 md:flex-row md:flex-wrap md:items-center has-[[data-body-map]]:static has-[[data-body-map]]:max-h-none"
+            : "contents"
+        }
+      >
+      <div className={split ? "md:min-w-[12rem] md:flex-1" : "contents"}>
+        <SearchField value={query} onChange={setQuery} placeholder="Buscar ejercicio" />
+      </div>
+      <div className={`grid grid-cols-3 gap-2 md:flex md:flex-wrap`}>
         {FILTERS.map(({ name, label, labels }) => (
           <select
             key={name}
             aria-label={label}
             value={filters[name] ?? ""}
             onChange={(event) => set(name, event.target.value || null)}
-            className={`min-h-11 w-full min-w-0 rounded-full border px-3 text-base ${
+            className={`min-h-11 w-full min-w-0 rounded-full border px-2 text-base md:min-h-9 md:px-3 md:!text-sm ${split ? "md:w-32" : "md:w-44"} ${
               filters[name] ? "border-brand bg-brand-tint font-semibold text-brand" : "border-outline bg-surface"
             }`}
           >
@@ -143,6 +169,8 @@ export function ExerciseBrowser({
         ) : null}
       </div>
       {above}
+      </div>
+      <div className="flex min-w-0 flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p role="status" className="text-xs text-text-muted">
           {exerciseCount(found.length)}
@@ -150,9 +178,10 @@ export function ExerciseBrowser({
         <AddButton onClick={() => onCreate(query.trim())}>Crear ejercicio</AddButton>
       </div>
       {/* Another list starts again from its top. */}
-      <Results key={JSON.stringify([query, filters])} exercises={found}>
+      <Results key={JSON.stringify([query, filters])} exercises={found} cards={split}>
         {children}
       </Results>
+      </div>
     </div>
   );
 }

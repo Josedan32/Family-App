@@ -777,6 +777,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/hub/upcoming": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Upcoming */
+        get: operations["upcoming_api_v1_me_hub_upcoming_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/hub/budgets/{category_id}": {
         parameters: {
             query?: never;
@@ -2183,6 +2200,12 @@ export interface components {
             advance_rate_monthly_pct?: number | null;
             /** Management Fee Minor */
             management_fee_minor?: number | null;
+            /** Network */
+            network?: ("visa" | "mastercard" | "amex") | null;
+            /** Last Four */
+            last_four?: string | null;
+            /** Expires */
+            expires?: string | null;
         };
         /** CreateCustomExerciseRequest */
         CreateCustomExerciseRequest: {
@@ -2515,6 +2538,12 @@ export interface components {
             /** Next Statement Minor */
             next_statement_minor: number;
             latest_statement: components["schemas"]["CreditCardStatementResponse"] | null;
+            /** Network */
+            network: ("visa" | "mastercard" | "amex") | null;
+            /** Last Four */
+            last_four: string | null;
+            /** Expires */
+            expires: string | null;
             /** Purchases */
             purchases: components["schemas"]["CreditCardPurchaseResponse"][];
             /** Payments */
@@ -3494,6 +3523,75 @@ export interface components {
             recurring_on: string | null;
         };
         /**
+         * OwnCreditCardResponse
+         * @description Plus the face of the card, which only its owner is told.
+         */
+        OwnCreditCardResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Nickname */
+            nickname: string;
+            /** Bank Label */
+            bank_label: string;
+            /** Credit Limit Minor */
+            credit_limit_minor: number;
+            /** Interest Rate Monthly Pct */
+            interest_rate_monthly_pct: number;
+            /** Minimum Payment Pct */
+            minimum_payment_pct: number;
+            /** Minimum Payment Floor Minor */
+            minimum_payment_floor_minor: number | null;
+            /** Statement Cutoff Day */
+            statement_cutoff_day: number;
+            /** Payment Due Days */
+            payment_due_days: number;
+            /** Status */
+            status: string;
+            /** Minimum Method */
+            minimum_method: string;
+            /** Interest From Purchase */
+            interest_from_purchase: boolean;
+            /** Advance Rate Monthly Pct */
+            advance_rate_monthly_pct: number | null;
+            /** Management Fee Minor */
+            management_fee_minor: number | null;
+            /** Currency */
+            currency: string;
+            /** Outstanding Minor */
+            outstanding_minor: number;
+            /** Remaining Minimum Minor */
+            remaining_minimum_minor: number;
+            /** Current Cycle Balance Minor */
+            current_cycle_balance_minor: number;
+            /** Deferred Minor */
+            deferred_minor: number;
+            /** Available Minor */
+            available_minor: number;
+            /** Credit Used Ratio */
+            credit_used_ratio: number;
+            /** Total Debt Minor */
+            total_debt_minor: number;
+            /** Payment Due On */
+            payment_due_on: string | null;
+            /**
+             * Next Cutoff On
+             * Format: date
+             */
+            next_cutoff_on: string;
+            /** Next Statement Minor */
+            next_statement_minor: number;
+            latest_statement: components["schemas"]["CreditCardStatementResponse"] | null;
+            /** Network */
+            network: ("visa" | "mastercard" | "amex") | null;
+            /** Last Four */
+            last_four: string | null;
+            /** Expires */
+            expires: string | null;
+        };
+        /**
          * PeriodDetailResponse
          * @description Always visible to every household member (FR-M4-07).
          *
@@ -4240,6 +4338,43 @@ export interface components {
             /** Payment Method */
             payment_method: string;
         };
+        /**
+         * UpcomingItemResponse
+         * @description Only ever the caller's own: there is no summary variant to leak.
+         */
+        UpcomingItemResponse: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "debt" | "card" | "recurring";
+            /**
+             * Source Id
+             * Format: uuid
+             */
+            source_id: string;
+            /** Name */
+            name: string;
+            /**
+             * Due On
+             * Format: date
+             */
+            due_on: string;
+            /** Amount Minor */
+            amount_minor: number | null;
+            /** Currency */
+            currency: string;
+            category: components["schemas"]["CategoryRef"] | null;
+            /** Frequency */
+            frequency: string | null;
+            /** Overdue */
+            overdue: boolean;
+        };
+        /** UpcomingResponse */
+        UpcomingResponse: {
+            /** Items */
+            items: components["schemas"]["UpcomingItemResponse"][];
+        };
         /** UpdateCategoryRequest */
         UpdateCategoryRequest: {
             /** Name */
@@ -4308,6 +4443,12 @@ export interface components {
             interest_from_purchase?: boolean | null;
             /** Status */
             status?: ("active" | "cancelled") | null;
+            /** Network */
+            network?: ("visa" | "mastercard" | "amex") | null;
+            /** Last Four */
+            last_four?: string | null;
+            /** Expires */
+            expires?: string | null;
         };
         /**
          * UpdateCustomExerciseRequest
@@ -6071,7 +6212,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CreditCardResponse"][];
+                    "application/json": components["schemas"]["OwnCreditCardResponse"][];
                 };
             };
             /** @description Validation Error */
@@ -6106,7 +6247,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CreditCardResponse"];
+                    "application/json": components["schemas"]["OwnCreditCardResponse"];
                 };
             };
             /** @description Validation Error */
@@ -6242,7 +6383,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CreditCardResponse"];
+                    "application/json": components["schemas"]["OwnCreditCardResponse"];
                 };
             };
             /** @description Validation Error */
@@ -6280,7 +6421,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CreditCardResponse"];
+                    "application/json": components["schemas"]["OwnCreditCardResponse"];
                 };
             };
             /** @description Validation Error */
@@ -6386,7 +6527,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CreditCardResponse"];
+                    "application/json": components["schemas"]["OwnCreditCardResponse"];
                 };
             };
             /** @description Validation Error */
@@ -6648,6 +6789,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FinanceOverviewResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upcoming_api_v1_me_hub_upcoming_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpcomingResponse"];
                 };
             };
             /** @description Validation Error */

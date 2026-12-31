@@ -48,6 +48,9 @@ export interface TransactionDraft {
   category_ids: string[];
   occurred_on: string;
   note: string;
+  name?: string;
+  is_recurring?: boolean;
+  frequency?: string | null;
   payment_method: PaymentMethod;
   as_contribution: boolean;
 }
@@ -90,18 +93,20 @@ export function TransactionForm({
   const [occurredOn, setOccurredOn] = useState(
     transaction?.occurred_on ?? initial?.occurred_on ?? todayLocal(),
   );
-  const [name, setName] = useState(transaction?.name ?? "");
+  const [name, setName] = useState(transaction?.name ?? initial?.name ?? "");
   const [note, setNote] = useState(transaction?.note ?? initial?.note ?? "");
   const ofRule = Boolean(transaction?.recurring_rule_id);
   // Saving it ticked starts a rule. One saved as "once", or whose rule was
   // deleted, only starts another if they tick it.
-  const startsTicked =
-    Boolean(transaction?.is_recurring) &&
-    !transaction?.recurring_on &&
-    isRecurringFrequency(transaction?.frequency);
+  const startsTicked = transaction
+    ? transaction.is_recurring &&
+      !transaction.recurring_on &&
+      isRecurringFrequency(transaction.frequency)
+    : (initial?.is_recurring ?? false);
   const [isRecurring, setIsRecurring] = useState(startsTicked);
+  const startingFrequency = transaction ? transaction.frequency : initial?.frequency;
   const [frequency, setFrequency] = useState<RecurringFrequency>(
-    isRecurringFrequency(transaction?.frequency) ? transaction.frequency : "monthly",
+    isRecurringFrequency(startingFrequency) ? startingFrequency : "monthly",
   );
   const leavesRecurrence =
     ofRule || (Boolean(transaction?.is_recurring) && !startsTicked && !isRecurring);
@@ -197,6 +202,7 @@ export function TransactionForm({
         onBlur={() => setAmountTouched(true)}
         currency={currency}
         kind={kind}
+        hero
         error={amountError}
         required
       />
@@ -351,7 +357,7 @@ export function TransactionForm({
         </p>
       ) : null}
 
-      <Button type="submit" disabled={save.isPending || !canSubmit}>
+      <Button type="submit" disabled={save.isPending || !canSubmit} className="sticky bottom-0 z-10">
         {save.isPending ? "Guardando…" : transaction ? "Guardar cambios" : "Guardar"}
       </Button>
     </form>

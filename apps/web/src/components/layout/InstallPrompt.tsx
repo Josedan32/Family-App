@@ -44,7 +44,7 @@ export function InstallPrompt() {
       aria-label="Instalar la aplicación"
       className="fixed inset-x-2 bottom-[calc(9.5rem+env(safe-area-inset-bottom,0px))] z-20 flex items-center justify-between gap-2 rounded-xl border border-border bg-surface p-4 shadow-lg md:hidden"
     >
-      <p className="text-sm">Añade Family Hub a tu pantalla de inicio.</p>
+      <p className="text-sm">Añade Orbit a tu pantalla de inicio.</p>
       <button
         onClick={() => {
           document.cookie = "fh_install_seen=1; path=/; max-age=31536000";

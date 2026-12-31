@@ -42,10 +42,10 @@ function show(props: Partial<React.ComponentProps<typeof MovementsPanel>> = {}) 
     </QueryClientProvider>,
   );
 }
-const titles = () =>
-  within(screen.getByRole("list", { name: "Movimientos" }))
-    .getAllByRole("button")
-    .map((b) => b.textContent);
+/** Every row of the panel, whichever day it is grouped under. */
+const rows = () =>
+  within(screen.getByRole("region", { name: "Movimientos" })).getAllByRole("listitem");
+const titles = () => rows().map((row) => row.textContent);
 const search = (value: string) =>
   fireEvent.change(screen.getByRole("searchbox"), { target: { value } });
 const choose = (...names: string[]) => {
@@ -112,16 +112,14 @@ afterEach(() => {
 });
 
 describe("MovementsPanel", () => {
-  it.each(["cards", "table"])("says which ones come from a rule, as %s", async (view) => {
-    window.localStorage.setItem(VIEW_MODE_STORAGE_KEY, view);
+  it("says which ones come from a rule", async () => {
     items = [
       movement({ is_recurring: true, frequency: "monthly", recurring_on: "2026-09-04" }),
       // Marked by hand before the rules existed: nothing creates it.
       movement({ id: "t2", name: "Bus", is_recurring: true, frequency: "monthly" }),
     ];
     show();
-    const row = (name: string) =>
-      screen.getByText(name).closest(view === "table" ? "tr" : "button");
+    const row = (name: string) => screen.getByText(name).closest("button");
     await screen.findByText("Mercado");
     expect(row("Mercado")).toHaveTextContent("Recurrente");
     expect(row("Bus")).not.toHaveTextContent("Recurrente");
@@ -294,7 +292,7 @@ describe("MovementsPanel", () => {
       "GET /me/transactions?period=2026-09&limit=200&cursor=200",
       "GET /me/transactions?period=2026-09&limit=200&cursor=400",
     ]);
-    expect(screen.getByRole("list", { name: "Movimientos" }).children).toHaveLength(450);
+    expect(rows()).toHaveLength(450);
 
     search("M449.");
     expect(titles()).toEqual([expect.stringContaining("M449.")]);
@@ -314,26 +312,11 @@ describe("MovementsPanel", () => {
     expect(titles()).toHaveLength(201);
   });
 
-  it("opens the same dialog from a row in table mode", async () => {
+  it("keeps its list in table mode: the column looks the same", async () => {
     window.localStorage.setItem(VIEW_MODE_STORAGE_KEY, "table");
     show();
-    const table = await screen.findByRole("table", { name: "Movimientos" });
-    expect(within(table).getAllByRole("row")).toHaveLength(4);
-    expect(within(table).queryByRole("link")).toBeNull();
-
-    const dialog = await open(/Mercado/);
-    expect(await within(dialog).findByText("4 sep 2026")).toBeInTheDocument();
-    expect(within(dialog).getByRole("button", { name: "Editar" })).toBeInTheDocument();
-    expect(push).not.toHaveBeenCalled();
-  });
-
-  it("does not open an unsaved movement in table mode", async () => {
-    window.localStorage.setItem(VIEW_MODE_STORAGE_KEY, "table");
-    items = [movement({ id: "unsaved-1", name: "Recién" })];
-    show();
-    fireEvent.click(await screen.findByText("Recién"));
-    expect(screen.queryByRole("button", { name: "Recién" })).toBeNull();
-    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(await screen.findByText("Mercado")).toBeInTheDocument();
+    expect(screen.queryByRole("table")).toBeNull();
   });
 
   it("invites to record the first movement of an empty month", async () => {
@@ -489,5 +472,15 @@ describe("RecentMovements", () => {
     showRecent();
     expect(await screen.findByRole("button", { name: "Registrar el primero" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Ver/ })).toBeNull();
+  });
+
+  it("opens the same dialog from a table row in table mode", async () => {
+    window.localStorage.setItem(VIEW_MODE_STORAGE_KEY, "table");
+    showRecent();
+    const table = within(await openAll()).getByRole("table", { name: "Movimientos" });
+    expect(within(table).queryByRole("link")).toBeNull();
+    fireEvent.click(within(table).getByRole("button", { name: /Tinto/ }));
+    expect(await screen.findByRole("button", { name: "Editar" })).toBeInTheDocument();
+    expect(push).not.toHaveBeenCalled();
   });
 });

@@ -77,7 +77,9 @@ test("a new member records an expense and sees a budget exceeded", async ({ page
 
   // Record a nine-digit expense.
   const phone = (page.viewportSize()?.width ?? 0) < 768;
-  if (phone) await page.getByRole("button", { name: "Registrar movimiento" }).click();
+  await page
+    .getByRole("button", { name: phone ? "Registrar movimiento" : "Nuevo movimiento" })
+    .click();
   const form = page.getByRole("form", { name: "Registrar movimiento" });
   await form.getByLabel("Monto").fill("987654321");
   await expect(form.getByRole("radio", { name: "Comida" })).toBeVisible();
@@ -85,16 +87,15 @@ test("a new member records an expense and sees a budget exceeded", async ({ page
   if (await more.count()) await more.click();
   await form.getByRole("radio", { name: LONG_NAME }).click();
   await form.getByRole("button", { name: "Agregar" }).click();
-  if (phone) {
-    await expect(page.getByRole("dialog")).toHaveCount(0);
-    expect(new URL(page.url()).search).toBe("");
-  }
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  expect(new URL(page.url()).search).toBe("");
   const movements = page.getByRole("region", {
     name: phone ? "Últimos movimientos" : "Movimientos",
   });
   await expect(movements.getByRole("button", { name: /987\.654\.321/ })).toBeEnabled();
 
-  // Set a limit below it.
+  // Set a limit below it, on the budgets page.
+  await page.goto("/personal/presupuestos", { waitUntil: "networkidle" });
   const budgets = page.getByRole("region", { name: "Presupuestos" });
   await budgets.getByRole("button", { name: new RegExp(`Poner límite a ${LONG_NAME}`) }).click();
   await budgets.getByLabel(`Límite mensual de ${LONG_NAME}`).fill("100000");
@@ -102,6 +103,7 @@ test("a new member records an expense and sees a budget exceeded", async ({ page
   await expect(budgets.getByText(/Superado por \$\s987\.554\.321/)).toBeVisible();
 
   // The savings and comparison views, with a month selected.
+  await page.goto("/personal/finanzas", { waitUntil: "networkidle" });
   if (phone) await page.getByRole("tab", { name: "6 meses" }).click();
   await page.getByRole("radio", { name: "Comparar" }).click();
   await expect(page.getByTestId("trend-figure")).toContainText("987.654.321");
@@ -241,12 +243,14 @@ test("a month of several pages can be searched, filtered and read as a table", a
 
   await page.evaluate(() => window.localStorage.setItem("fh-view-mode", "table"));
   await page.reload({ waitUntil: "networkidle" });
+  // A phone's full list follows the view mode; the desktop column never changes.
   const table = movements.getByRole("table", { name: "Movimientos" });
-  await expect(table.getByRole("row")).toHaveCount(202);
+  if (phone) await expect(table.getByRole("row")).toHaveCount(202);
+  else await expect(table).toHaveCount(0);
   await search.fill("cafe viejo");
   await expectAccessible(page);
 
-  await table.getByRole("button", { name: "Café viejo" }).click();
+  await movements.getByRole("button", { name: /Café viejo/ }).click();
   const movement = page.getByRole("dialog", { name: "Movimiento" });
   await movement.getByRole("button", { name: "Eliminar" }).click();
   // However long the figures take, the sheet is done once it is deleted.
@@ -295,25 +299,34 @@ test("a member's own finances never leave the personal space", async ({ page }, 
   });
 
   const menu = page.getByRole("navigation", { name: "Módulos" }).filter({ visible: true });
-  const expectSection = async (label: string) => {
+  const phone = (page.viewportSize()?.width ?? 0) < 768;
+  // A phone keeps every finance section inside the circle, which is what it marks.
+  const go = async (label: string) => {
+    if (!phone) return menu.getByRole("link", { name: label }).click();
+    await menu.getByRole("button", { name: "Finanzas" }).click();
+    await page.getByRole("dialog", { name: "Finanzas" }).getByRole("link", { name: label }).click();
+    await expect(page.getByRole("dialog", { name: "Finanzas" })).toHaveCount(0);
+  };
+  const expectSection = async (section: string) => {
+    const label = phone ? "Finanzas" : section;
     await expect(page.locator('[data-space="personal"]')).toHaveCount(1);
-    await expect(menu.locator('[aria-current="page"]')).toHaveText(label);
+    await expect(menu.locator('[aria-current="page"], button[aria-current="true"]')).toHaveText(label);
   };
 
   await page.goto("/personal/finanzas", { waitUntil: "networkidle" });
   await expectSection("Finanzas");
-  await menu.getByRole("link", { name: "Ahorros" }).click();
+  await go("Ahorros");
   await expect(page.getByRole("heading", { name: "Ahorros", level: 1 })).toBeVisible();
   await expectSection("Ahorros");
   await expectAccessible(page);
 
-  if ((page.viewportSize()?.width ?? 0) < 768) {
-    await menu.getByRole("link", { name: "Registrar movimiento" }).click();
-    const entry = page.getByRole("dialog", { name: "Registrar" });
+  if (phone) {
+    await page.getByRole("link", { name: "Registrar movimiento" }).click();
+    const entry = page.getByRole("dialog", { name: "Nuevo movimiento" });
     await expect(entry.getByLabel("Monto")).toBeVisible();
     await entry.getByRole("button", { name: "Cerrar" }).click();
     await expect(page).toHaveURL(/\/personal\/finanzas$/);
-    await menu.getByRole("link", { name: "Ahorros" }).click();
+    await go("Ahorros");
   }
 
   await page.getByRole("link", { name: /^Viaje\b/ }).click();
@@ -322,20 +335,20 @@ test("a member's own finances never leave the personal space", async ({ page }, 
   await page.getByRole("button", { name: "Volver" }).click();
   await expect(page.getByRole("heading", { name: "Ahorros", level: 1 })).toBeVisible();
 
-  await menu.getByRole("link", { name: "Deudas" }).click();
+  await go("Deudas");
   await expect(page.getByRole("heading", { name: "Deudas", level: 1 })).toBeVisible();
   await expect(page.getByRole("link", { name: "Préstamos" })).toBeVisible();
   await expect(page.getByText("En mora").first()).toBeVisible();
   await expectSection("Deudas");
   await expectAccessible(page);
 
-  await page.getByRole("link", { name: "Tarjetas de crédito" }).click();
+  await go("Tarjetas");
   await page.getByRole("link", { name: /Ver movimientos y extractos/ }).click();
   await expect(page.getByRole("heading", { name: "Visa", level: 1 })).toBeVisible();
-  await expectSection("Deudas");
+  await expectSection("Tarjetas");
 
   // The page scrolls here, so what sticks to its bottom has the menu below it.
-  if ((page.viewportSize()?.width ?? 0) < 768) {
+  if (phone) {
     const button = await page.getByRole("button", { name: "Agregar compra" }).boundingBox();
     const bar = await menu.boundingBox();
     expect(button!.y + button!.height).toBeLessThanOrEqual(bar!.y);

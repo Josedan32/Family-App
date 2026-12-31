@@ -3,9 +3,8 @@
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useState } from "react";
 
-import { Panel } from "@/components/personalFinance/Panel";
 import { Button } from "@/components/ui/Button";
 import { ConfirmButton } from "@/components/ui/ConfirmButton";
 import { IconPlus } from "@/components/ui/Icons";
@@ -13,11 +12,10 @@ import { LoadError } from "@/components/ui/LoadError";
 import { Sheet } from "@/components/ui/Sheet";
 import { ApiError } from "@/lib/api/errors";
 import {
-  addLines, addSet, countSets, durationText, editLine, editSet, minutesBetween, removeLine,
-  removeSet, resumeLine, sameExercise, setText, skipLine, swapLine,
+  addLines, addSet, countSets, editLine, editSet, minutesBetween, removeLine,
+  removeSet, resumeLine, sameExercise, skipLine, swapLine,
   type ApiSession, type Exercise, type TrainedLine, type TrainedSession, type TrainedSet,
 } from "@/lib/gym/session";
-import { exerciseHref } from "@/lib/gym/progress";
 import { DEFAULT_REST, run, stop } from "@/lib/gym/rest";
 import {
   adopt, edit, editRest, isPending, readEntry, useGymStore, type Entry,
@@ -25,7 +23,6 @@ import {
 import { fetchSession, refresh, removeSession } from "@/lib/gym/sessionSync";
 import { pushToast } from "@/lib/toast";
 
-import { BestList } from "./BestList";
 import { ExercisePicker } from "./ExercisePicker";
 import { ExercisePreviews } from "./ExercisePreviews";
 import { useGymUser } from "./gymUser";
@@ -33,106 +30,19 @@ import { Loading } from "./Loading";
 import { NumberField, wholeNumber } from "./NumberField";
 import { RestBar } from "./RestBar";
 import { RestSheet } from "./RestSheet";
-import { DoneLineCard, SessionLineCard } from "./SessionLineCard";
+import { SessionLineCard } from "./SessionLineCard";
 import { SessionProblem } from "./SessionProblem";
 import { SetSheet } from "./SetSheet";
 import { SwapSheet, toExercise } from "./SwapSheet";
 import { KEYS, useRoutines, useWeightUnit } from "./useGym";
 import { useWakeLock } from "./useWakeLock";
+import { NoteField, Finished } from "./SessionFinished";
 
 const GYM_HREF = "/personal/gym";
 /** The most the API takes. */
 const MAX_LINES = 60;
 const MINUTES = wholeNumber(1440);
 const RIR = wholeNumber(10);
-
-function NoteField({
-  label, value, onChange,
-}: {
-  label: string;
-  value: string | null;
-  onChange: (value: string) => void;
-}) {
-  const id = useId();
-  return (
-    <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="text-sm font-medium text-text-muted">
-        {label}
-      </label>
-      <textarea
-        id={id}
-        rows={2}
-        maxLength={1000}
-        value={value ?? ""}
-        onChange={(event) => onChange(event.target.value)}
-        className="rounded-xl border border-outline bg-surface px-3.5 py-3 text-base"
-      />
-    </div>
-  );
-}
-
-function Stat({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div>
-      <dt className="text-xs text-text-muted">{label}</dt>
-      <dd className="tabular text-[1.375rem] font-bold">{children}</dd>
-    </div>
-  );
-}
-
-function Finished({ entry }: { entry: Entry }) {
-  const unit = useWeightUnit();
-  const { session, records } = entry;
-  const { done, total } = countSets(session);
-  return (
-    <>
-      <dl className="hub-card grid grid-cols-2 gap-4 p-4">
-        <Stat label="Duración">{durationText(session.startedAt, session.finishedAt!)}</Stat>
-        <Stat label="Series hechas">
-          {done} de {total}
-        </Stat>
-      </dl>
-      {isPending(entry) ? (
-        <p className="px-1 text-sm text-text-muted">Los récords se ven cuando se envíe.</p>
-      ) : records.length ? (
-        <Panel title="Récords">
-          <ul className="flex flex-col divide-y divide-border">
-            {records.map((record) => (
-              <li
-                key={record.exercise_key ?? record.custom_exercise_id}
-                className="flex flex-col gap-1 py-3 first:pt-0 last:pb-0"
-              >
-                <Link
-                  href={exerciseHref(record.exercise_key ?? record.custom_exercise_id ?? "")}
-                  className="flex min-h-11 items-center break-words font-medium"
-                >
-                  {record.name}
-                </Link>
-                {/* The ones this device kept from before have no detail. */}
-                {record.bests ? (
-                  <BestList bests={record.bests} unit={unit} />
-                ) : (
-                  <span className="tabular font-bold text-brand">{setText(record, unit)}</span>
-                )}
-              </li>
-            ))}
-          </ul>
-        </Panel>
-      ) : null}
-      <ol aria-label="Ejercicios" className="flex flex-col gap-2">
-        {session.lines.map((line) => (
-          <DoneLineCard
-            key={line.id}
-            line={line}
-            unit={unit}
-            oneRepMax={entry.maxes.find((max) => sameExercise(max, line))?.grams ?? null}
-          />
-        ))}
-      </ol>
-      {session.notes ? <p className="whitespace-pre-line break-words px-1 text-sm">{session.notes}</p> : null}
-    </>
-  );
-}
 
 type Panels =
   | { kind: "set"; lineId: string; setId: string }
@@ -358,7 +268,7 @@ function SessionView({ entry, onRemove, removing }: { entry: Entry; onRemove: ()
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4 pb-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="min-w-0 break-words text-[1.75rem] font-bold leading-9 tracking-tight">
           {session.name}
@@ -437,7 +347,7 @@ function SessionView({ entry, onRemove, removing }: { entry: Entry; onRemove: ()
       {training ? (
         <>
           {/* Above the bottom menu on a phone: here the page scrolls, not a panel. */}
-          <div className="sticky bottom-[calc(4.25rem+env(safe-area-inset-bottom,0px))] z-[1] md:bottom-4">
+          <div data-rest-dock className="sticky bottom-[calc(5.5rem+env(safe-area-inset-bottom,0px))] z-[1] md:bottom-4">
             <RestBar
               rest={rest}
               seconds={restSeconds}

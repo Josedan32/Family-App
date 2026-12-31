@@ -33,6 +33,7 @@ export function CategoryRanking({ overview }: { overview: FinanceOverview }) {
           <li key={category.category_id ?? "others"} className="flex min-w-0 flex-col gap-2">
             <div className="flex flex-wrap items-center justify-end gap-x-2 text-sm">
               <CategoryIcon
+                id={category.category_id}
                 name={category.name}
                 className="flex-none text-lg text-text-muted"
               />

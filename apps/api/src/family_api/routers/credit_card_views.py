@@ -14,6 +14,7 @@ from family_api.schemas.credit_card import (
     CreditCardQuoteResponse,
     CreditCardResponse,
     CreditCardStatementResponse,
+    OwnCreditCardResponse,
     QuotedInstallmentResponse,
 )
 from family_api.services.credit_cards import CardFigures, PurchaseProgress, Quote
@@ -104,4 +105,13 @@ def credit_card_response(
         next_cutoff_on=figures.next_cutoff_on,
         next_statement_minor=figures.next_statement_minor,
         latest_statement=statement_response(latest_statement) if latest_statement else None,
+    )
+
+
+def own_card_response(
+    card: CreditCard, figures: CardFigures, currency: str
+) -> OwnCreditCardResponse:
+    shared = credit_card_response(card, figures, currency)
+    return OwnCreditCardResponse(
+        **shared.model_dump(), network=card.network, last_four=card.last_four, expires=card.expires
     )

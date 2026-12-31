@@ -31,7 +31,7 @@ def create_app() -> FastAPI:
     settings = get_settings()
     in_production = settings.environment == "production"
     app = FastAPI(
-        title="Family Hub API",
+        title="Orbit API",
         version="0.1.0",
         docs_url=None if in_production else "/docs",
         redoc_url=None if in_production else "/redoc",

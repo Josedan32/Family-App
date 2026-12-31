@@ -37,6 +37,7 @@ export function DataTable<Row>({
   mobileDetail,
   rowClassName,
   rowStyle,
+  bare = false,
 }: {
   caption: string;
   columns: Column<Row>[];
@@ -49,6 +50,8 @@ export function DataTable<Row>({
   mobileDetail?: (row: Row) => React.ReactNode;
   rowClassName?: (row: Row) => string;
   rowStyle?: (row: Row) => React.CSSProperties;
+  /** Already inside a card that scrolls: no card of its own, header stays put. */
+  bare?: boolean;
 }) {
   const router = useRouter();
   const [openKey, setOpenKey] = useState<string | null>(null);
@@ -57,16 +60,18 @@ export function DataTable<Row>({
   const span = columns.length + (opens ? 1 : 0);
 
   return (
-    <div className="hub-card overflow-hidden md:overflow-x-auto">
-      <table className="w-full border-collapse text-sm md:min-w-[36rem]">
+    <div className={bare ? "" : "hub-card overflow-hidden md:overflow-x-auto"}>
+      <table className={`w-full border-collapse text-sm ${bare ? "" : "md:min-w-[36rem]"}`}>
         <caption className="sr-only">{caption}</caption>
         <thead>
-          <tr className="border-b border-border bg-surface-sunken text-left">
+          <tr className="text-left">
             {columns.map((column) => (
               <th
                 key={column.header}
                 scope="col"
-                className={`whitespace-nowrap px-3 py-2 text-xs font-semibold uppercase tracking-wide text-text-muted ${
+                className={`whitespace-nowrap border-b border-border px-3 py-3 text-xs font-semibold text-text-muted ${
+                  bare ? "sticky top-0 z-[1] bg-surface" : ""
+                } ${
                   column.align === "end" ? "text-right" : ""
                 } ${hidden(column)}`}
               >

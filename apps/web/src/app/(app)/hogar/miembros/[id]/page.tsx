@@ -104,12 +104,13 @@ function Figure({
   currency: string;
 }) {
   return (
-    <div className="flex flex-col gap-1">
+    <div className="@container flex flex-col gap-1">
       <span className="text-xs text-text-muted">{label}</span>
+      {/* Sized by the card, not the screen: a twelve-figure total still fits. */}
       <MoneyDisplay
         amountMinor={amountMinor}
         currency={currency}
-        className="text-[min(2.5rem,11.5vw)] font-bold"
+        className="text-[min(2.5rem,11cqw)] font-bold"
       />
     </div>
   );

@@ -57,7 +57,8 @@ function show() {
   );
 }
 
-const bell = (name: string) => screen.findByRole("button", { name });
+// Drawn twice, in the phone header and in the sidebar: CSS shows one of them.
+const bell = async (name: string) => (await screen.findAllByRole("button", { name }))[0];
 const open = async (name: string) => {
   fireEvent.click(await bell(name));
   return screen.getByRole("dialog", { name: "Avisos" });
@@ -157,8 +158,8 @@ describe("the list", () => {
     expect(links.map((a) => [a.getAttribute("href"), a.textContent])).toEqual([
       ["/finanzas/deudas/d1", "MotoEn mora: venció el 20 dic"],
       ["/finanzas/tarjetas/c1", "VisaVence en 5 días, el 30 dic"],
-      ["/personal/finanzas#presupuestos", "ComidaPresupuesto superado"],
-      ["/personal/finanzas#presupuestos", "TransporteCerca del límite del presupuesto"],
+      ["/personal/presupuestos", "ComidaPresupuesto superado"],
+      ["/personal/presupuestos", "TransporteCerca del límite del presupuesto"],
     ]);
     const tone = (text: RegExp) => within(sheet).getByText(text).className;
     expect(tone(/En mora/)).toContain("text-danger");

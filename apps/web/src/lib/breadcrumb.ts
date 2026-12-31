@@ -49,9 +49,9 @@ function financeTrail([section, id, page]: string[], pathname: string): Crumb[] 
       return [DEBTS, here("Préstamos")];
     case "tarjetas": {
       const cards = { href: "/finanzas/tarjetas", label: "Tarjetas" };
-      if (!id) return [DEBTS, cards];
+      if (!id) return [cards];
       const card = { href: `/finanzas/tarjetas/${id}`, label: "Detalle" };
-      return page ? [DEBTS, cards, card, here("Extractos")] : [DEBTS, cards, card];
+      return page ? [cards, card, here("Extractos")] : [cards, card];
     }
     case "movimientos":
       return [FINANCES, here("Detalle")];

@@ -13,6 +13,7 @@ import {
 import { BankFiguresForm } from "@/components/creditCards/BankFiguresForm";
 import { BilledSheet } from "@/components/creditCards/BilledSheet";
 import { CardForm } from "@/components/creditCards/CardForm";
+import { CardFace, finishFor } from "@/components/creditCards/CardDeck";
 import { ConfirmSheet } from "@/components/creditCards/ConfirmSheet";
 import { PaymentForm } from "@/components/creditCards/PaymentForm";
 import { PaymentPanel } from "@/components/creditCards/PaymentPanel";
@@ -22,12 +23,20 @@ import { Button } from "@/components/ui/Button";
 import { IconChevronRight } from "@/components/ui/Icons";
 import { Sheet } from "@/components/ui/Sheet";
 import { Tabs } from "@/components/ui/Tabs";
+import { CreditPanel } from "@/components/creditCards/CreditPanel";
 import { clientFetch } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
-import type { CreditCardDetail, CreditCardStatement } from "@/lib/creditCards";
+import { useMediaQuery } from "@/lib/useMediaQuery";
+import {
+  byNearestDue,
+  type CreditCard,
+  type CreditCardDetail,
+  type CreditCardStatement,
+} from "@/lib/creditCards";
 import { formatDayMonth, formatDayMonthYear, todayLocal } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
 import { pushToast } from "@/lib/toast";
+import { StickyActions } from "@/components/ui/StickyActions";
 
 const TABS = [
   { id: "purchases", label: "Compras" },
@@ -54,6 +63,7 @@ export function CardDetailPage({ id }: { id: string }) {
   const [sheet, setSheet] = useState<OpenSheet | null>(null);
   const [deleting, setDeleting] = useState<Deleting | null>(null);
   const [billed, setBilled] = useState<Billed | null>(null);
+  const wide = useMediaQuery("(min-width: 1024px)", false);
 
   const card = useQuery({
     queryKey: ["credit-card", id],
@@ -193,37 +203,86 @@ export function CardDetailPage({ id }: { id: string }) {
   };
   const listProps = { card: data, today, editable };
 
+  const listed = byNearestDue(queryClient.getQueryData<CreditCard[]>(["credit-cards"]) ?? []);
+  const finish = finishFor(listed.findIndex((other) => other.id === id));
+
+  const payButtons = (
+    <>
+      <Button className="hub-press !px-1 text-sm" onClick={() => setSheet("payment")}>
+        Registrar pago
+      </Button>
+      <Button variant="secondary" className="hub-press !px-1 text-sm" onClick={() => setSheet("purchase")}>
+        Agregar compra
+      </Button>
+    </>
+  );
+  const creditSummary = (
+    <div className="flex-none">
+      <CreditPanel card={data} withLimit />
+    </div>
+  );
+  const editButton = (
+    <Button variant="secondary" className="hub-press flex-none" onClick={() => setSheet("edit")}>
+      Editar
+    </Button>
+  );
+  const cancelButton = editable ? (
+    <button
+      type="button"
+      onClick={() => {
+        cancel.reset();
+        setSheet("cancel");
+      }}
+      className="hub-press min-h-11 flex-none self-center px-4 text-sm font-semibold text-danger"
+    >
+      Cancelar tarjeta
+    </button>
+  ) : null;
+
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex items-start gap-2">
-        <div className="flex min-w-0 flex-1 flex-col">
-          <h1 className="text-[1.375rem] font-bold tracking-tight">{data.nickname}</h1>
-          <span className="text-sm text-text-muted">
-            {data.bank_label} · corte el {data.statement_cutoff_day} · cupo{" "}
-            {formatMoney(data.credit_limit_minor, data.currency)}
-          </span>
+    // One column on a phone. From `lg` two, each scrolling by itself.
+    <div className="flex flex-col gap-4 lg:grid lg:min-h-0 lg:flex-1 lg:grid-cols-[22rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)]">
+      <div className="flex flex-col gap-3 lg:min-h-0 lg:overflow-y-auto">
+        <div aria-hidden="true" className="card-deck mx-auto w-full max-w-[20rem] flex-none">
+          <div data-front="true" className="card-slot aspect-[1.586/1]">
+            <CardFace card={data} finish={finish} />
+          </div>
         </div>
-        {editable ? (
-          <Button variant="secondary" className="hub-press flex-none" onClick={() => setSheet("edit")}>
-            Editar
-          </Button>
-        ) : (
-          <StandingPill card={data} today={today} />
-        )}
+        <div className="flex items-start gap-2">
+          <div className="flex min-w-0 flex-1 flex-col">
+            <h1 className="text-[1.375rem] font-bold tracking-tight">{data.nickname}</h1>
+            <span className="text-sm text-text-muted">
+              {data.bank_label} · corte el {data.statement_cutoff_day} · cupo{" "}
+              {formatMoney(data.credit_limit_minor, data.currency)}
+            </span>
+          </div>
+          {editable ? editButton : <StandingPill card={data} today={today} />}
+        </div>
+        {wide && editable ? (
+          <div className="grid flex-none grid-cols-2 gap-2">{payButtons}</div>
+        ) : null}
+        {wide ? creditSummary : null}
+        {wide ? cancelButton : null}
       </div>
 
-      {editable ? (
-        <PaymentPanel
-          card={data}
-          today={today}
-          onOpening={() => setSheet("opening")}
-          onCompare={() => setSheet("compare")}
-        />
-      ) : null}
+      <div className="flex flex-col gap-3 lg:min-h-0 lg:overflow-y-auto">
+        {editable ? (
+          <div className="flex-none">
+            <PaymentPanel
+              card={data}
+              today={today}
+              onOpening={() => setSheet("opening")}
+              onCompare={() => setSheet("compare")}
+            />
+          </div>
+        ) : null}
+        {/* On a phone what is due comes first, clear of the bar below. */}
+        {wide ? null : creditSummary}
 
+        <div className="flex flex-col gap-3 lg:min-h-[16rem] lg:flex-1">
       <Tabs tabs={TABS} active={tab} onChange={(next) => setTab(next as TabId)} />
 
-      <div role="tabpanel">
+      <div role="tabpanel" className="lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
         {tab === "purchases" ? (
           <PurchasesTab {...listProps} onDelete={askPurchase} />
         ) : tab === "payments" ? (
@@ -243,34 +302,15 @@ export function CardDetailPage({ id }: { id: string }) {
           </div>
         )}
       </div>
-
-      {editable ? (
-        <button
-          type="button"
-          onClick={() => {
-            cancel.reset();
-            setSheet("cancel");
-          }}
-          className="hub-press min-h-11 self-center px-4 text-sm font-semibold text-danger"
-        >
-          Cancelar tarjeta
-        </button>
-      ) : null}
-
-      {editable ? (
-        // Above the bottom menu on a phone: here the page scrolls, not a panel.
-        <div className="sticky bottom-[calc(3.75rem+env(safe-area-inset-bottom,0px))] z-[1] -mx-1 grid grid-cols-2 gap-2 bg-bg px-1 py-3 md:bottom-0">
-          <Button className="hub-press !px-1 text-sm" onClick={() => setSheet("payment")}>
-            Registrar pago
-          </Button>
-          <Button
-            variant="secondary"
-            className="hub-press !px-1 text-sm"
-            onClick={() => setSheet("purchase")}
-          >
-            Agregar compra
-          </Button>
         </div>
+      </div>
+
+      {wide ? null : cancelButton}
+      {!wide && editable ? (
+        // Clear of the bottom menu and of its round button, which stands above it.
+        <StickyActions className="grid grid-cols-2 gap-2">
+          {payButtons}
+        </StickyActions>
       ) : null}
 
       {sheet === "purchase" || sheet === "opening" ? (

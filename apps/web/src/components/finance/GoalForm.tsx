@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { createElement, useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -9,11 +9,14 @@ import { MoneyInput } from "@/components/ui/MoneyInput";
 import { Segmented } from "@/components/ui/Segmented";
 import { clientFetch } from "@/lib/api/client";
 import { AT_ONCE, whyNotSaved } from "@/lib/api/notSaved";
+import { goalIcon } from "@/lib/goalIcon";
 import { pushToast } from "@/lib/toast";
 
 import type { Goal } from "./GoalCard";
+import { MoneyDisplay } from "./MoneyDisplay";
 
 const NEW_GOAL_CURRENCY = "COP";
+const SUGGESTIONS = ["Viaje", "Computador", "Carro", "Emergencias"];
 
 const PRIORITY_OPTIONS: { value: Goal["priority"]; label: string }[] = [
   { value: "alta", label: "Alta" },
@@ -31,6 +34,7 @@ export function GoalForm({ goal, onDone }: { goal?: Goal; onDone: () => void }) 
   const [targetDate, setTargetDate] = useState(goal?.target_date ?? "");
   const [priority, setPriority] = useState<Goal["priority"]>(goal?.priority ?? "media");
 
+  const currency = goal?.currency ?? NEW_GOAL_CURRENCY;
   const nameError = nameTouched && !name ? "Ponle un nombre a la meta" : undefined;
   const targetError = targetTouched && target <= 0 ? "Ingresa un monto mayor a cero" : undefined;
   const canSubmit = !!name && target > 0;
@@ -64,6 +68,32 @@ export function GoalForm({ goal, onDone }: { goal?: Goal; onDone: () => void }) 
         if (canSubmit) save.mutate();
       }}
     >
+      <div data-testid="goal-preview" className="hub-card flex items-center gap-3 p-4">
+        <span className="flex h-12 w-12 flex-none items-center justify-center rounded-xl bg-surface-sunken text-[1.75rem] text-savings">
+          {createElement(goalIcon(name))}
+        </span>
+        <span className="flex min-w-0 flex-col">
+          <span className="truncate font-bold">{name || "Tu nueva meta"}</span>
+          <span className="tabular text-sm text-text-muted">
+            Meta <MoneyDisplay amountMinor={target} currency={currency} className="text-sm" />
+          </span>
+        </span>
+      </div>
+      {goal ? null : (
+        <div className="flex flex-wrap gap-2">
+          {SUGGESTIONS.map((suggestion) => (
+            <button
+              key={suggestion}
+              type="button"
+              onClick={() => setName(suggestion)}
+              className="hub-press flex min-h-11 items-center gap-1.5 rounded-full border border-border bg-surface px-3 text-sm font-semibold"
+            >
+              {createElement(goalIcon(suggestion))}
+              {suggestion}
+            </button>
+          ))}
+        </div>
+      )}
       <Input
         label="Nombre"
         required
@@ -78,8 +108,9 @@ export function GoalForm({ goal, onDone }: { goal?: Goal; onDone: () => void }) 
         value={target}
         onChange={setTarget}
         onBlur={() => setTargetTouched(true)}
-        currency={goal?.currency ?? NEW_GOAL_CURRENCY}
+        currency={currency}
         kind="savings"
+        hero
         error={targetError}
         required
       />
@@ -104,7 +135,7 @@ export function GoalForm({ goal, onDone }: { goal?: Goal; onDone: () => void }) 
           {whyNotSaved(save.error)}
         </p>
       ) : null}
-      <Button type="submit" disabled={save.isPending || !canSubmit}>
+      <Button type="submit" disabled={save.isPending || !canSubmit} className="sticky bottom-0 z-10">
         {save.isPending ? "Guardando…" : "Guardar"}
       </Button>
     </form>

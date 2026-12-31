@@ -217,3 +217,21 @@ describe("Sheet closing", () => {
     expect(screen.queryByText("contenido")).toBeNull();
   });
 });
+
+describe("Sheet focus", () => {
+  it("goes round inside the dialog", () => {
+    render(
+      <Sheet open side onClose={() => undefined} title="Registrar">
+        <button type="button">Último</button>
+      </Sheet>,
+    );
+    const close = screen.getByRole("button", { name: "Cerrar" });
+    const last = screen.getByRole("button", { name: "Último" });
+
+    last.focus();
+    fireEvent.keyDown(document, { key: "Tab" });
+    expect(close).toHaveFocus();
+    fireEvent.keyDown(document, { key: "Tab", shiftKey: true });
+    expect(last).toHaveFocus();
+  });
+});

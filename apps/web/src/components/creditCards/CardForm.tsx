@@ -25,6 +25,16 @@ const METHODS = [
 ] as const;
 type Method = (typeof METHODS)[number]["value"];
 
+const NETWORKS = [
+  { value: "visa", label: "Visa" },
+  { value: "mastercard", label: "Mastercard" },
+  { value: "amex", label: "Amex" },
+  { value: "", label: "Otra" },
+] as const;
+type Network = (typeof NETWORKS)[number]["value"];
+
+const EXPIRES = /^(0[1-9]|1[0-2])\/[0-9]{2}$/;
+
 const percentText = (value: number | null | undefined) =>
   value === null || value === undefined ? "" : formatPercent(value);
 
@@ -35,6 +45,9 @@ export function CardForm({ card, onDone }: { card?: CreditCard; onDone: () => vo
   const [name, setName] = useState(card?.nickname ?? "");
   const [bank, setBank] = useState(card?.bank_label ?? "");
   const [limit, setLimit] = useState(card?.credit_limit_minor ?? 0);
+  const [network, setNetwork] = useState<Network>(card?.network ?? "");
+  const [lastFour, setLastFour] = useState(card?.last_four ?? "");
+  const [expires, setExpires] = useState(card?.expires ?? "");
   const [touched, setTouched] = useState({ name: false, bank: false, limit: false });
   const [cutoff, setCutoff] = useState(card ? String(card.statement_cutoff_day) : "");
   const [days, setDays] = useState(card ? String(card.payment_due_days) : "15");
@@ -54,8 +67,11 @@ export function CardForm({ card, onDone }: { card?: CreditCard; onDone: () => vo
   const cutoffValid = isDay(cutoff, 31);
   const daysValid = isDay(days, 90);
   const minPctValid = isPercent(minPct) && parsePercent(minPct) > 0;
+  const lastFourValid = lastFour === "" || lastFour.length === 4;
+  const expiresValid = expires === "" || EXPIRES.test(expires);
   const termsValid =
-    !!name.trim() && !!bank.trim() && limit > 0 && cutoffValid && daysValid && isPercent(rate);
+    !!name.trim() && !!bank.trim() && limit > 0 && cutoffValid && daysValid && isPercent(rate) &&
+    lastFourValid && expiresValid;
   const optionsValid =
     (advanceRate === "" || isPercent(advanceRate)) && (!byPercentage || minPctValid);
 
@@ -63,6 +79,9 @@ export function CardForm({ card, onDone }: { card?: CreditCard; onDone: () => vo
     nickname: name.trim(),
     bank_label: bank.trim(),
     credit_limit_minor: limit,
+    network: network || null,
+    last_four: lastFour || null,
+    expires: expires || null,
     interest_rate_monthly_pct: parsePercent(rate),
     statement_cutoff_day: Number(cutoff),
     payment_due_days: Number(days),
@@ -197,6 +216,35 @@ export function CardForm({ card, onDone }: { card?: CreditCard; onDone: () => vo
           </span>
         </summary>
         <div className="flex flex-col gap-5 pb-4 pt-1">
+          <Chips label="Franquicia" options={NETWORKS} value={network} onChange={setNetwork} />
+          <div className="grid grid-cols-2 gap-3">
+            <Input
+              label="Últimos 4 dígitos"
+              type="text"
+              inputMode="numeric"
+              autoComplete="off"
+              value={lastFour}
+              // Never the whole number: only what tells one card from another.
+              onChange={(e) => setLastFour(e.target.value.replace(/\D/g, "").slice(0, 4))}
+              helperText="Opcional"
+              error={lastFourValid ? undefined : "Son cuatro dígitos"}
+            />
+            <Input
+              label="Vence (MM/AA)"
+              type="text"
+              inputMode="numeric"
+              autoComplete="off"
+              maxLength={5}
+              placeholder="10/29"
+              value={expires}
+              onChange={(e) => {
+                const digits = e.target.value.replace(/\D/g, "").slice(0, 4);
+                setExpires(digits.length > 2 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : digits);
+              }}
+              helperText="Opcional"
+              error={expires.length === 5 && !expiresValid ? "Revisa el mes" : undefined}
+            />
+          </div>
           <MoneyInput
             label="Cuota de manejo"
             value={fee}

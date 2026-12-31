@@ -48,34 +48,42 @@ export function VisibilitySettingsForm({ initial }: { initial: VisibilitySetting
   });
 
   return (
-    <div className="flex flex-col gap-4">
-      {MODULES.map(({ key, label }) => (
-        <div key={key} className="hub-card flex flex-col gap-2 p-4">
-          <div className="flex items-center justify-between">
-            <label htmlFor={key} className="font-medium">
-              {label}
-            </label>
-            <VisibilityBadge level={levels[key]} />
+    <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start">
+      <div className="hub-card flex flex-col divide-y divide-border">
+        {MODULES.map(({ key, label }) => (
+          <div key={key} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 p-4">
+            <div className="flex min-w-0 flex-col gap-1">
+              <div className="flex items-center gap-2">
+                <label htmlFor={key} className="font-semibold">
+                  {label}
+                </label>
+                <VisibilityBadge level={levels[key]} />
+              </div>
+              <p className="text-sm text-text-muted">
+                {OPTIONS.find((option) => option.value === levels[key])?.hint}
+              </p>
+            </div>
+            <select
+              id={key}
+              aria-label={label}
+              value={levels[key]}
+              onChange={(event) => setLevels({ ...levels, [key]: event.target.value as Level })}
+              className="min-h-[44px] w-36 flex-none border border-outline px-3 md:min-h-9 md:!text-sm"
+            >
+              {OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
           </div>
-          <select
-            id={key}
-            aria-label={label}
-            value={levels[key]}
-            onChange={(event) => setLevels({ ...levels, [key]: event.target.value as Level })}
-            className="min-h-[44px] rounded-lg border border-outline bg-surface px-3 py-2"
-          >
-            {OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label} — {option.hint}
-              </option>
-            ))}
-          </select>
+        ))}
+        <div className="flex justify-end p-4">
+          <Button className="w-full md:w-auto md:px-12" onClick={() => save.mutate(levels)} disabled={save.isPending}>
+            {save.isPending ? "Guardando…" : "Guardar"}
+          </Button>
         </div>
-      ))}
-
-      <Button onClick={() => save.mutate(levels)} disabled={save.isPending}>
-        {save.isPending ? "Guardando…" : "Guardar"}
-      </Button>
+      </div>
 
       {/* Verbatim from the API so this copy cannot drift from the rules
           it describes (FR-M3-08). */}

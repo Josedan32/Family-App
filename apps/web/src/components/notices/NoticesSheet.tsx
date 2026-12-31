@@ -14,7 +14,7 @@ import { useDismissNotice, useNotices, useNoticesPanel, type Notice } from "./us
 function href({ kind, subject_id }: Notice): string {
   if (kind === "card_payment") return `/finanzas/tarjetas/${subject_id}`;
   if (kind === "debt_installment") return `/finanzas/deudas/${subject_id}`;
-  return "/personal/finanzas#presupuestos";
+  return "/personal/presupuestos";
 }
 
 function detail({ state, due_on, days_left }: Notice): string {

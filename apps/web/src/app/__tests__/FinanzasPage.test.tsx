@@ -50,14 +50,12 @@ describe("FinanzasPage", () => {
     expect(screen.queryByRole("button", { name: "Mes anterior" })).toBeNull();
   });
 
-  it("offers the loans next to the cards, only among debts", async () => {
+  it("offers the loans among debts, and leaves the cards to their section", async () => {
     await show("tab=debts");
-    expect(await screen.findByRole("link", { name: /Tarjetas de crédito/ })).toHaveAttribute(
-      "href", "/finanzas/tarjetas",
-    );
-    expect(screen.getByRole("link", { name: /Préstamos/ })).toHaveAttribute(
+    expect(await screen.findByRole("link", { name: "Préstamos" })).toHaveAttribute(
       "href", "/finanzas/prestamos",
     );
+    expect(screen.queryByRole("link", { name: /Tarjetas/ })).toBeNull();
   });
 
   it("does not offer the loans among savings", async () => {

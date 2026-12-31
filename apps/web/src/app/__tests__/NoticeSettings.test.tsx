@@ -5,9 +5,9 @@ import { Providers } from "@/lib/query";
 
 const pageFetch = vi.fn();
 vi.mock("@/lib/api/server", () => ({ pageFetch: (path: string) => pageFetch(path) }));
-vi.mock("next/navigation", () => ({ usePathname: () => "/ajustes/avisos" }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/ajustes/visualizacion" }));
 
-import NoticesPage from "../(app)/ajustes/avisos/page";
+import PreferencesPage from "../(app)/ajustes/visualizacion/page";
 
 let ok: boolean;
 let saved: unknown[];
@@ -18,7 +18,7 @@ async function show(enabled: boolean, hub = true) {
       ? { email: "ana@example.com", personal_hub_enabled: hub }
       : { emails_enabled: enabled },
   );
-  render(<Providers>{await NoticesPage()}</Providers>);
+  render(<Providers>{await PreferencesPage()}</Providers>);
 }
 const toggle = () => screen.getByRole("switch", { name: "Recibir avisos por correo" });
 
@@ -26,6 +26,8 @@ beforeEach(() => {
   ok = true;
   saved = [];
   pageFetch.mockReset();
+  // The page also holds the theme, which asks the system.
+  vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
   vi.stubGlobal("fetch", vi.fn(async (_url: string, init?: RequestInit) => {
     saved.push([init?.method, JSON.parse(String(init?.body))]);
     return ok ? Response.json({}) : Response.json({ title: "Falló" }, { status: 500 });
@@ -34,12 +36,12 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("notice settings", () => {
-  it("is the fourth tab", async () => {
+  it("sits with the other preferences, in the third section", async () => {
     await show(false);
     expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual([
-      "Perfil", "Privacidad", "Avisos", "Visualización",
+      "Perfil", "Privacidad", "Preferencias",
     ]);
-    expect(screen.getByRole("tab", { selected: true })).toHaveTextContent("Avisos");
+    expect(screen.getByRole("tab", { selected: true })).toHaveTextContent("Preferencias");
   });
 
   it("names the address and what is sent", async () => {
