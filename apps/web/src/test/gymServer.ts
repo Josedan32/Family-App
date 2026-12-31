@@ -13,11 +13,14 @@ const entry = (
   more: Partial<ExerciseList["catalog"][number]> = {},
 ): ExerciseList["catalog"][number] => ({
   key, name, name_en: key.replaceAll("_", " "), aliases: [], primary_muscles: [muscle],
-  secondary_muscles: [], equipment, category: "strength", level: "beginner", measure: "reps", ...more,
+  secondary_muscles: [], equipment, category: "strength", level: "beginner", measure: "reps",
+  drawing: null, poses: 0, ...more,
 });
 
 export const CATALOG = [
-  entry("Bench", "Press de banca con barra", "barbell", "chest"),
+  entry("Bench", "Press de banca con barra", "barbell", "chest", {
+    drawing: "bench", poses: 2, primary_muscles: ["chest", "shoulders"], secondary_muscles: ["triceps"],
+  }),
   entry("Curl", "Curl de bíceps con mancuernas", "dumbbell", "biceps"),
   entry("Pulldown", "Jalón al pecho", "cable", "lats"),
   entry("Plank", "Plancha abdominal", "body_only", "abdominals", { measure: "time" }),
@@ -33,6 +36,7 @@ export function gymServer(start: { routines?: Routine[]; unit?: "lb" | "kg" } = 
     fail: null as Failure,
     /** Lets this many changes through; the next one finds no connection. */
     failAfter: null as number | null,
+    guideFails: false,
     calls: [] as { method: string; path: string; body: unknown }[],
     api: sessionApi(),
   };
@@ -68,6 +72,11 @@ export function gymServer(start: { routines?: Routine[]; unit?: "lb" | "kg" } = 
       const made = { secondary_muscles: [], ...body, id: `own-${state.custom.length + 1}` };
       state.custom = [...state.custom, made];
       return Response.json(made, { status: 201 });
+    }
+    if (path.endsWith("/guide")) {
+      return state.guideFails
+        ? Response.json({ type: "internal_error", title: "Error" }, { status: 500 })
+        : Response.json({ instructions: ["Baja la barra.", "Empújala."], tips: ["Pies firmes."] });
     }
     if (path.startsWith("/exercises/")) {
       const id = path.split("/")[2];

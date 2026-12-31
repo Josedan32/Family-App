@@ -2,47 +2,35 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
 
 import { Panel } from "@/components/personalFinance/Panel";
 import { AddButton } from "@/components/ui/AddButton";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { IconChevronRight, IconDumbbell, IconPlus } from "@/components/ui/Icons";
+import { IconDumbbell, IconPlus } from "@/components/ui/Icons";
 import { Segmented } from "@/components/ui/Segmented";
 import { weekdayIndex } from "@/lib/dates";
 import { lineSummary, toDraft, WEEKDAYS, type Routine } from "@/lib/gym/routineDraft";
-import { countSets, fromApi, startFree, startRoutine, type TrainedSession } from "@/lib/gym/session";
-import { entriesOf, readEntry, start, useGymStore } from "@/lib/gym/sessionStore";
+import { countSets, type TrainedSession } from "@/lib/gym/session";
 import { WEIGHT_UNITS, type WeightUnit } from "@/lib/gym/weight";
 
 import { exerciseCount } from "./ExerciseBrowser";
-import { useGymUser } from "./gymUser";
-import { useActiveSession, useGymSettings, useRoutines, useSaveWeightUnit } from "./useGym";
+import { ExercisePreviews, WithDrawing } from "./ExercisePreviews";
+import { StartButton } from "./StartButton";
+import { useGymSettings, useRoutines, useSaveWeightUnit } from "./useGym";
+import { sessionHref, useTraining } from "./useTraining";
 
 const ROW =
   "hub-row hub-press flex min-h-[52px] w-full items-center gap-3 rounded-xl px-2 py-1 text-left";
 const PILL =
   "hub-press flex min-h-11 items-center gap-1 rounded-full bg-brand-tint px-4 text-sm font-semibold text-brand";
 
-export const sessionHref = (id: string) => `/personal/gym/sesion/${id}`;
+type Training = ReturnType<typeof useTraining>;
 const routineHref = (id: string) => `/personal/gym/rutinas/${id}`;
 
 function newRoutineHref(day: number | null): string {
   // It gets its id here, so a save that is repeated does not make another one.
   return `${routineHref(crypto.randomUUID())}?nueva=1${day === null ? "" : `&dia=${day}`}`;
-}
-
-/** The one to go on with: this device's first, which may not have been sent. */
-function useOpenSession(): TrainedSession | null {
-  const userId = useGymUser();
-  const ready = useGymStore() !== null;
-  const active = useActiveSession();
-  if (!ready) return null;
-  const mine = entriesOf(userId).find(({ session }) => !session.finishedAt);
-  if (mine) return mine.session;
-  // Finished here and not sent yet: for the API it is still open.
-  return active.data && !readEntry(userId, active.data.id) ? fromApi(active.data) : null;
 }
 
 function OpenSessionPanel({ session }: { session: TrainedSession }) {
@@ -73,13 +61,12 @@ function TodayPanel({
   routine,
   day,
   unit,
-  onStart,
+  training,
 }: {
   routine?: Routine;
   day: number;
   unit: WeightUnit;
-  /** Missing while another one is open. */
-  onStart?: (routine: Routine) => void;
+  training: Training;
 }) {
   return (
     <Panel
@@ -99,21 +86,19 @@ function TodayPanel({
           <ol className="flex flex-col divide-y divide-border">
             {toDraft(routine, unit).lines.map((line) => (
               <li key={line.id} className="py-2">
-                <p className="text-sm font-medium">{line.name}</p>
-                <p className="tabular text-xs text-text-muted">{lineSummary(line, unit)}</p>
+                <WithDrawing exerciseId={line.exerciseKey ?? line.customExerciseId}>
+                  <p className="text-sm font-medium">{line.name}</p>
+                  <p className="tabular text-xs text-text-muted">{lineSummary(line, unit)}</p>
+                </WithDrawing>
               </li>
             ))}
           </ol>
-          {onStart ? (
-            <Button
-              type="button"
-              disabled={!routine.exercises.length}
-              onClick={() => onStart(routine)}
-              className="hub-press min-h-[52px] !rounded-xl"
-            >
-              Empezar
-            </Button>
-          ) : null}
+          <StartButton
+            wide
+            open={training.open}
+            disabled={!routine.exercises.length}
+            onStart={() => training.begin(routine)}
+          />
         </>
       ) : (
         <p className="py-4 text-sm text-text-muted">Hoy no tienes rutina. Buen día para descansar.</p>
@@ -122,28 +107,46 @@ function TodayPanel({
   );
 }
 
-function RoutineLink({ routine, day }: { routine: Routine; day?: React.ReactNode }) {
+/** The routine to be changed, and next to it the way to train it. */
+function RoutineRow({
+  routine,
+  day,
+  training,
+}: {
+  routine: Routine;
+  day?: React.ReactNode;
+  training: Training;
+}) {
   return (
-    <Link href={routineHref(routine.id)} className={ROW}>
-      {day}
-      <span className="min-w-0 flex-1">
-        <span className="block text-sm font-medium">{routine.name}</span>
-        <span className="block text-xs text-text-muted">
-          {exerciseCount(routine.exercises.length)}
+    <div className="flex items-center gap-2">
+      <Link href={routineHref(routine.id)} className={`${ROW} min-w-0 flex-1`}>
+        {day}
+        <span className="min-w-0 flex-1 break-words">
+          <span className="block text-sm font-medium">{routine.name}</span>
+          <span className="block text-xs text-text-muted">
+            {exerciseCount(routine.exercises.length)}
+          </span>
         </span>
-      </span>
-      <IconChevronRight className="flex-none text-text-muted" />
-    </Link>
+      </Link>
+      <StartButton
+        open={training.open}
+        routineName={routine.name}
+        disabled={!routine.exercises.length}
+        onStart={() => training.begin(routine)}
+      />
+    </div>
   );
 }
 
 function WeekPanel({
   routines,
   today,
+  training,
   onCreate,
 }: {
   routines: Routine[];
   today: number;
+  training: Training;
   onCreate: (day: number) => void;
 }) {
   return (
@@ -153,7 +156,7 @@ function WeekPanel({
           const routine = routines.find((one) => one.weekday === index);
           const day = (
             <span
-              className={`w-20 flex-none text-sm ${
+              className={`w-[4.5rem] flex-none text-sm ${
                 index === today ? "font-semibold text-brand" : "text-text-muted"
               }`}
             >
@@ -163,7 +166,7 @@ function WeekPanel({
           return (
             <li key={name} aria-current={index === today ? "date" : undefined}>
               {routine ? (
-                <RoutineLink routine={routine} day={day} />
+                <RoutineRow routine={routine} day={day} training={training} />
               ) : (
                 <button
                   type="button"
@@ -184,22 +187,14 @@ function WeekPanel({
   );
 }
 
-export function GymHome({ today }: { today: string }) {
+function Home({ today }: { today: string }) {
   const router = useRouter();
   const routines = useRoutines();
   const settings = useGymSettings();
   const saveUnit = useSaveWeightUnit();
   const day = weekdayIndex(today);
   const unit = settings.data?.weight_unit;
-  const userId = useGymUser();
-  const openSession = useOpenSession();
-  // Its id is known beforehand, so its page is already here when the signal is not.
-  const [nextId] = useState(() => crypto.randomUUID());
-  useEffect(() => router.prefetch(sessionHref(nextId)), [router, nextId]);
-  const begin = (session: TrainedSession) => {
-    if (!readEntry(userId, session.id)) start(userId, session);
-    router.push(sessionHref(session.id));
-  };
+  const training = useTraining();
   const create = (on: number | null) => router.push(newRoutineHref(on));
 
   const ready = routines.data && unit;
@@ -224,10 +219,10 @@ export function GymHome({ today }: { today: string }) {
         {routines.data?.length ? (
           <AddButton onClick={() => create(null)}>Crear rutina</AddButton>
         ) : null}
-        {openSession ? null : (
+        {training.open ? null : (
           <button
             type="button"
-            onClick={() => begin(startFree(nextId, new Date()))}
+            onClick={training.beginFree}
             className={PILL}
           >
             Entrenamiento libre
@@ -244,7 +239,7 @@ export function GymHome({ today }: { today: string }) {
         </Link>
       </div>
 
-      {openSession ? <OpenSessionPanel session={openSession} /> : null}
+      {training.open ? <OpenSessionPanel session={training.open} /> : null}
 
       {!ready ? (
         <Panel
@@ -275,18 +270,16 @@ export function GymHome({ today }: { today: string }) {
             routine={routines.data.find((routine) => routine.weekday === day)}
             day={day}
             unit={unit}
-            onStart={
-              openSession ? undefined : (routine) => begin(startRoutine(nextId, routine, new Date()))
-            }
+            training={training}
           />
           <div className="flex min-w-0 flex-col gap-4">
-            <WeekPanel routines={routines.data} today={day} onCreate={create} />
+            <WeekPanel routines={routines.data} today={day} training={training} onCreate={create} />
             {loose.length ? (
               <Panel title="Sin día">
                 <ul className="flex flex-col gap-1">
                   {loose.map((routine) => (
                     <li key={routine.id}>
-                      <RoutineLink routine={routine} />
+                      <RoutineRow routine={routine} training={training} />
                     </li>
                   ))}
                 </ul>
@@ -296,5 +289,13 @@ export function GymHome({ today }: { today: string }) {
         </div>
       )}
     </div>
+  );
+}
+
+export function GymHome({ today }: { today: string }) {
+  return (
+    <ExercisePreviews>
+      <Home today={today} />
+    </ExercisePreviews>
   );
 }

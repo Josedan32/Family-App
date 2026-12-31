@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Routine } from "@/lib/gym/routineDraft";
@@ -62,6 +62,19 @@ describe("the gym's first page", () => {
       .toHaveAttribute("href", "/personal/gym/rutinas/x");
   });
 
+  it("shows how each exercise of today is done", async () => {
+    gymServer({ routines: [routine("w", "Espalda", 2)] });
+    open();
+    const today = await screen.findByRole("region", { name: "Hoy, miércoles" });
+    const drawing = await within(today).findByRole("button", {
+      name: "Ver cómo se hace Curl de bíceps con mancuernas",
+    });
+    expect(drawing.querySelector("img")!.src).toMatch(/muscle\/biceps-brachii\.webp$/);
+    await user.click(drawing);
+    expect(screen.getByRole("dialog", { name: "Curl de bíceps con mancuernas" })).toHaveTextContent("Bíceps");
+    expect(push).not.toHaveBeenCalled();
+  });
+
   it("starts a routine on the free day that was touched", async () => {
     gymServer({ routines: [routine("m", "Empuje", 0)] });
     open();
@@ -107,6 +120,45 @@ describe("the gym's first page", () => {
     expect(push).toHaveBeenCalledWith(`/personal/gym/sesion/${entry.session.id}`);
   });
 
+  it.each([["m", "Empuje", 0], ["x", "Extra", null]] as const)(
+    "starts one of another day or of none, today: %s",
+    async (id, name, weekday) => {
+      const server = gymServer({ routines: [routine("w", "Espalda", 2), routine(id, name, weekday)] });
+      open();
+      await user.click(await screen.findByRole("button", { name: `Empezar ${name}` }));
+      const [entry] = entriesOf("u1");
+      expect(entry.session).toMatchObject({ name, routineId: id, finishedAt: null });
+      expect(entry.session.lines[0].sets).toHaveLength(3);
+      expect(Date.now() - Date.parse(entry.session.startedAt)).toBeLessThan(60_000);
+      expect(push).toHaveBeenCalledWith(`/personal/gym/sesion/${entry.session.id}`);
+      expect(screen.getByRole("link", { name: new RegExp(`^(?!Continuar).*${name}`) })).toHaveAttribute(
+        "href", `/personal/gym/rutinas/${id}`,
+      );
+      expect(server.calls.some((c) => c.method === "PUT" && c.path.startsWith("/routines"))).toBe(false);
+    },
+  );
+
+  it("never opens two, however fast the touches are", async () => {
+    gymServer({ routines: [routine("w", "Espalda", 2), routine("m", "Empuje", 0)] });
+    open();
+    const first = await screen.findByRole("button", { name: "Empezar Empuje" });
+    const second = screen.getByRole("button", { name: "Empezar Espalda" });
+    act(() => {
+      first.click();
+      second.click();
+      first.click();
+    });
+    const entries = entriesOf("u1");
+    expect(entries.map(({ session }) => session.name)).toEqual(["Empuje"]);
+    expect(new Set(push.mock.calls.flat())).toEqual(new Set([`/personal/gym/sesion/${entries[0].session.id}`]));
+  });
+
+  it("does not start a routine without exercises", async () => {
+    gymServer({ routines: [{ ...routine("m", "Empuje", 0), exercises: [] }] });
+    open();
+    expect(await screen.findByRole("button", { name: "Empezar Empuje" })).toBeDisabled();
+  });
+
   it("starts a free session, also without any routine", async () => {
     gymServer();
     open();
@@ -115,7 +167,7 @@ describe("the gym's first page", () => {
   });
 
   it("offers to go on instead of starting another", async () => {
-    const server = gymServer({ routines: [routine("w", "Espalda", 2)] });
+    const server = gymServer({ routines: [routine("w", "Espalda", 2), routine("x", "Extra", null)] });
     start("u1", startRoutine("s1", routine("w", "Espalda", 2), new Date()));
     server.api.offline = true;
     open();
@@ -123,7 +175,10 @@ describe("the gym's first page", () => {
     expect(within(card).getByText("0 de 3 series")).toBeInTheDocument();
     expect(within(card).getByRole("link", { name: "Continuar" })).toHaveAttribute("href", "/personal/gym/sesion/s1");
     await screen.findByRole("region", { name: "Hoy, miércoles" });
-    expect(screen.queryByRole("button", { name: "Empezar" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Empezar/ })).toBeNull();
+    // The card, today's, its row of the week and the one without a day.
+    const links = screen.getAllByRole("link", { name: /^Continuar/ });
+    expect(links.map((link) => link.getAttribute("href"))).toEqual(Array(4).fill("/personal/gym/sesion/s1"));
     expect(screen.queryByRole("button", { name: "Entrenamiento libre" })).toBeNull();
   });
 

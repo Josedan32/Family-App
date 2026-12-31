@@ -43,6 +43,13 @@
   transform: scale(0.97);
 }
 
+/* What does something when held: without Safari's menu or selecting its text. */
+[data-space="personal"] .hub-hold {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
 /* Decoration only: nothing is ever revealed by hovering. */
 @media (hover: hover) {
   [data-space="personal"] .hub-press:hover {

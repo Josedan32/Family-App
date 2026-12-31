@@ -2,6 +2,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tansta
 
 import { clientFetch } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
+import type { components } from "@/lib/api/generated/schema";
 import type { CustomExercise, ExerciseList } from "@/lib/gym/exercises";
 import type { Routine, SaveRoutine } from "@/lib/gym/routineDraft";
 import type { SessionPage } from "@/lib/gym/session";
@@ -17,6 +18,7 @@ export const KEYS = {
   exercises: ["gym", "exercises"],
   routines: ["gym", "routines"],
   sessions: ["gym", "sessions"],
+  active: ["gym", "sessions", "active"],
   settings: ["gym", "settings"],
 } as const;
 
@@ -36,6 +38,19 @@ export function useExercises() {
     queryFn: () => clientFetch<ExerciseList>(`${GYM}/exercises`),
     // Nearly all of it is a file of the API, and it is the heavy one.
     staleTime: 5 * 60_000,
+  });
+}
+
+/** Its steps and tips, for one that has a drawing. */
+export function useExerciseGuide(key: string) {
+  return useQuery({
+    queryKey: ["gym", "guide", key],
+    queryFn: () =>
+      clientFetch<components["schemas"]["ExerciseGuideResponse"]>(
+        `${GYM}/exercises/${encodeURIComponent(key)}/guide`, undefined, { quiet: true },
+      ),
+    // It only changes with a release.
+    staleTime: Infinity,
   });
 }
 
@@ -135,7 +150,7 @@ export function useWeightUnit(): WeightUnit {
 
 /** The one left open, on any device. */
 export function useActiveSession(enabled = true) {
-  return useQuery({ queryKey: [...KEYS.sessions, "active"], queryFn: fetchActive, enabled });
+  return useQuery({ queryKey: KEYS.active, queryFn: fetchActive, enabled });
 }
 
 export function useSessionHistory() {

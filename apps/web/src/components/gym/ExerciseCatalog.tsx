@@ -4,10 +4,12 @@ import { useMemo, useState } from "react";
 
 import { IconPencil } from "@/components/ui/Icons";
 import { LoadError } from "@/components/ui/LoadError";
-import { toOptions } from "@/lib/gym/exercises";
+import { toOptions, type ExerciseOption } from "@/lib/gym/exercises";
 
 import { CustomExerciseSheet, type CustomExerciseDraft } from "./CustomExerciseSheet";
-import { ExerciseBrowser, ExerciseLabel } from "./ExerciseBrowser";
+import { ExerciseBrowser } from "./ExerciseBrowser";
+import { ExercisePreview } from "./ExercisePreview";
+import { ExerciseRow } from "./ExerciseRow";
 import { Loading } from "./Loading";
 import { useExercises } from "./useGym";
 
@@ -15,6 +17,7 @@ export function ExerciseCatalog() {
   const { data, isLoading, isFetching, refetch } = useExercises();
   const exercises = useMemo(() => data && toOptions(data), [data]);
   const [draft, setDraft] = useState<CustomExerciseDraft | null>(null);
+  const [preview, setPreview] = useState<ExerciseOption | null>(null);
 
   return (
     <>
@@ -28,19 +31,13 @@ export function ExerciseCatalog() {
             {(option) => {
               const own = data.custom.find((exercise) => exercise.id === option.customExerciseId);
               // Only their own can be changed: the catalog is the same for everyone.
-              return own ? (
-                <button
-                  type="button"
-                  onClick={() => setDraft({ exercise: own, name: own.name })}
-                  className="hub-row hub-press flex min-h-[52px] w-full items-center gap-2 rounded-xl px-2 py-1 text-left"
-                >
-                  <ExerciseLabel exercise={option} />
-                  <IconPencil className="flex-none text-text-muted" />
-                </button>
-              ) : (
-                <div className="flex min-h-[52px] items-center px-2 py-1">
-                  <ExerciseLabel exercise={option} />
-                </div>
+              return (
+                <ExerciseRow
+                  exercise={option}
+                  onPreview={setPreview}
+                  onClick={() => (own ? setDraft({ exercise: own, name: own.name }) : setPreview(option))}
+                  icon={own ? <IconPencil className="flex-none text-text-muted" /> : null}
+                />
               );
             }}
           </ExerciseBrowser>
@@ -51,6 +48,7 @@ export function ExerciseCatalog() {
         <LoadError onRetry={() => void refetch()} />
       )}
       <CustomExerciseSheet draft={draft} onClose={() => setDraft(null)} />
+      <ExercisePreview exercise={preview} onClose={() => setPreview(null)} />
     </>
   );
 }

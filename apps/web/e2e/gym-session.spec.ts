@@ -53,7 +53,7 @@ async function trainedBefore(page: Page) {
 
 async function begin(page: Page) {
   await page.goto("/personal/gym", { waitUntil: "networkidle" });
-  await page.getByRole("button", { name: "Empezar" }).click();
+  await page.getByRole("button", { name: "Empezar", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Empuje", level: 1 })).toBeVisible();
 }
 
@@ -191,4 +191,50 @@ test("a sleeping API stops nobody, and logging out leaves nothing", async ({ pag
   await question.getByRole("button", { name: "Cerrar sesión y perderlo" }).click();
   await expect(page).toHaveURL(/\/login/);
   expect(await stored(page)).toEqual([]);
+});
+
+test("any routine can be started, and only one at a time", async ({ page }, info) => {
+  test.setTimeout(150_000);
+  await join(page, `cualquiera-${info.project.name}-${Date.now()}@example.com`);
+  const tomorrow = (new Date().getDay() + 7) % 7;
+  for (const [name, weekday] of [["Espalda y bíceps", tomorrow], ["Extra", null]] as const) {
+    const saved = await page.request.put(`${GYM}/routines/${crypto.randomUUID()}`, {
+      data: { name, weekday, exercises: [{ exercise_key: BENCH, planned_sets: [plan(8, 10, 95)] }] },
+    });
+    expect(saved.ok(), await saved.text()).toBe(true);
+  }
+  await page.goto("/personal/gym", { waitUntil: "networkidle" });
+  await expectSound(page);
+  await page.getByRole("button", { name: "Empezar Espalda y bíceps" }).click();
+  await expect(page.getByRole("heading", { name: "Espalda y bíceps", level: 1 })).toBeVisible();
+  await expect(page.getByText("Guardado")).toBeVisible();
+  const active = await (await page.request.get(`${GYM}/sessions/active`)).json();
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Bogota" });
+  expect(active).toMatchObject({ name: "Espalda y bíceps", performed_on: today });
+  const routines = await (await page.request.get(`${GYM}/routines`)).json();
+  expect(routines.map((one: { weekday: number | null }) => one.weekday).sort()).toEqual([tomorrow, null].sort());
+
+  await page.goto("/personal/gym", { waitUntil: "networkidle" });
+  await expect(page.getByRole("button", { name: /^Empezar/ })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Continuar Espalda y bíceps" })).toHaveCount(2);
+  await expectSound(page);
+  const second = await page.request.put(`${GYM}/sessions/${crypto.randomUUID()}`, {
+    data: {
+      revision: 0, routine_id: null, name: "Otro", started_at: new Date().toISOString(),
+      finished_at: null, notes: null, exercises: [],
+    },
+  });
+  expect(second.status()).toBe(409);
+
+  await page.getByRole("link", { name: /^Extra/ }).click();
+  await page.getByRole("link", { name: "Continuar", exact: true }).click();
+  await page.getByRole("button", { name: "Eliminar entrenamiento" }).click();
+  await page.getByRole("button", { name: "Sí, eliminar" }).click();
+  await page.getByRole("link", { name: /^Extra/ }).click();
+  await page.getByLabel("Nombre").fill("Extra largo");
+  await page.getByRole("button", { name: "Empezar", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Guarda antes de empezar" })).toBeVisible();
+  await expectSound(page);
+  await page.getByRole("button", { name: "Guardar y empezar" }).click();
+  await expect(page.getByRole("heading", { name: "Extra largo", level: 1 })).toBeVisible();
 });
