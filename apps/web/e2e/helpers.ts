@@ -3,18 +3,22 @@ import { expect, type Page } from "@playwright/test";
 
 const PASSWORD = "correct-horse-battery";
 
-/** Registers someone and creates their household: the welcome comes next. */
-export async function joinHousehold(page: Page, email: string) {
+export async function register(page: Page, email: string, name: string) {
   await page.goto("/registro", { waitUntil: "networkidle" });
   // Until the page wakes up it forgets what is typed.
   await expect(async () => {
     await page.getByLabel("Correo").fill(email);
-    await page.getByLabel("Nombre").fill("Prueba");
+    await page.getByLabel("Nombre").fill(name);
     await page.getByLabel("Contraseña").fill(PASSWORD);
     await expect(page.getByText("Contraseña segura")).toBeVisible({ timeout: 1000 });
     await expect(page.getByLabel("Correo")).toHaveValue(email, { timeout: 100 });
   }).toPass();
   await page.getByRole("button", { name: "Registrarme" }).click();
+}
+
+/** Registers someone and creates their household: the welcome comes next. */
+export async function joinHousehold(page: Page, email: string) {
+  await register(page, email, "Prueba");
   await page.getByLabel("Nombre del hogar").fill("Hogar de prueba");
   await page.getByRole("button", { name: "Crear" }).click();
   await expect(page.getByRole("heading", { name: "¿Qué quieres tener en Orbit?" })).toBeVisible();

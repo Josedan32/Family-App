@@ -22,9 +22,9 @@ test("a member builds a routine from the catalog and finds it as they left it", 
   test.setTimeout(150_000);
   await join(page, `gym-${info.project.name}-${Date.now()}@example.com`);
   const menu = page.getByRole("navigation", { name: "Módulos" }).filter({ visible: true });
-  await openModule(page, "Vida", "Gym");
+  await openModule(page, "Espacio", "Gym");
   await expect(page.getByRole("heading", { name: "Gym", level: 1 })).toBeVisible();
-  await expect(menu.locator("ul [aria-current]")).toHaveText(onPhone(page) ? "Vida" : "Gym");
+  await expect(menu.locator("ul [aria-current]")).toHaveText(onPhone(page) ? "Espacio" : "Gym");
   await expect(page.getByText("Aún no tienes rutinas.")).toBeVisible();
   await expectSound(page);
 
@@ -277,7 +277,7 @@ test("a member imports a routine from a csv, after reviewing it", async ({ page 
 test("leaving a routine with unsaved changes asks first", async ({ page }, info) => {
   test.setTimeout(120_000);
   await join(page, `gym-leave-${info.project.name}-${Date.now()}@example.com`);
-  await openModule(page, "Vida", "Gym");
+  await openModule(page, "Espacio", "Gym");
   await page.getByRole("button", { name: "Crear rutina" }).click();
   const name = page.getByLabel("Nombre");
   await name.fill("Piernas");

@@ -24,7 +24,7 @@ export function SpaceSwitcher({
   const firstPersonal = useModules("personal")[0]?.href;
   return (
     <nav
-      aria-label="Cambiar de espacio"
+      aria-label="Cambiar entre Personal y Familia"
       className={`inline-flex border border-border bg-bg p-0.5 ${
         compact ? "flex-col rounded-2xl" : "rounded-full md:flex md:w-full"
       }`}

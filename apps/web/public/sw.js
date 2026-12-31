@@ -12,8 +12,8 @@
 
 // Bumping the name purges every older cache on activate, including v1, which
 // held whole pages.
-const CACHE = "family-hub-static-v5";
-const PRECACHE = ["/manifest.webmanifest", "/icon-192.png"];
+const CACHE = "family-hub-static-v6";
+const PRECACHE = ["/manifest.webmanifest", "/orbit-192.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

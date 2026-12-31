@@ -21,7 +21,7 @@ export type Space = "personal" | "family";
 /** The buttons of the personal menus. Each one opens the modules it gathers. */
 export const GROUPS = [
   { id: "money", label: "Finanzas", Icon: IconWallet },
-  { id: "life", label: "Vida", Icon: IconHeart },
+  { id: "life", label: "Espacio", Icon: IconHeart },
 ] as const satisfies readonly { id: string; label: string; Icon: IconComponent }[];
 
 export type GroupId = (typeof GROUPS)[number]["id"];

@@ -5,12 +5,11 @@ import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-import { onPhone, openModule, skipWelcome } from "./helpers";
+import { onPhone, openModule, register, skipWelcome } from "./helpers";
 
 // Without the service worker, whose requests `page.route` cannot hold back.
 test.use({ serviceWorkers: "block" });
 
-const PASSWORD = "correct-horse-battery";
 const API = path.resolve(process.cwd(), "../api");
 const LONG_NAME = "Suscripciones y membresías digitales de toda la familia 2026";
 
@@ -21,14 +20,6 @@ function closeHub(email: string) {
     .find(existsSync);
   if (!python) throw new Error("No virtualenv in apps/api");
   execFileSync(python, ["scripts/personal_hub.py", "--email", email, "--disable"], { cwd: API });
-}
-
-async function register(page: Page, email: string, name: string) {
-  await page.goto("/registro", { waitUntil: "networkidle" });
-  await page.getByLabel("Correo").fill(email);
-  await page.getByLabel("Nombre").fill(name);
-  await page.getByLabel("Contraseña").fill(PASSWORD);
-  await page.getByRole("button", { name: "Registrarme" }).click();
 }
 
 async function createHousehold(page: Page) {
@@ -136,9 +127,9 @@ test("a member marks where they were and where they want to go", async ({ page }
   await page.goto("/personal/finanzas", { waitUntil: "networkidle" });
   expect(files).toEqual([]);
   const menu = page.getByRole("navigation", { name: "Módulos" }).filter({ visible: true });
-  await openModule(page, "Vida", "Viajes");
+  await openModule(page, "Espacio", "Viajes");
   await expect(page.getByText("Toca un país o agrega tu primer lugar")).toBeVisible();
-  await expect(menu.locator("ul [aria-current]")).toHaveText(onPhone(page) ? "Vida" : "Viajes");
+  await expect(menu.locator("ul [aria-current]")).toHaveText(onPhone(page) ? "Espacio" : "Viajes");
   expect(files).toEqual(["/travel/map.v1.json"]);
   await expectAccessible(page);
 
@@ -335,7 +326,7 @@ test("a member's own finances never leave the personal space", async ({ page }, 
 
   await go("Deudas");
   await expect(page.getByRole("heading", { name: "Deudas", level: 1 })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Préstamos" })).toBeVisible();
+  await expect(page.getByRole("main").getByRole("link", { name: "Préstamos" })).toBeVisible();
   await expect(page.getByText("En mora").first()).toBeVisible();
   await expectSection("Deudas");
   await expectAccessible(page);
@@ -357,6 +348,12 @@ test("a member's own finances never leave the personal space", async ({ page }, 
     const [row, label] = [(await loans.boundingBox())!, (await name.boundingBox())!];
     expect(label.x).toBeGreaterThan(row.x + row.width);
     expect(Math.abs(label.y + label.height / 2 - (row.y + row.height / 2))).toBeLessThan(2);
+    // Signing out never leaves the window, however little of the menu fits.
+    for (const height of [650, 500, 365]) {
+      await page.setViewportSize({ width: 1280, height });
+      const out = (await menu.getByRole("button", { name: "Cerrar sesión" }).boundingBox())!;
+      expect(out.y + out.height, `at ${height}px`).toBeLessThanOrEqual(height);
+    }
     await menu.getByRole("button", { name: "Expandir menú" }).click();
     await page.setViewportSize(size);
   }
