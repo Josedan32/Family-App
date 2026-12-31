@@ -1,4 +1,5 @@
 from datetime import date
+from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel, EmailStr, Field, field_validator
@@ -41,6 +42,12 @@ class UserResponse(BaseModel):
     birth_date: date | None
     age: int | None
     personal_hub_enabled: bool
+    # `pending` is someone new; `offered`, someone from before the welcome.
+    welcome: Literal["pending", "offered", "done"]
+
+
+class EndWelcomeRequest(BaseModel):
+    state: Literal["done"]
 
 
 class UpdateProfileRequest(BaseModel):

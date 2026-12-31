@@ -89,7 +89,8 @@ Related: `docs/visibility-rules.md`, `docs/data-model.md`
 | `POST` | `/auth/change-password` | `{current_password, new_password}` → `204`. Closes every session, cancels pending reset links and emails a notice. |
 | `POST` | `/auth/forgot-password` | `{email}` → `202` with an empty body, always. The account is looked up after answering, so neither the answer nor its timing says whether it exists. At most 3 links per hour and 5 per day per account; past that, still `202` and nothing is sent. |
 | `POST` | `/auth/reset-password` | `{token, new_password}` → `204`, or `400 reset_link_invalid`. The link works once, for 30 minutes. Same effects as a password change; a `422` does not spend the link. |
-| `GET` | `/auth/me` | The user, their membership, role, household, and their own visibility settings. `personal_hub_enabled` says whether to show the personal hub. |
+| `GET` | `/auth/me` | The user, their membership, role, household, and their own visibility settings. `personal_hub_enabled` says whether to show the personal hub; `welcome` is `pending`, `offered` or `done`. |
+| `PUT` | `/me/welcome` | `{state: "done"}` → `204`. The caller's own; it never goes back. |
 
 Access token TTL 15 min, refresh 30 days.
 
@@ -134,6 +135,25 @@ create a household again: both answer `409 already_in_household`.
 | `POST` | `/households/join` | any | `{code}` → membership. Rate limited hard: this endpoint is the household's front door. For whoever already has an account; a new one sends the code to `/auth/register`. |
 
 ---
+
+### 3.2 Modules
+
+Which modules of the app the caller sees.
+
+| Method | Path | Notes |
+| ------ | ---- | ----- |
+| `GET` | `/modules` | `{modules: [{key, scope: personal\|household, enabled, can_edit}]}`, in the order of the settings. Without the personal ones while `personal_hub_enabled` is off. |
+| `PUT` | `/modules/{key}` | `{enabled}` → `204`, also when repeated. `403 forbidden_role` for a household module without being an administrator. `404` for an unknown key, or a personal one without the hub. |
+
+- **Personal**, each person's own: `finances`, `savings`, `debts`, `cards`,
+  `budgets`, `loans`, `gym`, `travel`. Nobody else learns what someone turned off.
+- **Household**, for everyone: `pot`, `chores`. Only an administrator switches them.
+- Home, the household and the settings are not modules and are never off.
+- Off is presentation only: every endpoint answers the same, and no figure,
+  record or permission changes. Recurring movements are still created.
+- The notices of `cards`, `debts` and `budgets` wait while their module is off, in
+  the app and by email. One missed is not made up later; one still in force
+  comes back.
 
 ## 4. Categories
 

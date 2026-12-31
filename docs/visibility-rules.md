@@ -268,6 +268,10 @@ wants to go has no visibility setting, nothing of it reaches the family space an
 no administrator sees it. An id of another member answers `404 not_found`. The map
 and the search work inside the app: no place is sent to a third party.
 
+**Modules** (`/modules`) say what a person chose to see. Each one reads only
+their own list plus the household's; no administrator sees what another member
+turned off. Turning a module off grants and removes no access.
+
 ### 5.6 Recurring rules
 
 The rules of recurring movements (`/me/recurring-rules`) belong to one member and

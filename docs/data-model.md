@@ -91,6 +91,8 @@ erDiagram
 | `birth_date` | `DATE NULL` | Age is **derived**, never stored (FR-M1-06). |
 | `personal_hub_enabled` | `BOOLEAN NOT NULL DEFAULT true` | Everyone has the personal hub. `scripts/personal_hub.py` closes it for one person; no endpoint writes it. |
 | `notice_emails_enabled` | `BOOLEAN NOT NULL DEFAULT false` | Whether to email this person their notices. Each one turns it on for themselves; the notices in the app do not depend on it. |
+| `disabled_modules` | `TEXT[] NOT NULL DEFAULT '{}'` | The personal modules this person hides. Everything not named is on, so a new module needs no migration. The names live in `services/modules.py`. |
+| `welcome` | `VARCHAR(10) NOT NULL DEFAULT 'pending'` | `pending` (new account), `offered` (already used the app when the welcome arrived) or `done`. |
 | `created_at`, `updated_at` | `TIMESTAMPTZ` | |
 
 ### `households`
@@ -102,6 +104,7 @@ erDiagram
 | `currency` | `CHAR(3) NOT NULL DEFAULT 'COP'` | ISO 4217. |
 | `timezone` | `TEXT NOT NULL DEFAULT 'America/Bogota'` | IANA. Period boundaries computed here. |
 | `created_by` | `UUID NOT NULL REFERENCES users` | |
+| `disabled_modules` | `TEXT[] NOT NULL DEFAULT '{}'` | The household's modules an administrator hides from everyone. |
 | `created_at`, `updated_at` | `TIMESTAMPTZ` | |
 
 ### `household_members`
@@ -959,6 +962,7 @@ Alembic revisions, in dependency order. One concern per revision.
 24. `gym` — `gym_weight_unit`, `gym_measure`, `gym_settings`, `gym_custom_exercises`, `gym_routines`, `gym_routine_exercises`
 25. `gym_sessions` — `gym_set_kind`, `gym_sessions`, `gym_session_exercises`, `gym_sets`, `gym_routine_sets`
 26. `travel_places` — `travel_status`, `travel_places`
+27. `modules_and_welcome` — `users.disabled_modules`, `households.disabled_modules`, `users.welcome`
 
 Every revision must have a working `downgrade()`. Every revision is applied and
 rolled back once in CI against an empty database before it is considered done.
