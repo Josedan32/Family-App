@@ -72,10 +72,21 @@ export function ConfirmButton({
       className="flex basis-full flex-wrap items-center justify-end gap-2"
     >
       <span className="min-w-32 flex-1 text-sm text-text-muted">{question}</span>
-      <Button type="button" variant="secondary" onClick={() => answer(false)}>
+      {/* It takes the focus, so the page scrolls it clear of the bottom nav. */}
+      <Button
+        type="button"
+        variant="secondary"
+        className="scroll-mb-[calc(5.5rem+env(safe-area-inset-bottom,0px))]"
+        onClick={() => answer(false)}
+      >
         No
       </Button>
-      <Button type="button" variant={danger ? "danger" : "primary"} onClick={() => answer(true)}>
+      <Button
+        type="button"
+        variant={danger ? "danger" : "primary"}
+        className="ignore-double-tap"
+        onClick={() => answer(true)}
+      >
         {confirmLabel}
       </Button>
     </div>

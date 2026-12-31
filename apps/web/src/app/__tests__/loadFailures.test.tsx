@@ -173,7 +173,7 @@ const VIEWS: View[] = [
   },
   {
     name: "goal activity",
-    node: <GoalDetail goal={goal} activityOpen />,
+    node: <GoalDetail goal={goal} activityOpen onDeleted={vi.fn()} />,
     path: /\/savings-goals\/g1\/entries$/,
     data: [
       {

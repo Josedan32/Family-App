@@ -9,6 +9,7 @@ vi.mock("next/navigation", () => ({
 import { CreatePeriodButton } from "../(app)/aportes/periodos/CreatePeriodButton";
 import { EditPledgesButton } from "../(app)/aportes/[periodId]/EditPledgesButton";
 import { pledgeStatus } from "@/components/finance/pledgeStatus";
+import { subscribeToast } from "@/lib/toast";
 
 const MEMBERS = [
   { id: "m1", display_name: "Daniel" },
@@ -53,6 +54,48 @@ describe("CreatePeriodButton", () => {
     expect(lastBody(fetchMock).pledges).toEqual([
       { member_id: "m2", expected_amount_minor: 1_200_000 },
     ]);
+  });
+
+  async function createWith(fetchMock: () => Promise<unknown>) {
+    vi.stubGlobal("fetch", vi.fn(fetchMock));
+    withClient(<CreatePeriodButton currency="COP" members={MEMBERS} />);
+    fireEvent.click(screen.getByRole("button", { name: "Crear periodo" }));
+    fireEvent.change(screen.getByLabelText("Mes"), { target: { value: "2027-01" } });
+    fireEvent.change(screen.getByLabelText("Meta del hogar"), { target: { value: "2.000.000" } });
+    fireEvent.change(screen.getByLabelText("Papá"), { target: { value: "1.200.000" } });
+    fireEvent.click(screen.getByRole("button", { name: "Crear" }));
+    return screen.findByRole("alert");
+  }
+
+  function expectNothingLost() {
+    expect(screen.getByLabelText("Mes")).toHaveValue("2027-01");
+    expect(screen.getByLabelText("Meta del hogar")).toHaveValue("2.000.000");
+    expect(screen.getByLabelText("Papá")).toHaveValue("1.200.000");
+    expect(screen.getByRole("button", { name: "Crear" })).toBeEnabled();
+  }
+
+  it("says in the panel, and only there, that another period is open", async () => {
+    const toasts: string[] = [];
+    const unsubscribe = subscribeToast((toast) => toasts.push(toast.message));
+    const title = "Ya hay un periodo abierto. Ciérralo primero";
+
+    const alert = await createWith(async () =>
+      jsonResponse({ type: "period_already_open", title, status: 409 }, 409),
+    );
+    unsubscribe();
+
+    expect(alert).toHaveTextContent(title);
+    expect(toasts).toEqual([]);
+    expectNothingLost();
+  });
+
+  it("keeps what was written when there is no connection", async () => {
+    const alert = await createWith(async () => {
+      throw new TypeError("Failed to fetch");
+    });
+
+    expect(alert).toHaveTextContent("Revisa tu conexión");
+    expectNothingLost();
   });
 });
 

@@ -257,6 +257,21 @@ a[role="button"] {
 }
 
 /*
+ * For the button that confirms: it can appear right under the finger that
+ * asked, and the second half of a double tap must not answer for them. A
+ * delay and not a duration, so it also holds with reduced motion.
+ */
+.ignore-double-tap {
+  animation: ignore-double-tap 1ms 400ms backwards;
+}
+
+@keyframes ignore-double-tap {
+  from {
+    pointer-events: none;
+  }
+}
+
+/*
  * While the install banner is up (InstallPrompt.tsx toggles this class),
  * scroll-padding-bottom tells the browser to leave that much clearance
  * whenever it auto-scrolls a focused/tapped element into view inside

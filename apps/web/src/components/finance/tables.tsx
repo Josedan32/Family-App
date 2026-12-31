@@ -211,7 +211,14 @@ export function DebtsTable({ debts }: { debts: Debt[] }) {
   );
 }
 
-export function HouseholdExpensesTable({ expenses }: { expenses: HouseholdExpense[] }) {
+export function HouseholdExpensesTable({
+  expenses,
+  actions,
+}: {
+  expenses: HouseholdExpense[];
+  /** Shown in the card a row unfolds. */
+  actions?: (expense: HouseholdExpense) => React.ReactNode;
+}) {
   const payer = (e: HouseholdExpense) =>
     e.funding === "pot" ? "Del pozo" : `${e.paid_by_name ?? ""}${e.contribution_id ? " · aporte" : ""}`;
 
@@ -242,7 +249,7 @@ export function HouseholdExpensesTable({ expenses }: { expenses: HouseholdExpens
       ]}
       renderExpanded={(e) => (
         <ul>
-          <HouseholdExpenseRow expense={e} />
+          <HouseholdExpenseRow expense={e} actions={actions?.(e)} />
         </ul>
       )}
     />

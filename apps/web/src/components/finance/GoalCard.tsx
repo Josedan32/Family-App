@@ -89,7 +89,8 @@ export function GoalCard({
   /** "h1" on the goal's own page, which has no other title. */
   titleAs?: "span" | "h1";
 }) {
-  // The API reports progress truthfully, including above 1. The bar caps.
+  // The API reports progress truthfully, including above 1 and, when more was
+  // taken out than put in, below 0. The bar caps.
   const percent = Math.round(goal.progress * 100);
   const priority = displayPriority(goal);
   return (
@@ -116,13 +117,13 @@ export function GoalCard({
       </div>
       <div
         role="progressbar"
-        aria-valuenow={percent}
+        aria-valuenow={Math.max(percent, 0)}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-label={`Progreso de ${goal.name}`}
         className="h-2 overflow-hidden rounded-full bg-surface-sunken"
       >
-        <div className="h-full bg-savings" style={{ width: `${Math.min(percent, 100)}%` }} />
+        <div className="h-full bg-savings" style={{ width: `${Math.min(Math.max(percent, 0), 100)}%` }} />
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-xs font-semibold tabular text-text-muted">

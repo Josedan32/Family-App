@@ -24,7 +24,7 @@ function renderDetail(goal: Goal, fetchMock = vi.fn(async () => ({ ok: true, sta
   vi.stubGlobal("fetch", fetchMock);
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <GoalDetail goal={goal} />
+      <GoalDetail goal={goal} onDeleted={vi.fn()} />
     </QueryClientProvider>,
   );
   return fetchMock;

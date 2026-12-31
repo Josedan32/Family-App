@@ -1,15 +1,17 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { Button } from "@/components/ui/Button";
+import { ConfirmButton } from "@/components/ui/ConfirmButton";
 import { Input } from "@/components/ui/Input";
 import { LoadError } from "@/components/ui/LoadError";
 import { MoneyInput } from "@/components/ui/MoneyInput";
 import { Segmented } from "@/components/ui/Segmented";
 import { ApiError } from "@/lib/api/errors";
 import { clientFetch } from "@/lib/api/client";
+import { AT_ONCE, tellNotSaved, whyNotSaved } from "@/lib/api/notSaved";
 import { formatDayMonthYear, todayLocal } from "@/lib/dates";
 import { pushToast } from "@/lib/toast";
 
@@ -43,13 +45,17 @@ export function DebtDetail({ debt, onDeleted }: { debt: Debt; onDeleted: () => v
   const [paidOn, setPaidOn] = useState(todayLocal());
   const [note, setNote] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cash");
-  const [confirmingDelete, setConfirmingDelete] = useState(false);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const paymentsRef = useRef<HTMLElement>(null);
 
   const detail = useQuery({
     queryKey: ["debt-detail", debt.id],
     queryFn: () => clientFetch<DebtDetailData>(`/me/debts/${debt.id}`),
   });
+
+  async function refresh() {
+    await queryClient.invalidateQueries({ queryKey: ["debts"] });
+    await queryClient.invalidateQueries({ queryKey: ["debt-detail", debt.id] });
+  }
 
   const pay = useMutation({
     mutationFn: () =>
@@ -63,8 +69,7 @@ export function DebtDetail({ debt, onDeleted }: { debt: Debt; onDeleted: () => v
         }),
       }),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["debts"] });
-      await queryClient.invalidateQueries({ queryKey: ["debt-detail", debt.id] });
+      await refresh();
       setAmount(0);
       setNote("");
       setPaymentMethod("cash");
@@ -73,20 +78,29 @@ export function DebtDetail({ debt, onDeleted }: { debt: Debt; onDeleted: () => v
   });
 
   const remove = useMutation({
-    mutationFn: () => clientFetch(`/me/debts/${debt.id}`, { method: "DELETE" }),
+    ...AT_ONCE,
+    mutationFn: () =>
+      clientFetch(`/me/debts/${debt.id}`, { method: "DELETE" }, { quietOn: ["debt_has_payments"] }),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["debts"] });
       pushToast({ message: "Deuda eliminada", type: "info" });
       onDeleted();
     },
-    onError: (error) => {
-      setDeleteError(
-        error instanceof ApiError && error.type === "debt_has_payments"
-          ? "No se puede borrar: elimina primero los pagos registrados."
-          : (error as Error).message,
-      );
-      setConfirmingDelete(false);
+  });
+
+  const removePayment = useMutation({
+    ...AT_ONCE,
+    mutationFn: (id: string) =>
+      clientFetch(`/me/debts/${debt.id}/payments/${id}`, { method: "DELETE" }),
+    onSuccess: async () => {
+      // The reason the debt could not be deleted may be gone.
+      remove.reset();
+      await refresh();
+      pushToast({ message: "Abono eliminado", type: "info" });
+      // What had the focus went with the payment.
+      paymentsRef.current?.focus();
     },
+    onError: tellNotSaved,
   });
 
   const canPay = debt.status !== "paid";
@@ -126,7 +140,12 @@ export function DebtDetail({ debt, onDeleted }: { debt: Debt; onDeleted: () => v
         ) : null}
       </div>
 
-      <div className="flex flex-col gap-2 border-t border-border pt-4">
+      <section
+        ref={paymentsRef}
+        aria-label="Pagos registrados"
+        tabIndex={-1}
+        className="flex flex-col gap-2 border-t border-border pt-4 outline-none"
+      >
         <span className="text-xs font-semibold uppercase tracking-wide text-text-muted">
           Pagos registrados
         </span>
@@ -136,18 +155,26 @@ export function DebtDetail({ debt, onDeleted }: { debt: Debt; onDeleted: () => v
           <ul className="flex flex-col gap-2">
             {detail.data.payments.map((payment) => (
               <li key={payment.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                <span className="text-text-muted">
+                <span className="min-w-32 flex-1 text-text-muted [overflow-wrap:anywhere]">
                   {formatDayMonthYear(payment.paid_on)} · {PAYMENT_METHOD_LABEL[payment.payment_method]}
                   {payment.note ? ` · ${payment.note}` : ""}
                 </span>
                 <MoneyDisplay amountMinor={payment.amount_minor} currency={debt.currency} />
+                <ConfirmButton
+                  label="Eliminar"
+                  pendingLabel={removePayment.variables === payment.id ? "Eliminando…" : undefined}
+                  question="¿Eliminar este abono? El saldo de la deuda sube."
+                  confirmLabel="Sí, eliminar"
+                  pending={removePayment.isPending}
+                  onConfirm={() => removePayment.mutate(payment.id)}
+                />
               </li>
             ))}
           </ul>
         ) : (
           <p className="text-sm text-text-muted">Todavía no hay pagos.</p>
         )}
-      </div>
+      </section>
 
       {canPay ? (
         <form
@@ -195,38 +222,21 @@ export function DebtDetail({ debt, onDeleted }: { debt: Debt; onDeleted: () => v
       ) : null}
 
       <div className="flex flex-col gap-2 border-t border-border pt-4">
-        {deleteError ? (
+        {remove.isError ? (
           <p role="alert" className="text-sm text-danger">
-            {deleteError}
+            {remove.error instanceof ApiError && remove.error.type === "debt_has_payments"
+              ? "No se puede borrar: elimina primero los pagos registrados."
+              : whyNotSaved(remove.error)}
           </p>
         ) : null}
-        {confirmingDelete ? (
-          <div className="flex items-center gap-2">
-            <span className="flex-1 text-sm text-text-muted">¿Eliminar esta deuda?</span>
-            <Button type="button" variant="secondary" onClick={() => setConfirmingDelete(false)}>
-              No
-            </Button>
-            <Button
-              type="button"
-              variant="danger"
-              disabled={remove.isPending}
-              onClick={() => remove.mutate()}
-            >
-              Sí, eliminar
-            </Button>
-          </div>
-        ) : (
-          <button
-            type="button"
-            onClick={() => {
-              setDeleteError(null);
-              setConfirmingDelete(true);
-            }}
-            className="self-start text-sm font-semibold text-danger"
-          >
-            Eliminar deuda
-          </button>
-        )}
+        <ConfirmButton
+          label="Eliminar deuda"
+          pendingLabel="Eliminando…"
+          question="¿Eliminar esta deuda?"
+          confirmLabel="Sí, eliminar"
+          pending={remove.isPending}
+          onConfirm={() => remove.mutate()}
+        />
       </div>
     </div>
   );
