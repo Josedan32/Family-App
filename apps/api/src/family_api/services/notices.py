@@ -22,10 +22,16 @@ from family_api.periods import month_bounds, today_in
 from family_api.services import budgets as budget_service
 from family_api.services import credit_cards as credit_card_service
 from family_api.services import debts as debt_service
+from family_api.services import modules as module_service
 from family_api.services.debt_standing import DUE_SOON_DAYS
 
 NoticeKind = Literal["card_payment", "debt_installment", "budget"]
 NoticeState = Literal["overdue", "soon", "exceeded", "near"]
+
+# The module each kind belongs to: switched off, its notices wait.
+_MODULE: dict[NoticeKind, str] = {
+    "card_payment": "cards", "debt_installment": "debts", "budget": "budgets",
+}
 
 NEAR_LIMIT_BP = 8_000
 # Most urgent first.
@@ -123,6 +129,8 @@ async def notices_on(
         *await _debt_notices(session, member.id, today),
         *await _budget_notices(session, member, today),
     ]
+    disabled = await module_service.disabled_for(session, member)
+    found = [notice for notice in found if _MODULE[notice.kind] not in disabled]
     found.sort(key=lambda n: (_ORDER[n.state], n.due_on or date.max, n.name.casefold(), n.key))
     return found
 

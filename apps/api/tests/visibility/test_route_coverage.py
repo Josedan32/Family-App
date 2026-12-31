@@ -19,6 +19,7 @@ EXEMPT_PREFIXES = (
     "/api/v1/me",            # your own data; you always see yourself (VR-03)
     "/api/v1/households",    # membership and roles carry no financial figures
     "/api/v1/categories",    # household-wide labels, no amounts
+    "/api/v1/modules",       # what the caller's own menu shows, no figures
     "/api/v1/dashboard",     # household aggregates; resolves per member inline
     "/api/v1/loans",         # FR-M2-16: both parties always see their own loans
     "/api/v1/contribution-periods",  # FR-M4-07: always household-visible

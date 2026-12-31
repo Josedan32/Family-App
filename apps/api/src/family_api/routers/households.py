@@ -55,6 +55,7 @@ async def current(member: CurrentMember, session: SessionDep) -> HouseholdDetail
             select(HouseholdMember, User)
             .join(User, User.id == HouseholdMember.user_id)
             .where(HouseholdMember.household_id == household.id)
+            .order_by(HouseholdMember.joined_at, HouseholdMember.id)
         )
     ).all()
 

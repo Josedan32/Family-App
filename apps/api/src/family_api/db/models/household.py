@@ -12,6 +12,7 @@ from sqlalchemy import (
     UniqueConstraint,
     func,
 )
+from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.dialects.postgresql import ENUM as PgEnum
 from sqlalchemy.dialects.postgresql import UUID as PgUUID
 from sqlalchemy.orm import Mapped, mapped_column
@@ -43,6 +44,10 @@ class Household(Base, TimestampMixin):
     # Rolling window (days) over which chore effort balances are computed.
     effort_window_days: Mapped[int] = mapped_column(
         SmallInteger, nullable=False, server_default="60"
+    )
+    # The household's modules an administrator hides from everyone.
+    disabled_modules: Mapped[list[str]] = mapped_column(
+        ARRAY(Text), nullable=False, server_default="{}"
     )
 
 
