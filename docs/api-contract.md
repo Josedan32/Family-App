@@ -170,6 +170,21 @@ route here answers them `404 not_found`.
 | `GET` | `/me/hub/notices` | `{notices: [...]}`, most urgent first, without the dismissed ones. Each has `key`, `kind` (`card_payment`, `debt_installment`, `budget`), `state` (`overdue`, `soon`, `exceeded`, `near`), `subject_id` (the card, the debt or the category), `name`, `due_on`, `days_left` and `can_dismiss`. No amounts. Payments warn from 5 days before, budgets from 80 %. |
 | `POST` | `/me/hub/notices/dismiss` | `{key}` → `204`, also when repeated. `409 notice_overdue` for an overdue payment; one dismissed earlier comes back when it is overdue. `404` for a key that is not the caller's. |
 | `GET` / `PUT` | `/me/hub/notices/settings` | `{emails_enabled}`. Off by default. |
+| `GET` | `/me/hub/travel/places` | All of them, as they were added: `{id, status, country_code, city, latitude, longitude, year}`. |
+| `POST` | `/me/hub/travel/places` | `201`. `status` (`visited`, `wish`, `home`) and `country_code`; `city`, `latitude`, `longitude` and `year` are optional. `409 wish_repeated`, `422 invalid_year`, `422 too_many_places` past 1,000. |
+| `PATCH` | `/me/hub/travel/places/{id}` | Only `status` and `year`, and only the ones sent; a null `year` takes it away. `409 wish_repeated`, `422 invalid_year`. |
+| `DELETE` | `/me/hub/travel/places/{id}` | `204`. |
+
+#### Travel places
+
+- Someone else's id answers `404 not_found`, like one that does not exist.
+- Saving a `home`, new or edited, turns the one before into `visited` in the same
+  transaction.
+- Only a `visited` place has a `year`, from 1900 to the current one of the
+  household. One that stops being `visited` loses it.
+- Coordinates go together and need a `city`. They are kept with four decimals.
+- A wish is not repeated for the same country and city, ignoring capitals. Visits
+  can be: each one is a trip.
 
 #### The daily email
 

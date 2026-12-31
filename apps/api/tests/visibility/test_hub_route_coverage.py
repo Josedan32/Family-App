@@ -45,3 +45,16 @@ def test_the_guard_sees_every_gym_route() -> None:
         ("DELETE", "/sessions/{session_id}"),
         ("GET", "/settings"), ("PUT", "/settings"),
     }
+
+
+def test_the_guard_sees_every_travel_route() -> None:
+    travel = "/api/v1/me/hub/travel"
+    found = {
+        (method, r.path.removeprefix(travel))
+        for r in _effective_routes() if r.path.startswith(travel)
+        for method in r.methods
+    }
+    assert found == {
+        ("GET", "/places"), ("POST", "/places"),
+        ("PATCH", "/places/{place_id}"), ("DELETE", "/places/{place_id}"),
+    }

@@ -969,6 +969,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/hub/travel/places": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Places */
+        get: operations["list_places_api_v1_me_hub_travel_places_get"];
+        put?: never;
+        /** Add Place */
+        post: operations["add_place_api_v1_me_hub_travel_places_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/hub/travel/places/{place_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Place */
+        delete: operations["delete_place_api_v1_me_hub_travel_places__place_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Place */
+        patch: operations["update_place_api_v1_me_hub_travel_places__place_id__patch"];
+        trace?: never;
+    };
     "/api/v1/loans": {
         parameters: {
             query?: never;
@@ -2278,6 +2314,24 @@ export interface components {
             /** Pledges */
             pledges?: components["schemas"]["PledgeItem"][];
         };
+        /** CreatePlaceRequest */
+        CreatePlaceRequest: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "visited" | "wish" | "home";
+            /** Country Code */
+            country_code: string;
+            /** City */
+            city?: string | null;
+            /** Latitude */
+            latitude?: number | null;
+            /** Longitude */
+            longitude?: number | null;
+            /** Year */
+            year?: number | null;
+        };
         /** CreateTransactionRequest */
         CreateTransactionRequest: {
             /**
@@ -3368,6 +3422,29 @@ export interface components {
             /** Currency */
             currency: string;
         };
+        /** PlaceResponse */
+        PlaceResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "visited" | "wish" | "home";
+            /** Country Code */
+            country_code: string;
+            /** City */
+            city: string | null;
+            /** Latitude */
+            latitude: number | null;
+            /** Longitude */
+            longitude: number | null;
+            /** Year */
+            year: number | null;
+        };
         /** PlannedSetBody */
         PlannedSetBody: {
             /** Target Min */
@@ -4109,6 +4186,16 @@ export interface components {
         UpdatePeriodRequest: {
             /** Goal Amount Minor */
             goal_amount_minor?: number | null;
+        };
+        /**
+         * UpdatePlaceRequest
+         * @description Only the fields sent change. A null year takes it away.
+         */
+        UpdatePlaceRequest: {
+            /** Status */
+            status?: ("visited" | "wish" | "home") | null;
+            /** Year */
+            year?: number | null;
         };
         /** UpdateProfileRequest */
         UpdateProfileRequest: {
@@ -6878,6 +6965,140 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GymSettingsBody"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_places_api_v1_me_hub_travel_places_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlaceResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_place_api_v1_me_hub_travel_places_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePlaceRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlaceResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_place_api_v1_me_hub_travel_places__place_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                place_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_place_api_v1_me_hub_travel_places__place_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                place_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdatePlaceRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlaceResponse"];
                 };
             };
             /** @description Validation Error */
