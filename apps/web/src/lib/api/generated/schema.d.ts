@@ -177,6 +177,23 @@ export interface paths {
         patch: operations["update_profile_api_v1_me_profile_patch"];
         trace?: never;
     };
+    "/api/v1/me/welcome": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** End Welcome */
+        put: operations["end_welcome_api_v1_me_welcome_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/households": {
         parameters: {
             query?: never;
@@ -316,6 +333,40 @@ export interface paths {
         head?: never;
         /** Update Category */
         patch: operations["update_category_api_v1_categories__category_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/modules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Modules */
+        get: operations["list_modules_api_v1_modules_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/modules/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Switch Module */
+        put: operations["switch_module_api_v1_modules__key__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/me/transactions": {
@@ -2969,6 +3020,14 @@ export interface components {
             /** Members */
             members: components["schemas"]["EffortBalanceRow"][];
         };
+        /** EndWelcomeRequest */
+        EndWelcomeRequest: {
+            /**
+             * State
+             * @constant
+             */
+            state: "done";
+        };
         /**
          * ExerciseCardResponse
          * @description One exercise on its own page. The lists are empty when there is nothing to say.
@@ -3362,6 +3421,25 @@ export interface components {
             status: string;
             /** Age */
             age: number | null;
+        };
+        /** ModuleResponse */
+        ModuleResponse: {
+            /** Key */
+            key: string;
+            /**
+             * Scope
+             * @enum {string}
+             */
+            scope: "personal" | "household";
+            /** Enabled */
+            enabled: boolean;
+            /** Can Edit */
+            can_edit: boolean;
+        };
+        /** ModulesResponse */
+        ModulesResponse: {
+            /** Modules */
+            modules: components["schemas"]["ModuleResponse"][];
         };
         /**
          * MoneyTotalResponse
@@ -4286,6 +4364,11 @@ export interface components {
             /** Pledges */
             pledges: components["schemas"]["PledgeItem"][];
         };
+        /** SwitchModuleRequest */
+        SwitchModuleRequest: {
+            /** Enabled */
+            enabled: boolean;
+        };
         /** TokenPair */
         TokenPair: {
             /** Access Token */
@@ -4613,6 +4696,11 @@ export interface components {
             age: number | null;
             /** Personal Hub Enabled */
             personal_hub_enabled: boolean;
+            /**
+             * Welcome
+             * @enum {string}
+             */
+            welcome: "pending" | "offered" | "done";
         };
         /** ValidationError */
         ValidationError: {
@@ -5001,6 +5089,39 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["UserResponse"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    end_welcome_api_v1_me_welcome_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EndWelcomeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -5439,6 +5560,72 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["CategoryResponse"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_modules_api_v1_modules_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModulesResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    switch_module_api_v1_modules__key__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SwitchModuleRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
