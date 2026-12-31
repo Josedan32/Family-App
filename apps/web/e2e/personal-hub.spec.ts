@@ -5,6 +5,8 @@ import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
+import { skipWelcome } from "./helpers";
+
 // Without the service worker, whose requests `page.route` cannot hold back.
 test.use({ serviceWorkers: "block" });
 
@@ -32,6 +34,7 @@ async function register(page: Page, email: string, name: string) {
 async function createHousehold(page: Page) {
   await page.getByLabel("Nombre del hogar").fill("Familia Hub");
   await page.getByRole("button", { name: "Crear" }).click();
+  await skipWelcome(page);
   await expect(page.getByRole("heading", { name: "Inicio" })).toBeVisible();
   await page.waitForLoadState("networkidle");
 }
