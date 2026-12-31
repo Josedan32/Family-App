@@ -183,7 +183,7 @@ user's row first, as every password change does.
 | `kind` | `category_kind NOT NULL` | |
 | `name` | `TEXT NOT NULL` | |
 | `icon` | `TEXT NULL` | |
-| `is_system` | `BOOLEAN NOT NULL DEFAULT false` | System categories cannot be deleted, only archived (FR-M2-02). |
+| `is_system` | `BOOLEAN NOT NULL DEFAULT false` | System categories are never renamed, archived or deleted (FR-M2-02). |
 | `archived_at` | `TIMESTAMPTZ NULL` | |
 
 - `UNIQUE (household_id, kind, name)`

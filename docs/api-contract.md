@@ -50,6 +50,7 @@ Related: `docs/visibility-rules.md`, `docs/data-model.md`
 | `not_found` | 404 | Resource absent, and its absence is not itself sensitive. |
 | `already_in_household` | 409 | FR-M1-02. |
 | `last_admin` | 409 | INV-R-01. |
+| `member_inactive` | 409 | A chore, a new pledge, a new loan or a new household expense was given to someone removed from the household. |
 | `derived_record` | 409 | FR-M2-05 — edit or delete a contribution-generated transaction. |
 | `period_closed` | 409 | FR-M4-08. |
 | `period_exists` | 409 | A period already exists for that month. |
@@ -62,7 +63,8 @@ Related: `docs/visibility-rules.md`, `docs/data-model.md`
 | `goal_used` | 409 | A goal marked as used takes no changes. Undo that first. |
 | `goal_has_entries` | 409 | A savings goal with entries cannot be deleted. |
 | `cycle_exists` | 409 | A chore cycle already starts on that date. |
-| `duplicate_category` | 409 | Same name and kind already exists in the household. |
+| `duplicate_category` | 409 | Same name and kind already exists in the household, ignoring capitals. Archived ones count, and the title says so. |
+| `system_category` | 409 | The category came with the app: it is not renamed or archived. |
 | `weekday_taken` | 409 | The member already has an active gym routine on that weekday. |
 | `session_in_progress` | 409 | The member already has another unfinished gym session. |
 | `session_changed` | 409 | The gym session was saved from another screen after the `revision` sent. Nothing is written. |
@@ -104,11 +106,20 @@ counts by connection. The browser's own copies of both headers are dropped.
 | ------ | ---- | ---- | ----- |
 | `POST` | `/households` | any | `{name, currency?, timezone?}`. Creator becomes admin. Seeds categories and visibility settings. `409 already_in_household` if the user has one. |
 | `GET` | `/households/current` | member | The caller's household with member list. |
-| `PATCH` | `/households/current` | admin | `{name?, timezone?}`. **Currency is immutable** — changing it would reinterpret every stored amount. |
+| `PATCH` | `/households/current` | admin | `{name?, timezone?}`. The name loses the spaces around it and has 1 to 120 characters. **Currency is immutable** — changing it would reinterpret every stored amount. |
 | `GET` | `/households/current/members` | member | Members with derived `age`, role, relationship, status. No finance data. |
 | `PATCH` | `/households/current/members/{member_id}` | admin | `{role?, relationship?}`. `409 last_admin`. |
-| `DELETE` | `/households/current/members/{member_id}` | admin | Deactivates (FR-M1-08). `409 last_admin`. |
+| `DELETE` | `/households/current/members/{member_id}` | admin | Deactivates (FR-M1-08). `409 last_admin`. See below. |
 | `PATCH` | `/me/profile` | self | `{display_name?, photo_url?, birth_date?}`. |
+
+**A removed member** gets `404 not_found` from every household route on their next
+request, open sessions included. Nothing they recorded is deleted or renamed and
+no total changes. They stay in the member list as `inactive` and in the periods
+they pledged or paid into, but take no part in a new draw, a reassignment, a new
+pledge, a new loan or a new household expense. The loans and expenses they already
+had are still paid, corrected and deleted as before. The chores already dealt to
+them stay theirs until an administrator reassigns them. The account cannot join or
+create a household again: both answer `409 already_in_household`.
 
 ### 3.1 Invites
 
@@ -123,12 +134,12 @@ counts by connection. The browser's own copies of both headers are dropped.
 
 ## 4. Categories
 
-| Method | Path | Notes |
-| ------ | ---- | ----- |
-| `GET` | `/categories?kind=income\|expense&include_archived=false` | Household categories. |
-| `POST` | `/categories` | `{kind, name, icon?}`. |
-| `PATCH` | `/categories/{id}` | `{name?, icon?}`. |
-| `DELETE` | `/categories/{id}` | Archives. System categories archive but never delete (FR-M2-02). |
+| Method | Path | Role | Notes |
+| ------ | ---- | ---- | ----- |
+| `GET` | `/categories?kind=income\|expense&include_archived=false` | member | Household categories. |
+| `POST` | `/categories` | all but guest | `{kind, name, icon?}`. The name loses the spaces around it and has 1 to 60 characters. `409 duplicate_category`. |
+| `PATCH` | `/categories/{id}` | admin | `{name?, icon?}`. `409 duplicate_category`, `409 system_category`. |
+| `DELETE` | `/categories/{id}` | admin | Archives, never deletes (FR-M2-02). Movements keep it, and so does a budget with a limit. `409 system_category`. |
 
 ---
 
@@ -353,7 +364,7 @@ member, resolved against the **borrower's** `debts` setting.
 | Method | Path | Notes |
 | ------ | ---- | ----- |
 | `GET` | `/loans?role=lender\|borrower\|all&status=` | Loans the caller may see. Each carries `outstanding_minor` and the caller's `perspective` (`"lender"` or `"borrower"`). |
-| `POST` | `/loans` | `{lender_member_id, borrower_member_id, amount_minor, lent_on, due_on?, note?}`. The caller must be one of the two parties. Neither may be a guest. |
+| `POST` | `/loans` | `{lender_member_id, borrower_member_id, amount_minor, lent_on, due_on?, note?}`. The caller must be one of the two parties. Neither may be a guest or have been removed: `409 member_inactive`. |
 | `GET` | `/loans/{id}` | |
 | `POST` | `/loans/{id}/payments` | `{amount_minor, paid_on}`. **Either party may record** (FR-M2-14). Advances status. |
 | `DELETE` | `/loans/{id}` | Cancels. **Lender only** (FR-M2-14). |
@@ -370,7 +381,7 @@ member, resolved against the **borrower's** `debts` setting.
 | `PATCH` | `/contribution-periods/{id}` | admin | `{goal_amount_minor?}`. `409 period_closed`. |
 | `POST` | `/contribution-periods/{id}/close` | admin | |
 | `POST` | `/contribution-periods/{id}/reopen` | admin | No-op if already open. `409 period_already_open` if a different period is currently open — close it first. |
-| `PUT` | `/contribution-periods/{id}/pledges` | admin | `{pledges: [{member_id, expected_amount_minor}]}`. Replaces the set. |
+| `PUT` | `/contribution-periods/{id}/pledges` | admin | `{pledges: [{member_id, expected_amount_minor}]}`. Replaces the set. A removed member can only keep the pledge they had: `409 member_inactive`. |
 | `POST` | `/contribution-periods/{id}/contributions` | member | `{amount_minor, paid_on, note?}`. **Creates the mirrored expense atomically** (FR-M4-05). `409 period_closed`. |
 | `PATCH` | `/contributions/{id}` | owner or admin | `{amount_minor?, paid_on?, note?, category_ids?}`. Updates the contribution and its mirrored expense atomically. One with `in_kind: true` also updates its household expense and ignores `category_ids`, which are changed in the household expense. `409 period_closed`. |
 | `DELETE` | `/contributions/{id}` | owner or admin | Deletes contribution and its mirrored expense atomically (FR-M4-06). One with `in_kind: true` also deletes its household expense, and gives `409 period_closed` in a closed period. |
@@ -542,7 +553,7 @@ Visible to the whole household (FR-M8-15). No visibility resolution.
 | `GET` | `/chore-cycles/current` | member | The cycle covering today, with all its assignments. |
 | `GET` | `/chore-assignments?member_id=&status=&from=&to=` | member | |
 | `POST` | `/chore-assignments/{id}/complete` | assignee or admin | Credits `completed_by_member_id` (FR-M8-10). |
-| `POST` | `/chore-assignments/{id}/reassign` | assignee or admin | `{member_id}`. Credit follows whoever does it (FR-M8-11). |
+| `POST` | `/chore-assignments/{id}/reassign` | assignee or admin | `{member_id}`. `409 member_inactive`. Credit follows whoever does it (FR-M8-11). |
 | `GET` | `/effort-balances` | member | Every member's balance over the household window. |
 | `GET` \| `POST` \| `DELETE` | `/me/absences`, `/me/absences/{id}` | member | `{starts_on, ends_on, reason?}` (FR-M8-12). |
 | `POST` | `/effort-adjustments` | **admin** | `{member_id, points, reason}`. `reason` is required — an unexplained adjustment to a fairness ledger is indistinguishable from favouritism (FR-M8-14). |

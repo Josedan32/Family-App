@@ -1,20 +1,33 @@
 from datetime import UTC, datetime
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from family_api.db.models.household import HouseholdMember
 from family_api.db.models.seeded import Category
-from family_api.errors import DomainError, NotFoundError
+from family_api.errors import DomainError, ForbiddenRoleError, NotFoundError
 from family_api.ids import new_id
+from family_api.services.members import require_admin
 
 
 class DuplicateCategoryError(DomainError):
     type_slug = "duplicate_category"
     status = 409
     title = "Ya existe una categoría con ese nombre"
+
+
+class ArchivedDuplicateCategoryError(DuplicateCategoryError):
+    """The name is taken by one that no list shows any more."""
+
+    title = "Ya existe una categoría archivada con ese nombre"
+
+
+class SystemCategoryError(DomainError):
+    type_slug = "system_category"
+    status = 409
+    title = "Las categorías de la aplicación no se pueden cambiar"
 
 
 async def list_categories(
@@ -31,25 +44,51 @@ async def list_categories(
     return list(await session.scalars(stmt.order_by(Category.name)))
 
 
+async def _assert_name_free(
+    session: AsyncSession, household_id: UUID, kind: str, name: str, but: UUID | None = None
+) -> None:
+    """ "comida" beside "Comida" is the same category twice for whoever reads it."""
+    stmt = select(Category).where(
+        Category.household_id == household_id,
+        Category.kind == kind,
+        func.lower(Category.name) == func.lower(name),
+    )
+    if but is not None:
+        stmt = stmt.where(Category.id != but)
+    taken = list(await session.scalars(stmt))
+    if taken:
+        raise (
+            ArchivedDuplicateCategoryError
+            if all(c.archived_at is not None for c in taken)
+            else DuplicateCategoryError
+        )
+
+
 async def create_category(
     session: AsyncSession, member: HouseholdMember, kind: str, name: str, icon: str | None
 ) -> Category:
+    if member.role == "guest":
+        raise ForbiddenRoleError
+    await _assert_name_free(session, member.household_id, kind, name)
     category = Category(
         id=new_id(), household_id=member.household_id,
         kind=kind, name=name, icon=icon, is_system=False,
     )
-    session.add(category)
     try:
-        await session.flush()
+        async with session.begin_nested():
+            session.add(category)
     except IntegrityError as exc:
-        await session.rollback()
+        # Someone else took the name between the check and the write.
         raise DuplicateCategoryError from exc
     return category
 
 
-async def _load(
+async def _load_changeable(
     session: AsyncSession, member: HouseholdMember, category_id: UUID
 ) -> Category:
+    """Mirrored rows are filed by the name of a system category, so none of
+    them changes."""
+    require_admin(member)
     category = await session.scalar(
         select(Category).where(
             Category.id == category_id, Category.household_id == member.household_id
@@ -57,6 +96,8 @@ async def _load(
     )
     if category is None:
         raise NotFoundError
+    if category.is_system:
+        raise SystemCategoryError
     return category
 
 
@@ -67,12 +108,17 @@ async def update_category(
     name: str | None,
     icon: str | None,
 ) -> Category:
-    category = await _load(session, member, category_id)
+    category = await _load_changeable(session, member, category_id)
     if name is not None:
-        category.name = name
-    if icon is not None:
-        category.icon = icon
-    await session.flush()
+        await _assert_name_free(session, member.household_id, category.kind, name, category.id)
+    try:
+        async with session.begin_nested():
+            if name is not None:
+                category.name = name
+            if icon is not None:
+                category.icon = icon
+    except IntegrityError as exc:
+        raise DuplicateCategoryError from exc
     return category
 
 
@@ -80,7 +126,7 @@ async def archive_category(
     session: AsyncSession, member: HouseholdMember, category_id: UUID
 ) -> None:
     """Archive, never delete. Historical records keep their category (FR-M2-02)."""
-    category = await _load(session, member, category_id)
+    category = await _load_changeable(session, member, category_id)
     if category.archived_at is None:
         category.archived_at = datetime.now(UTC)
     await session.flush()

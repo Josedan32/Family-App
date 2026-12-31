@@ -196,16 +196,22 @@ async def test_lines_put_limits_first_then_spending_then_name(db_session, member
 
 
 @pytest.mark.asyncio
-async def test_an_archived_category_is_not_listed(db_session, member) -> None:
+@pytest.mark.parametrize("limit", [None, 100_000])
+async def test_an_archived_category_is_listed_only_with_a_limit(
+    db_session, member, limit
+) -> None:
     comida = await _category(db_session, member, "Comida")
-    await budget_service.set_budget(db_session, member, comida, 100_000)
+    if limit:
+        await budget_service.set_budget(db_session, member, comida, limit)
     await db_session.execute(
         update(Category).where(Category.id == comida).values(archived_at=func.now())
     )
 
     lines, _ = await budget_service.budget_figures(db_session, member, START, END)
 
-    assert "Comida" not in [line.name for line in lines]
+    assert [line.limit_minor for line in lines if line.name == "Comida"] == (
+        [limit] if limit else []
+    )
 
 
 async def _open_hub(client: AsyncClient, session: AsyncSession) -> dict[str, str]:

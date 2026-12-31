@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from family_api.db.models.household import HouseholdMember
 from family_api.db.models.loan import MemberLoan, MemberLoanPayment
-from family_api.errors import ForbiddenRoleError, NotFoundError
+from family_api.errors import ForbiddenRoleError, InactiveMemberError, NotFoundError
 from family_api.ids import new_id
 from family_api.services.debts import OverpaymentError
 from family_api.services.households import FAMILY_LOAN_CATEGORY
@@ -27,6 +27,8 @@ async def _assert_party_is_valid(
     if member.role == "guest":
         # FR-M2-15: a guest has no ledger and cannot be a loan party.
         raise ForbiddenRoleError
+    if member.status != "active":
+        raise InactiveMemberError
     return member
 
 

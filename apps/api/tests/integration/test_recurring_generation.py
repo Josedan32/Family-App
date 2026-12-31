@@ -6,7 +6,7 @@ One database session per rule, as in production.
 import asyncio
 import logging
 from collections.abc import AsyncIterator
-from datetime import date
+from datetime import UTC, date, datetime
 from typing import Any
 from uuid import UUID
 
@@ -28,7 +28,6 @@ from family_api.db.session import engine_for, get_session_factory, session_facto
 from family_api.ids import new_id
 from family_api.main import create_app
 from family_api.services import budgets as budget_service
-from family_api.services import categories as category_service
 from family_api.services import recurring_movements as movement_service
 from family_api.services import recurring_rules as rule_service
 from family_api.services import transactions as transaction_service
@@ -253,7 +252,8 @@ async def test_a_created_movement_is_like_its_rule(
             )
         )
         assert home is not None
-        await category_service.archive_category(session, ana, home.id)
+        # One of the app, which nobody archives any more; some already were.
+        home.archived_at = datetime.now(UTC)
         await session.commit()
 
     _at(monkeypatch, date(2027, 2, 28))

@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from datetime import date
 from uuid import UUID
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -131,20 +131,21 @@ async def _card_spending(
 async def budget_figures(
     session: AsyncSession, member: HouseholdMember, start: date, end: date
 ) -> tuple[list[BudgetFigures], int]:
-    """Every active expense category, and what was bought by card without one."""
-    categories = await session.scalars(
-        select(Category).where(
-            Category.household_id == member.household_id,
-            Category.kind == "expense",
-            Category.archived_at.is_(None),
-        )
-    )
+    """Every active expense category, the archived ones that still have a limit,
+    and what was bought by card without any."""
     limits = {
         budget.category_id: budget.amount_minor
         for budget in await session.scalars(
             select(CategoryBudget).where(CategoryBudget.member_id == member.id)
         )
     }
+    categories = await session.scalars(
+        select(Category).where(
+            Category.household_id == member.household_id,
+            Category.kind == "expense",
+            or_(Category.archived_at.is_(None), Category.id.in_(limits)),
+        )
+    )
     ledger = await _ledger_spending(session, member.id, start, end)
     card = await _card_spending(session, member.id, start, end)
 

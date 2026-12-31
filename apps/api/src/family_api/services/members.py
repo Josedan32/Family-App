@@ -9,7 +9,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from family_api.db.models.household import Household, HouseholdMember
 from family_api.db.models.user import User
 from family_api.db.session import get_session
-from family_api.errors import ForbiddenRoleError, LastAdminError, NotFoundError
+from family_api.errors import (
+    ForbiddenRoleError,
+    InactiveMemberError,
+    LastAdminError,
+    NotFoundError,
+)
 from family_api.security.deps import current_user
 
 
@@ -69,6 +74,23 @@ async def assert_not_last_admin(
     )
     if not remaining:
         raise LastAdminError
+
+
+async def assert_still_members(
+    session: AsyncSession, household_id: UUID, member_ids: set[UUID]
+) -> None:
+    """None of them was removed. An id of another household is not judged here."""
+    removed = await session.scalar(
+        select(func.count())
+        .select_from(HouseholdMember)
+        .where(
+            HouseholdMember.household_id == household_id,
+            HouseholdMember.id.in_(member_ids),
+            HouseholdMember.status == "inactive",
+        )
+    )
+    if removed:
+        raise InactiveMemberError
 
 
 async def _load_member(
