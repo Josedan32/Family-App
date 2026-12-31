@@ -215,6 +215,12 @@ right `NOTICES_JOB_SECRET` it answers the `404` of a route that does not exist.
 The web calls it from `/api/cron/notices`, which Vercel starts at 12:00 and
 14:00 UTC with `CRON_SECRET`; the second run covers a failure of the first.
 
+- **It first creates the recurring movements that are due**, with each household's
+  date, so the notices count them. It does so even when email is not configured.
+  Every date missed since the last run gets its movement, with its own date. Two
+  runs at once create each one once. A rule that fails is logged without its data,
+  stays due for the next run, and stops neither the others nor the emails. Paused
+  rules and inactive members create nothing.
 - At most one email a day per person, with everything pending. No amounts.
 - The subject is "Tienes un pago por vencer" only when a payment is still
   coming; with just overdue payments or budgets it is "Tienes avisos pendientes
