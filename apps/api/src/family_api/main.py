@@ -28,7 +28,15 @@ API_PREFIX = "/api/v1"
 
 def create_app() -> FastAPI:
     settings = get_settings()
-    app = FastAPI(title="Family Hub API", version="0.1.0")
+    in_production = settings.environment == "production"
+    app = FastAPI(
+        title="Family Hub API",
+        version="0.1.0",
+        docs_url=None if in_production else "/docs",
+        redoc_url=None if in_production else "/redoc",
+        # Everywhere else `make api-types` reads it.
+        openapi_url=None if in_production else "/openapi.json",
+    )
 
     if settings.cors_origins:
         app.add_middleware(
