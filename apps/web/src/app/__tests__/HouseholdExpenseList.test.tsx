@@ -71,6 +71,8 @@ function show(expenses: HouseholdExpense[], me: { id: string; role: string }) {
 }
 
 const button = (name: string) => screen.getByRole("button", { name });
+const closed = () =>
+  answer({ type: "period_closed", title: "El periodo está cerrado", status: 409 }, 409);
 const offline = () => {
   throw new TypeError("Failed to fetch");
 };
@@ -158,6 +160,30 @@ describe("editing a household expense", () => {
     expect(await sheet.findByRole("alert")).toHaveTextContent("Revisa tu conexión");
     expect(sheet.getByLabelText("Nombre (opcional)")).toHaveValue("Pan");
     expect(sheet.getByRole("button", { name: "Guardar" })).toBeEnabled();
+  });
+});
+
+describe("one that counted in a closed period", () => {
+  it("says why it is not edited, once and in the sheet", async () => {
+    failure = closed;
+    show([inKind], MAMA);
+    fireEvent.click(button("Editar"));
+    const sheet = within(screen.getByRole("dialog", { name: "Editar gasto" }));
+    fireEvent.click(sheet.getByRole("button", { name: "Guardar" }));
+
+    expect(await sheet.findByRole("alert")).toHaveTextContent("El periodo está cerrado");
+    expect(toasts).toEqual([]);
+  });
+
+  it("stays on screen when deleting is refused, with the reason", async () => {
+    failure = closed;
+    show([inKind], MAMA);
+    fireEvent.click(button("Eliminar"));
+    fireEvent.click(button("Sí, eliminar"));
+
+    await waitFor(() => expect(toasts).toEqual(["El periodo está cerrado"]));
+    expect(screen.getByText("Farmacia")).toBeInTheDocument();
+    expect(refresh).not.toHaveBeenCalled();
   });
 });
 

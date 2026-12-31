@@ -40,15 +40,19 @@ export function EditExpenseForm({
   const save = useMutation({
     ...AT_ONCE,
     mutationFn: () =>
-      clientFetch(`/household-expenses/${expense.id}`, {
-        method: "PATCH",
-        body: JSON.stringify({
-          category_id: categoryId,
-          occurred_on: occurredOn,
-          name: name || null,
-          note: note || null,
-        }),
-      }),
+      clientFetch(
+        `/household-expenses/${expense.id}`,
+        {
+          method: "PATCH",
+          body: JSON.stringify({
+            category_id: categoryId,
+            occurred_on: occurredOn,
+            name: name || null,
+            note: note || null,
+          }),
+        },
+        { quietOn: ["period_closed"] },
+      ),
     onSuccess: () => {
       // The page lists one month, so a date of another takes it out of there.
       const moved = occurredOn.slice(0, 7) !== expense.occurred_on.slice(0, 7);
