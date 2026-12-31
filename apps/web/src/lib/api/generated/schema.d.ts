@@ -3611,6 +3611,8 @@ export interface components {
             password: string;
             /** Display Name */
             display_name: string;
+            /** Invite Code */
+            invite_code?: string | null;
         };
         /** ResetPasswordRequest */
         ResetPasswordRequest: {

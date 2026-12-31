@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { PasswordInput } from "@/components/ui/PasswordInput";
 import { PasswordStrengthMeter } from "@/components/ui/PasswordStrengthMeter";
+import { INVITE_CODE_LENGTH, toInviteCode } from "@/lib/inviteCode";
 import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from "@/lib/passwordStrength";
 import { pushToast } from "@/lib/toast";
 
@@ -21,9 +22,8 @@ export default function RegistroPage() {
 function RegistroForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  // Carries a shared invite's code through signup, so she lands back on the
-  // join form with it already filled in instead of typing it again.
-  const code = searchParams.get("code");
+  // A shared invite link brings the code, so its recipient never types it.
+  const [code, setCode] = useState(() => toInviteCode(searchParams.get("code")));
   const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -40,7 +40,13 @@ function RegistroForm() {
     const response = await fetch("/api/session", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "register", display_name: displayName, email, password }),
+      body: JSON.stringify({
+        action: "register",
+        display_name: displayName,
+        email,
+        password,
+        ...(code ? { invite_code: code } : {}),
+      }),
     });
     setBusy(false);
     if (!response.ok) {
@@ -51,7 +57,8 @@ function RegistroForm() {
       return;
     }
     pushToast({ message: "Cuenta creada", type: "success" });
-    router.push(code ? `/onboarding/hogar?code=${encodeURIComponent(code)}` : "/onboarding/hogar");
+    // With a code the API has already added them to the household.
+    router.push(code ? "/" : "/onboarding/hogar");
     router.refresh();
   }
 
@@ -92,6 +99,17 @@ function RegistroForm() {
             onChange={(e) => setPassword(e.target.value)}
           />
           <PasswordStrengthMeter password={password} />
+          {/* Not required here: whether one is needed is the API's to say. */}
+          <Input
+            label="Código de invitación"
+            type="text"
+            autoCapitalize="characters"
+            autoComplete="off"
+            maxLength={INVITE_CODE_LENGTH}
+            value={code}
+            onChange={(e) => setCode(toInviteCode(e.target.value))}
+            helperText="Pídeselo a quien administra tu hogar"
+          />
         </div>
         {error ? (
           <p role="alert" className="text-sm text-danger">

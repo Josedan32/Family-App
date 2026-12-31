@@ -1,4 +1,5 @@
 import { apiResponseWithRefresh } from "@/lib/api/server";
+import { visitorHeaders } from "@/lib/api/visitorHeaders";
 
 /** Hands back the API's status and body untouched: an error stays an error. */
 async function forward(request: Request, path: string[], method: string) {
@@ -7,7 +8,11 @@ async function forward(request: Request, path: string[], method: string) {
   const body =
     method === "GET" || method === "DELETE" ? undefined : await request.text();
 
-  const response = await apiResponseWithRefresh(target, { method, body });
+  const response = await apiResponseWithRefresh(target, {
+    method,
+    body,
+    headers: visitorHeaders(request.headers),
+  });
   const contentType = response.headers.get("Content-Type");
   return new Response(response.status === 204 ? null : await response.text(), {
     status: response.status,

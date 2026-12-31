@@ -62,19 +62,17 @@ test("register, create a household, invite, record, and verify visibility", asyn
   await page.getByRole("button", { name: "Guardar" }).click();
   await expect(page.getByText("Configuración guardada")).toBeVisible();
 
-  // 5. Papá joins in a separate browser context and sees nothing of Daniel's.
+  // 5. Papá opens the shared link with no account, in a separate browser
+  // context: signing up puts him in the household, and he sees nothing of
+  // Daniel's.
   const papaPage = await context.browser()!.newContext().then((c) => c.newPage());
-  await papaPage.goto("/registro", { waitUntil: "networkidle" });
+  await papaPage.goto(`/onboarding/hogar?code=${code}`, { waitUntil: "networkidle" });
+  await papaPage.getByRole("button", { name: "Unirme" }).click();
+  await expect(papaPage.getByLabel("Código de invitación")).toHaveValue(code);
   await papaPage.getByLabel("Correo").fill(`papa${stamp}@example.com`);
   await papaPage.getByLabel("Nombre").fill("Papá");
   await papaPage.getByLabel("Contraseña").fill(PASSWORD);
   await papaPage.getByRole("button", { name: "Registrarme" }).click();
-  await papaPage.getByRole("tab", { name: "Unirme con código" }).click();
-  // Real label is "Código del hogar" — the plan predates the onboarding
-  // screen's actual copy (Task 6).
-  await papaPage.getByLabel("Código del hogar").fill(code);
-  await papaPage.getByRole("button", { name: "Unirme" }).click();
-
   await expect(papaPage.getByRole("heading", { name: "Inicio" })).toBeVisible();
   // The family space has shared money only.
   const daniel = papaPage.getByRole("link", { name: /Daniel/ });

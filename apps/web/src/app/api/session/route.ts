@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { visitorHeaders } from "@/lib/api/visitorHeaders";
 import { clearSession, getRefreshToken, setSession } from "@/lib/session";
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8001/api/v1";
@@ -10,7 +11,7 @@ export async function POST(request: Request) {
 
   const response = await fetch(`${BASE_URL}${path}`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...visitorHeaders(request.headers) },
     body: JSON.stringify(payload),
   });
   const body = await response.json().catch(() => null);
