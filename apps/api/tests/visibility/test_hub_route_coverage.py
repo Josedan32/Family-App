@@ -35,6 +35,8 @@ def test_the_guard_sees_every_gym_route() -> None:
     assert found == {
         ("GET", "/exercises"), ("POST", "/exercises"),
         ("GET", "/exercises/{exercise_key}/guide"),
+        ("GET", "/exercises/{ref}"), ("GET", "/exercises/{ref}/progress"),
+        ("GET", "/progress"),
         ("PATCH", "/exercises/{exercise_id}"), ("DELETE", "/exercises/{exercise_id}"),
         ("GET", "/routines"),
         ("PUT", "/routines/{routine_id}"), ("DELETE", "/routines/{routine_id}"),

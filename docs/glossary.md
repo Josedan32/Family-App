@@ -229,8 +229,11 @@ in any place where they might appear together (e.g. this glossary), use
 | Hecha | `done` | |
 | Saltado | `skipped` | An exercise of a session that was not done that day. |
 | La última vez | `last_time` | The sets done the time before. |
-| Récord | `record` | More weight for as many reps, or more reps or seconds without weight. |
-| 1RM estimado | `estimated_1rm_g` | |
+| Récord | `record` | Peso más alto (`weight`), mejor 1RM estimado (`one_rep_max`), más reps con un mismo peso (`reps`) or más tiempo (`seconds`). |
+| Mejor serie | `best` | Of one session: the heaviest, then the most reps. |
+| 1RM estimado | `estimated_1rm_g` | Always said to be an estimate. |
+| Progreso | `progress` | Sessions and sets per muscle of each week, and records. |
+| Ficha | `exercise card` | The page of one exercise. |
 | Peso | `weight_g` | Integer grams. Shown in lb or kg. |
 | Unidad de peso | `weight_unit` | `lb` / `kg`. |
 

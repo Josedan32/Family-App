@@ -16,13 +16,20 @@ from family_api.db.models.household import HouseholdMember
 from family_api.db.session import get_session
 from family_api.errors import NotFoundError
 from family_api.schemas.gym import (
+    BestResponse,
     CatalogExerciseResponse,
     CreateCustomExerciseRequest,
     CustomExerciseResponse,
+    ExerciseCardResponse,
     ExerciseGuideResponse,
+    ExerciseProgressResponse,
     ExercisesResponse,
     GymSettingsBody,
+    HeldRecordResponse,
     LastTimeResponse,
+    LiftResponse,
+    ProgressResponse,
+    RecentRecordResponse,
     RecordResponse,
     RoutineExerciseBody,
     RoutineExerciseResponse,
@@ -32,15 +39,19 @@ from family_api.schemas.gym import (
     SessionExerciseBody,
     SessionExerciseResponse,
     SessionListResponse,
+    SessionProgressResponse,
     SessionResponse,
     SessionSummaryResponse,
     UpdateCustomExerciseRequest,
+    WeekResponse,
 )
 from family_api.security.hub import HubMember
 from family_api.services import gym as gym_service
 from family_api.services import gym_sessions as session_service
+from family_api.services import gym_stats as stats_service
 from family_api.services.exercise_catalog import load_catalog
 from family_api.services.gym_plan import as_rows, planned_sets, summary
+from family_api.services.gym_progress import Best, Lift, best_estimated_1rm_g
 from family_api.services.gym_sessions import Exercise, LastTime, Place, exercise_of
 
 router = APIRouter(prefix="/me/hub/gym", tags=["gym"])
@@ -72,6 +83,15 @@ def _routine(routine: GymRoutine, times: dict[Exercise, LastTime]) -> RoutineRes
     )
 
 
+def _lift(lift: Lift) -> dict[str, int | None]:
+    return {**lift._asdict(), "weight_g": lift.weight_g or None}
+
+
+def _best(best: Best) -> BestResponse:
+    estimate = best.value if best.kind == "one_rep_max" else None
+    return BestResponse(kind=best.kind, estimated_1rm_g=estimate, **_lift(best.lift))
+
+
 async def _session(
     session: AsyncSession, member: HouseholdMember, trained: GymSession
 ) -> SessionResponse:
@@ -87,7 +107,9 @@ async def _session(
                     **{field: getattr(line, field) for field in SessionExerciseBody.model_fields},
                     **asdict(gym_service.label(line)),
                     "last_time": _last_time(times, exercise_of(line)),
-                    "estimated_1rm_g": session_service.estimated_1rm_g(line.sets),
+                    "estimated_1rm_g": best_estimated_1rm_g(
+                        session_service.counted_lifts(line.sets)
+                    ),
                 },
                 from_attributes=True,
             )
@@ -98,8 +120,8 @@ async def _session(
                 exercise_key=record.line.exercise_key,
                 custom_exercise_id=record.line.custom_exercise_id,
                 name=gym_service.label(record.line).name,
-                weight_g=record.best.weight_g, reps=record.best.reps,
-                seconds=record.best.seconds,
+                bests=[_best(best) for best in record.bests],
+                **_lift(record.bests[0].lift),
             )
             for record in records
         ],
@@ -121,6 +143,65 @@ async def read_exercise_guide(exercise_key: str, member: HubMember) -> ExerciseG
     if exercise is None or not exercise.instructions:
         raise NotFoundError
     return ExerciseGuideResponse.model_validate(exercise)
+
+
+@router.get("/exercises/{ref}")
+async def read_exercise(
+    ref: str, member: HubMember, session: SessionDep
+) -> ExerciseCardResponse:
+    card = await stats_service.exercise_card(session, member, ref)
+    return ExerciseCardResponse.model_validate(card)
+
+
+@router.get("/exercises/{ref}/progress")
+async def read_exercise_progress(
+    ref: str, member: HubMember, session: SessionDep
+) -> ExerciseProgressResponse:
+    card = await stats_service.exercise_card(session, member, ref)
+    progress = await stats_service.exercise_progress(session, member, card)
+    return ExerciseProgressResponse(
+        measured_by=progress.measured_by,
+        sessions=[
+            SessionProgressResponse(
+                session_id=one.session_id, performed_on=one.performed_on,
+                best=LiftResponse(**_lift(one.best)), estimated_1rm_g=one.estimated_1rm_g,
+                sets=[LiftResponse(**_lift(lift)) for lift in one.lifts],
+            )
+            for one in progress.sessions
+        ],
+        records=[
+            HeldRecordResponse(performed_on=day, **_best(best).model_dump())
+            for best, day in progress.records
+        ],
+    )
+
+
+@router.get("/progress")
+async def read_progress(
+    member: HubMember,
+    session: SessionDep,
+    weeks: Annotated[int, Query(ge=1, le=52)] = 12,
+) -> ProgressResponse:
+    last, records = await stats_service.overview(session, member, weeks)
+    return ProgressResponse(
+        weeks=[
+            WeekResponse.model_validate({
+                "starts_on": week.starts_on, "sessions": week.sessions,
+                "muscles": [{"muscle": muscle, "sets": sets} for muscle, sets in week.muscles],
+            })
+            for week in last
+        ],
+        records=[
+            RecentRecordResponse(
+                session_id=one.session_id, performed_on=one.performed_on,
+                exercise_key=one.card.exercise_key,
+                custom_exercise_id=one.card.custom_exercise_id, name=one.card.name,
+                bests=[_best(best) for best in one.bests],
+                **_lift(one.bests[0].lift),
+            )
+            for one in records
+        ],
+    )
 
 
 @router.post("/exercises", status_code=status.HTTP_201_CREATED)
