@@ -63,7 +63,8 @@ Related: `docs/visibility-rules.md`, `docs/data-model.md`
 | `goal_used` | 409 | A goal marked as used takes no changes. Undo that first. |
 | `goal_has_entries` | 409 | A savings goal with entries cannot be deleted. |
 | `cycle_exists` | 409 | A chore cycle already starts on that date. |
-| `duplicate_category` | 409 | Same name and kind already exists in the household. |
+| `duplicate_category` | 409 | Same name and kind already exists in the household, ignoring capitals. Archived ones count, and the title says so. |
+| `system_category` | 409 | The category came with the app: it is not renamed or archived. |
 | `weekday_taken` | 409 | The member already has an active gym routine on that weekday. |
 | `session_in_progress` | 409 | The member already has another unfinished gym session. |
 | `session_changed` | 409 | The gym session was saved from another screen after the `revision` sent. Nothing is written. |
@@ -132,12 +133,12 @@ reassigns them. The account cannot join or create a household again: both answer
 
 ## 4. Categories
 
-| Method | Path | Notes |
-| ------ | ---- | ----- |
-| `GET` | `/categories?kind=income\|expense&include_archived=false` | Household categories. |
-| `POST` | `/categories` | `{kind, name, icon?}`. |
-| `PATCH` | `/categories/{id}` | `{name?, icon?}`. |
-| `DELETE` | `/categories/{id}` | Archives. System categories archive but never delete (FR-M2-02). |
+| Method | Path | Role | Notes |
+| ------ | ---- | ---- | ----- |
+| `GET` | `/categories?kind=income\|expense&include_archived=false` | member | Household categories. |
+| `POST` | `/categories` | all but guest | `{kind, name, icon?}`. The name loses the spaces around it and has 1 to 60 characters. `409 duplicate_category`. |
+| `PATCH` | `/categories/{id}` | admin | `{name?, icon?}`. `409 duplicate_category`, `409 system_category`. |
+| `DELETE` | `/categories/{id}` | admin | Archives, never deletes (FR-M2-02). Movements keep it, and so does a budget with a limit. `409 system_category`. |
 
 ---
 

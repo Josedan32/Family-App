@@ -9,3 +9,7 @@ HouseholdName = Annotated[
     str,
     StringConstraints(strip_whitespace=True, min_length=1, max_length=120, pattern=_PRINTABLE),
 ]
+CategoryName = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=60, pattern=_PRINTABLE),
+]
