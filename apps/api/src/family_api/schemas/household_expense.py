@@ -1,5 +1,5 @@
 from datetime import date
-from typing import Literal
+from typing import Literal, Self
 from uuid import UUID
 
 from pydantic import BaseModel, Field, model_validator
@@ -33,7 +33,9 @@ class CreateHouseholdExpenseRequest(BaseModel):
 
 
 class UpdateHouseholdExpenseRequest(BaseModel):
-    """Amount and funding are deliberately absent.
+    """Only the fields sent change; a null name or note takes it away.
+
+    Amount and funding are deliberately absent.
 
     Changing either would silently rewrite the pot balance and, for
     member-funded rows, someone's personal ledger. Delete and re-create.
@@ -43,6 +45,13 @@ class UpdateHouseholdExpenseRequest(BaseModel):
     occurred_on: date | None = None
     name: str | None = Field(default=None, max_length=120)
     note: str | None = None
+
+    @model_validator(mode="after")
+    def date_and_category_are_not_cleared(self) -> Self:
+        for name in ("category_id", "occurred_on"):
+            if name in self.model_fields_set and getattr(self, name) is None:
+                raise ValueError(f"{name} cannot be null")
+        return self
 
 
 class HouseholdExpenseResponse(BaseModel):

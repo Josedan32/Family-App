@@ -258,3 +258,59 @@ async def test_debt_payment_defaults_to_cash_payment_method(client: AsyncClient)
 
     detail = await client.get(f"/api/v1/me/debts/{debt_id}", headers=headers)
     assert detail.json()["payments"][0]["payment_method"] == "cash"
+
+
+@pytest.mark.asyncio
+async def test_deleting_the_payments_of_a_paid_debt_reopens_it_until_it_can_go(
+    client: AsyncClient,
+) -> None:
+    headers = await _member(client)
+    created = await client.post("/api/v1/me/debts", json=ADDI_DEBT, headers=headers)
+    path = f"/api/v1/me/debts/{created.json()['id']}"
+    total = ADDI_DEBT["principal_minor"]
+    for amount in (total - 100_000, 100_000):
+        await client.post(
+            f"{path}/payments", json={"amount_minor": amount, "paid_on": "2026-09-10"},
+            headers=headers,
+        )
+    paid = (await client.get(path, headers=headers)).json()
+    assert (paid["status"], paid["outstanding_minor"]) == ("paid", 0)
+    small, large = sorted(paid["payments"], key=lambda p: p["amount_minor"])
+
+    await client.delete(f"{path}/payments/{small['id']}", headers=headers)
+    reopened = (await client.get(path, headers=headers)).json()
+    assert (reopened["status"], reopened["outstanding_minor"]) == ("active", 100_000)
+    assert (await client.delete(path, headers=headers)).status_code == 409
+
+    await client.delete(f"{path}/payments/{large['id']}", headers=headers)
+    assert (await client.delete(path, headers=headers)).status_code == 204
+
+
+@pytest.mark.asyncio
+async def test_an_admin_cannot_delete_another_members_payment(client: AsyncClient) -> None:
+    admin = await _member(client)
+    invite = await client.post(
+        "/api/v1/households/current/invites", json={"role_granted": "adult"}, headers=admin
+    )
+    registered = await client.post(
+        "/api/v1/auth/register",
+        json={"email": "mama@example.com", "password": "correct-horse-battery",
+              "display_name": "Mamá"},
+    )
+    mama = {"Authorization": f"Bearer {registered.json()['access_token']}"}
+    await client.post(
+        "/api/v1/households/join", json={"code": invite.json()["code"]}, headers=mama
+    )
+    created = await client.post("/api/v1/me/debts", json=ADDI_DEBT, headers=mama)
+    path = f"/api/v1/me/debts/{created.json()['id']}"
+    await client.post(
+        f"{path}/payments", json={"amount_minor": 100_000, "paid_on": "2026-09-10"}, headers=mama
+    )
+    detail = (await client.get(path, headers=mama)).json()
+
+    refused = await client.delete(
+        f"{path}/payments/{detail['payments'][0]['id']}", headers=admin
+    )
+
+    assert refused.status_code == 404
+    assert (await client.get(path, headers=mama)).json() == detail
