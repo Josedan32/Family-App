@@ -63,18 +63,17 @@ export function TransactionDetailView({
     mutationFn: () => clientFetch(`/me/transactions/${transactionId}`, { method: "DELETE" }),
     onSuccess: async () => {
       const transaction = query.data;
+      pushToast({ message: "Movimiento eliminado", type: "info" });
+      // Before refetching: a sheet that waited for it would take the Escape
+      // meant for what is under it.
+      onDeleted?.();
       // Still mounted for a moment: refetching what was just deleted is a 404.
       await queryClient.invalidateQueries({
         queryKey: ["transactions"],
         predicate: ({ queryKey }) => queryKey[2] !== transactionId,
       });
       await queryClient.invalidateQueries({ queryKey: ["personal-finance"] });
-      pushToast({ message: "Movimiento eliminado", type: "info" });
-      if (onDeleted) {
-        onDeleted();
-        return;
-      }
-      if (transaction) {
+      if (transaction && !onDeleted) {
         router.push(`/personal/finanzas?mes=${transaction.occurred_on.slice(0, 7)}`);
       }
     },

@@ -131,6 +131,25 @@ describe("Sheets on top of each other", () => {
     expect(opener).toHaveFocus();
   });
 
+  it("give it to the sheet below when what opened them is gone", () => {
+    const stack = (row: boolean, inner: boolean) => (
+      <>
+        <Sheet open onClose={vi.fn()} title="Movimientos">
+          {row ? <button>Tinto</button> : null}
+        </Sheet>
+        <Sheet open={inner} onClose={vi.fn()} title="Movimiento">
+          contenido
+        </Sheet>
+      </>
+    );
+    const { rerender } = render(stack(true, false));
+    screen.getByRole("button", { name: "Tinto" }).focus();
+    rerender(stack(true, true));
+    expect(screen.getByRole("dialog", { name: "Movimiento" })).toHaveFocus();
+    rerender(stack(false, false));
+    expect(screen.getByRole("dialog", { name: "Movimientos" })).toHaveFocus();
+  });
+
   it("never lay glass on glass", () => {
     render(
       <Sheet open animated stacked onClose={vi.fn()} title="Filtros">

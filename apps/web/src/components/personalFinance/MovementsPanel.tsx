@@ -328,6 +328,7 @@ export function MovementsPanel({
         error={query.isError && !query.data}
         onRetry={() => void query.refetch()}
         minHeight="18rem"
+        focusable
         className={className}
       >
         {items.length === 0 ? <NothingYet onAdd={onAdd} /> : browser.list}
@@ -362,6 +363,7 @@ export function RecentMovements({ month, onAdd }: { month: string; onAdd?: () =>
         error={failed}
         onRetry={() => void query.refetch()}
         minHeight="18rem"
+        focusable
       >
         {items.length === 0 ? (
           <NothingYet onAdd={onAdd} />

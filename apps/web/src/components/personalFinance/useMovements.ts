@@ -13,8 +13,11 @@ export interface MovementList {
   next_cursor: string | null;
 }
 
+/** Every month's list. */
+export const MOVEMENTS_KEY = [...PERSONAL_FINANCE_KEY, "movements"] as const;
+
 export function movementsKey(month: string) {
-  return [...PERSONAL_FINANCE_KEY, "movements", month] as const;
+  return [...MOVEMENTS_KEY, month] as const;
 }
 
 /** The whole month as one list. A page that fails fails the month: never part of it. */
@@ -55,4 +58,8 @@ export function withMovement(list: MovementList, movement: Transaction): Movemen
   const at = list.items.findIndex((m) => m.occurred_on <= movement.occurred_on);
   const index = at === -1 ? list.items.length : at;
   return { ...list, items: [...list.items.slice(0, index), movement, ...list.items.slice(index)] };
+}
+
+export function withoutMovement(list: MovementList, id: string): MovementList {
+  return { ...list, items: list.items.filter((m) => m.id !== id) };
 }
