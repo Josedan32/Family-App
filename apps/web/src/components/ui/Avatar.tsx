@@ -1,3 +1,9 @@
+"use client";
+
+import { useState } from "react";
+
+import { isAllowedPhoto } from "@/lib/avatarImage";
+
 const PALETTE_SIZE = 8;
 
 /** Orange on its own light orange stops at 4.27:1; this one reaches 6.6. */
@@ -42,12 +48,19 @@ export function Avatar({
   size?: keyof typeof SIZE_CLASSES;
   className?: string;
 }) {
-  if (photoUrl) {
+  const [failed, setFailed] = useState<string | null>(null);
+
+  if (photoUrl && photoUrl !== failed && isAllowedPhoto(photoUrl)) {
     return (
       // eslint-disable-next-line @next/next/no-img-element
       <img
+        ref={(img) => {
+          // One in the server's HTML can fail before React is there to hear it.
+          if (img?.complete && img.naturalWidth === 0) setFailed(photoUrl);
+        }}
         src={photoUrl}
         alt=""
+        onError={() => setFailed(photoUrl)}
         className={`flex-none rounded-full object-cover ${SIZE_CLASSES[size]} ${className}`}
       />
     );
