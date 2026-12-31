@@ -11,6 +11,7 @@ from family_api.ids import new_id
 from family_api.ratelimit import check_rate_limit
 from family_api.schemas.auth import (
     ChangePasswordRequest,
+    EndWelcomeRequest,
     ForgotPasswordRequest,
     LoginRequest,
     RefreshRequest,
@@ -30,6 +31,16 @@ from family_api.services.members import derive_age
 router = APIRouter(prefix="/auth", tags=["auth"])
 SessionDep = Annotated[AsyncSession, Depends(get_session)]
 SenderDep = Annotated[EmailSender | None, Depends(get_email_sender)]
+
+
+def _profile(user: User) -> UserResponse:
+    return UserResponse(
+        id=user.id, email=user.email, display_name=user.display_name,
+        photo_url=user.photo_url, birth_date=user.birth_date,
+        age=derive_age(user.birth_date),
+        personal_hub_enabled=user.personal_hub_enabled,
+        welcome=user.welcome,
+    )
 
 
 def _limit_auth(request: Request) -> None:
@@ -98,15 +109,7 @@ async def logout(body: RefreshRequest, session: SessionDep) -> None:
 
 @router.get("/me")
 async def me(user: CurrentUser) -> UserResponse:
-    return UserResponse(
-        id=user.id,
-        email=user.email,
-        display_name=user.display_name,
-        photo_url=user.photo_url,
-        birth_date=user.birth_date,
-        age=derive_age(user.birth_date),
-        personal_hub_enabled=user.personal_hub_enabled,
-    )
+    return _profile(user)
 
 
 @router.post("/change-password", status_code=status.HTTP_204_NO_CONTENT)
@@ -169,9 +172,12 @@ async def update_profile(
         birth_date=body.birth_date,
     )
     await session.commit()
-    return UserResponse(
-        id=user.id, email=user.email, display_name=user.display_name,
-        photo_url=user.photo_url, birth_date=user.birth_date,
-        age=derive_age(user.birth_date),
-        personal_hub_enabled=user.personal_hub_enabled,
-    )
+    return _profile(user)
+
+
+@me_router.put("/welcome", status_code=status.HTTP_204_NO_CONTENT)
+async def end_welcome(
+    body: EndWelcomeRequest, user: CurrentUser, session: SessionDep
+) -> None:
+    user.welcome = body.state
+    await session.commit()

@@ -1,8 +1,18 @@
 from datetime import date, datetime
 from uuid import UUID
 
-from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Index, String, Text, func
-from sqlalchemy.dialects.postgresql import CITEXT
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    Date,
+    DateTime,
+    ForeignKey,
+    Index,
+    String,
+    Text,
+    func,
+)
+from sqlalchemy.dialects.postgresql import ARRAY, CITEXT
 from sqlalchemy.dialects.postgresql import UUID as PgUUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -11,6 +21,12 @@ from family_api.db.base import Base, TimestampMixin
 
 class User(Base, TimestampMixin):
     __tablename__ = "users"
+    __table_args__ = (
+        CheckConstraint(
+            "welcome IN ('pending', 'offered', 'done')",
+            name="ck_user_welcome",
+        ),
+    )
 
     id: Mapped[UUID] = mapped_column(PgUUID(as_uuid=True), primary_key=True)
     email: Mapped[str] = mapped_column(CITEXT, nullable=False, unique=True)
@@ -27,6 +43,14 @@ class User(Base, TimestampMixin):
     # Off until the person turns it on. The notices in the app do not depend on it.
     notice_emails_enabled: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default="false"
+    )
+    # The personal modules this person hides. Everything not named here is on.
+    disabled_modules: Mapped[list[str]] = mapped_column(
+        ARRAY(Text), nullable=False, server_default="{}"
+    )
+    # `offered` is whoever already used the app when the welcome arrived.
+    welcome: Mapped[str] = mapped_column(
+        String(10), nullable=False, server_default="pending"
     )
 
 

@@ -76,6 +76,7 @@ async def build_dashboard(
                 HouseholdMember.household_id == household.id,
                 HouseholdMember.status == "active",
             )
+            .order_by(HouseholdMember.joined_at, HouseholdMember.id)
         )
     ).all()
 
