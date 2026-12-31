@@ -268,6 +268,17 @@ wants to go has no visibility setting, nothing of it reaches the family space an
 no administrator sees it. An id of another member answers `404 not_found`. The map
 and the search work inside the app: no place is sent to a third party.
 
+### 5.6 Recurring rules
+
+The rules of recurring movements (`/me/recurring-rules`) belong to one member and
+have no visibility setting: no other member and no administrator sees them, not
+even when that member's income and expenses are `public`. Someone else's id
+answers `404 not_found`, like one that does not exist.
+
+A movement a rule created is a normal transaction and follows its owner's
+settings. To others it says that it is recurring, as it always did, and never
+which rule it comes from: that is only in `OwnTransactionResponse`.
+
 ---
 
 ## 6. No totals of personal money

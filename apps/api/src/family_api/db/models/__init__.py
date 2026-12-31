@@ -27,6 +27,7 @@ from family_api.db.models.household import Household, HouseholdMember, InviteCod
 from family_api.db.models.household_expense import HouseholdExpense
 from family_api.db.models.loan import MemberLoan, MemberLoanPayment
 from family_api.db.models.notice import NoticeLog
+from family_api.db.models.recurring import RecurringRule, RecurringRuleCategory
 from family_api.db.models.savings import SavingsEntry, SavingsGoal
 from family_api.db.models.seeded import Category, VisibilitySetting
 from family_api.db.models.transaction import Transaction
@@ -41,6 +42,7 @@ __all__ = [
     "GymRoutineSet", "GymSession", "GymSessionExercise", "GymSet", "GymSettings",
     "Household", "HouseholdExpense", "HouseholdMember",
     "InviteCode", "MemberAbsence", "MemberLoan", "MemberLoanPayment",
-    "NoticeLog", "PasswordResetToken", "RefreshToken", "SavingsEntry", "SavingsGoal", "Transaction",
-    "TransactionCategory", "TravelPlace", "User", "VisibilitySetting",
+    "NoticeLog", "PasswordResetToken", "RecurringRule", "RecurringRuleCategory", "RefreshToken",
+    "SavingsEntry", "SavingsGoal", "Transaction", "TransactionCategory", "TravelPlace", "User",
+    "VisibilitySetting",
 ]

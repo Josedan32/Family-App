@@ -10,6 +10,7 @@ from sqlalchemy import (
     Index,
     String,
     Text,
+    UniqueConstraint,
 )
 from sqlalchemy.dialects.postgresql import ENUM as PgEnum
 from sqlalchemy.dialects.postgresql import UUID as PgUUID
@@ -48,6 +49,9 @@ class Transaction(Base, TimestampMixin):
             "OR (is_recurring = true AND frequency IS NOT NULL)",
             name="ck_transaction_recurring_frequency",
         ),
+        UniqueConstraint(
+            "recurring_rule_id", "recurring_on", name="uq_transaction_recurring_date"
+        ),
         Index("ix_transaction_ledger", "household_id", "member_id", "occurred_on"),
         Index("ix_transaction_totals", "household_id", "member_id", "kind", "occurred_on"),
     )
@@ -82,3 +86,11 @@ class Transaction(Base, TimestampMixin):
     payment_method: Mapped[str] = mapped_column(
         transaction_payment_method, nullable=False, server_default="cash"
     )
+    recurring_rule_id: Mapped[UUID | None] = mapped_column(
+        PgUUID(as_uuid=True),
+        ForeignKey("recurring_rules.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    # The date of the rule it stands for, whatever `occurred_on` is changed to.
+    # It outlives the rule, so where the movement came from is not forgotten.
+    recurring_on: Mapped[date | None] = mapped_column(Date, nullable=True)
