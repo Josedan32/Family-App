@@ -233,6 +233,10 @@ user's row first, as every password change does.
 
 Index: `(goal_id, occurred_on)`.
 
+A withdrawal and its `savings_withdrawal` income row are created and deleted in one
+transaction. The cascade never runs on a goal with entries: the service refuses to
+delete it, because those income rows would stay behind.
+
 ### `debts`
 
 `id` · `household_id` · `member_id` ·
@@ -312,6 +316,9 @@ service layer as payments land.
 
 - `UNIQUE (household_id, period_month)` — one period per month (FR-M4-01).
 - `CHECK (EXTRACT(DAY FROM period_month) = 1)`
+- At most one is `open` per household. The service checks it under `SELECT ... FOR UPDATE`
+  on the household, when creating and when reopening. There is no index for it: a household
+  that already had two open keeps both, and closes them one by one.
 
 ### `contribution_pledges`
 
@@ -939,7 +946,7 @@ it, each with a named test.
 | INV-D-04 | A transaction's `category_id` belongs to the same household and matches the transaction's `kind`. |
 | INV-D-05 | Invite redemption never pushes `uses` past `max_uses` under concurrency. |
 | INV-D-06 | A derived transaction (`source <> 'manual'`) is never edited or deleted through the transactions API. |
-| INV-D-07 | A `member`-funded household expense and its mirrored personal transaction are created and deleted atomically (FR-M4-11). |
+| INV-D-07 | A `member`-funded household expense and its mirrored personal transaction are created, edited and deleted atomically (FR-M4-11). An edit also reaches the in-kind contribution's date and note, never its period. Correcting or deleting that contribution reaches the expense the same way, amount included. None of the three changes once the contribution's period is closed. |
 | INV-D-08 | An in-kind contribution and its household expense reference the **same** transaction; no transaction is mirrored twice. |
 | INV-D-09 | A `pot`-funded expense never drives the pot balance below zero (FR-M4-14), checked under `SELECT ... FOR UPDATE` on the household. |
 | INV-D-10 | A chore assignment's `effort_points` equals the chore's weight **at assignment time**, not its current weight. |

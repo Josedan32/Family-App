@@ -49,7 +49,8 @@ class UpdateContributionRequest(BaseModel):
     amount_minor: int | None = Field(default=None, gt=0)
     paid_on: date | None = None
     note: str | None = None
-    # Replaces the chosen categories. The system one is never touched.
+    # Replaces the chosen categories. The system one is never touched, and an
+    # in-kind contribution ignores them: it has its household expense's.
     category_ids: list[UUID] | None = Field(default=None, max_length=10)
 
 
@@ -99,3 +100,5 @@ class ContributionResponse(BaseModel):
     note: str | None
     expense_transaction_id: UUID
     category_ids: list[UUID]
+    # Paid as a household expense: the two are corrected and deleted together.
+    in_kind: bool

@@ -107,8 +107,7 @@ async def update_expense(
     """Amount and funding cannot be part of `body` — `UpdateHouseholdExpenseRequest`
     has no such fields, so they are silently dropped rather than applied."""
     await ledger_service.update_expense(
-        session, member, expense_id, body.category_id, body.occurred_on,
-        body.name, body.note,
+        session, member, expense_id, body.model_dump(exclude_unset=True)
     )
     await session.commit()
     rows = await ledger_service.list_expenses(

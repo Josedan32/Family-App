@@ -2,7 +2,6 @@ from datetime import date
 from uuid import UUID
 
 from sqlalchemy import delete, func, select
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from family_api.db.models.contribution import (
@@ -10,7 +9,7 @@ from family_api.db.models.contribution import (
     ContributionPeriod,
     ContributionPledge,
 )
-from family_api.db.models.household import HouseholdMember
+from family_api.db.models.household import Household, HouseholdMember
 from family_api.db.models.seeded import Category
 from family_api.db.models.transaction import Transaction
 from family_api.db.models.transaction_category import TransactionCategory
@@ -35,7 +34,15 @@ class PeriodExistsError(DomainError):
 class PeriodAlreadyOpenError(DomainError):
     type_slug = "period_already_open"
     status = 409
-    title = "Ya hay un periodo abierto — ciérralo antes de reabrir este"
+    title = "Ya hay un periodo abierto. Ciérralo primero"
+
+
+async def _lock_household(session: AsyncSession, household_id: UUID) -> None:
+    """Opening and reopening wait for each other here, so two requests at once
+    cannot both find that nothing is open."""
+    await session.execute(
+        select(Household.id).where(Household.id == household_id).with_for_update()
+    )
 
 
 async def open_period(
@@ -44,18 +51,26 @@ async def open_period(
     period_month: date,
     goal_amount_minor: int,
 ) -> ContributionPeriod:
+    """Only one period is ever open at once: `get_open_period` assumes it."""
     require_admin(member)
+    await _lock_household(session, member.household_id)
+    month = period_month.replace(day=1)
+    repeated = await session.scalar(
+        select(ContributionPeriod.id).where(
+            ContributionPeriod.household_id == member.household_id,
+            ContributionPeriod.period_month == month,
+        )
+    )
+    if repeated is not None:
+        raise PeriodExistsError
+    if await get_open_period(session, member.household_id) is not None:
+        raise PeriodAlreadyOpenError
     period = ContributionPeriod(
-        id=new_id(), household_id=member.household_id,
-        period_month=period_month.replace(day=1),
+        id=new_id(), household_id=member.household_id, period_month=month,
         goal_amount_minor=goal_amount_minor, status="open",
     )
     session.add(period)
-    try:
-        await session.flush()
-    except IntegrityError as exc:
-        await session.rollback()
-        raise PeriodExistsError from exc
+    await session.flush()
     return period
 
 
@@ -129,9 +144,9 @@ async def close_period(
 async def reopen_period(
     session: AsyncSession, member: HouseholdMember, period_id: UUID
 ) -> ContributionPeriod:
-    """Only one period is ever open at once — `get_open_period` assumes it
-    when it picks the latest open period without disambiguation."""
+    """Refused while another period is open, like `open_period`."""
     require_admin(member)
+    await _lock_household(session, member.household_id)
     period = await _load_period(session, member, period_id)
     if period.status == "open":
         return period

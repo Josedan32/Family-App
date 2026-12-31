@@ -54,10 +54,13 @@ Related: `docs/visibility-rules.md`, `docs/data-model.md`
 | `period_closed` | 409 | FR-M4-08. |
 | `period_exists` | 409 | A period already exists for that month. |
 | `invite_required` | 403 | Registration is closed and no invitation code was sent. |
+| `period_already_open` | 409 | Another period is open. Creating one and reopening one both wait until it is closed. |
 | `invite_not_found` / `invite_expired` / `invite_exhausted` / `invite_revoked` | 400 | FR-M1-04. |
 | `insufficient_pot` | 409 | FR-M4-14 — a pot-funded expense would overdraw the pot. |
 | `no_open_period` | 409 | An in-kind contribution was requested with no open contribution period. |
 | `immutable_field` | 409 | Amount or funding on an existing household expense. |
+| `goal_used` | 409 | A goal marked as used takes no changes. Undo that first. |
+| `goal_has_entries` | 409 | A savings goal with entries cannot be deleted. |
 | `cycle_exists` | 409 | A chore cycle already starts on that date. |
 | `duplicate_category` | 409 | Same name and kind already exists in the household. |
 | `weekday_taken` | 409 | The member already has an active gym routine on that weekday. |
@@ -142,9 +145,10 @@ a member always sees their own data in full.
 | `DELETE` | `/me/transactions/{id}` | Same. |
 | `GET` | `/me/savings-goals` | Each with derived `balance_minor` and `progress`. |
 | `POST` | `/me/savings-goals` | `{name, target_amount_minor, target_date?}`. |
-| `PATCH` / `DELETE` | `/me/savings-goals/{id}` | Delete only when it has no entries; otherwise archive. |
+| `PATCH` | `/me/savings-goals/{id}` | Any of `{name, target_amount_minor, target_date, priority}`, and only the ones sent; a null `target_date` takes it away. `409 goal_used`. |
+| `DELETE` | `/me/savings-goals/{id}` | `204`. `409 goal_has_entries` if it has any: delete them first. |
 | `POST` | `/me/savings-goals/{id}/entries` | `{kind, amount_minor, occurred_on, note?}`. |
-| `DELETE` | `/me/savings-goals/{id}/entries/{entry_id}` | |
+| `DELETE` | `/me/savings-goals/{id}/entries/{entry_id}` | `204`. A withdrawal takes its "Retiro de ahorro" income row with it. `409 goal_used`. |
 | `GET` | `/me/debts` | Each with derived `outstanding_minor`. |
 | `POST` | `/me/debts` | `{creditor_type, creditor_label, principal_minor, annual_interest_rate?, due_day?}`. |
 | `PATCH` / `DELETE` | `/me/debts/{id}` | |
@@ -344,14 +348,15 @@ member, resolved against the **borrower's** `debts` setting.
 | Method | Path | Role | Notes |
 | ------ | ---- | ---- | ----- |
 | `GET` | `/contribution-periods?status=` | member | |
-| `POST` | `/contribution-periods` | admin | `{period_month, goal_amount_minor}`. `409 period_exists`. |
+| `POST` | `/contribution-periods` | admin | `{period_month, goal_amount_minor}`. `409 period_exists` for a repeated month, `409 period_already_open` if another period is open. |
 | `GET` | `/contribution-periods/current` | member | Target, collected, percentage, and per-member contributed vs pledged (FR-M4-04). **Always visible to all members** (FR-M4-07). |
 | `PATCH` | `/contribution-periods/{id}` | admin | `{goal_amount_minor?}`. `409 period_closed`. |
 | `POST` | `/contribution-periods/{id}/close` | admin | |
 | `POST` | `/contribution-periods/{id}/reopen` | admin | No-op if already open. `409 period_already_open` if a different period is currently open — close it first. |
 | `PUT` | `/contribution-periods/{id}/pledges` | admin | `{pledges: [{member_id, expected_amount_minor}]}`. Replaces the set. |
 | `POST` | `/contribution-periods/{id}/contributions` | member | `{amount_minor, paid_on, note?}`. **Creates the mirrored expense atomically** (FR-M4-05). `409 period_closed`. |
-| `DELETE` | `/contributions/{id}` | owner or admin | Deletes contribution and its mirrored expense atomically (FR-M4-06). |
+| `PATCH` | `/contributions/{id}` | owner or admin | `{amount_minor?, paid_on?, note?, category_ids?}`. Updates the contribution and its mirrored expense atomically. One with `in_kind: true` also updates its household expense and ignores `category_ids`, which are changed in the household expense. `409 period_closed`. |
+| `DELETE` | `/contributions/{id}` | owner or admin | Deletes contribution and its mirrored expense atomically (FR-M4-06). One with `in_kind: true` also deletes its household expense, and gives `409 period_closed` in a closed period. |
 
 Response for `/contribution-periods/current`:
 
@@ -437,9 +442,14 @@ Always visible to every household member (FR-M4-15). No visibility resolution.
 | ------ | ---- | ---- | ----- |
 | `GET` | `/household-expenses?period=&funding=&category_id=` | member | The household's own ledger. |
 | `POST` | `/household-expenses` | member | See below. |
-| `PATCH` | `/household-expenses/{id}` | payer or admin | Category, date and note only. **Amount and funding are immutable** — changing either would silently rewrite the pot balance and, for member-funded rows, someone's personal ledger. Delete and re-create instead. |
-| `DELETE` | `/household-expenses/{id}` | payer or admin | Removes the expense, its mirrored transaction and any in-kind contribution, atomically. |
+| `PATCH` | `/household-expenses/{id}` | see below | Any of `category_id`, `occurred_on`, `name` and `note`, and only the ones sent; a null `name` or `note` takes it away. The payer's mirrored expense and the in-kind contribution change in the same transaction; the contribution keeps its period. **Amount and funding are immutable** — changing either would silently rewrite the pot balance and, for member-funded rows, someone's personal ledger. Delete and re-create instead. |
+| `DELETE` | `/household-expenses/{id}` | see below | Removes the expense, its mirrored transaction and any in-kind contribution, atomically. |
 | `GET` | `/household-expenses/pot` | member | `{balance_minor, collected_minor, spent_minor, currency}`. All derived (FR-M4-13). |
+
+A pot-funded expense is corrected by any member except a guest; one that a
+member paid, only by them or an admin. Anyone else gets `403 forbidden_role`.
+One that counted as a contribution gives `409 period_closed` to an edit or a
+delete once that contribution's period is closed.
 
 Create request:
 

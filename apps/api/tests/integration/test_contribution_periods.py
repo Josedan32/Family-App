@@ -1,5 +1,12 @@
+from datetime import date
+from uuid import UUID
+
 import pytest
 from httpx import AsyncClient
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from family_api.db.models.contribution import ContributionPeriod
+from family_api.ids import new_id
 
 
 async def _admin_and_papa(client: AsyncClient) -> tuple[dict, dict, str]:
@@ -386,3 +393,70 @@ async def test_the_period_reports_what_each_member_still_owes_and_the_pledged_to
     missing = {m["member_id"]: m["missing_minor"] for m in detail["members"]}
     assert missing == {papa_id: 0, daniel_id: 800_000}
     assert detail["pledged_minor"] == 2_000_000
+
+
+JANUARY = {"period_month": "2027-01-01", "goal_amount_minor": 2_000_000}
+DECEMBER = {"period_month": "2026-12-01", "goal_amount_minor": 2_000_000}
+
+
+@pytest.mark.asyncio
+async def test_a_period_cannot_be_opened_while_another_is_open(client: AsyncClient) -> None:
+    admin, _, _ = await _admin_and_papa(client)
+    december = await client.post("/api/v1/contribution-periods", json=DECEMBER, headers=admin)
+
+    rejected = await client.post("/api/v1/contribution-periods", json=JANUARY, headers=admin)
+
+    assert rejected.status_code == 409
+    assert rejected.json()["type"] == "period_already_open"
+    assert rejected.json()["title"] == "Ya hay un periodo abierto. Ciérralo primero"
+    listed = await client.get("/api/v1/contribution-periods", headers=admin)
+    assert [p["period_month"] for p in listed.json()] == ["2026-12-01"]
+
+    await client.post(
+        f"/api/v1/contribution-periods/{december.json()['id']}/close", headers=admin
+    )
+    created = await client.post("/api/v1/contribution-periods", json=JANUARY, headers=admin)
+    assert created.status_code == 201
+
+
+@pytest.mark.asyncio
+async def test_a_repeated_month_is_period_exists_even_with_another_open(
+    client: AsyncClient,
+) -> None:
+    admin, _, _ = await _admin_and_papa(client)
+    december = await client.post("/api/v1/contribution-periods", json=DECEMBER, headers=admin)
+    await client.post(
+        f"/api/v1/contribution-periods/{december.json()['id']}/close", headers=admin
+    )
+    await client.post("/api/v1/contribution-periods", json=JANUARY, headers=admin)
+
+    repeated = await client.post("/api/v1/contribution-periods", json=DECEMBER, headers=admin)
+
+    assert repeated.status_code == 409
+    assert repeated.json()["type"] == "period_exists"
+
+
+@pytest.mark.asyncio
+async def test_two_periods_left_open_are_listed_and_closed_one_by_one(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    admin, _, _ = await _admin_and_papa(client)
+    december = await client.post("/api/v1/contribution-periods", json=DECEMBER, headers=admin)
+    first = await db_session.get(ContributionPeriod, UUID(december.json()["id"]))
+    assert first is not None
+    second = ContributionPeriod(
+        id=new_id(), household_id=first.household_id, period_month=date(2027, 1, 1),
+        goal_amount_minor=2_000_000, status="open",
+    )
+    db_session.add(second)
+    await db_session.flush()
+
+    async def statuses() -> list[str]:
+        listed = await client.get("/api/v1/contribution-periods", headers=admin)
+        return [p["status"] for p in listed.json()]
+
+    assert await statuses() == ["open", "open"]
+    await client.post(f"/api/v1/contribution-periods/{second.id}/close", headers=admin)
+    assert await statuses() == ["closed", "open"]
+    await client.post(f"/api/v1/contribution-periods/{first.id}/close", headers=admin)
+    assert await statuses() == ["closed", "closed"]

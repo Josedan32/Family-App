@@ -22,6 +22,7 @@ from family_api.schemas.contribution import (
     UpdatePeriodRequest,
 )
 from family_api.services import contributions as contribution_service
+from family_api.services import household_expenses as ledger_service
 from family_api.services.members import CurrentMember
 
 router = APIRouter(prefix="/contribution-periods", tags=["contributions"])
@@ -197,7 +198,7 @@ def _contribution_response(
         amount_minor=contribution.amount_minor, currency=currency,
         paid_on=contribution.paid_on, note=contribution.note,
         expense_transaction_id=contribution.expense_transaction_id,
-        category_ids=category_ids,
+        category_ids=category_ids, in_kind=contribution.in_kind,
     )
 
 
@@ -244,9 +245,8 @@ async def update_contribution(
     member: CurrentMember,
     session: SessionDep,
 ) -> ContributionResponse:
-    contribution = await contribution_service.update_contribution(
-        session, member, contribution_id, body.amount_minor, body.paid_on, body.note,
-        body.category_ids,
+    contribution = await ledger_service.update_contribution(
+        session, member, contribution_id, body.model_dump(exclude_unset=True)
     )
     await session.commit()
     return await _single_response(session, contribution, member.household_id)
@@ -256,5 +256,5 @@ async def update_contribution(
 async def delete_contribution(
     contribution_id: UUID, member: CurrentMember, session: SessionDep
 ) -> None:
-    await contribution_service.delete_contribution(session, member, contribution_id)
+    await ledger_service.delete_contribution(session, member, contribution_id)
     await session.commit()
