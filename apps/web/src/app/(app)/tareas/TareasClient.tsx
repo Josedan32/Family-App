@@ -226,7 +226,7 @@ export function TareasClient({
         />
       ) : null}
 
-      <div className="flex flex-col gap-2">
+      <div data-tour="chores.cycle" className="flex flex-col gap-2">
         <div className="flex items-baseline justify-between gap-2">
           <h2 className="text-xs font-semibold uppercase tracking-wide text-text-muted">
             Esta semana

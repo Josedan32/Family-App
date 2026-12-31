@@ -70,6 +70,7 @@ export function FinanceDashboard({
             wide ? (
               <button
                 type="button"
+                data-tour="finances.record"
                 onClick={() => record("expense")}
                 className="hub-press hidden min-h-[44px] flex-none items-center gap-2 rounded-xl bg-brand px-4 text-sm font-semibold text-brand-contrast md:flex"
               >

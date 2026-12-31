@@ -76,6 +76,7 @@ export function UpcomingCard() {
   return (
     <>
       <Panel
+        tour="finances.upcoming"
         title="Próximos pagos"
         loading={upcoming.isPending}
         error={upcoming.isError && !upcoming.data}

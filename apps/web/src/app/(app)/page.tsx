@@ -69,7 +69,7 @@ export default async function DashboardPage() {
       ) : null}
 
       {period ? (
-        <Link href="/aportes">
+        <Link href="/aportes" data-tour="home.period">
           <ContributionProgress
             goalMinor={period.goal_amount_minor}
             collectedMinor={period.collected_minor}
@@ -79,7 +79,7 @@ export default async function DashboardPage() {
           />
         </Link>
       ) : (
-        <Link href="/aportes/periodos">
+        <Link href="/aportes/periodos" data-tour="home.period">
           <Card>
             <p className="font-semibold">No hay un periodo de aportes abierto</p>
           </Card>
@@ -105,7 +105,7 @@ export default async function DashboardPage() {
         />
       </Card>
 
-      <section className="mt-1 flex flex-col gap-4">
+      <section data-tour="home.members" className="mt-1 flex flex-col gap-4">
         <div className="flex items-baseline justify-between gap-4">
           <h2 className="text-lg font-semibold">Miembros</h2>
           <span className="text-xs text-text-muted">{data.members.length} {data.members.length === 1 ? "persona" : "personas"}</span>

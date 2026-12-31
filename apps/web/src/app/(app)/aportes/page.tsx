@@ -64,12 +64,14 @@ export default async function AportesPage() {
         </span>
       </div>
 
-      <ContributionProgress
-        goalMinor={period.goal_amount_minor}
-        collectedMinor={period.collected_minor}
-        progress={period.progress}
-        currency={period.currency}
-      />
+      <div data-tour="pot.period">
+        <ContributionProgress
+          goalMinor={period.goal_amount_minor}
+          collectedMinor={period.collected_minor}
+          progress={period.progress}
+          currency={period.currency}
+        />
+      </div>
 
       <ContributeButton periodId={period.id} currency={period.currency} />
 

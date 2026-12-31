@@ -95,7 +95,7 @@ export default async function TareasPage() {
         </div>
       )}
 
-      <Link href="/tareas/admin">
+      <Link href="/tareas/admin" data-tour="chores.catalogue">
         <Card className="flex items-center gap-2">
           <span aria-hidden="true" className="flex-none text-brand">
             <IconSettings />
@@ -109,7 +109,7 @@ export default async function TareasPage() {
         </Card>
       </Link>
 
-      <Link href="/ajustes/ausencias">
+      <Link href="/ajustes/ausencias" data-tour="chores.absence">
         <Card className="flex items-center gap-2">
           <span aria-hidden="true" className="flex-none text-brand">
             <IconCalendarX />

@@ -19,6 +19,12 @@ const CREATE_LABEL: Record<TabId, string> = {
   debts: "Registrar una deuda",
 };
 
+/** What the guided tour points at. */
+const ANCHORS = {
+  savings: { add: "savings.add", list: "savings.list" },
+  debts: { add: "debts.add", list: "debts.list" },
+} as const;
+
 export function FinanceLists({ tab }: { tab: TabId }) {
   const router = useRouter();
   const [goalSheetOpen, setGoalSheetOpen] = useState(false);
@@ -34,14 +40,16 @@ export function FinanceLists({ tab }: { tab: TabId }) {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-[1.75rem] font-bold leading-9 tracking-tight">{TITLE[tab]}</h1>
-        <AddButton onClick={openCreateFlow}>{CREATE_LABEL[tab]}</AddButton>
+        <AddButton tour={ANCHORS[tab].add} onClick={openCreateFlow}>{CREATE_LABEL[tab]}</AddButton>
       </div>
 
-      {tab === "savings" ? (
-        <SavingsPanel onCreate={openCreateFlow} />
-      ) : (
-        <DebtsPanel onCreate={openCreateFlow} />
-      )}
+      <div data-tour={ANCHORS[tab].list}>
+        {tab === "savings" ? (
+          <SavingsPanel onCreate={openCreateFlow} />
+        ) : (
+          <DebtsPanel onCreate={openCreateFlow} />
+        )}
+      </div>
 
       <Sheet open={goalSheetOpen} onClose={() => setGoalSheetOpen(false)} title="Nueva meta de ahorro">
         <GoalForm onDone={() => setGoalSheetOpen(false)} />

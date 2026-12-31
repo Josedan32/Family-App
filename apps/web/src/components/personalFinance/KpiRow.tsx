@@ -192,6 +192,7 @@ export function KpiRow({
       {/* The column's own width decides: beside the entry form, a tablet leaves
           less room than a phone in landscape does. */}
       <section
+        data-tour="finances.left"
         aria-labelledby={titleId}
         aria-busy={summary === undefined || undefined}
         className="hub-card @container min-w-0 p-4"
