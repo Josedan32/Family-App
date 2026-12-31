@@ -226,7 +226,10 @@ async def list_expenses(
     if funding is not None:
         stmt = stmt.where(HouseholdExpense.funding == funding)
     stmt = stmt.order_by(HouseholdExpense.occurred_on.desc())
-    return [tuple(row) for row in (await session.execute(stmt)).all()]
+    return [
+        (expense, category_name, payer_name, contribution_id)
+        for expense, category_name, payer_name, contribution_id in await session.execute(stmt)
+    ]
 
 
 async def update_expense(

@@ -12,6 +12,7 @@ export function Panel({
   error = false,
   onRetry,
   minHeight,
+  focusable = false,
   className = "",
   children,
 }: {
@@ -26,6 +27,8 @@ export function Panel({
   onRetry?: () => void;
   /** Its height once loaded, so nothing jumps when the data arrives. */
   minHeight?: string;
+  /** Takes the focus when a sheet closes and what opened it is gone. */
+  focusable?: boolean;
   className?: string;
   children?: React.ReactNode;
 }) {
@@ -35,6 +38,7 @@ export function Panel({
       id={id}
       aria-labelledby={titleId}
       aria-busy={loading || undefined}
+      tabIndex={focusable ? -1 : undefined}
       style={{ minHeight }}
       className={`hub-card flex min-w-0 scroll-mt-[calc(5.25rem+env(safe-area-inset-top,0px))] flex-col gap-4 p-4 xl:gap-2 ${className}`}
     >
