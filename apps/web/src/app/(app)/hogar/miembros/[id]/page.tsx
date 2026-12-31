@@ -220,9 +220,11 @@ export default async function MemberProfilePage({
   const contribution = period?.members.find((row) => row.member_id === id);
 
   return (
-    <div className="flex flex-col gap-4">
-      <PageHeader />
-      <div className="flex items-center gap-2">
+    <div data-wide className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div className="md:col-span-2">
+        <PageHeader />
+      </div>
+      <div className="flex items-center gap-2 md:col-span-2">
         <Avatar
           displayName={member?.display_name ?? "—"}
           photoUrl={member?.photo_url}

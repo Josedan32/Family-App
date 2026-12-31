@@ -225,7 +225,7 @@ export function CardForm({ card, onDone }: { card?: CreditCard; onDone: () => vo
               autoComplete="off"
               value={lastFour}
               // Never the whole number: only what tells one card from another.
-              onChange={(e) => setLastFour(e.target.value.replace(/\D/g, "").slice(0, 4))}
+              onChange={(e) => setLastFour(e.target.value.replace(/\D/g, "").slice(-4))}
               helperText="Opcional"
               error={lastFourValid ? undefined : "Son cuatro dígitos"}
             />

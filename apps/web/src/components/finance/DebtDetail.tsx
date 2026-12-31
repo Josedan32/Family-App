@@ -18,6 +18,7 @@ import { formatDayMonthYear, todayLocal } from "@/lib/dates";
 import { pushToast } from "@/lib/toast";
 
 import type { Debt } from "./DebtCard";
+import { HistoryCard } from "./HistoryCard";
 import { MoneyDisplay } from "./MoneyDisplay";
 
 const PAYMENT_METHODS = ["cash", "nequi", "bancolombia"] as const;
@@ -119,68 +120,64 @@ export function DebtDetail({
   const canPay = debt.status !== "paid";
 
   return (
-    // Two columns on a computer, each scrolling by itself: the page does not.
-    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-2 lg:grid-rows-[minmax(0,1fr)] lg:items-stretch">
-      <div className="flex flex-col gap-4 lg:min-h-0 lg:overflow-y-auto">
-        {summary ? <div>{summary}</div> : null}
-      <div className="hub-card flex flex-col gap-1 p-4 text-sm">
-        <div className="flex flex-wrap items-center justify-between gap-x-2">
-          <span className="text-text-muted">Deuda original</span>
-          <MoneyDisplay amountMinor={debt.principal_minor} currency={debt.currency} />
-        </div>
-        <div className="flex flex-wrap items-center justify-between gap-x-2">
-          <span className="text-text-muted">Saldo pendiente</span>
-          <MoneyDisplay amountMinor={debt.outstanding_minor} currency={debt.currency} kind="debt" />
-        </div>
-        <div className="flex flex-wrap items-center justify-between gap-x-2">
-          <span className="text-text-muted">Total abonado</span>
-          <MoneyDisplay amountMinor={debt.paid_total_minor} currency={debt.currency} />
-        </div>
-        {debt.annual_interest_rate !== null ? (
-          <div className="flex flex-wrap items-center justify-between gap-x-2">
-            <span className="text-text-muted">Tasa de interés anual</span>
-            <span>{debt.annual_interest_rate}%</span>
-          </div>
-        ) : null}
-        {debt.minimum_payment_minor ? (
-          <div className="flex flex-wrap items-center justify-between gap-x-2">
-            <span className="text-text-muted">Pago mínimo mensual</span>
-            <MoneyDisplay amountMinor={debt.minimum_payment_minor} currency={debt.currency} />
-          </div>
-        ) : null}
-        {debt.due_day ? (
-          <div className="flex flex-wrap items-center justify-between gap-x-2">
-            <span className="text-text-muted">Día de pago</span>
-            <span>{debt.due_day}</span>
-          </div>
-        ) : null}
-      </div>
-      </div>
+    // On a computer the page does not scroll: a long list does, in its card.
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_22.5rem] lg:grid-rows-[auto_minmax(0,1fr)]">
+      {summary ? <div className="min-w-0 lg:h-full">{summary}</div> : null}
 
-      <div className="flex flex-col gap-3 lg:min-h-0">
+      <div className="flex min-w-0 flex-col gap-4 lg:col-start-2">
         {canPay ? (
           <Button type="button" className="hub-press flex flex-none items-center justify-center gap-2" onClick={() => setPaying(true)}>
             <IconPlus aria-hidden="true" />
             Registrar abono
           </Button>
         ) : null}
+        <div className="hub-card flex flex-col gap-1 p-4 text-sm">
+          <div className="flex flex-wrap items-center justify-between gap-x-2">
+            <span className="text-text-muted">Deuda original</span>
+            <MoneyDisplay amountMinor={debt.principal_minor} currency={debt.currency} />
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-x-2">
+            <span className="text-text-muted">Saldo pendiente</span>
+            <MoneyDisplay amountMinor={debt.outstanding_minor} currency={debt.currency} kind="debt" />
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-x-2">
+            <span className="text-text-muted">Total abonado</span>
+            <MoneyDisplay amountMinor={debt.paid_total_minor} currency={debt.currency} />
+          </div>
+          {debt.annual_interest_rate !== null ? (
+            <div className="flex flex-wrap items-center justify-between gap-x-2">
+              <span className="text-text-muted">Tasa de interés anual</span>
+              <span>{debt.annual_interest_rate}%</span>
+            </div>
+          ) : null}
+          {debt.minimum_payment_minor ? (
+            <div className="flex flex-wrap items-center justify-between gap-x-2">
+              <span className="text-text-muted">Pago mínimo mensual</span>
+              <MoneyDisplay amountMinor={debt.minimum_payment_minor} currency={debt.currency} />
+            </div>
+          ) : null}
+          {debt.due_day ? (
+            <div className="flex flex-wrap items-center justify-between gap-x-2">
+              <span className="text-text-muted">Día de pago</span>
+              <span>{debt.due_day}</span>
+            </div>
+          ) : null}
+        </div>
+      </div>
 
-        <section
-          ref={paymentsRef}
-          aria-labelledby="debt-payments"
-          tabIndex={-1}
-          className="hub-card flex flex-col gap-2 p-4 outline-none lg:min-h-0 lg:flex-1"
-        >
-          <h2 id="debt-payments" className="text-base font-semibold">
-            Pagos registrados
-          </h2>
-          <div className="lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
+      <HistoryCard
+        title="Pagos registrados"
+        count={detail.data?.payments.length ?? 0}
+        editable
+        listRef={paymentsRef}
+        className="lg:col-start-1 lg:max-h-full"
+      >
         {detail.isLoading ? null : !detail.data ? (
           <LoadError onRetry={() => void detail.refetch()} />
         ) : detail.data.payments.length ? (
           <ul className="flex flex-col divide-y divide-border">
             {detail.data.payments.map((payment) => (
-              <li key={payment.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm">
+              <li key={payment.id} className="flex flex-wrap items-center justify-between gap-x-2 py-1 text-sm max-md:min-h-11">
                 <span className="min-w-32 flex-1 text-text-muted [overflow-wrap:anywhere]">
                   {formatDayMonthYear(payment.paid_on)} · {PAYMENT_METHOD_LABEL[payment.payment_method]}
                   {payment.note ? ` · ${payment.note}` : ""}
@@ -191,6 +188,8 @@ export function DebtDetail({
                   className="font-semibold"
                 />
                 <ConfirmButton
+                  quiet
+                  className="history-remove"
                   label="Eliminar"
                   pendingLabel={removePayment.variables === payment.id ? "Eliminando…" : undefined}
                   question="¿Eliminar este abono? El saldo de la deuda sube."
@@ -204,10 +203,9 @@ export function DebtDetail({
         ) : (
           <p className="text-sm text-text-muted">Todavía no hay pagos.</p>
         )}
-          </div>
-        </section>
+      </HistoryCard>
 
-        <div className="flex flex-none flex-col gap-2">
+      <div className="flex min-w-0 flex-col gap-2 lg:col-start-2">
         {remove.isError ? (
           <p role="alert" className="text-sm text-danger">
             {remove.error instanceof ApiError && remove.error.type === "debt_has_payments"
@@ -223,7 +221,6 @@ export function DebtDetail({
           pending={remove.isPending}
           onConfirm={() => remove.mutate()}
         />
-        </div>
       </div>
 
       <Sheet animated open={paying} onClose={() => setPaying(false)} title="Registrar abono">
