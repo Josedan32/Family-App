@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Tabs, tabId } from "@/components/ui/Tabs";
 import { ApiError, toProblem } from "@/lib/api/errors";
+import { INVITE_CODE_LENGTH, toInviteCode } from "@/lib/inviteCode";
 import { pushToast } from "@/lib/toast";
 
 type Mode = "create" | "join";
@@ -32,8 +33,6 @@ const SUBTITLES: Record<Mode, string> = {
   join: "Pídele el código a quien administra el hogar.",
 };
 
-const CODE_LENGTH = 8;
-
 export default function OnboardingPage() {
   return (
     <Suspense fallback={null}>
@@ -47,7 +46,7 @@ function OnboardingForm() {
   const searchParams = useSearchParams();
   // A shared invite link carries the code so the recipient never types it
   // by hand (docs/prueba-end-to-end.md §3).
-  const codeFromLink = (searchParams.get("code") ?? "").toUpperCase().slice(0, CODE_LENGTH);
+  const codeFromLink = toInviteCode(searchParams.get("code"));
   const [mode, setMode] = useState<Mode>(codeFromLink ? "join" : "create");
   const [name, setName] = useState("");
   const [code, setCode] = useState(codeFromLink);
@@ -134,10 +133,10 @@ function OnboardingForm() {
               inputMode="text"
               autoCapitalize="characters"
               autoComplete="one-time-code"
-              maxLength={CODE_LENGTH}
+              maxLength={INVITE_CODE_LENGTH}
               required
               value={code}
-              onChange={(e) => setCode(e.target.value.toUpperCase().slice(0, CODE_LENGTH))}
+              onChange={(e) => setCode(toInviteCode(e.target.value))}
               aria-invalid={error ? true : undefined}
               className="text-center text-[1.375rem] font-bold tabular tracking-[0.22em] uppercase"
             />

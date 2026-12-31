@@ -1,5 +1,6 @@
 import { API_BASE_URL } from "./baseUrl";
 import { UNAVAILABLE } from "./errors";
+import { visitorHeaders } from "./visitorHeaders";
 
 /** Below the routes' maxDuration, so the page gets an answer and not a cut. */
 const TIMEOUT_MS = 110_000;
@@ -12,7 +13,7 @@ export async function forwardPassword(path: string, request: Request): Promise<R
   try {
     const response = await fetch(`${API_BASE_URL}${path}`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...visitorHeaders(request.headers) },
       body: await request.text(),
       cache: "no-store",
       signal: AbortSignal.timeout(TIMEOUT_MS),
