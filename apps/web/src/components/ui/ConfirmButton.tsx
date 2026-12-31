@@ -16,6 +16,7 @@ export function ConfirmButton({
   onConfirm,
   pending = false,
   danger = true,
+  primary = false,
   className = "",
 }: {
   label: string;
@@ -27,6 +28,8 @@ export function ConfirmButton({
   pending?: boolean;
   /** Off for something that deletes nothing. */
   danger?: boolean;
+  /** For the main action of the page. */
+  primary?: boolean;
   className?: string;
 }) {
   const [asking, setAsking] = useState(false);
@@ -50,7 +53,7 @@ export function ConfirmButton({
       <div ref={root} className={`flex flex-col ${className}`}>
         <Button
           type="button"
-          variant="secondary"
+          variant={primary ? "primary" : "secondary"}
           className={danger ? "!text-danger" : ""}
           disabled={pending}
           onClick={() => setAsking(true)}

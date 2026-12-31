@@ -1,26 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 
 import { SpaceSwitcher } from "@/components/hub/SpaceSwitcher";
 import { Avatar } from "@/components/ui/Avatar";
 import { IconLogout } from "@/components/ui/Icons";
-import { logout } from "@/lib/auth";
 import { useLocate } from "@/lib/useLocate";
 
 import { TABS } from "./BottomTabBar";
 import type { CurrentUser } from "./types";
+import { useLogout } from "./useLogout";
 
 export function Sidebar({ user }: { user: CurrentUser }) {
   const location = useLocate();
-  const router = useRouter();
-
-  async function handleLogout() {
-    await logout();
-    router.push("/login");
-    router.refresh();
-  }
+  const { leave, leaving, warning } = useLogout();
 
   return (
     <nav
@@ -69,7 +62,8 @@ export function Sidebar({ user }: { user: CurrentUser }) {
         </Link>
         <button
           type="button"
-          onClick={handleLogout}
+          onClick={leave}
+          disabled={leaving}
           aria-label="Cerrar sesión"
           title="Cerrar sesión"
           className="flex min-h-[44px] min-w-[44px] flex-none items-center justify-center rounded-[10px] text-text-muted active:bg-surface-sunken"
@@ -77,6 +71,7 @@ export function Sidebar({ user }: { user: CurrentUser }) {
           <IconLogout />
         </button>
       </div>
+      {warning}
     </nav>
   );
 }

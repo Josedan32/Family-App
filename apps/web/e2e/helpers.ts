@@ -1,0 +1,46 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, type Page } from "@playwright/test";
+
+const PASSWORD = "correct-horse-battery";
+
+export async function join(page: Page, email: string) {
+  await page.goto("/registro", { waitUntil: "networkidle" });
+  // Until the page wakes up it forgets what is typed.
+  await expect(async () => {
+    await page.getByLabel("Correo").fill(email);
+    await page.getByLabel("Nombre").fill("Prueba");
+    await page.getByLabel("Contraseña").fill(PASSWORD);
+    await expect(page.getByText("Contraseña segura")).toBeVisible({ timeout: 1000 });
+    await expect(page.getByLabel("Correo")).toHaveValue(email, { timeout: 100 });
+  }).toPass();
+  await page.getByRole("button", { name: "Registrarme" }).click();
+  await page.getByLabel("Nombre del hogar").fill("Hogar de prueba");
+  await page.getByRole("button", { name: "Crear" }).click();
+  await expect(page.getByRole("heading", { name: "Inicio" })).toBeVisible();
+  // The new household is still taking the page home, which can cut this short.
+  await expect(async () => {
+    await page.goto("/personal/finanzas", { waitUntil: "networkidle" });
+  }).toPass();
+}
+
+/** At every width, in both themes; then back to the size it had. */
+export async function expectSound(page: Page) {
+  const size = page.viewportSize()!;
+  for (const width of [360, 430, 768, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const [content, room] = await page.evaluate(() => [
+      document.documentElement.scrollWidth, document.documentElement.clientWidth,
+    ]);
+    expect(content, `horizontal overflow at ${width}px on ${page.url()}`).toBeLessThanOrEqual(room);
+  }
+  await page.setViewportSize(size);
+  await page.mouse.move(0, 0);
+  for (const theme of ["light", "dark"]) {
+    await page.evaluate((value) => {
+      document.documentElement.dataset.theme = value;
+    }, theme);
+    await page.waitForTimeout(400);
+    const { violations } = await new AxeBuilder({ page }).analyze();
+    expect(violations.map((v) => [v.id, v.nodes.map((n) => n.html)]), theme).toEqual([]);
+  }
+}

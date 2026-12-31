@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 
+import { GymSync } from "@/components/gym/GymSync";
 import { HubShell } from "@/components/hub/HubShell";
 import { requireAppUser } from "@/lib/appUser";
 import { Providers } from "@/lib/query";
@@ -15,7 +16,9 @@ export default async function PersonalLayout({ children }: { children: React.Rea
 
   return (
     <Providers>
-      <HubShell user={user}>{children}</HubShell>
+      <GymSync userId={user.id}>
+        <HubShell user={user}>{children}</HubShell>
+      </GymSync>
     </Providers>
   );
 }

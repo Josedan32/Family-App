@@ -225,10 +225,8 @@ function ImportReview({
       draft: { exercise: null, name: written, measure: row ? rowMeasure(row) : "reps" },
     });
 
-  const lineOf = ({ id, row }: Review["routines"][number]["rows"][number], option: ExerciseOption) => {
-    const line = importedLine(row, option, unit);
-    return id in typedSets ? { ...line, sets: typedSets[id] } : line;
-  };
+  const lineOf = ({ id, row }: Review["routines"][number]["rows"][number], option: ExerciseOption) =>
+    importedLine(row, option, unit, typedSets[id]);
   const doubts = review.doubts.filter(({ name }) => !choices.has(nameKey(name)));
   const rows = review.routines.flatMap((routine) => routine.rows);
   const missingSets = rows.filter((item) => {
@@ -348,7 +346,7 @@ function ImportReview({
                           inputMode="numeric"
                           autoComplete="off"
                           className="w-full"
-                          value={line.sets}
+                          value={typedSets[item.id] ?? ""}
                           error={badSets}
                           onChange={(event) =>
                             setTypedSets({ ...typedSets, [item.id]: event.target.value })
