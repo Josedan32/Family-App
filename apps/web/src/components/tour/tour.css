@@ -1,0 +1,139 @@
+/* driver.js draws the box; this gives it Orbit's look. Loaded only with the tour. */
+.driver-popover.tour-popover {
+  box-sizing: border-box;
+  width: min(22rem, calc(100vw - 2rem));
+  min-width: 0;
+  max-width: none;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.06), 0 16px 40px rgb(0 0 0 / 0.24);
+  font-family: inherit;
+}
+
+.tour-popover:focus {
+  outline: none;
+}
+
+.tour-popover .driver-popover-title {
+  padding-right: 2.5rem;
+  font-family: inherit;
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.5rem;
+}
+
+.tour-popover .driver-popover-description {
+  font-family: inherit;
+  font-size: 1rem;
+  line-height: 1.5rem;
+  color: var(--text-muted);
+}
+
+.tour-popover .driver-popover-close-btn {
+  top: 0.25rem;
+  right: 0.25rem;
+  width: 44px;
+  height: 44px;
+  border-radius: 9999px;
+  color: var(--text-muted);
+  font-size: 1.375rem;
+}
+
+.tour-popover .driver-popover-footer {
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.tour-popover .driver-popover-progress-text {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.tour-popover .driver-popover-navigation-btns {
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.tour-popover .driver-popover-navigation-btns button + button {
+  margin: 0;
+}
+
+.tour-popover .driver-popover-footer-btn,
+.tour-popover .tour-skip {
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: 12px;
+  background: var(--surface-sunken);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+  touch-action: manipulation;
+  transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1), opacity 160ms ease;
+}
+
+.tour-popover .driver-popover-next-btn {
+  background: var(--brand);
+  color: var(--brand-contrast);
+}
+
+.tour-popover .tour-skip {
+  flex-basis: 100%;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.tour-popover button:active {
+  opacity: 0.8;
+  transform: scale(0.97);
+}
+
+.tour-popover button:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+  color: var(--text);
+}
+
+.tour-popover .driver-popover-next-btn:focus-visible {
+  background: var(--brand);
+  color: var(--brand-contrast);
+}
+
+.tour-popover .driver-popover-arrow {
+  border-color: var(--surface);
+}
+
+.tour-popover .driver-popover-arrow-side-left {
+  border-color: transparent transparent transparent var(--surface);
+}
+
+.tour-popover .driver-popover-arrow-side-right {
+  border-color: transparent var(--surface) transparent transparent;
+}
+
+.tour-popover .driver-popover-arrow-side-top {
+  border-color: var(--surface) transparent transparent;
+}
+
+.tour-popover .driver-popover-arrow-side-bottom {
+  border-color: transparent transparent var(--surface);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tour-popover .driver-popover-footer-btn,
+  .tour-popover .tour-skip {
+    transition: none;
+  }
+
+  .tour-popover button:active {
+    transform: none;
+  }
+}

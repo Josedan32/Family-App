@@ -5,6 +5,8 @@ import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
+import { skipWelcome } from "./helpers";
+
 const PASSWORD = "correct-horse-battery";
 const LONG_NAME = "Suscripciones y membresías digitales de toda la familia 2026";
 
@@ -27,6 +29,7 @@ async function register(page: Page, email: string) {
   await page.getByRole("button", { name: "Registrarme" }).click();
   await page.getByLabel("Nombre del hogar").fill("Familia Hub");
   await page.getByRole("button", { name: "Crear" }).click();
+  await skipWelcome(page);
   await page.waitForURL((url) => url.pathname === "/");
   await expect(page.getByRole("heading", { name: "Inicio" })).toBeVisible();
   await page.waitForLoadState("networkidle");

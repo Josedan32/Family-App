@@ -394,6 +394,7 @@ One set: [Phosphor](https://phosphoricons.com) 2.1.1 (MIT), copied as paths into
 | `/login`, `/registro` | Auth |
 | `/recuperar`, `/restablecer` | Ask for a password reset link, and use it |
 | `/onboarding/hogar` | Create a household or join with a code |
+| `/bienvenida` | A new member chooses their modules, then tours only those (see §9E) |
 | `/` | Family home — contribution progress, pot, household expenses by category, each member's contribution to the open period |
 | `/personal/finanzas` | Own income, expenses, what is due and savings goals (see §9C) |
 | `/personal/presupuestos` | Monthly budgets per category, and the category editor |
@@ -510,6 +511,27 @@ An SVG of our own, without a map library or service. Its data is
 - **Ver mi recorrido** lasts 15 seconds at most and can be stopped. It plays by
   itself once per session, and never with `prefers-reduced-motion`.
 - Removing a place does not ask: the toast offers **Deshacer**.
+
+---
+
+## 9E. The welcome and the guided tour
+
+A new account lands on `/bienvenida`, chooses its modules and tours those. An
+existing one keeps everything on and gets a single card, "Conoce Orbit", that
+blocks nothing. Whoever cannot switch the household's modules is told which are
+active. **Ajustes → Preferencias** repeats the tour, whole or one module.
+
+- **One place to write it.** `lib/tour/content.ts` holds up to three steps
+  per module, and `lib/moduleInfo.ts` the sentence its switch and the welcome
+  share. Both are typed by the module registry: a new module does not compile
+  without its entry.
+- **Anchors are `data-tour` attributes**, never classes or texts. Moving a card
+  takes its attribute along; `tourContent.test.ts` fails if one is lost. A step
+  whose anchor is not on the screen is skipped, and nothing invents data for it.
+- **It never starts by itself**, except right after choosing. Closing it keeps
+  the place, and "Sigue tu recorrido" offers it again.
+- driver.js draws it, loaded only when a tour runs. `tour.css` gives it the
+  tokens of §4, and reduced motion takes its animation away.
 
 ---
 

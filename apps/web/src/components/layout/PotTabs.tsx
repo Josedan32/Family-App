@@ -7,5 +7,9 @@ const TABS = [
 
 /** The two sides of the shared money: what goes in and what comes out. */
 export function PotTabs() {
-  return <LinkTabs tabs={TABS} />;
+  return (
+    <div data-tour="pot.tabs">
+      <LinkTabs tabs={TABS} />
+    </div>
+  );
 }

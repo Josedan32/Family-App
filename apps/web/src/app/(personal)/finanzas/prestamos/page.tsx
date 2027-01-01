@@ -337,10 +337,12 @@ export default function PrestamosPage() {
       <PageHeader />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-[1.75rem] font-bold tracking-tight">Préstamos</h1>
-        <Button onClick={() => setSheetOpen(true)}>Registrar</Button>
+        <Button data-tour="loans.add" onClick={() => setSheetOpen(true)}>
+          Registrar
+        </Button>
       </div>
 
-      <div className="lg:w-[22.5rem]">
+      <div data-tour="loans.tabs" className="lg:w-[22.5rem]">
         <Tabs tabs={TABS} active={filter} onChange={(id) => setFilter(id as Filter)} />
       </div>
 

@@ -24,6 +24,7 @@ export function BudgetsView({ thisMonth }: { thisMonth: string }) {
         action={
           <button
             type="button"
+            data-tour="budgets.categories"
             onClick={() => setManaging(true)}
             className="hub-press flex min-h-[44px] flex-none items-center gap-2 rounded-xl border border-border bg-surface px-4 text-sm font-semibold"
           >

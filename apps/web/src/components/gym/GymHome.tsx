@@ -58,7 +58,7 @@ function Home({ today }: { today: string }) {
           )}
           {/* With no routines, the card below offers it. */}
           {routines.data?.length ? (
-            <AddButton onClick={() => create(null)}>Crear rutina</AddButton>
+            <AddButton tour="gym.create" onClick={() => create(null)}>Crear rutina</AddButton>
           ) : null}
           <div className="w-28 flex-none">
             <Segmented
@@ -70,7 +70,11 @@ function Home({ today }: { today: string }) {
           </div>
         </div>
       </div>
-      <nav aria-label="Secciones de Gym" className="hub-card grid grid-cols-4 gap-1 p-1">
+      <nav
+        aria-label="Secciones de Gym"
+        data-tour="gym.sections"
+        className="hub-card grid grid-cols-4 gap-1 p-1"
+      >
         {SECTIONS.map(({ href, label, Icon }) => (
           <Link
             key={href}
@@ -102,7 +106,12 @@ function Home({ today }: { today: string }) {
             icon={<IconDumbbell />}
             message="Aún no tienes rutinas."
             action={
-              <Button type="button" onClick={() => create(null)} className="hub-press !rounded-xl">
+              <Button
+                type="button"
+                data-tour="gym.create"
+                onClick={() => create(null)}
+                className="hub-press !rounded-xl"
+              >
                 Crear rutina
               </Button>
             }

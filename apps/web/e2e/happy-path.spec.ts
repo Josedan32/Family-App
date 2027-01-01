@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+import { skipWelcome } from "./helpers";
+
 const PASSWORD = "correct-horse-battery";
 const stamp = Date.now();
 
@@ -19,6 +21,7 @@ test("register, create a household, invite, record, and verify visibility", asyn
 
   await page.getByLabel("Nombre del hogar").fill("Familia E2E");
   await page.getByRole("button", { name: "Crear" }).click();
+  await skipWelcome(page);
   await expect(page.getByRole("heading", { name: "Inicio" })).toBeVisible();
   // The redirect above also fires a router.refresh(); clicking a nav link
   // while that is still in flight gets silently dropped.
@@ -79,6 +82,7 @@ test("register, create a household, invite, record, and verify visibility", asyn
   await papaPage.getByLabel("Nombre").fill("Papá");
   await papaPage.getByLabel("Contraseña").fill(PASSWORD);
   await papaPage.getByRole("button", { name: "Registrarme" }).click();
+  await skipWelcome(papaPage);
   await expect(papaPage.getByRole("heading", { name: "Inicio" })).toBeVisible();
   // The family space has shared money only.
   const daniel = papaPage.getByRole("link", { name: /Daniel/ });
