@@ -20,6 +20,8 @@ a synonym in passing.
 | Código de invitación | `invite_code` | |
 | Enlace de recuperación | `reset_link` / `password_reset_token` | Emailed to someone who forgot their password. The token is what the link carries. |
 | Descargar mis datos | `data_export` | The file with everything a person keeps in Orbit. |
+| Eliminar mi cuenta | `account_deletion` | Deletes what is personal and closes the account, at once. |
+| Miembro eliminado | `DELETED_NAME` | Who the household's history names once an account is deleted. |
 | Rol | `role` | |
 | Administrador | `admin` | Logistics role. **Not** a superuser. |
 | Adulto | `adult` | |
