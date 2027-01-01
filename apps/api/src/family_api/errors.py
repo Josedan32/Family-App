@@ -50,6 +50,24 @@ class AlreadyInHouseholdError(DomainError):
     title = "Ya perteneces a un hogar"
 
 
+class MoveUnconfirmedError(DomainError):
+    type_slug = "move_unconfirmed"
+    status = 409
+    title = "Confirma que quieres cambiarte de hogar"
+
+
+class OpenFamilyLoanError(DomainError):
+    type_slug = "open_family_loan"
+    status = 409
+    title = "Salda o cancela tus préstamos familiares antes de cambiarte"
+
+
+class CurrencyMismatchError(DomainError):
+    type_slug = "currency_mismatch"
+    status = 409
+    title = "Los dos hogares usan monedas distintas"
+
+
 class EmailTakenError(DomainError):
     type_slug = "email_taken"
     status = 409

@@ -259,11 +259,20 @@ async def deal_in(session: AsyncSession, member: HouseholdMember) -> None:
     if not cycles:
         return
 
+    # Someone who comes back still holds the ones they had.
+    held = {
+        (chore_id, due_on)
+        for chore_id, due_on in await session.execute(
+            select(ChoreAssignment.chore_id, ChoreAssignment.due_on).where(
+                ChoreAssignment.member_id == member.id, ChoreAssignment.due_on >= today
+            )
+        )
+    }
     for_everyone = [c for c in await list_chores(session, member) if c.applies_to_all]
     for cycle in cycles:
         for chore in for_everyone:
             for due_on in occurrences(chore.frequency, cycle.starts_on, cycle.ends_on):
-                if due_on >= today:
+                if due_on >= today and (chore.id, due_on) not in held:
                     session.add(
                         ChoreAssignment(
                             id=new_id(), household_id=household.id, cycle_id=cycle.id,

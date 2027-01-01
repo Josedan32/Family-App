@@ -7,6 +7,7 @@ from family_api.db.models.seeded import Category, VisibilitySetting
 from family_api.db.models.user import User
 from family_api.errors import AlreadyInHouseholdError
 from family_api.ids import new_id
+from family_api.services import household_move
 from family_api.services.chores import seed_chores
 
 # FR-M2-01. Seeded data stays in the user's language (docs/glossary.md §6).
@@ -90,7 +91,9 @@ def seed_visibility(session: AsyncSession, member: HouseholdMember) -> None:
 
 async def assert_not_in_household(session: AsyncSession, user: User) -> None:
     existing = await session.scalar(
-        select(HouseholdMember).where(HouseholdMember.user_id == user.id)
+        select(HouseholdMember).where(
+            HouseholdMember.user_id == user.id, HouseholdMember.status != "inactive"
+        )
     )
     if existing is not None:
         raise AlreadyInHouseholdError
@@ -105,25 +108,28 @@ async def create_household(
 ) -> tuple[Household, HouseholdMember]:
     await assert_not_in_household(session, user)
     settings = get_settings()
+    currency = currency or settings.default_currency
+    # Someone removed from a household takes what is theirs to their own.
+    before = await household_move.last_membership(session, user.id)
+    if before is not None:
+        await household_move.lock_households(session, before.household_id)
+        refusal = await household_move.why_not(session, before, currency)
+        if refusal is not None:
+            raise refusal
 
     household = Household(
-        id=new_id(), name=name,
-        currency=currency or settings.default_currency,
+        id=new_id(), name=name, currency=currency,
         timezone=timezone or settings.default_timezone,
         created_by=user.id,
     )
     session.add(household)
     await session.flush()
 
-    member = HouseholdMember(
-        id=new_id(), household_id=household.id, user_id=user.id,
-        role="admin", status="active",
-    )
-    session.add(member)
-    await session.flush()
-
+    member = await household_move.take_place(session, user.id, household.id, "admin")
     seed_categories(session, household)
     seed_chores(session, household)
     seed_visibility(session, member)
     await session.flush()
+    if before is not None:
+        await household_move.carry(session, before, member)
     return household, member

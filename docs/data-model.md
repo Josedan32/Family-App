@@ -120,8 +120,11 @@ erDiagram
 | `joined_at` | `TIMESTAMPTZ NOT NULL DEFAULT now()` | |
 
 - `UNIQUE (household_id, user_id)`
-- `UNIQUE (user_id)` — enforces one household per user in Phase 1 (FR-M1-02).
-  Dropping this constraint is the whole migration to multi-household later.
+- `UNIQUE (user_id) WHERE status <> 'inactive'` — one household at a time
+  (FR-M1-02). The memberships of the ones left stay `inactive`.
+- `joined_at` is set again on coming back: a person's own records always hang from
+  the membership taken up last. `services/household_move.py` sorts every table into
+  what goes along and what stays, and a test fails for a new table in neither.
 - **INV-R-01 (at least one active admin) is enforced in the service layer**, in
   the same transaction as any role change or deactivation, using
   `SELECT ... FOR UPDATE` on the household row. A partial unique index cannot

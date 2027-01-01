@@ -49,6 +49,9 @@ Related: `docs/visibility-rules.md`, `docs/data-model.md`
 | `forbidden_role` | 403 | The action requires a role the member lacks. |
 | `not_found` | 404 | Resource absent, and its absence is not itself sensitive. |
 | `already_in_household` | 409 | FR-M1-02. |
+| `move_unconfirmed` | 409 | Someone removed from a household used the code of another one without `move`. |
+| `open_family_loan` | 409 | The member has a family loan neither paid nor cancelled, and cannot move until it is. |
+| `currency_mismatch` | 409 | The household to move to uses another currency. |
 | `email_taken` | 409 | Registering with the email of an existing account. |
 | `last_admin` | 409 | INV-R-01. |
 | `member_inactive` | 409 | A chore, a new pledge, a new loan or a new household expense was given to someone removed from the household. |
@@ -123,8 +126,8 @@ no total changes. They stay in the member list as `inactive` and in the periods
 they pledged or paid into, but take no part in a new draw, a reassignment, a new
 pledge, a new loan or a new household expense. The loans and expenses they already
 had are still paid, corrected and deleted as before. The chores already dealt to
-them stay theirs until an administrator reassigns them. The account cannot join or
-create a household again: both answer `409 already_in_household`.
+them stay theirs until an administrator reassigns them. With a new code they take up
+the same membership again, and they may move to another household or create one.
 
 ### 3.1 Invites
 
@@ -133,9 +136,24 @@ create a household again: both answer `409 already_in_household`.
 | `POST` | `/households/current/invites` | admin | `{role_granted, expires_in_days?, max_uses?}` → `{code, expires_at, ...}`. |
 | `GET` | `/households/current/invites` | admin | Active and revoked codes. |
 | `DELETE` | `/households/current/invites/{id}` | admin | Revokes. Irreversible. |
-| `POST` | `/households/join` | any | `{code}` → membership. Rate limited hard: this endpoint is the household's front door. For whoever already has an account; a new one sends the code to `/auth/register`. |
+| `POST` | `/households/join/preview` | any | `{code}` → what joining would do, and changes nothing: `{household_name, moves, current_household_name?, closes_current, goes, stays, new_categories, blocked_by?}`. `goes` and `stays` are counts of the caller's own records. `blocked_by` is the `{type, title}` joining would answer. Same `invite_*` errors and same limit as joining. |
+| `POST` | `/households/join` | any | `{code}` → membership. Rate limited hard: this endpoint is the household's front door. For whoever already has an account; a new one sends the code to `/auth/register`. `move: true` leaves the current household, see below. |
 
 ---
+
+**Moving.** With `move`, the same code takes someone from one household to another
+in one transaction. Without it, `409 already_in_household`.
+
+- **Goes along**: movements, recurring rules, cards, debts, savings, budgets, the
+  plan, gym, travel and the log of notices. Categories are matched by kind and name,
+  and the ones in use that are missing are created in the new household.
+- **Stays**: the pot, household expenses, chores and family loans. The movement
+  each of them wrote stays too, and a manual copy of it goes along, so neither
+  ledger changes. Coming back drops the copies.
+- Everything arrives `private`.
+- Refused with `currency_mismatch`, `open_family_loan`, or `last_admin` when other
+  people would be left with no administrator.
+- A household left empty has its codes revoked, so nobody can enter it again.
 
 ### 3.2 Modules
 
