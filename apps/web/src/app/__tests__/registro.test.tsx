@@ -11,6 +11,7 @@ vi.mock("next/navigation", () => ({
 import RegistroPage from "../(auth)/registro/page";
 
 const codeField = () => screen.getByLabelText("Código de invitación");
+const haveCode = () => fireEvent.click(screen.getByRole("tab", { name: "Tengo un código" }));
 const sentBody = () => JSON.parse(vi.mocked(fetch).mock.calls[0][1]!.body as string);
 
 function fillAndSubmit() {
@@ -33,12 +34,31 @@ describe("registro", () => {
     vi.unstubAllGlobals();
   });
 
-  it("asks for the code without requiring it, and says who has it", () => {
+  it("starts on creating a household, with no code to fill in", () => {
     render(<RegistroPage />);
-    expect(codeField()).toHaveValue("");
-    expect(codeField()).not.toBeRequired();
+    expect(screen.getByRole("tab", { name: "Crear mi hogar", selected: true })).toBeInTheDocument();
+    expect(screen.queryByLabelText("Código de invitación")).not.toBeInTheDocument();
+    expect(screen.getByText("No necesitas código. Primero tu cuenta y luego tu hogar.")).toBeInTheDocument();
+  });
+
+  it("asks whoever was invited for the code, and says who has it", () => {
+    render(<RegistroPage />);
+    haveCode();
+    expect(codeField()).toBeRequired();
     expect(codeField()).toHaveAttribute("maxLength", "8");
-    expect(codeField()).toHaveAccessibleDescription("Pídeselo a quien administra tu hogar");
+    expect(codeField()).toHaveAccessibleDescription("Pídeselo a quien administra ese hogar");
+  });
+
+  it("forgets a typed code when going back to creating a household", async () => {
+    render(<RegistroPage />);
+    haveCode();
+    fireEvent.change(codeField(), { target: { value: "abcd2345" } });
+    fireEvent.click(screen.getByRole("tab", { name: "Crear mi hogar" }));
+    expect(screen.getByRole("link", { name: "Ya tengo cuenta" })).toHaveAttribute("href", "/login");
+
+    fillAndSubmit();
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/onboarding/hogar"));
+    expect(sentBody()).not.toHaveProperty("invite_code");
   });
 
   it("takes the code of a shared link and goes straight to the household", async () => {
@@ -60,6 +80,7 @@ describe("registro", () => {
 
   it("sends a typed code too, and keeps it for whoever already has an account", async () => {
     render(<RegistroPage />);
+    haveCode();
     fireEvent.change(codeField(), { target: { value: "abcd2345" } });
     expect(screen.getByRole("link", { name: "Ya tengo cuenta" })).toHaveAttribute(
       "href",
