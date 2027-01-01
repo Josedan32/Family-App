@@ -119,9 +119,9 @@ async def test_someone_without_a_household_gets_their_profile(world: World) -> N
     assert _profile(book)["Correo"] == "nadie@move.example.com"
 
 
-@pytest.mark.asyncio
-async def test_every_personal_module_is_in_the_file(world: World) -> None:
-    ana, session = world.ana, world.session
+async def fill_every_module(world: World, ana: Headers) -> None:
+    """Something of theirs in each personal module."""
+    session = world.session
     member = await session.get_one(HouseholdMember, UUID(await world.member_id(ana)))
     food = UUID(await world.category(ana, "Comida"))
     own = {"household_id": member.household_id, "member_id": member.id}
@@ -219,7 +219,12 @@ async def test_every_personal_module_is_in_the_file(world: World) -> None:
         session.add_all(rows)
         await session.flush()
 
-    book = await _download(world, ana)
+
+@pytest.mark.asyncio
+async def test_every_personal_module_is_in_the_file(world: World) -> None:
+    await fill_every_module(world, world.ana)
+
+    book = await _download(world, world.ana)
 
     [lunch] = [row for row in book["Movimientos"] if row["Nombre"] == "Almuerzo"]
     assert (lunch["Tipo"], lunch["Categorías"]) == ("Gasto", "Comida")

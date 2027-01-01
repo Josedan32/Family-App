@@ -232,21 +232,25 @@ async def _match_categories(
     return found, missing
 
 
-async def luggage(
-    session: AsyncSession, member: HouseholdMember, household_id: UUID
-) -> Luggage:
+async def personal_records(session: AsyncSession, member: HouseholdMember) -> dict[str, int]:
     counted: dict[str, Any] = {
         "movements": Transaction, "credit_cards": CreditCard, "debts": Debt,
         "savings_goals": SavingsGoal, "recurring_rules": RecurringRule,
         "budgets": CategoryBudget, "gym_routines": GymRoutine, "gym_sessions": GymSession,
         "travel_places": TravelPlace, "lists": MemberList,
     }
-    goes = {
+    return {
         name: await session.scalar(
             select(func.count()).select_from(model).where(model.member_id == member.id)
         ) or 0
         for name, model in counted.items()
     }
+
+
+async def luggage(
+    session: AsyncSession, member: HouseholdMember, household_id: UUID
+) -> Luggage:
+    goes = await personal_records(session, member)
     _, missing = await _match_categories(session, member, household_id)
     return Luggage(goes=goes, new_categories=sorted({c.name for c in missing}))
 

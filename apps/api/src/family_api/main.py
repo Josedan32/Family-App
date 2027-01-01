@@ -4,6 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from family_api.config import get_settings
 from family_api.errors import register_error_handlers
 from family_api.routers import (
+    account,
     auth,
     categories,
     chores,
@@ -56,6 +57,7 @@ def create_app() -> FastAPI:
     app.include_router(health.router, prefix=API_PREFIX)
     app.include_router(auth.router, prefix=API_PREFIX)
     app.include_router(auth.me_router, prefix=API_PREFIX)
+    app.include_router(account.router, prefix=API_PREFIX)
     app.include_router(data_export.router, prefix=API_PREFIX)
     app.include_router(households.router, prefix=API_PREFIX)
     app.include_router(categories.router, prefix=API_PREFIX)
