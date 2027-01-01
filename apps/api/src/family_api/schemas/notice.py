@@ -6,7 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 
 class NoticeResponse(BaseModel):
-    """`subject_id` is the card, the debt or the budget's category."""
+    """`subject_id` is the card, the debt, or the category or plan line of a budget."""
 
     model_config = ConfigDict(from_attributes=True)
 

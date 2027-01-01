@@ -249,7 +249,8 @@ their own data: no role opens another member's. Every route declares
 
 It reads the member's existing ledger, so those movements keep following the
 member's settings everywhere else. What exists only in the hub, such as budgets,
-is never exposed to another member: no summary, no total, no endpoint.
+the monthly plan and the subcategories, is never exposed to another member: no
+summary, no total, no endpoint.
 
 Notices (`/me/hub/notices`) follow the same rule: each member gets only the ones
 about their own cards, debts and budgets. An administrator does not see anyone

@@ -17,6 +17,7 @@ from sqlalchemy.dialects.postgresql import UUID as PgUUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from family_api.db.base import Base, TimestampMixin
+from family_api.db.models.plan import PlanLinked
 
 transaction_kind = PgEnum(
     "income", "expense", name="transaction_kind", create_type=False
@@ -35,7 +36,7 @@ transaction_payment_method = PgEnum(
 )
 
 
-class Transaction(Base, TimestampMixin):
+class Transaction(PlanLinked, Base, TimestampMixin):
     __tablename__ = "transactions"
     __table_args__ = (
         CheckConstraint("amount_minor > 0", name="ck_transaction_amount_positive"),
@@ -49,6 +50,7 @@ class Transaction(Base, TimestampMixin):
             "OR (is_recurring = true AND frequency IS NOT NULL)",
             name="ck_transaction_recurring_frequency",
         ),
+        CheckConstraint("extract(day FROM plan_month) = 1", name="ck_transaction_plan_month"),
         UniqueConstraint(
             "recurring_rule_id", "recurring_on", name="uq_transaction_recurring_date"
         ),
