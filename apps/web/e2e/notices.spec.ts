@@ -159,7 +159,7 @@ test("the bell counts what is due and follows every payment and limit", async ({
   await expect(bell).toHaveAccessibleName("Avisos: 3 pendientes");
 
   // A limit already passed: the bell follows without a reload.
-  await page.goto("/personal/presupuestos", { waitUntil: "networkidle" });
+  await page.goto("/personal/presupuestos?vista=categorias", { waitUntil: "networkidle" });
   await page.evaluate(() => Object.assign(window, { sameDocument: true }));
   const budgets = page.getByRole("region", { name: "Presupuestos" });
   const limit = budgets.getByLabel(`Límite mensual de ${LONG_NAME}`);
@@ -205,7 +205,7 @@ test("the bell counts what is due and follows every payment and limit", async ({
 
   await bell.click();
   await row(LONG_NAME).getByRole("link").click();
-  await expect(page).toHaveURL(/\/personal\/presupuestos$/);
+  await expect(page).toHaveURL(/\/personal\/presupuestos\?vista=categorias$/);
   await expect(sheet).toHaveCount(0);
   await expect(budgets).toBeInViewport();
 

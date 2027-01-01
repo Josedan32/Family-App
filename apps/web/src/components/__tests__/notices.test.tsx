@@ -158,8 +158,8 @@ describe("the list", () => {
     expect(links.map((a) => [a.getAttribute("href"), a.textContent])).toEqual([
       ["/finanzas/deudas/d1", "MotoEn mora: venció el 20 dic"],
       ["/finanzas/tarjetas/c1", "VisaVence en 5 días, el 30 dic"],
-      ["/personal/presupuestos", "ComidaPresupuesto superado"],
-      ["/personal/presupuestos", "TransporteCerca del límite del presupuesto"],
+      ["/personal/presupuestos?vista=categorias", "ComidaPresupuesto superado"],
+      ["/personal/presupuestos?vista=categorias", "TransporteCerca del límite del presupuesto"],
     ]);
     const tone = (text: RegExp) => within(sheet).getByText(text).className;
     expect(tone(/En mora/)).toContain("text-danger");

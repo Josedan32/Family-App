@@ -11,10 +11,11 @@ import { formatDayMonth } from "@/lib/dates";
 
 import { useDismissNotice, useNotices, useNoticesPanel, type Notice } from "./useNotices";
 
-function href({ kind, subject_id }: Notice): string {
+function href({ key, kind, subject_id }: Notice): string {
   if (kind === "card_payment") return `/finanzas/tarjetas/${subject_id}`;
   if (kind === "debt_installment") return `/finanzas/deudas/${subject_id}`;
-  return "/personal/presupuestos";
+  // The line of a plan, or the limit of a category.
+  return `/personal/presupuestos${key.startsWith("plan_") ? "" : "?vista=categorias"}`;
 }
 
 function detail({ state, due_on, days_left }: Notice): string {

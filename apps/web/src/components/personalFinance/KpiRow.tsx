@@ -121,7 +121,7 @@ function ExceededBudgets({ overview }: { overview: FinanceOverview }) {
   if (count === 0 || off("budgets")) return null;
   return (
     <Link
-      href={`/personal/presupuestos?mes=${overview.period}`}
+      href={`/personal/presupuestos?vista=categorias&mes=${overview.period}`}
       className="hub-press mt-2 flex min-h-[44px] items-center gap-2 text-sm font-semibold text-danger"
     >
       <IconAlertCircle className="flex-none text-base" />
