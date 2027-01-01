@@ -145,7 +145,7 @@ the same membership again, and they may move to another household or create one.
 in one transaction. Without it, `409 already_in_household`.
 
 - **Goes along**: movements, recurring rules, cards, debts, savings, budgets, the
-  plan, gym, travel and the log of notices. Categories are matched by kind and name,
+  plan, gym, travel, lists and the log of notices. Categories are matched by kind and name,
   and the ones in use that are missing are created in the new household.
 - **Stays**: the pot, household expenses, chores and family loans. The movement
   each of them wrote stays too, and a manual copy of it goes along, so neither
@@ -165,7 +165,7 @@ Which modules of the app the caller sees.
 | `PUT` | `/modules/{key}` | `{enabled}` → `204`, also when repeated. `403 forbidden_role` for a household module without being an administrator. `404` for an unknown key, or a personal one without the hub. |
 
 - **Personal**, each person's own: `finances`, `savings`, `debts`, `cards`,
-  `budgets`, `loans`, `gym`, `travel`. Nobody else learns what someone turned off.
+  `budgets`, `loans`, `gym`, `travel`, `lists`. Nobody else learns what someone turned off.
 - **Household**, for everyone: `pot`, `chores`. Only an administrator switches them.
 - Home, the household and the settings are not modules and are never off.
 - Off is presentation only: every endpoint answers the same, and no figure,
@@ -259,6 +259,13 @@ route here answers them `404 not_found`.
 | `POST` | `/me/hub/travel/places` | `201`. `status` (`visited`, `wish`, `home`) and `country_code`; `city`, `latitude`, `longitude` and `year` are optional. `409 wish_repeated`, `422 invalid_year`, `422 too_many_places` past 1,000. |
 | `PATCH` | `/me/hub/travel/places/{id}` | Only `status` and `year`, and only the ones sent; a null `year` takes it away. `409 wish_repeated`, `422 invalid_year`. |
 | `DELETE` | `/me/hub/travel/places/{id}` | `204`. |
+| `GET` | `/me/hub/lists` | All of them with everything in them: `{id, name, kind, icon, currency, to_buy_minor, groups, items}`. Each group: `{name, todo_minor, done_minor}`, with a null `name` for what has none. `?except={item_id}`, repeatable, leaves things out of both the items and the totals: the web hides what it is about to delete while it can still be undone. Each item: `{id, name, group_name, price_minor, priority, url, note, status, done_at, transaction_id, card_purchase_id}`. |
+| `POST` | `/me/hub/lists` | `{name, kind, icon}` → `201`. `kind` is `buy`, `watch` or `plain`. `422 too_many_lists` past 100. |
+| `PATCH` | `/me/hub/lists/{id}` | `name` and `icon`, only the ones sent. The kind does not change. |
+| `DELETE` | `/me/hub/lists/{id}` | `204`, with everything in it. |
+| `POST` | `/me/hub/lists/{id}/items` | `{items: [{name, group_name?, price_minor?, priority?, url?, note?, status?}]}`, from 1 to 200, all or none → `201`, the new items in the same order. `422 not_for_this_list`, `422 too_many_items` past 1,000. |
+| `PATCH` | `/me/hub/lists/{id}/items/{item_id}` | Only the fields sent; null clears the optional ones. Also `transaction_id` or `card_purchase_id`, one at a time. `422 not_for_this_list`. |
+| `DELETE` | `/me/hub/lists/{id}/items/{item_id}` | `204`. |
 
 #### Travel places
 
@@ -270,6 +277,19 @@ route here answers them `404 not_found`.
 - Coordinates go together and need a `city`. They are kept with four decimals.
 - A wish is not repeated for the same country and city, ignoring capitals. Visits
   can be: each one is a trip.
+
+#### Lists
+
+- Someone else's list, item, movement or card purchase answers `404 not_found`,
+  like one that does not exist. So does a movement that is not an expense, or that
+  another module wrote.
+- `price_minor`, `priority` and the two links go only in `buy`, and `doing` only in
+  `watch`: otherwise `422 not_for_this_list`.
+- `done_at` is set by the server on reaching `done`, and cleared on leaving it.
+- What was added last goes first. What came in one call keeps its order.
+- Marking something as bought records no expense. The web creates the movement with
+  the usual endpoint, once the person confirms it, and then sends its id here.
+  Linking one takes the place of the one before.
 
 #### The daily email
 

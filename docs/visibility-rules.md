@@ -269,6 +269,13 @@ wants to go has no visibility setting, nothing of it reaches the family space an
 no administrator sees it. An id of another member answers `404 not_found`. The map
 and the search work inside the app: no place is sent to a third party.
 
+**Lists** (`/me/hub/lists/*`) follow the same rule: what someone wants to buy, watch
+or do, a present for someone at home included, has no visibility setting and no
+administrator sees it. An id of another member answers `404 not_found`, and so does
+linking someone else's expense. An expense recorded from a list is a normal
+transaction and follows its owner's settings. It does not say which list it came
+from.
+
 **Modules** (`/modules`) say what a person chose to see. Each one reads only
 their own list plus the household's; no administrator sees what another member
 turned off. Turning a module off grants and removes no access.
