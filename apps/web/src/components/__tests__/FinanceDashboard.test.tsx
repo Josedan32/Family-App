@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { VIEW_MODE_STORAGE_KEY } from "@/lib/viewMode";
+import { monthPlan } from "@/test/plan";
 import { financeOverview } from "@/test/financeOverview";
 
 vi.mock("next/navigation", async () => ({
@@ -53,6 +54,8 @@ beforeEach(() => {
       if (path.includes("finance-overview")) {
         return overviewFails ? reply(500, null) : reply(200, overview);
       }
+      if (path.startsWith("/me/hub/plan/")) return reply(200, []);
+      if (path.startsWith("/me/hub/plan")) return reply(200, monthPlan({ starts_month: null, sections: [] }));
       if (path === "/me/hub/upcoming") return reply(200, { items: upcoming });
       if (path === "/me/savings-goals" || path === "/me/credit-cards") return reply(200, []);
       if (path.startsWith("/categories")) {
@@ -187,7 +190,7 @@ describe("FinanceDashboard", () => {
     show({ wide: false });
     expect(await screen.findByRole("link", { name: "1 presupuesto superado" })).toHaveAttribute(
       "href",
-      `/personal/presupuestos?mes=${overview.period}`,
+      `/personal/presupuestos?vista=categorias&mes=${overview.period}`,
     );
   });
 

@@ -105,7 +105,7 @@ describe("a module that is off", () => {
     ["/finanzas/deudas/nueva", "", "debts", "Deudas"],
     ["/finanzas/tarjetas/c1/extractos", "", "cards", "Tarjetas"],
     ["/finanzas/prestamos", "", "loans", "Préstamos"],
-    ["/personal/presupuestos", "", "budgets", "Presupuestos"],
+    ["/personal/presupuestos", "", "budgets", "Presupuesto"],
     ["/personal/gym/rutinas/r1", "", "gym", "Gym"],
     ["/personal/viajes", "", "travel", "Viajes"],
   ])("explains itself at %s?%s and comes back from there", async (path, query, key, label) => {
@@ -223,7 +223,7 @@ describe("the modules in the settings", () => {
     await show();
     expect(screen.getByRole("tab", { selected: true })).toHaveTextContent("Módulos");
     expect(screen.getAllByRole("switch").map((s) => s.getAttribute("aria-label"))).toEqual([
-      "Resumen", "Ahorros", "Deudas", "Tarjetas", "Presupuestos", "Préstamos", "Gym", "Viajes",
+      "Resumen", "Ahorros", "Deudas", "Tarjetas", "Presupuesto", "Préstamos", "Gym", "Viajes",
       "Pozo", "Tareas",
     ]);
     expect(toggle("Gym")).toHaveAccessibleDescription("Rutinas, entrenamientos y tu progreso.");
