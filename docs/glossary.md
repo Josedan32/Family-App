@@ -339,11 +339,18 @@ with dumbbells, one of them; on a machine or cable, what it marks.
 
 | Spanish (UI) | English (code) | Notes |
 | ------------ | -------------- | ----- |
-| Notas | `notes` | |
+| Notas | `notes` | The module. In the code, a page is a `note`. |
+| Página | `note` | On screen, never «nota». |
 | Área | `area` | A part of someone's life, such as Estudio. Of no module. Not a `category`. |
-| Grupo | `group_name` | Free text inside the area, such as 8.º semestre. |
-| Fijada | `pinned` | |
-| Editada | `edited_at` | The title or the text. |
+| Página adentro | `parent_id` | The page it is in. |
+| Favorita | `pinned` | |
+| Papelera | `trash` | `deleted_at`. For 30 days. |
+| Mover a | `move` | |
+| Editada | `edited_at` | The title, the icon or the content. |
+| Desplegable | `details` | The name the editor gives it. |
+| Aviso | `callout` | |
+| Casillas | `taskList` | |
+| Mención | `pageMention` | A link to another page inside a text. |
 
 ---
 

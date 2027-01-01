@@ -272,12 +272,17 @@ route here answers them `404 not_found`.
 | `GET` | `/me/hub/areas` | `[{id, name, icon}]`, in their order. |
 | `POST` | `/me/hub/areas` | `{name, icon}` → `201`. `422 too_many_areas` past 50. |
 | `PATCH` | `/me/hub/areas/{id}` | `name` and `icon`, only the ones sent. |
-| `DELETE` | `/me/hub/areas/{id}` | `204`. Its notes stay, without area or group. |
-| `GET` | `/me/hub/notes` | `[{id, title, excerpt, area_id, group_name, pinned, edited_at}]`, the last edited first. Never the whole text. `?q=`, up to 200 characters, searches the title and the text. |
-| `POST` | `/me/hub/notes` | `{id?, title?, body?, area_id?, group_name?, pinned?}` → `201`, the whole note. `422 empty_note`, `422 too_many_notes` past 2,000, `422 notes_full` past 5 million characters. |
-| `GET` | `/me/hub/notes/{id}` | `{id, title, body, area_id, group_name, pinned, edited_at}`. |
-| `PATCH` | `/me/hub/notes/{id}` | Only the fields sent; null clears the area and the group. With `title` or `body`, `edited_at` is required: `409 note_changed` when it is not the saved one. `422 empty_note`, `422 notes_full`. |
-| `DELETE` | `/me/hub/notes/{id}` | `204`. |
+| `DELETE` | `/me/hub/areas/{id}` | `204`. Its pages stay, without area and one inside another as they were. |
+| `GET` | `/me/hub/notes` | Every page outside of the trash, in the order of its siblings: `[{id, title, icon, excerpt, parent_id, area_id, position, pinned, edited_at}]`. Never the whole text. `?q=`, up to 200 characters, searches the title and the text. |
+| `POST` | `/me/hub/notes` | `{id?, title?, icon?, content?, area_id?, parent_id?, pinned?, block_in_parent?}` → `201 {note, parents}`. `422 too_many_notes` past 2,000, `422 notes_full` past 10 MB, `422 too_many_levels` past 20. |
+| `GET` | `/me/hub/notes/{id}` | `{id, title, icon, content, parent_id, area_id, position, pinned, edited_at}`. |
+| `PATCH` | `/me/hub/notes/{id}` | `title`, `icon`, `content` and `pinned`, only the ones sent → the whole page. With any of the first three, `edited_at` is required: `409 note_changed` when it is not the saved one. `422 invalid_note_content`, `422 note_too_long` past 500 KB, `422 page_not_inside`, `422 notes_full`. |
+| `DELETE` | `/me/hub/notes/{id}` | To the trash, with what is inside → `{note: null, parents}`. |
+| `POST` | `/me/hub/notes/{id}/move` | `{parent_id?, area_id?, position?}` → `{note, parents}`. `422 page_inside_itself`, `422 too_many_levels`. |
+| `POST` | `/me/hub/notes/{id}/duplicate` | `{id}`, the one of the copy → `201 {note, parents}`. |
+| `GET` | `/me/hub/notes/trash` | `[{id, title, icon, deleted_at, pages_inside}]`, one for each time something was deleted. |
+| `POST` | `/me/hub/notes/{id}/restore` | From the trash → `{note, parents}`. |
+| `DELETE` | `/me/hub/notes/{id}/permanent` | `204`. Only what is in the trash. |
 
 #### Travel places
 
@@ -305,15 +310,31 @@ route here answers them `404 not_found`.
 
 #### Areas and notes
 
-- Someone else's note or area answers `404 not_found`, like one that does not
-  exist, also when a note is moved to it.
-- `body` is Markdown. The API keeps it as it came and never turns it into HTML.
-- `edited_at` is the version of the note. It changes with the title or the text,
-  never by moving or pinning. `409 note_changed` writes nothing, so the screen can
-  ask which version stays.
-- Repeating a creation with the same `id` answers the note as it is saved and
+- Someone else's page or area answers `404 not_found`, like one that does not
+  exist, also as the parent, the area, a block or a mention of a page of one's own.
+- `content` is the document of the editor, as JSON, with a `version` of its format.
+  The API checks it against a closed list of blocks, marks and attributes
+  (`family_api/note_document.py`), refuses what is not in it and drops nothing.
+- `parent_id` says where a page is. The `pageBlock` in the text of its parent only
+  shows it, so a page without one is still in the tree. A `pageBlock` is of a page
+  directly inside, and goes once; a `pageMention`, of any page of theirs.
+- Saving a text where the block of a page is gone sends that page to the trash, and
+  saving it again with the block brings it back. Never after a `409`.
+- Moving, deleting, restoring, copying or creating a page changes the text of its
+  parents, and `parents` brings each one with its new `content` and `edited_at`, so
+  an open screen can go on. With `block_in_parent: false`, the screen that creates
+  the page writes the block itself.
+- A page inside another has the area of the one at the top. `position` counts the
+  other siblings; without it, the page goes last.
+- Restoring brings back what was deleted in the same action, to its place. Without
+  its parent, to the top of its area. What has been in the trash for more than 30
+  days goes when the trash is read or a page is created.
+- `edited_at` is the version of the page. It changes with the title, the icon or the
+  content, never by moving or pinning. `409 note_changed` writes nothing, so the
+  screen can ask which version stays.
+- Repeating a creation with the same `id` answers the page as it is saved and
   creates nothing.
-- The search ignores accents and capitals, and reads `%` and `_` as letters. Notes
+- The search ignores accents and capitals, and reads `%` and `_` as letters. Pages
   with it in the title go first, and `excerpt` is the piece of text where it is.
 
 #### The daily email
