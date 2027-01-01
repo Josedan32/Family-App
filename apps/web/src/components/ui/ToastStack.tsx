@@ -3,13 +3,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Toast } from "@/components/ui/Toast";
-import { subscribeToast, type ToastEvent } from "@/lib/toast";
+import { subscribeDismiss, subscribeToast, type ToastEvent } from "@/lib/toast";
 
 const AUTO_DISMISS_MS = 6000;
 
 /** Equal notices share an id, so several failures at once show as one. Those
  * with an action never do: each undoes its own thing. */
 function idOf(toast: ToastEvent): string {
+  if (toast.key) return toast.key;
   return toast.action ? toast.id : `${toast.type}:${toast.message}`;
 }
 
@@ -17,15 +18,27 @@ export function ToastStack() {
   const [toasts, setToasts] = useState<ToastEvent[]>([]);
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
 
-  const close = useCallback((id: string) => {
+  const closers = useRef(new Map<string, () => void>());
+
+  const leave = useCallback((id: string) => {
+    closers.current.delete(id);
     clearTimeout(timers.current.get(id));
     timers.current.delete(id);
     setToasts((current) => current.filter((t) => t.id !== id));
   }, []);
 
+  const close = useCallback((id: string) => {
+    const onClose = closers.current.get(id);
+    leave(id);
+    onClose?.();
+  }, [leave]);
+
+  useEffect(() => subscribeDismiss(close), [close]);
   useEffect(() => {
     return subscribeToast((event) => {
       const toast = { ...event, id: idOf(event) };
+      if (toast.key) close(toast.id);
+      if (toast.onClose) closers.current.set(toast.id, toast.onClose);
       setToasts((current) =>
         current.some((t) => t.id === toast.id) ? current : [...current, toast],
       );
@@ -44,6 +57,8 @@ export function ToastStack() {
             message={toast.message}
             type={toast.type}
             action={toast.action}
+            before={toast.before}
+            onUse={() => leave(toast.id)}
             onClose={() => close(toast.id)}
           />
         </div>

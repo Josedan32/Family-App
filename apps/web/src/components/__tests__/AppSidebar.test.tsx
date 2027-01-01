@@ -67,6 +67,7 @@ describe("the groups of the sidebar", () => {
     expect(life.map((a) => [a.textContent, a.getAttribute("href")])).toEqual([
       ["Gym", "/personal/gym"],
       ["Viajes", "/personal/viajes"],
+      ["Listas", "/personal/listas"],
     ]);
     expect(link("Ahorros")).toBeInTheDocument();
     fireEvent.click(group("Espacio"));
