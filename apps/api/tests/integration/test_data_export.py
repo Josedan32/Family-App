@@ -46,6 +46,7 @@ from family_api.db.models.travel import TravelPlace
 from family_api.db.models.user import RefreshToken, User
 from family_api.ids import new_id
 from family_api.services import data_export
+from tests.note_samples import details, doc, mention, node, p, row
 
 from .test_household_move import TODAY, Headers, World, world
 
@@ -72,8 +73,8 @@ def _read(content: bytes) -> Book:
 def _texts(book: Book) -> Iterator[str]:
     for name, rows in book.items():
         yield name
-        for row in rows:
-            yield from (str(value) for pair in row.items() for value in pair)
+        for record in rows:
+            yield from (str(value) for pair in record.items() for value in pair)
 
 
 def _profile(book: Book) -> dict[str, Any]:
@@ -202,8 +203,8 @@ async def fill_every_module(world: World, ana: Headers) -> None:
             ),
             ListItem(id=new_id(), list_id=listed, name="Lámpara", price_minor=89_000),
             Note(
-                id=new_id(), title="Redes", body="**Capas**", area_id=area,
-                group_name="Semestre 5", pinned=True, **own,
+                id=new_id(), title="Redes", content=doc("Capas"), area_id=area, position=0,
+                pinned=True, **own,
             ),
         ],
         [
@@ -277,8 +278,9 @@ async def test_every_personal_module_is_in_the_file(world: World) -> None:
     [lamp] = book["Listas"]
     assert (lamp["Lista"], lamp["Nombre"], lamp["Estado"]) == ("Compras", "Lámpara", "Por comprar")
     [note] = book["Notas"]
-    assert (note["Área"], note["Grupo"], note["Título"]) == ("Universidad", "Semestre 5", "Redes")
-    assert (note["Texto"], note["Fijada"], note["Parte"]) == ("**Capas**", "Sí", 1)
+    assert (note["Área"], note["Ruta"], note["Título"]) == ("Universidad", "Redes", "Redes")
+    assert (note["Texto"], note["Parte"]) == ("Capas", 1)
+    assert (note["Favorita"], note["En papelera"]) == ("Sí", "No")
     assert note["Creada el"].date() == note["Editada el"].date() == TODAY
 
 
@@ -293,7 +295,7 @@ async def test_an_empty_list_is_still_a_list(world: World) -> None:
 @pytest.mark.asyncio
 async def test_an_area_without_notes_and_a_note_without_area(world: World) -> None:
     await world.ok("POST", "/me/hub/areas", world.ana, {"name": "Recetas", "icon": "fork-knife"})
-    await world.ok("POST", "/me/hub/notes", world.ana, {"body": "=1+1"})
+    await world.ok("POST", "/me/hub/notes", world.ana, {"content": doc("=1+1")})
     response = await world.call("GET", "/me/export", world.ana)
     empty, loose = _read(response.content)["Notas"]
     assert (empty["Área"], empty["Título"], empty["Texto"]) == ("Recetas", None, None)
@@ -304,11 +306,38 @@ async def test_an_area_without_notes_and_a_note_without_area(world: World) -> No
 
 
 @pytest.mark.asyncio
+async def test_pages_bring_their_path_their_blocks_and_the_trash(world: World) -> None:
+    notes = "/me/hub/notes"
+    top = (await world.ok("POST", notes, world.ana, {"title": "Semestre 5"}))["note"]
+    child = (await world.ok("POST", notes, world.ana, {
+        "title": "Redes", "parent_id": top["id"], "content": doc(
+            node("table", row("tableHeader", "Modelo", "Ejemplo"), row("tableCell", "Red", "IP")),
+            node("taskList", node("taskItem", p("Leer"), checked=True),
+                 node("taskItem", p("Repasar"), checked=False)),
+            details("Clase", p("Ver ", mention(top["id"]))),
+        ),
+    }))["note"]
+    gone = (await world.ok("POST", notes, world.ana, {"parent_id": child["id"]}))["note"]
+    await world.ok("DELETE", f"{notes}/{gone['id']}", world.ana)
+
+    found = (await _download(world, world.ana))["Notas"]
+
+    assert [(row["Ruta"], row["En papelera"]) for row in found] == [
+        ("Semestre 5", "No"), ("Semestre 5 / Redes", "No"),
+        ("Semestre 5 / Redes / Sin título", "Sí"),
+    ]
+    assert found[0]["Texto"] == "Redes"
+    assert found[1]["Texto"] == (
+        "Modelo\tEjemplo\nRed\tIP\n[x] Leer\n[ ] Repasar\nClase\nVer Semestre 5"
+    )
+
+
+@pytest.mark.asyncio
 async def test_a_long_note_is_whole_in_several_rows(world: World) -> None:
     """A cell of Excel takes 32,767 UTF-16 units, and an emoji is two of them."""
     line = "= línea con *marcas*, 😀 y espacios  \n"
     body = (line * 3_000)[:99_999] + "."
-    await world.ok("POST", "/me/hub/notes", world.ana, {"title": "Larga", "body": body})
+    await world.ok("POST", "/me/hub/notes", world.ana, {"title": "Larga", "content": doc(body)})
     rows = (await _download(world, world.ana))["Notas"]
     assert "".join(row["Texto"] for row in rows) == body
     assert [row["Parte"] for row in rows] == list(range(1, len(rows) + 1))
@@ -331,7 +360,8 @@ async def test_what_others_keep_to_themselves_is_not_in_it(world: World) -> None
         "name": "Ideas de regalo", "kind": "buy", "icon": "gift",
     })
     await world.ok("POST", "/me/hub/areas", world.papa, {"name": "Diario", "icon": "user"})
-    await world.ok("POST", "/me/hub/notes", world.papa, {"title": "Carta", "body": "Te quiero"})
+    letter = {"title": "Carta", "content": doc("Te quiero")}
+    await world.ok("POST", "/me/hub/notes", world.papa, letter)
     await _lend(world, world.papa, world.ana, "Entre nosotros")
 
     found = " | ".join(_texts(await _download(world, world.daniel)))

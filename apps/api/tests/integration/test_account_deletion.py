@@ -359,7 +359,12 @@ async def test_notes_and_areas_go_and_those_of_others_stay(world: World) -> None
     areas, notes = "/me/hub/areas", "/me/hub/notes"
     for who in (world.papa, world.daniel):
         area = await world.ok("POST", areas, who, {"name": "Trabajo", "icon": "briefcase"})
-        await world.ok("POST", notes, who, {"title": "Reunión", "area_id": area["id"]})
+        sent = {"title": "Reunión", "area_id": area["id"]}
+        top = (await world.ok("POST", notes, who, sent))["note"]
+        for title in ("Acta", "Borrador"):
+            sent = {"title": title, "parent_id": top["id"]}
+            inside = (await world.ok("POST", notes, who, sent))["note"]
+        await world.ok("DELETE", f"{notes}/{inside['id']}", who)
     before = [await world.ok("GET", path, world.daniel) for path in (areas, notes)]
     papa = UUID(await world.member_id(world.papa))
 
@@ -367,5 +372,5 @@ async def test_notes_and_areas_go_and_those_of_others_stay(world: World) -> None
 
     for model in (Area, Note):
         owners = (await world.session.scalars(select(model.member_id))).all()
-        assert len(owners) == 1 and papa not in owners
+        assert len(owners) == (1 if model is Area else 3) and papa not in owners
     assert [await world.ok("GET", path, world.daniel) for path in (areas, notes)] == before

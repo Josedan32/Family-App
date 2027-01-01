@@ -95,13 +95,22 @@ async def update_area(
 
 
 async def delete_area(session: AsyncSession, member: HouseholdMember, area_id: UUID) -> None:
-    """What was in it stays, in no area. A group means nothing outside of its own."""
+    """Its pages stay, in no area and one inside another as they were, after what was there."""
+    await lock_member(session, member)
     mine = await _own_area(session, member, area_id)
-    await session.execute(
-        update(Note)
-        .where(Note.area_id == mine.id)
-        .values(area_id=None, group_name=None)
-        .execution_options(synchronize_session=False)
+    last = await session.scalar(
+        select(func.max(Note.position)).where(
+            Note.member_id == member.id, Note.area_id.is_(None), Note.parent_id.is_(None)
+        )
     )
+    at_the_top = Note.area_id == mine.id, Note.parent_id.is_(None)
+    for which, values in (
+        (at_the_top, {"position": Note.position + (-1 if last is None else last) + 1}),
+        ((Note.area_id == mine.id,), {"area_id": None}),
+    ):
+        await session.execute(
+            update(Note).where(*which).values(**values)
+            .execution_options(synchronize_session=False)
+        )
     await session.delete(mine)
     await session.flush()

@@ -12,6 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from family_api import note_document
 from family_api.db.models.gym import (
     GymCustomExercise,
     GymRoutine,
@@ -190,32 +191,48 @@ async def _lists(
 
 
 async def _notes(session: AsyncSession, member: HouseholdMember, timezone: str) -> Sheet:
-    """An area without notes is there too. A long text goes on in the next row."""
+    """Each page after the one it is in, and then the trash. A long text takes more rows.
+
+    An area without pages is there too.
+    """
     zone = ZoneInfo(timezone)
-    areas = await areas_service.list_areas(session, member)
-    notes: dict[UUID | None, list[Note]] = {}
-    for note in await session.scalars(
-        select(Note).where(Note.member_id == member.id).order_by(Note.created_at, Note.id)
-    ):
-        notes.setdefault(note.area_id, []).append(note)
+    pages = {note.id: note for note in await session.scalars(
+        select(Note).where(Note.member_id == member.id).order_by(Note.position, Note.id)
+    )}
+    titles = {note.id: note.title.strip() or "Sin título" for note in pages.values()}
+    inside: dict[UUID | None, list[Note]] = {}
+    for note in pages.values():
+        inside.setdefault(note.parent_id, []).append(note)
     rows: list[Sequence[Value]] = []
-    for area in [*areas, None]:
-        found = notes.get(area.id if area else None, [])
-        name = area.name if area else None
-        if area and not found:
-            rows.append((name, *(None,) * 7))
-        for note in found:
-            rows.extend(
-                (
-                    name, note.group_name, note.title, text, part, note.pinned,
-                    note.created_at.astimezone(zone).date(), note.edited_at.astimezone(zone).date(),
-                )
-                for part, text in enumerate(in_cells(note.body), start=1)
+    trash: list[Sequence[Value]] = []
+
+    def add(area: str | None, note: Note, above: str) -> None:
+        path = f"{above}{titles[note.id]}"
+        (trash if note.deleted_at else rows).extend(
+            (
+                area, path, note.title, text, part, note.pinned, note.deleted_at is not None,
+                note.created_at.astimezone(zone).date(), note.edited_at.astimezone(zone).date(),
             )
+            for part, text in enumerate(
+                in_cells(note_document.text_of(note.content, titles)), start=1
+            )
+        )
+        for child in inside.get(note.id, []):
+            add(area, child, f"{path} / ")
+
+    for area in [*await areas_service.list_areas(session, member), None]:
+        found = [note for note in inside.get(None, []) if note.area_id == (area and area.id)]
+        if area and not found:
+            rows.append((area.name, *(None,) * 8))
+        for note in found:
+            add(area.name if area else None, note, "")
     return Sheet(
         "Notas",
-        ("Área", "Grupo", "Título", "Texto", "Parte", "Fijada", "Creada el", "Editada el"),
-        rows,
+        (
+            "Área", "Ruta", "Título", "Texto", "Parte", "Favorita", "En papelera", "Creada el",
+            "Editada el",
+        ),
+        [*rows, *trash],
     )
 
 

@@ -34,6 +34,7 @@ from family_api.ids import new_id
 from family_api.services import household_move
 from family_api.services.households import create_household
 from family_api.services.invites import issue_invite, redeem_invite
+from tests.note_samples import doc, mention, p
 
 API = "/api/v1"
 TODAY = date.today()
@@ -601,19 +602,27 @@ async def test_a_plan_follows_the_copy_and_comes_back_with_it(world: World) -> N
 
 
 @pytest.mark.asyncio
-async def test_notes_go_along_in_their_area(world: World) -> None:
-    areas, notes = "/me/hub/areas", "/me/hub/notes"
-    area = await world.ok("POST", areas, world.ana, {"name": "Recetas", "icon": "fork-knife"})
-    note = await world.ok("POST", notes, world.ana, {
-        "title": "Pasta", "body": "Con **limón**", "area_id": area["id"], "group_name": "Cenas",
-    })
-    goes = (await world.preview(world.ana, world.daniel))["goes"]
-    assert (goes["areas"], goes["notes"]) == (1, 1)
+async def test_the_whole_tree_of_notes_goes_along(world: World) -> None:
+    areas, notes, ana = "/me/hub/areas", "/me/hub/notes", world.ana
 
-    await world.move(world.ana, world.daniel)
+    async def add(title: str, **body: Any) -> Any:
+        return (await world.ok("POST", notes, ana, {"title": title, **body}))["note"]
 
-    assert await world.ok("GET", areas, world.ana) == [area]
-    assert await world.ok("GET", f"{notes}/{note['id']}", world.ana) == note
-    for path in (areas, notes):
+    area = await world.ok("POST", areas, ana, {"name": "Recetas", "icon": "fork-knife"})
+    top = await add("Cenas", area_id=area["id"])
+    child = await add("Pasta", parent_id=top["id"], content=doc(p(mention(top["id"]))))
+    gone = await add("Vieja", parent_id=child["id"])
+    await world.ok("DELETE", f"{notes}/{gone['id']}", ana)
+    paths = [areas, notes, f"{notes}/trash", *(f"{notes}/{n['id']}" for n in (top, child))]
+    before = [await world.ok("GET", path, ana) for path in paths]
+    goes = (await world.preview(ana, world.daniel))["goes"]
+    assert (goes["areas"], goes["notes"]) == (1, 2)
+
+    await world.move(ana, world.daniel)
+
+    assert [await world.ok("GET", path, ana) for path in paths] == before
+    for path in paths[:3]:
         assert await world.ok("GET", path, world.daniel) == []
+    back = await world.ok("POST", f"{notes}/{gone['id']}/restore", ana)
+    assert back["note"]["parent_id"] == child["id"]
     assert await _misplaced(world.session) == []

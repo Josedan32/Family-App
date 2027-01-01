@@ -1050,24 +1050,31 @@ use it today, and another one can use the same table.
 
 ### `notes`
 
+Pages inside pages.
+
 | Column | Type | Notes |
 | ------ | ---- | ----- |
 | `id` | `UUID PK` | The web can choose it, so a retry creates nothing. |
 | `household_id` | `UUID NOT NULL REFERENCES households ON DELETE CASCADE` | |
 | `member_id` | `UUID NOT NULL REFERENCES household_members ON DELETE CASCADE` | |
-| `area_id` | `UUID REFERENCES areas ON DELETE SET NULL` | |
-| `group_name` | `VARCHAR(60)` | A label inside the area, such as a semester. There is no table of folders. |
-| `title` | `VARCHAR(200) NOT NULL DEFAULT ''` | |
-| `body` | `TEXT NOT NULL DEFAULT ''` | Markdown, at most 100,000 characters. |
-| `pinned` | `BOOLEAN NOT NULL DEFAULT false` | |
-| `edited_at` | `TIMESTAMPTZ NOT NULL` | Of the title or the text only. It is also the version of the note. |
+| `area_id` | `UUID REFERENCES areas ON DELETE SET NULL` | Always the one of the page at the top of the branch. |
+| `parent_id` | `UUID REFERENCES notes ON DELETE CASCADE` | The page it is in. |
+| `position` | `INTEGER NOT NULL` | Among its siblings. |
+| `title` | `VARCHAR(200) NOT NULL DEFAULT ''` | Empty is shown as «Sin título». |
+| `icon` | `VARCHAR(30)` | A key the web draws, or an emoji. |
+| `content` | `JSONB NOT NULL` | The document of the editor, with the version of its format. At most 500 KB. |
+| `content_text` | `TEXT NOT NULL DEFAULT ''` | What `content` says, for the search. Only the API writes it. |
+| `pinned` | `BOOLEAN NOT NULL DEFAULT false` | A favorite. |
+| `deleted_at` | `TIMESTAMPTZ` | In the trash since then. The same moment for all that went in one action. |
+| `edited_at` | `TIMESTAMPTZ NOT NULL` | Of the title, the icon or the content. It is also the version of the page. |
 | `created_at`, `updated_at` | `TIMESTAMPTZ` | |
 
-- `CHECK`: a title or a text that is not blank
-- Indexes: `(member_id, edited_at)` and `(area_id)`
-- The service holds what a constraint cannot: that the area is the member's own,
-  and at most 50 areas, 2,000 notes and 5 million characters for each member.
-- Deleting an area leaves its notes without area or group, in one transaction.
+- `CHECK`: not its own parent, and `content` is a document
+- Indexes: `(member_id, position)`, `(area_id)` and `(parent_id)`
+- The service holds what a constraint cannot, with the member locked: that the area
+  and the parent are the member's own, that no page ends up inside itself, and at
+  most 20 levels, 50 areas, 2,000 pages and 10 MB for each member, trash included.
+- Deleting an area leaves its pages without area, in one transaction.
 
 ---
 
