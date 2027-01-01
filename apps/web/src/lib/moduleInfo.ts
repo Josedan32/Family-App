@@ -15,7 +15,7 @@ export const MODULE_ABOUT: Record<SwitchableId, string> = {
   savings: "Tus metas y cuánto llevas en cada una.",
   debts: "Lo que debes, tus cuotas y cuándo vencen.",
   cards: "Compras, extractos y pagos de tus tarjetas de crédito.",
-  budgets: "Un límite al mes para cada categoría.",
+  budgets: "Tu plan del mes: qué entra, qué pagas y cuánto te queda.",
   loans: "Lo que prestas y te prestan en la familia.",
   gym: "Rutinas, entrenamientos y tu progreso.",
   travel: "El mapa de los lugares que conoces y quieres conocer.",

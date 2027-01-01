@@ -4,6 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vite
 
 import { subscribeToast } from "@/lib/toast";
 
+import type { MonthPlan, Subcategory } from "../plan/usePlan";
+import { monthPlan, planLine, planSection } from "@/test/plan";
+
 import { QuickEntry } from "../personalFinance/QuickEntry";
 import { movementsKey, type MovementList } from "../personalFinance/useMovements";
 
@@ -16,6 +19,9 @@ const INCOME = [category("i1", "Salario", "income")];
 let client: QueryClient;
 let post: Mock<(body: unknown, url: string) => Promise<unknown>>;
 let toasts: string[];
+let plan: MonthPlan;
+let subcategories: Subcategory[];
+let cards: { id: string; nickname: string; status: string }[];
 let unsubscribe: () => void;
 
 const sent = () => post.mock.calls.map(([body]) => body);
@@ -42,12 +48,24 @@ beforeEach(() => {
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   post = vi.fn(async () => ({ ok: true, status: 201, json: async () => ({ id: "new" }) }));
   toasts = [];
+  plan = monthPlan({ starts_month: null, sections: [] });
+  subcategories = [];
+  cards = [];
   unsubscribe = subscribeToast((toast) => toasts.push(toast.message));
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string, init?: RequestInit) => {
       if (init?.method === "POST") return post(JSON.parse(String(init.body)), String(url));
-      const list = String(url).includes("kind=income") ? INCOME : EXPENSE;
+      const path = String(url);
+      const list = path.includes("/plan/subcategories")
+        ? subcategories
+        : path.includes("/hub/plan")
+          ? plan
+          : path.includes("/credit-cards")
+            ? cards
+            : path.includes("kind=income")
+              ? INCOME
+              : EXPENSE;
       return { ok: true, status: 200, json: async () => list };
     }),
   );
@@ -397,5 +415,67 @@ describe("QuickEntry", () => {
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("La categoría ya no existe");
     expect(alert).not.toHaveTextContent("conexión");
+  });
+
+  describe("with a plan", () => {
+    const food = { id: "c1", name: "Comida", icon: null };
+
+    beforeEach(() => {
+      plan = monthPlan({
+        sections: [
+          planSection("bill", [planLine({ source_id: "rent", name: "Arriendo" })]),
+          planSection("spend", [
+            planLine({ source_id: "market", name: "Mercado", category: food, remaining_minor: 90_000 }),
+          ]),
+        ],
+      });
+      subcategories = [{ id: "s1", category_id: "c1", name: "Domicilios" }];
+    });
+
+    it("says which budget it goes to, and lets the server place it", async () => {
+      setup();
+      await fill();
+      const budget = await screen.findByRole("group", { name: "Presupuesto" });
+      expect(budget).toHaveTextContent(/MercadoQuedan \$\s90\.000 antes de este gasto/);
+      submit();
+      await waitFor(() => expect(post).toHaveBeenCalled());
+      expect(sent()[0]).not.toHaveProperty("plan_line_id");
+    });
+
+    it("sends the budget and the subcategory that were chosen", async () => {
+      setup();
+      await fill();
+      fireEvent.click(await screen.findByRole("button", { name: "Domicilios" }));
+      fireEvent.click(await screen.findByRole("button", { name: "Cambiar" }));
+      fireEvent.click(screen.getByRole("button", { name: "Arriendo" }));
+      submit();
+      await waitFor(() => expect(post).toHaveBeenCalled());
+      expect(sent()[0]).toMatchObject({ plan_line_id: "rent", subcategory_id: "s1" });
+    });
+
+    it("drops both when the category changes", async () => {
+      setup();
+      await fill();
+      fireEvent.click(await screen.findByRole("button", { name: "Domicilios" }));
+      fireEvent.click(screen.getByRole("radio", { name: "Salud" }));
+      expect(await screen.findByText("Sin presupuesto")).toBeVisible();
+      submit();
+      await waitFor(() => expect(post).toHaveBeenCalled());
+      expect(sent()[0]).not.toHaveProperty("subcategory_id");
+    });
+  });
+
+  it("records a purchase on the card", async () => {
+    cards = [{ id: "v1", nickname: "Visa", status: "active" }];
+    setup();
+    await fill();
+    fireEvent.click(await screen.findByRole("radio", { name: "Tarjeta" }));
+    expect(screen.queryByRole("checkbox", { name: "Se repite" })).toBeNull();
+    submit();
+    await waitFor(() => expect(toasts).toContain("Compra guardada en tu tarjeta"));
+    expect(post.mock.calls[0]).toEqual([
+      { description: "Comida", category_id: "c1", amount_minor: 15000, purchased_on: "2026-08-31" },
+      "/api/proxy/me/credit-cards/v1/purchases",
+    ]);
   });
 });

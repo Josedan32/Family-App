@@ -7,14 +7,17 @@ import { CategoryManager } from "@/components/finance/CategoryManager";
 import { CategoryPicker } from "@/components/finance/CategoryPicker";
 import { rejectionMessage, saveMemberContribution } from "@/components/finance/memberContribution";
 import {
-  PAYMENT_METHOD_LABEL,
-  PAYMENT_METHODS,
   TransactionForm,
   type Category,
   type PaymentMethod,
 } from "@/components/finance/TransactionForm";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { linesFor, suggestedLine, usePlan, useSubcategories } from "@/components/plan/usePlan";
+import { Chip } from "@/components/plan/Chip";
+import { MethodPicker, useOpenCards, type Method } from "@/components/plan/PaySheet";
+import { SubcategoryPicker } from "@/components/plan/SubcategoryPicker";
+import { useModuleOff } from "@/components/layout/ModulesProvider";
 import { MoneyInput } from "@/components/ui/MoneyInput";
 import { Segmented } from "@/components/ui/Segmented";
 import { clientFetch } from "@/lib/api/client";
@@ -57,10 +60,28 @@ interface Entry {
     is_recurring: boolean;
     frequency: Repeat | null;
     payment_method: PaymentMethod;
+    /** Only what was chosen: without them the server finds its line. */
+    plan_line_id?: string;
+    subcategory_id?: string;
   };
+  /** Set for a purchase with that card. */
+  cardId: string | null;
 }
 
-function send({ body, asContribution }: Entry) {
+function send({ body, asContribution, cardId, categories }: Entry) {
+  if (cardId) {
+    return clientFetch(`/me/credit-cards/${cardId}/purchases`, {
+      method: "POST",
+      body: JSON.stringify({
+        description: body.name ?? categories[0]?.name ?? "Compra",
+        category_id: body.category_ids[0],
+        amount_minor: body.amount_minor,
+        purchased_on: body.occurred_on,
+        plan_line_id: body.plan_line_id,
+        subcategory_id: body.subcategory_id,
+      }),
+    });
+  }
   if (!asContribution) {
     return clientFetch("/me/transactions", { method: "POST", body: JSON.stringify(body) });
   }
@@ -72,6 +93,14 @@ function send({ body, asContribution }: Entry) {
     note: body.note,
     payment_method: body.payment_method,
   });
+}
+
+/** As the list of movements shows it, which says nothing about the plan. */
+function unplaced(body: Entry["body"]): Omit<Entry["body"], "plan_line_id" | "subcategory_id"> {
+  const shown = { ...body };
+  delete shown.plan_line_id;
+  delete shown.subcategory_id;
+  return shown;
 }
 
 const subscribeNever = () => () => undefined;
@@ -117,7 +146,11 @@ export function QuickEntry({
   const [repeats, setRepeats] = useState(false);
   const [frequency, setFrequency] = useState<Repeat>("monthly");
   const [asContribution, setAsContribution] = useState(false);
-  const [chosenMethod, setChosenMethod] = useState<PaymentMethod | null>(null);
+  const [chosenMethod, setChosenMethod] = useState<Method | null>(null);
+  const [chosenCard, setChosenCard] = useState("");
+  const [subcategoryId, setSubcategoryId] = useState<string | null>(null);
+  const [lineId, setLineId] = useState<string | null>(null);
+  const [pickingLine, setPickingLine] = useState(false);
   const [checked, setChecked] = useState(false);
   const [fullForm, setFullForm] = useState(false);
   const [managing, setManaging] = useState(false);
@@ -125,9 +158,23 @@ export function QuickEntry({
   const today = useBrowserValue(todayLocal, "");
   const lastMethod = useBrowserValue<PaymentMethod>(readLastMethod, "cash");
   const date = typedDate ?? today;
-  const method = chosenMethod ?? lastMethod;
-  // A contribution becomes a household expense, which does not repeat.
-  const recurring = !asContribution && repeats;
+  const cards = useOpenCards(kind === "expense");
+  const byCard =
+    kind === "expense" && !asContribution && chosenMethod === "card" && cards.length > 0;
+  const method = chosenMethod === "card" ? lastMethod : (chosenMethod ?? lastMethod);
+  // A contribution becomes a household expense, which does not repeat. Nor does
+  // a purchase: the card has no rules.
+  const recurring = !asContribution && !byCard && repeats;
+  const planned = !useModuleOff()("budgets");
+  const plan = usePlan(date ? date.slice(0, 7) : month, planned && kind === "expense").data;
+  const subcategories = useSubcategories(planned);
+  const splits = planned && !asContribution && (subcategories.data ?? []).length > 0;
+  const planLines = plan?.starts_month && !asContribution ? linesFor(plan.sections, "expense") : [];
+  const picked = planLines.find(({ line }) => line.source_id === lineId)?.line;
+  const planLine =
+    picked ?? (plan && categoryId
+      ? suggestedLine(plan.sections, "expense", categoryId, subcategoryId)
+      : null);
   // Only said, never ticked: a rule records an expense every month by itself.
   const merchant = kind === "expense" ? resolveMerchantIcon(description) : null;
   const subscription = merchant?.subscription ? merchant.label : null;
@@ -144,6 +191,9 @@ export function QuickEntry({
     setRepeats(false);
     setAsContribution(false);
     setChecked(false);
+    setSubcategoryId(null);
+    setLineId(null);
+    setPickingLine(false);
   };
 
   const categories = useQuery({
@@ -151,12 +201,17 @@ export function QuickEntry({
     queryFn: () => clientFetch<Category[]>(`/categories?kind=${kind}`),
   });
 
+  const category = categories.data?.find(({ id }) => id === categoryId);
+
   // Everything the handlers need travels in `entry`: by the time they run, the
   // fields and the month on screen may have changed.
   const save = useMutation({
     mutationFn: send,
-    onMutate: async ({ body, viewed, categories: chosen, asContribution: contributed }: Entry) => {
-      if (body.occurred_on.slice(0, 7) !== viewed) return undefined;
+    onMutate: async ({
+      body, viewed, categories: chosen, asContribution: contributed, cardId,
+    }: Entry) => {
+      // A purchase is the card's: it is not among the movements.
+      if (cardId || body.occurred_on.slice(0, 7) !== viewed) return undefined;
       const key = movementsKey(viewed);
       const id = unsavedId();
       await queryClient.cancelQueries({ queryKey: key });
@@ -165,7 +220,7 @@ export function QuickEntry({
         (list) =>
           list &&
           withMovement(list, {
-            ...body, id, currency, categories: chosen,
+            ...unplaced(body), id, currency, categories: chosen,
             source: contributed ? "household_expense" : "manual",
           }),
       );
@@ -187,12 +242,13 @@ export function QuickEntry({
         (list) => list && { ...list, items: list.items.filter((m) => m.id !== unsaved.id) },
       );
     },
-    onSuccess: (_saved, { body, viewed }) => {
+    onSuccess: (_saved, { body, viewed, cardId }) => {
       const savedIn = body.occurred_on.slice(0, 7);
-      saveLastMethod(body.payment_method);
+      if (!cardId) saveLastMethod(body.payment_method);
       pushToast({
-        message:
-          savedIn === viewed
+        message: cardId
+          ? "Compra guardada en tu tarjeta"
+          : savedIn === viewed
             ? "Movimiento guardado"
             : `Guardado en ${monthLabel(savedIn).toLowerCase()}`,
         type: "success",
@@ -200,7 +256,10 @@ export function QuickEntry({
     },
     onSettled: () => {
       submitting.current = false;
-      for (const queryKey of [PERSONAL_FINANCE_KEY, ["transactions"], RECURRING_RULES_KEY]) {
+      for (const queryKey of [
+        PERSONAL_FINANCE_KEY, ["transactions"], RECURRING_RULES_KEY, ["credit-cards"],
+        ["credit-card"],
+      ]) {
         void queryClient.invalidateQueries({ queryKey });
       }
     },
@@ -250,11 +309,14 @@ export function QuickEntry({
           viewed: month,
           categories: (categories.data ?? []).filter((c) => c.id === categoryId),
           asContribution,
+          cardId: byCard ? chosenCard || cards[0].id : null,
           body: {
             kind, category_ids: [categoryId], amount_minor: amount, occurred_on: date,
             name: description.trim() || null, note: null,
             is_recurring: recurring, frequency: recurring ? frequency : null,
             payment_method: method,
+            ...(picked ? { plan_line_id: picked.source_id } : {}),
+            ...(subcategoryId && !asContribution ? { subcategory_id: subcategoryId } : {}),
           },
         };
         save.mutate(entry, {
@@ -275,6 +337,8 @@ export function QuickEntry({
           if (next === kind) return;
           setKind(next);
           setCategoryId("");
+          setSubcategoryId(null);
+          setLineId(null);
           setAsContribution(false);
         }}
       />
@@ -292,13 +356,70 @@ export function QuickEntry({
         key={kind}
         categories={byUse(categories.data, usage)}
         value={categoryId}
-        onChange={setCategoryId}
+        onChange={(id) => {
+          setCategoryId(id);
+          setSubcategoryId(null);
+          setLineId(null);
+          setPickingLine(false);
+        }}
         onManage={() => setManaging(true)}
       />
       {checked && !categoryId ? (
         <p role="alert" className="-mt-2 text-xs font-medium text-danger">
           Elige una categoría
         </p>
+      ) : null}
+      {splits && category ? (
+        <SubcategoryPicker
+          key={category.id}
+          categoryId={category.id}
+          categoryName={category.name}
+          value={subcategoryId}
+          onChange={setSubcategoryId}
+        />
+      ) : null}
+      {plan && planLines.length > 0 && categoryId ? (
+        <div role="group" aria-label="Presupuesto" className="flex flex-col gap-2">
+          <span className="text-sm font-medium text-text-muted">Presupuesto</span>
+          {pickingLine ? (
+            <div className="flex flex-wrap gap-2">
+              {planLines.map(({ line }) => (
+                <Chip
+                  key={line.source_id}
+                  pressed={line.source_id === planLine?.source_id}
+                  onClick={() => {
+                    setLineId(line.source_id);
+                    setPickingLine(false);
+                  }}
+                >
+                  {line.name}
+                </Chip>
+              ))}
+            </div>
+          ) : (
+            <div className="flex items-center gap-3 rounded-xl border border-border bg-surface px-3.5 py-1.5">
+              <span className="min-w-0 flex-1 text-sm">
+                <span className="block font-semibold [overflow-wrap:anywhere]">
+                  {planLine?.name ?? "Sin presupuesto"}
+                </span>
+                <span className="block text-xs text-text-muted">
+                  {!planLine
+                    ? "Lo ubicas después si quieres"
+                    : planLine.over_minor > 0
+                      ? `Ya te pasaste por ${formatMoney(planLine.over_minor, currency)}`
+                      : `Quedan ${formatMoney(planLine.remaining_minor, currency)} antes de este gasto`}
+                </span>
+              </span>
+              <button
+                type="button"
+                onClick={() => setPickingLine(true)}
+                className="hub-press min-h-[44px] flex-none text-sm font-semibold text-brand"
+              >
+                {planLine ? "Cambiar" : "Elegir"}
+              </button>
+            </div>
+          )}
+        </div>
       ) : null}
       <div className="flex items-end gap-2">
         <div className="min-w-0 flex-1">
@@ -337,15 +458,15 @@ export function QuickEntry({
         value={description}
         onChange={(event) => setDescription(event.target.value)}
       />
-      <div className="flex flex-col gap-1">
-        <span className="text-sm font-medium text-text-muted">Método de pago</span>
-        <Segmented
-          label="Método de pago"
-          options={PAYMENT_METHODS.map((value) => ({ value, label: PAYMENT_METHOD_LABEL[value] }))}
-          value={method}
-          onChange={setChosenMethod}
-        />
-      </div>
+      <MethodPicker
+        label="Método de pago"
+        value={byCard ? "card" : method}
+        onChange={setChosenMethod}
+        // What the household is given does not go on a card here.
+        cards={kind === "expense" && !asContribution ? cards : []}
+        cardId={chosenCard || cards[0]?.id || ""}
+        onCard={setChosenCard}
+      />
       {kind === "expense" ? (
         <label className="flex items-start gap-2 rounded-xl border border-border bg-surface p-4">
           <input
@@ -362,7 +483,7 @@ export function QuickEntry({
           </span>
         </label>
       ) : null}
-      {asContribution ? null : (
+      {asContribution || byCard ? null : (
         <div className="flex min-h-[44px] flex-wrap items-center gap-x-3 gap-y-2">
           <label className="flex min-h-[44px] flex-1 items-center gap-2 text-sm font-semibold">
             <input

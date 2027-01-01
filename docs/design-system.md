@@ -78,7 +78,7 @@ modules a member sees.
 | Finanzas | Ahorros | `/finanzas?tab=savings` | `/finanzas/ahorros/*` |
 | Finanzas | Deudas | `/finanzas?tab=debts` | `/finanzas/deudas/*` |
 | Finanzas | Tarjetas | `/finanzas/tarjetas` | `/finanzas/tarjetas/*` |
-| Finanzas | Presupuestos | `/personal/presupuestos` | |
+| Finanzas | Presupuesto | `/personal/presupuestos` | |
 | Finanzas | Préstamos | `/finanzas/prestamos` | |
 | Espacio | Gym | `/personal/gym` | `/personal/gym/*` |
 | Espacio | Viajes | `/personal/viajes` | |
@@ -397,7 +397,7 @@ One set: [Phosphor](https://phosphoricons.com) 2.1.1 (MIT), copied as paths into
 | `/bienvenida` | A new member chooses their modules, then tours only those (see §9E) |
 | `/` | Family home — contribution progress, pot, household expenses by category, each member's contribution to the open period |
 | `/personal/finanzas` | Own income, expenses, what is due and savings goals (see §9C) |
-| `/personal/presupuestos` | Monthly budgets per category, and the category editor |
+| `/personal/presupuestos` | The plan of the month, line by line, and the limits per category with `?vista=categorias` (see §9C) |
 | `/personal/gym` | Today's routine and the week, Monday to Sunday; lb or kg. Starts a session, or goes on with the open one |
 | `/personal/gym/sesion/[id]` | One session, for one hand: a table per exercise with a row per set (the same set of the last time, weight, reps over its goal, done), the timer, records at the end. Works without a signal and says "Guardado" or "Pendiente" |
 | `/personal/gym/historial` | The finished sessions by month; each one opens, and is corrected or deleted there |
@@ -492,6 +492,23 @@ Budgets have their own page. The entry form is a panel, never a column.
 
 **Rankings are bars, not a pie.** Shades of one color cannot be told apart;
 lengths can.
+
+### The order of `/personal/presupuestos`
+
+Before a plan there is one button, and three questions: what comes in, what is
+paid every month, what is for living and saving. Then, the same every month:
+
+1. What is left if the plan is kept, what is done and what comes next. Beside
+   the list from `xl`, above it below that.
+2. "Sin presupuesto", only while a movement has no line.
+3. One card per section, in the member's own order. A row has its plan, what
+   really happened and one action; its day and what is missing show when the
+   card has room (container queries, not the viewport). On a phone the action
+   takes the place of a real amount still at zero.
+4. How what is left comes out, section by section.
+
+Debts and cards are read from their modules and never written here. Every
+amount, sums included, comes from the server.
 
 ---
 
