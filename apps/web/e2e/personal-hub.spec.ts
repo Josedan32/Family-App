@@ -5,12 +5,11 @@ import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-import { onPhone, openModule } from "./helpers";
+import { onPhone, openModule, register, skipWelcome } from "./helpers";
 
 // Without the service worker, whose requests `page.route` cannot hold back.
 test.use({ serviceWorkers: "block" });
 
-const PASSWORD = "correct-horse-battery";
 const API = path.resolve(process.cwd(), "../api");
 const LONG_NAME = "Suscripciones y membresías digitales de toda la familia 2026";
 
@@ -23,17 +22,10 @@ function closeHub(email: string) {
   execFileSync(python, ["scripts/personal_hub.py", "--email", email, "--disable"], { cwd: API });
 }
 
-async function register(page: Page, email: string, name: string) {
-  await page.goto("/registro", { waitUntil: "networkidle" });
-  await page.getByLabel("Correo").fill(email);
-  await page.getByLabel("Nombre").fill(name);
-  await page.getByLabel("Contraseña").fill(PASSWORD);
-  await page.getByRole("button", { name: "Registrarme" }).click();
-}
-
 async function createHousehold(page: Page) {
   await page.getByLabel("Nombre del hogar").fill("Familia Hub");
   await page.getByRole("button", { name: "Crear" }).click();
+  await skipWelcome(page);
   await expect(page.getByRole("heading", { name: "Inicio" })).toBeVisible();
   await page.waitForLoadState("networkidle");
 }

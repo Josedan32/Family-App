@@ -3,19 +3,36 @@ import { expect, type Page } from "@playwright/test";
 
 const PASSWORD = "correct-horse-battery";
 
-export async function join(page: Page, email: string) {
+export async function register(page: Page, email: string, name: string) {
   await page.goto("/registro", { waitUntil: "networkidle" });
   // Until the page wakes up it forgets what is typed.
   await expect(async () => {
     await page.getByLabel("Correo").fill(email);
-    await page.getByLabel("Nombre").fill("Prueba");
+    await page.getByLabel("Nombre").fill(name);
     await page.getByLabel("Contraseña").fill(PASSWORD);
     await expect(page.getByText("Contraseña segura")).toBeVisible({ timeout: 1000 });
     await expect(page.getByLabel("Correo")).toHaveValue(email, { timeout: 100 });
   }).toPass();
   await page.getByRole("button", { name: "Registrarme" }).click();
+}
+
+/** Registers someone and creates their household: the welcome comes next. */
+export async function joinHousehold(page: Page, email: string) {
+  await register(page, email, "Prueba");
   await page.getByLabel("Nombre del hogar").fill("Hogar de prueba");
   await page.getByRole("button", { name: "Crear" }).click();
+  await expect(page.getByRole("heading", { name: "¿Qué quieres tener en Orbit?" })).toBeVisible();
+}
+
+/** A new account meets the welcome before anything else. */
+export async function skipWelcome(page: Page) {
+  await page.getByRole("button", { name: "Saltar" }).click();
+}
+
+/** The same, with every module and without the tour. */
+export async function join(page: Page, email: string) {
+  await joinHousehold(page, email);
+  await skipWelcome(page);
   await expect(page.getByRole("heading", { name: "Inicio" })).toBeVisible();
   // The new household is still taking the page home, which can cut this short.
   await expect(async () => {

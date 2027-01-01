@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { MovementIcon } from "@/components/finance/MovementIcon";
+import { useModuleOff } from "@/components/layout/ModulesProvider";
 import { IconCreditCard, IconHandCoins } from "@/components/ui/Icons";
 import { daysBetween, formatDayMonth, todayLocal } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
@@ -24,6 +25,8 @@ function when(dueOn: string, today: string): string {
 }
 
 const OWN_PAGE = { debt: "/finanzas/deudas", card: "/finanzas/tarjetas" } as const;
+/** Where each one opens. With its module off there is nowhere to go, so it is left out. */
+const MODULE = { debt: "debts", card: "cards", recurring: "finances" } as const;
 const FALLBACK = { debt: IconHandCoins, card: IconCreditCard, recurring: undefined };
 
 function Row({ item, today, onOpen }: { item: UpcomingItem; today: string; onOpen: () => void }) {
@@ -70,12 +73,14 @@ export function UpcomingCard() {
   const upcoming = useUpcoming();
   const [expanded, setExpanded] = useState(false);
   const [managing, setManaging] = useState(false);
-  const items = upcoming.data?.items ?? [];
+  const off = useModuleOff();
+  const items = (upcoming.data?.items ?? []).filter(({ kind }) => !off(MODULE[kind]));
   const today = todayLocal();
 
   return (
     <>
       <Panel
+        tour="finances.upcoming"
         title="Próximos pagos"
         loading={upcoming.isPending}
         error={upcoming.isError && !upcoming.data}

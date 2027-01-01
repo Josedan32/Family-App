@@ -5,6 +5,7 @@ import Link from "next/link";
 import { IconUser, IconUsers } from "@/components/ui/Icons";
 import type { Space } from "@/lib/navigation";
 import { useLocate } from "@/lib/useLocate";
+import { useModules } from "@/lib/useModules";
 
 const SPACES = [
   { id: "personal", label: "Personal", href: "/personal/finanzas", Icon: IconUser },
@@ -19,6 +20,8 @@ export function SpaceSwitcher({
   compact?: boolean;
 }) {
   const { space: active } = useLocate();
+  // With the finances off, the personal space opens on the first module left.
+  const firstPersonal = useModules("personal")[0]?.href;
   return (
     <nav
       aria-label="Cambiar entre Personal y Familia"
@@ -31,7 +34,7 @@ export function SpaceSwitcher({
         return (
           <Link
             key={space.id}
-            href={space.href}
+            href={(space.id === "personal" && firstPersonal) || space.href}
             aria-current={current ? "true" : undefined}
             title={compact ? space.label : undefined}
             className={`hub-press flex min-h-[44px] items-center justify-center text-sm font-semibold ${

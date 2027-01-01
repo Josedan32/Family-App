@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { useModuleOff } from "@/components/layout/ModulesProvider";
 import { IconPlus } from "@/components/ui/Icons";
 import { Sheet } from "@/components/ui/Sheet";
 import { useEntryPanel } from "@/lib/urlPanel";
@@ -35,6 +36,8 @@ export function FinanceDashboard({
   const entry = useEntryPanel();
   const [kind, setKind] = useState<Kind>("expense");
   const [paying, setPaying] = useState<"savings" | "card" | null>(null);
+
+  const savings = !useModuleOff()("savings");
 
   const overview = useFinanceOverview(month);
   const panel = {
@@ -70,6 +73,7 @@ export function FinanceDashboard({
             wide ? (
               <button
                 type="button"
+                data-tour="finances.record"
                 onClick={() => record("expense")}
                 className="hub-press hidden min-h-[44px] flex-none items-center gap-2 rounded-xl bg-brand px-4 text-sm font-semibold text-brand-contrast md:flex"
               >
@@ -85,9 +89,9 @@ export function FinanceDashboard({
             {/* On a short screen this column scrolls by itself: nothing is cut. */}
             <div className="xl:scroll-area flex min-w-0 flex-col gap-4 xl:-m-1 xl:min-h-0 xl:overflow-y-auto xl:p-1">
               {summary}
-              <div className="grid gap-4 lg:grid-cols-2">
+              <div className={`grid gap-4 ${savings ? "lg:grid-cols-2" : ""}`}>
                 <UpcomingCard />
-                <GoalsCard />
+                {savings ? <GoalsCard /> : null}
               </div>
               <div className="grid gap-4 lg:grid-cols-2">
                 <CategoryBars {...panel} />
@@ -107,7 +111,7 @@ export function FinanceDashboard({
           <div className="flex min-w-0 flex-col gap-4">
             {summary}
             <UpcomingCard />
-            <GoalsCard />
+            {savings ? <GoalsCard /> : null}
             <RecentMovements month={month} onAdd={() => record("expense")} />
             <SpendingCard {...panel} />
           </div>

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useId, useState } from "react";
 
+import { useModuleOff } from "@/components/layout/ModulesProvider";
 import {
   IconAlertCircle,
   IconAlertTriangle,
@@ -115,8 +116,9 @@ function Figures({ summary }: { summary: Summary }) {
 
 /** Only when one is over its limit: nothing else on this page says so. */
 function ExceededBudgets({ overview }: { overview: FinanceOverview }) {
+  const off = useModuleOff();
   const count = overview.budgets.filter((line) => line.exceeded).length;
-  if (count === 0) return null;
+  if (count === 0 || off("budgets")) return null;
   return (
     <Link
       href={`/personal/presupuestos?mes=${overview.period}`}
@@ -192,6 +194,7 @@ export function KpiRow({
       {/* The column's own width decides: beside the entry form, a tablet leaves
           less room than a phone in landscape does. */}
       <section
+        data-tour="finances.left"
         aria-labelledby={titleId}
         aria-busy={summary === undefined || undefined}
         className="hub-card @container min-w-0 p-4"

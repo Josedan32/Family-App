@@ -5,6 +5,8 @@ import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
+import { skipWelcome } from "./helpers";
+
 const PASSWORD = "correct-horse-battery";
 const LONG_NAME = "Suscripciones y membresías digitales de toda la familia 2026";
 
@@ -27,6 +29,7 @@ async function register(page: Page, email: string) {
   await page.getByRole("button", { name: "Registrarme" }).click();
   await page.getByLabel("Nombre del hogar").fill("Familia Hub");
   await page.getByRole("button", { name: "Crear" }).click();
+  await skipWelcome(page);
   await page.waitForURL((url) => url.pathname === "/");
   await expect(page.getByRole("heading", { name: "Inicio" })).toBeVisible();
   await page.waitForLoadState("networkidle");
@@ -255,7 +258,7 @@ test("emails are off until the member turns them on", async ({ page }, info) => 
   await page.setViewportSize({ width: 360, height: 740 });
   await expectNoOverflow(page, "360, settings");
   const tabs = page.getByRole("tablist").getByRole("tab");
-  await expect(tabs).toHaveText(["Perfil", "Privacidad", "Preferencias"]);
+  await expect(tabs).toHaveText(["Perfil", "Módulos", "Privacidad", "Preferencias"]);
   for (const tab of await tabs.all()) {
     const label = await tab.textContent();
     await expectTouchable(tab);

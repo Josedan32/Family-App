@@ -102,7 +102,7 @@ function Travel({
       <div
         className={`grid items-start gap-4 ${places.length || country ? "lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[auto_1fr]" : ""}`}
       >
-        <div className="min-w-0">
+        <div data-tour="travel.map" className="min-w-0">
           <WorldMap map={map} places={places} selected={selected} onSelect={setSelected} />
         </div>
         <div className="flex min-w-0 flex-col gap-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
@@ -161,7 +161,7 @@ export function TravelHome({ year }: { year: number }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-[1.75rem] font-bold leading-9 tracking-tight">Viajes</h1>
         {ready ? (
-          <AddButton onClick={() => add(null)}>Agregar lugar</AddButton>
+          <AddButton tour="travel.add" onClick={() => add(null)}>Agregar lugar</AddButton>
         ) : null}
       </div>
       {ready ? (

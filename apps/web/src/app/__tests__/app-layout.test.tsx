@@ -65,6 +65,18 @@ describe("(app) layout", () => {
     await expect(AppLayout({ children: null })).resolves.toBeTruthy();
   });
 
+  it("takes a new account through the welcome first", async () => {
+    respond({ "/auth/me": { ...USER, welcome: "pending" }, "/households/current": { id: "h1" } });
+
+    await expect(AppLayout({ children: null })).rejects.toThrow("REDIRECT /bienvenida");
+  });
+
+  it("does not stop whoever was here before the welcome", async () => {
+    respond({ "/auth/me": { ...USER, welcome: "offered" }, "/households/current": { id: "h1" } });
+
+    await expect(AppLayout({ children: null })).resolves.toBeTruthy();
+  });
+
   it("does not lock a member out over an unrelated failure", async () => {
     // A 500 or a network blip is the page's to report, not a reason to
     // pretend the member has no household.
