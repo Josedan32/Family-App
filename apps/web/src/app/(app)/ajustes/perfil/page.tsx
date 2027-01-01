@@ -1,3 +1,6 @@
+import Link from "next/link";
+
+import { DataExportRow } from "@/components/account/DataExportRow";
 import { pageFetch } from "@/lib/api/server";
 
 import { CategoriesRow } from "./CategoriesRow";
@@ -19,6 +22,7 @@ export default async function ProfilePage() {
   return (
     <SettingsPage>
       <CategoriesRow />
+      <DataExportRow />
       <ProfileForm initial={me}>
         <div className="flex flex-col gap-1">
           <span className="text-sm font-medium text-text-muted">Correo de la cuenta</span>
@@ -28,6 +32,12 @@ export default async function ProfilePage() {
           </span>
         </div>
       </ProfileForm>
+      <Link
+        href="/cuenta/eliminar"
+        className="flex min-h-11 items-center justify-center font-semibold text-danger lg:self-start"
+      >
+        Eliminar mi cuenta
+      </Link>
     </SettingsPage>
   );
 }

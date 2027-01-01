@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/Button";
+import { personalRecords } from "@/lib/personalRecords";
 
 export interface JoinPreview {
   household_name: string;
@@ -10,18 +11,6 @@ export interface JoinPreview {
   new_categories: string[];
   blocked_by: { type: string; title: string } | null;
 }
-
-const GOES: [key: string, one: string, many: string][] = [
-  ["movements", "movimiento", "movimientos"],
-  ["credit_cards", "tarjeta", "tarjetas"],
-  ["debts", "deuda", "deudas"],
-  ["savings_goals", "meta de ahorro", "metas de ahorro"],
-  ["recurring_rules", "movimiento que se repite", "movimientos que se repiten"],
-  ["budgets", "límite de gasto", "límites de gasto"],
-  ["gym_routines", "rutina de Gym", "rutinas de Gym"],
-  ["gym_sessions", "entrenamiento", "entrenamientos"],
-  ["travel_places", "lugar en Viajes", "lugares en Viajes"],
-];
 
 const list = new Intl.ListFormat("es-CO", { type: "conjunction" });
 
@@ -48,10 +37,7 @@ export function MoveConfirm({
   onCancel: () => void;
 }) {
   const { household_name: to, current_household_name: from } = preview;
-  const goes = GOES.filter(([key]) => preview.goes[key] > 0).map(([key, one, many]) => ({
-    key,
-    text: `${preview.goes[key]} ${preview.goes[key] === 1 ? one : many}`,
-  }));
+  const goes = personalRecords(preview.goes);
   const paidThere = Object.values(preview.stays).some((count) => count > 0);
 
   return (

@@ -1,6 +1,9 @@
 import { apiResponseWithRefresh } from "@/lib/api/server";
 import { visitorHeaders } from "@/lib/api/visitorHeaders";
 
+/** What the browser needs to know of the body. Nothing else of the API's goes out. */
+const PASSED_ON = ["Content-Type", "Content-Disposition", "Cache-Control"];
+
 /** Hands back the API's status and body untouched: an error stays an error. */
 async function forward(request: Request, path: string[], method: string) {
   const url = new URL(request.url);
@@ -13,10 +16,15 @@ async function forward(request: Request, path: string[], method: string) {
     body,
     headers: visitorHeaders(request.headers),
   });
-  const contentType = response.headers.get("Content-Type");
-  return new Response(response.status === 204 ? null : await response.text(), {
+  const headers = new Headers();
+  for (const name of PASSED_ON) {
+    const value = response.headers.get(name);
+    if (value) headers.set(name, value);
+  }
+  // As bytes: a file read as text comes out broken.
+  return new Response(response.status === 204 ? null : await response.arrayBuffer(), {
     status: response.status,
-    headers: contentType ? { "Content-Type": contentType } : undefined,
+    headers,
   });
 }
 
