@@ -27,6 +27,7 @@ from family_api.db.models.seeded import Category
 from family_api.errors import DomainError, NotFoundError
 from family_api.ids import new_id
 from family_api.periods import today_in
+from family_api.services.credit_card_breakdowns import Entry, StatementBreakdown, break_down
 from family_api.services.credit_card_plans import (
     Cycle,
     Installment,
@@ -878,6 +879,29 @@ async def delete_card(session: AsyncSession, member: HouseholdMember, card_id: U
         raise CreditCardHasActivityError
     await session.delete(card)
     await session.flush()
+
+
+async def statement_breakdowns(
+    session: AsyncSession, card: CreditCard, statements: list[CreditCardStatement]
+) -> dict[UUID, StatementBreakdown]:
+    """What each statement went into, for the ones their entries explain."""
+    plans = dict(await _plans(session, card))
+    rows = await session.execute(
+        select(
+            CreditCardPurchase.id, CreditCardPurchase.category_id, CreditCardPurchase.created_at
+        ).where(CreditCardPurchase.card_id == card.id)
+    )
+    entries = [Entry(plans[purchase_id], category_id, at) for purchase_id, category_id, at in rows]
+    named = await session.execute(
+        select(Category.id, Category.name).where(
+            Category.household_id == card.household_id,
+            Category.id.in_({e.category_id for e in entries if e.category_id}),
+        )
+    )
+    names = {category_id: name for category_id, name in named}
+    ends = await _statement_ends(session, card.id)
+    found = {s.id: break_down(s, entries, ends, names) for s in statements}
+    return {statement_id: each for statement_id, each in found.items() if each}
 
 
 CardDetail = tuple[

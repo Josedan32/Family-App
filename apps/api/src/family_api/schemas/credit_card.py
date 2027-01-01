@@ -2,7 +2,7 @@ from datetime import date, datetime
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from family_api.schemas.amounts import AmountOrZero, PositiveAmount
 
@@ -206,6 +206,35 @@ class CreditCardStatementResponse(BaseModel):
     confirmed_at: datetime | None
 
 
+class StatementCategoryResponse(BaseModel):
+    """`category_id` is null for what has no category."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    category_id: UUID | None
+    name: str
+    amount_minor: int
+    share_bp: int
+
+
+class StatementBreakdownResponse(BaseModel):
+    """What the cycle added. Payments and the balance before it are not here,
+    so it does not add up to the statement's total."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    spent_minor: int
+    bank_minor: int
+    interest_minor: int
+    fees_minor: int
+    categories: list[StatementCategoryResponse]
+
+
+class CreditCardStatementDetailResponse(CreditCardStatementResponse):
+    # Null when the entries recorded do not explain the statement.
+    breakdown: StatementBreakdownResponse | None
+
+
 class CreditCardResponse(BaseModel):
     id: UUID
     nickname: str
@@ -252,7 +281,7 @@ class OwnCreditCardResponse(CreditCardResponse):
 class CreditCardDetailResponse(OwnCreditCardResponse):
     purchases: list[CreditCardPurchaseResponse]
     payments: list[CreditCardPaymentResponse]
-    statements: list[CreditCardStatementResponse]
+    statements: list[CreditCardStatementDetailResponse]
 
 
 class CreditCardSummaryResponse(BaseModel):

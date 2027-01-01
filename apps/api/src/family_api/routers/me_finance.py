@@ -18,7 +18,7 @@ from family_api.routers.credit_card_views import (
     own_card_response,
     purchase_response,
     quote_response,
-    statement_response,
+    statement_detail_response,
 )
 from family_api.routers.debt_views import debt_response
 from family_api.schemas.credit_card import (
@@ -518,6 +518,7 @@ async def get_credit_card(
         session, member, card_id
     )
     figures = await _card_figures(session, member, card)
+    breakdowns = await credit_card_service.statement_breakdowns(session, card, statements)
     base = own_card_response(card, figures, await _currency(session, member.household_id))
     return CreditCardDetailResponse(
         **base.model_dump(),
@@ -529,7 +530,7 @@ async def get_credit_card(
             )
             for p in payments
         ],
-        statements=[statement_response(s) for s in statements],
+        statements=[statement_detail_response(s, breakdowns.get(s.id)) for s in statements],
     )
 
 
