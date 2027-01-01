@@ -108,6 +108,7 @@ describe("a module that is off", () => {
     ["/personal/presupuestos", "", "budgets", "Presupuesto"],
     ["/personal/gym/rutinas/r1", "", "gym", "Gym"],
     ["/personal/viajes", "", "travel", "Viajes"],
+    ["/personal/listas", "lista=l1", "lists", "Listas"],
   ])("explains itself at %s?%s and comes back from there", async (path, query, key, label) => {
     pathname = path;
     search = query;
@@ -124,7 +125,7 @@ describe("a module that is off", () => {
 
   it("leaves every menu, and the others stay", async () => {
     pathname = "/personal/finanzas";
-    modules = { modules: states(["gym"]) };
+    modules = { modules: states(["gym", "lists"]) };
     await inPersonal();
     expect(screen.queryByRole("link", { name: "Gym" })).toBeNull();
     expect(screen.getAllByRole("link", { name: "Viajes" }).length).toBeGreaterThan(0);
@@ -190,7 +191,7 @@ describe("the phone's bar", () => {
 
   it("goes straight to the only module left in a group", async () => {
     pathname = "/personal/gym";
-    modules = { modules: states(["travel"]) };
+    modules = { modules: states(["travel", "lists"]) };
     await inPersonal();
     expect(bar().getByRole("link", { name: "Gym" })).toHaveAttribute("href", "/personal/gym");
   });
@@ -224,7 +225,7 @@ describe("the modules in the settings", () => {
     expect(screen.getByRole("tab", { selected: true })).toHaveTextContent("Módulos");
     expect(screen.getAllByRole("switch").map((s) => s.getAttribute("aria-label"))).toEqual([
       "Resumen", "Ahorros", "Deudas", "Tarjetas", "Presupuesto", "Préstamos", "Gym", "Viajes",
-      "Pozo", "Tareas",
+      "Listas", "Pozo", "Tareas",
     ]);
     expect(toggle("Gym")).toHaveAccessibleDescription("Rutinas, entrenamientos y tu progreso.");
   });
@@ -260,6 +261,6 @@ describe("the modules in the settings", () => {
       modules: [...states(), { key: "habits", scope: "personal", enabled: true, can_edit: true }],
     };
     await show();
-    expect(screen.getAllByRole("switch")).toHaveLength(10);
+    expect(screen.getAllByRole("switch")).toHaveLength(11);
   });
 });

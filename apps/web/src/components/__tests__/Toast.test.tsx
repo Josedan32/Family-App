@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { Toast } from "../ui/Toast";
 import { ToastStack } from "../ui/ToastStack";
-import { pushToast, subscribeToast } from "@/lib/toast";
+import { dismissToast, pushToast, subscribeToast } from "@/lib/toast";
 
 describe("Toast", () => {
   it("shows the message", () => {
@@ -143,6 +143,56 @@ describe("ToastStack", () => {
     expect(screen.getAllByText("Movimiento borrado")).toHaveLength(3);
     fireEvent.click(screen.getAllByRole("button", { name: "Deshacer" })[1]);
     expect(first).not.toHaveBeenCalled();
+    expect(second).toHaveBeenCalledOnce();
+  });
+});
+
+describe("a notice that holds something back until it closes", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("offers two actions, and each closes it without letting go", () => {
+    const [expense, undo, onClose] = [vi.fn(), vi.fn(), vi.fn()];
+    render(<ToastStack />);
+    const push = () =>
+      act(() =>
+        pushToast({
+          message: "Comprado", onClose,
+          action: { label: "Deshacer", run: undo },
+          before: { label: "Registrar gasto", run: expense },
+        }),
+      );
+    push();
+    fireEvent.click(screen.getByRole("button", { name: "Registrar gasto" }));
+    expect(screen.queryByText("Comprado")).toBeNull();
+    push();
+    fireEvent.click(screen.getByRole("button", { name: "Deshacer" }));
+    expect(expense).toHaveBeenCalledOnce();
+    expect(undo).toHaveBeenCalledOnce();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("tells once that it closed, by itself or by hand", () => {
+    vi.useFakeTimers();
+    const onClose = vi.fn();
+    render(<ToastStack />);
+    act(() => pushToast({ message: "Uno", onClose }));
+    act(() => vi.advanceTimersByTime(7000));
+    expect(onClose).toHaveBeenCalledOnce();
+    act(() => pushToast({ message: "Dos", onClose }));
+    fireEvent.click(screen.getByLabelText("Cerrar"));
+    act(() => vi.advanceTimersByTime(7000));
+    expect(onClose).toHaveBeenCalledTimes(2);
+  });
+
+  it("gives its place to the next one of its key, and goes when told", () => {
+    const [first, second] = [vi.fn(), vi.fn()];
+    render(<ToastStack />);
+    act(() => pushToast({ message: "Uno", key: "lists", onClose: first }));
+    act(() => pushToast({ message: "Dos", key: "lists", onClose: second }));
+    expect(screen.queryByText("Uno")).toBeNull();
+    expect(first).toHaveBeenCalledOnce();
+    act(() => dismissToast("lists"));
+    expect(screen.queryByText("Dos")).toBeNull();
     expect(second).toHaveBeenCalledOnce();
   });
 });

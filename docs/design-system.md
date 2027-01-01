@@ -82,6 +82,7 @@ modules a member sees.
 | Finanzas | Préstamos | `/finanzas/prestamos` | |
 | Espacio | Gym | `/personal/gym` | `/personal/gym/*` |
 | Espacio | Viajes | `/personal/viajes` | |
+| Espacio | Listas | `/personal/listas` | |
 
 A group with a single module leads straight to it, and one with none is not
 drawn. The mark is on the module, or on its group while that one is closed.
@@ -374,9 +375,9 @@ One set: [Phosphor](https://phosphoricons.com) 2.1.1 (MIT), copied as paths into
 - An icon says what a thing is. A circle, square or diamond says nothing, so
   none stands for a menu or a section. A small color dot in a legend is fine.
 - Arrows are icons too, never the characters `›`, `‹` or `▾`.
-- No two modules or groups share an icon: Finanzas wallet, Espacio heart, Resumen
+- No two modules of a space, nor two groups, share an icon: Finanzas wallet, Espacio heart, Resumen
   rising line, Ahorros piggy bank, Deudas hand
-  with coins, Préstamos handshake, Gym dumbbell, Viajes map,
+  with coins, Préstamos handshake, Gym dumbbell, Viajes map, Listas checklist,
   Inicio house, Pozo coins, Tareas checklist, Hogar people.
 - Each category can choose its icon from `ui/categoryIcons.ts` (stored in
   `category.icon`). Without a choice, `CategoryIcon` picks by the category's
@@ -407,6 +408,7 @@ One set: [Phosphor](https://phosphoricons.com) 2.1.1 (MIT), copied as paths into
 | `/personal/gym/ejercicios/[ref]` | One exercise: drawings, muscles, steps and tips, its chart, its records and the last sets. Whatever it lacks is left out. Reached from the preview in the catalog, the routine and the training |
 | `/personal/gym/progreso` | The last 12 weeks: trainings of each one, sets per muscle on a map of the body with the same in a list, and the records broken |
 | `/personal/viajes` | A world map of where one was and wants to go, the figures, and the list with the same places (see §9D) |
+| `/personal/listas` | One's own lists and, with `?lista=<id>`, what is in one: to buy, to watch or read, or only to tick (see §9F) |
 | `/finanzas?tab=savings`, `/finanzas?tab=debts` | Own savings goals; own debts, cards and loans |
 | `/finanzas/movimientos/[id]` | One movement: detail, edit, delete |
 | `/finanzas/prestamos` | Loans between members, both perspectives |
@@ -549,6 +551,22 @@ active. **Ajustes → Preferencias** repeats the tour, whole or one module.
   the place, and "Sigue tu recorrido" offers it again.
 - driver.js draws it, loaded only when a tour runs. `tour.css` gives it the
   tokens of §4, and reduced motion takes its animation away.
+
+---
+
+## 9F. Lists
+
+Three kinds: to buy, to watch or read, and only to tick. Each asks for what it
+has and nothing else.
+
+- On a phone the lists come first and one takes their place; from md up they are
+  beside each other. The open one is in the address, so Back and reloading work.
+- **Every total is the API's.** What is on its way out is named in `?except=`, so
+  the total already goes without it.
+- **Nothing asks before going.** It leaves the screen, and it is deleted when its
+  notice closes or on leaving the page. Only one notice at a time.
+- **Ticking never records an expense.** The notice offers it, and the same
+  `QuickEntry` opens filled. With Finanzas off it is not offered.
 
 ---
 
