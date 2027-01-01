@@ -18,6 +18,7 @@ describe("locate", () => {
     ["budgets", ["/personal/presupuestos"]],
     ["gym", ["/personal/gym", "/personal/gym/ejercicios", "/personal/gym/rutinas/r1"]],
     ["travel", ["/personal/viajes"]],
+    ["lists", ["/personal/listas", "/personal/listas?lista=l1"]],
   ])("marks %s in the personal space", (tab, urls) => {
     for (const url of urls) expect(at(url), url).toEqual({ space: "personal", tab });
   });

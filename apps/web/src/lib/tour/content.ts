@@ -148,6 +148,21 @@ export const TOUR: Record<ModuleId, ModuleTour> = {
       },
     ],
   },
+  lists: {
+    pitch: MODULE_ABOUT.lists,
+    steps: [
+      {
+        anchor: "lists.create",
+        title: "Crea una lista",
+        text: "Para comprar, para ver o leer, o una sencilla para marcar lo que ya está.",
+      },
+      {
+        anchor: "lists.add",
+        title: "Agrega algo",
+        text: "Escribe y presiona Enter. Si pegas varias líneas, cada una entra por separado.",
+      },
+    ],
+  },
   home: {
     pitch: "El mes de tu hogar, de un vistazo.",
     steps: [

@@ -9,7 +9,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 import { Providers } from "@/lib/query";
-import { MODULES } from "@/lib/modules";
+import { MODULES, modulesOf } from "@/lib/modules";
 import { AppSidebar } from "../layout/AppSidebar";
 import { BottomTabBar } from "../layout/BottomTabBar";
 import { CategoryIcon } from "../ui/CategoryIcon";
@@ -20,8 +20,10 @@ const drawing = (element: React.ReactElement) =>
 const category = (name: string) => drawing(<CategoryIcon name={name} />);
 
 describe("the menus", () => {
-  it.each([false, true])("give no two tabs the same icon (filled: %s)", (filled) => {
-    const drawings = MODULES.map(({ Icon }) => drawing(<Icon filled={filled} />));
+  it.each([
+    ["personal", false], ["personal", true], ["family", false], ["family", true],
+  ] as const)("give no two tabs of the %s space the same icon (filled: %s)", (space, filled) => {
+    const drawings = modulesOf(space).map(({ Icon }) => drawing(<Icon filled={filled} />));
     expect(new Set(drawings).size).toBe(drawings.length);
   });
 
