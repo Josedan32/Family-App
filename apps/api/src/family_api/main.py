@@ -9,6 +9,7 @@ from family_api.routers import (
     chores,
     contributions,
     dashboard,
+    data_export,
     gym,
     health,
     household_expenses,
@@ -55,6 +56,7 @@ def create_app() -> FastAPI:
     app.include_router(health.router, prefix=API_PREFIX)
     app.include_router(auth.router, prefix=API_PREFIX)
     app.include_router(auth.me_router, prefix=API_PREFIX)
+    app.include_router(data_export.router, prefix=API_PREFIX)
     app.include_router(households.router, prefix=API_PREFIX)
     app.include_router(categories.router, prefix=API_PREFIX)
     app.include_router(modules.router, prefix=API_PREFIX)
