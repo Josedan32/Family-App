@@ -1027,6 +1027,50 @@ also goes along with the list when its owner moves to another household.
 
 ---
 
+## 8H. Areas and notes (personal hub)
+
+Private to each member: no other member reads any of it, whatever their role.
+
+### `areas`
+
+A part of someone's life, such as their studies. It belongs to no module: notes
+use it today, and another one can use the same table.
+
+| Column | Type | Notes |
+| ------ | ---- | ----- |
+| `id` | `UUID PK` | |
+| `household_id` | `UUID NOT NULL REFERENCES households ON DELETE CASCADE` | |
+| `member_id` | `UUID NOT NULL REFERENCES household_members ON DELETE CASCADE` | |
+| `name` | `VARCHAR(60) NOT NULL` | Never blank. |
+| `icon` | `VARCHAR(30) NOT NULL` | A key the web draws. |
+| `position` | `INTEGER NOT NULL` | A new area goes last. |
+| `created_at`, `updated_at` | `TIMESTAMPTZ` | |
+
+- Index: `(member_id, position)`
+
+### `notes`
+
+| Column | Type | Notes |
+| ------ | ---- | ----- |
+| `id` | `UUID PK` | The web can choose it, so a retry creates nothing. |
+| `household_id` | `UUID NOT NULL REFERENCES households ON DELETE CASCADE` | |
+| `member_id` | `UUID NOT NULL REFERENCES household_members ON DELETE CASCADE` | |
+| `area_id` | `UUID REFERENCES areas ON DELETE SET NULL` | |
+| `group_name` | `VARCHAR(60)` | A label inside the area, such as a semester. There is no table of folders. |
+| `title` | `VARCHAR(200) NOT NULL DEFAULT ''` | |
+| `body` | `TEXT NOT NULL DEFAULT ''` | Markdown, at most 100,000 characters. |
+| `pinned` | `BOOLEAN NOT NULL DEFAULT false` | |
+| `edited_at` | `TIMESTAMPTZ NOT NULL` | Of the title or the text only. It is also the version of the note. |
+| `created_at`, `updated_at` | `TIMESTAMPTZ` | |
+
+- `CHECK`: a title or a text that is not blank
+- Indexes: `(member_id, edited_at)` and `(area_id)`
+- The service holds what a constraint cannot: that the area is the member's own,
+  and at most 50 areas, 2,000 notes and 5 million characters for each member.
+- Deleting an area leaves its notes without area or group, in one transaction.
+
+---
+
 ## 9. Migration order
 
 Alembic revisions, in dependency order. One concern per revision.
@@ -1061,6 +1105,7 @@ Alembic revisions, in dependency order. One concern per revision.
 28. `monthly_plan` — `plan_sections`, `subcategories`, `plan_lines`, and where each movement sits
 29. `one_current_household` — one membership at a time that is not inactive
 30. `lists` — `list_kind`, `list_item_status`, `list_item_priority`, `lists`, `list_items`
+31. `notes` — `areas`, `notes`
 
 Every revision must have a working `downgrade()`. Every revision is applied and
 rolled back once in CI against an empty database before it is considered done.

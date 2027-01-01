@@ -18,6 +18,7 @@ from openpyxl import load_workbook
 from sqlalchemy import select, update
 
 from family_api.db.base import Base
+from family_api.db.models.areas import Area
 from family_api.db.models.budget import CategoryBudget
 from family_api.db.models.chore import ChoreAssignment
 from family_api.db.models.credit_card import (
@@ -38,6 +39,7 @@ from family_api.db.models.gym import (
 )
 from family_api.db.models.household import Household, HouseholdMember
 from family_api.db.models.lists import ListItem, MemberList
+from family_api.db.models.notes import Note
 from family_api.db.models.plan import PlanLine, PlanSection, Subcategory
 from family_api.db.models.recurring import RecurringRule, RecurringRuleCategory
 from family_api.db.models.travel import TravelPlace
@@ -127,7 +129,7 @@ async def fill_every_module(world: World, ana: Headers) -> None:
     own = {"household_id": member.household_id, "member_id": member.id}
     part = {"household_id": member.household_id}
     ids = [new_id() for _ in range(12)]
-    rule, card, section, sub, routine, line, workout, done, own_exercise, listed, _, _ = ids
+    rule, card, section, sub, routine, line, workout, done, own_exercise, listed, area, _ = ids
     month = TODAY.replace(day=1)
     await world.spend(ana, "Comida", 20_000, "Almuerzo")
     goal = await world.ok(
@@ -168,6 +170,7 @@ async def fill_every_module(world: World, ana: Headers) -> None:
                 id=new_id(), status="visited", country_code="JP", city="Kioto", year=2020, **own
             ),
             MemberList(id=listed, name="Compras", kind="buy", icon="cart", position=0, **own),
+            Area(id=area, name="Universidad", icon="graduation-cap", position=0, **own),
         ],
         [
             RecurringRuleCategory(rule_id=rule, category_id=food, position=0),
@@ -198,6 +201,10 @@ async def fill_every_module(world: World, ana: Headers) -> None:
                 started_at=datetime.now(UTC), finished_at=datetime.now(UTC), **own,
             ),
             ListItem(id=new_id(), list_id=listed, name="Lámpara", price_minor=89_000),
+            Note(
+                id=new_id(), title="Redes", body="**Capas**", area_id=area,
+                group_name="Semestre 5", pinned=True, **own,
+            ),
         ],
         [
             GymRoutineSet(
@@ -269,6 +276,10 @@ async def test_every_personal_module_is_in_the_file(world: World) -> None:
     assert (kyoto["País"], kyoto["Ciudad"], kyoto["Estado"]) == ("Japón", "Kioto", "Estuve")
     [lamp] = book["Listas"]
     assert (lamp["Lista"], lamp["Nombre"], lamp["Estado"]) == ("Compras", "Lámpara", "Por comprar")
+    [note] = book["Notas"]
+    assert (note["Área"], note["Grupo"], note["Título"]) == ("Universidad", "Semestre 5", "Redes")
+    assert (note["Texto"], note["Fijada"], note["Parte"]) == ("**Capas**", "Sí", 1)
+    assert note["Creada el"].date() == note["Editada el"].date() == TODAY
 
 
 @pytest.mark.asyncio
@@ -277,6 +288,32 @@ async def test_an_empty_list_is_still_a_list(world: World) -> None:
     await world.ok("POST", "/me/hub/lists", world.ana, body)
     [books] = (await _download(world, world.ana))["Listas"]
     assert (books["Lista"], books["Nombre"]) == ("Libros", None)
+
+
+@pytest.mark.asyncio
+async def test_an_area_without_notes_and_a_note_without_area(world: World) -> None:
+    await world.ok("POST", "/me/hub/areas", world.ana, {"name": "Recetas", "icon": "fork-knife"})
+    await world.ok("POST", "/me/hub/notes", world.ana, {"body": "=1+1"})
+    response = await world.call("GET", "/me/export", world.ana)
+    empty, loose = _read(response.content)["Notas"]
+    assert (empty["Área"], empty["Título"], empty["Texto"]) == ("Recetas", None, None)
+    assert (loose["Área"], loose["Título"] or "", loose["Texto"]) == (None, "", "=1+1")
+    sheet = load_workbook(BytesIO(response.content))["Notas"]
+    [cell] = [c for row in sheet.iter_rows() for c in row if c.value == "=1+1"]
+    assert cell.data_type == "s"
+
+
+@pytest.mark.asyncio
+async def test_a_long_note_is_whole_in_several_rows(world: World) -> None:
+    """A cell of Excel takes 32,767 UTF-16 units, and an emoji is two of them."""
+    line = "= línea con *marcas*, 😀 y espacios  \n"
+    body = (line * 3_000)[:99_999] + "."
+    await world.ok("POST", "/me/hub/notes", world.ana, {"title": "Larga", "body": body})
+    rows = (await _download(world, world.ana))["Notas"]
+    assert "".join(row["Texto"] for row in rows) == body
+    assert [row["Parte"] for row in rows] == list(range(1, len(rows) + 1))
+    assert {row["Título"] for row in rows} == {"Larga"}
+    assert all(len(row["Texto"].encode("utf-16-le")) // 2 <= 32_767 for row in rows)
 
 
 @pytest.mark.asyncio
@@ -293,11 +330,14 @@ async def test_what_others_keep_to_themselves_is_not_in_it(world: World) -> None
     await world.ok("POST", "/me/hub/lists", world.papa, {
         "name": "Ideas de regalo", "kind": "buy", "icon": "gift",
     })
+    await world.ok("POST", "/me/hub/areas", world.papa, {"name": "Diario", "icon": "user"})
+    await world.ok("POST", "/me/hub/notes", world.papa, {"title": "Carta", "body": "Te quiero"})
     await _lend(world, world.papa, world.ana, "Entre nosotros")
 
     found = " | ".join(_texts(await _download(world, world.daniel)))
 
-    for secret in ("Regalo sorpresa", "54321", "Anillo", "Ideas de regalo", "Entre nosotros"):
+    for secret in ("Regalo sorpresa", "54321", "Anillo", "Ideas de regalo", "Entre nosotros",
+                   "Diario", "Carta", "Te quiero"):
         assert secret not in found
     for email in ("papa@move.example.com", "ana@move.example.com"):
         assert email not in found

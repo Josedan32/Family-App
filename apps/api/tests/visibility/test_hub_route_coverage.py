@@ -74,6 +74,21 @@ def test_the_guard_sees_every_list_route() -> None:
     }
 
 
+def test_the_guard_sees_every_area_and_note_route() -> None:
+    hub = "/api/v1/me/hub"
+    found = {
+        (method, r.path.removeprefix(hub))
+        for r in _effective_routes() if r.path.startswith((f"{hub}/areas", f"{hub}/notes"))
+        for method in r.methods
+    }
+    assert found == {
+        ("GET", "/areas"), ("POST", "/areas"),
+        ("PATCH", "/areas/{area_id}"), ("DELETE", "/areas/{area_id}"),
+        ("GET", "/notes"), ("POST", "/notes"), ("GET", "/notes/{note_id}"),
+        ("PATCH", "/notes/{note_id}"), ("DELETE", "/notes/{note_id}"),
+    }
+
+
 def test_the_guard_sees_every_plan_route() -> None:
     plan = "/api/v1/me/hub/plan"
     found = {

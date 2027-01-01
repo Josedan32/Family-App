@@ -335,6 +335,18 @@ with dumbbells, one of them; on a machine or cable, what it marks.
 
 ---
 
+## 5F. Areas and notes (personal hub)
+
+| Spanish (UI) | English (code) | Notes |
+| ------------ | -------------- | ----- |
+| Notas | `notes` | |
+| Área | `area` | A part of someone's life, such as Estudio. Of no module. Not a `category`. |
+| Grupo | `group_name` | Free text inside the area, such as 8.º semestre. |
+| Fijada | `pinned` | |
+| Editada | `edited_at` | The title or the text. |
+
+---
+
 ## 6. Terms with no translation
 
 Kept in Spanish everywhere, code included:
