@@ -76,6 +76,10 @@ export const MODULES = [
     id: "travel", label: "Viajes", Icon: IconMap, space: "personal", group: "life",
     href: "/personal/viajes", paths: ["/personal/viajes"],
   },
+  {
+    id: "lists", label: "Listas", Icon: IconListChecks, space: "personal", group: "life",
+    href: "/personal/listas", paths: ["/personal/listas"],
+  },
   { id: "home", label: "Inicio", Icon: IconHome, space: "family", href: "/", paths: [] },
   {
     id: "pot", label: "Pozo", Icon: IconCoins, space: "family",

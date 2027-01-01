@@ -11,7 +11,7 @@ test("a module goes off, says so at its address and comes back", async ({ page }
   }).toPass();
   await expectSound(page);
 
-  for (const name of ["Gym", "Tareas"]) {
+  for (const name of ["Gym", "Listas", "Tareas"]) {
     const toggle = page.getByRole("switch", { name });
     const saved = page.waitForResponse((r) => r.request().method() === "PUT");
     await toggle.click();
@@ -22,10 +22,15 @@ test("a module goes off, says so at its address and comes back", async ({ page }
     page.getByRole("link", { name: "Tareas", exact: true }).filter({ visible: true }),
   ).toHaveCount(0);
 
-  await page.goto("/tareas");
+  // The page is still taking the change in, which can cut this short.
+  await expect(async () => {
+    await page.goto("/tareas");
+  }).toPass();
   await expect(page.getByRole("button", { name: "Activar para todos" })).toBeVisible();
 
-  await page.goto("/personal/gym", { waitUntil: "networkidle" });
+  await expect(async () => {
+    await page.goto("/personal/gym", { waitUntil: "networkidle" });
+  }).toPass();
   await expectSound(page);
   const menu = page.getByRole("navigation", { name: "Módulos" }).filter({ visible: true });
   await expect(menu.getByRole("link", { name: "Viajes" })).toBeVisible();

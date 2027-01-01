@@ -19,6 +19,7 @@ export const MODULE_ABOUT: Record<SwitchableId, string> = {
   loans: "Lo que prestas y te prestan en la familia.",
   gym: "Rutinas, entrenamientos y tu progreso.",
   travel: "El mapa de los lugares que conoces y quieres conocer.",
+  lists: "Lo que quieres comprar, ver, leer o hacer.",
   pot: "Los aportes de cada uno y los gastos del hogar.",
   chores: "Quién hace qué en la casa, y las ausencias.",
 };

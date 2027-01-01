@@ -36,7 +36,9 @@ describe("HubBottomBar", () => {
     expect(circle("Finanzas")).toHaveAttribute("aria-expanded", "false");
     expect(
       within(menu).getAllByRole("link").map((a) => [a.textContent, a.getAttribute("href")]),
-    ).toEqual([["Gym", "/personal/gym"], ["Viajes", "/personal/viajes"]]);
+    ).toEqual([
+      ["Gym", "/personal/gym"], ["Viajes", "/personal/viajes"], ["Listas", "/personal/listas"],
+    ]);
   });
 
   it("closes when the page changes by itself, as with Back", async () => {
