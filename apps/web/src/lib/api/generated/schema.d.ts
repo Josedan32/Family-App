@@ -264,6 +264,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/households/join/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview Join */
+        post: operations["preview_join_api_v1_households_join_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/households/join": {
         parameters: {
             query?: never;
@@ -1326,6 +1343,81 @@ export interface paths {
         patch: operations["update_place_api_v1_me_hub_travel_places__place_id__patch"];
         trace?: never;
     };
+    "/api/v1/me/hub/lists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Lists
+         * @description `except` leaves things out of the lists and of their totals: the screen shows
+         *     them gone while deleting them can still be undone.
+         */
+        get: operations["list_lists_api_v1_me_hub_lists_get"];
+        put?: never;
+        /** Create List */
+        post: operations["create_list_api_v1_me_hub_lists_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/hub/lists/{list_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete List */
+        delete: operations["delete_list_api_v1_me_hub_lists__list_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update List */
+        patch: operations["update_list_api_v1_me_hub_lists__list_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/me/hub/lists/{list_id}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Items */
+        post: operations["add_items_api_v1_me_hub_lists__list_id__items_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/hub/lists/{list_id}/items/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Item */
+        delete: operations["delete_item_api_v1_me_hub_lists__list_id__items__item_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Item */
+        patch: operations["update_item_api_v1_me_hub_lists__list_id__items__item_id__patch"];
+        trace?: never;
+    };
     "/api/v1/loans": {
         parameters: {
             query?: never;
@@ -1997,6 +2089,11 @@ export interface components {
             ends_on: string;
             /** Reason */
             reason: string | null;
+        };
+        /** AddItemsRequest */
+        AddItemsRequest: {
+            /** Items */
+            items: components["schemas"]["NewItem"][];
         };
         /** AssignmentResponse */
         AssignmentResponse: {
@@ -2691,6 +2788,18 @@ export interface components {
             starts_month: string;
             /** Recurring Rule Id */
             recurring_rule_id?: string | null;
+        };
+        /** CreateListRequest */
+        CreateListRequest: {
+            /** Name */
+            name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "buy" | "watch" | "plain";
+            /** Icon */
+            icon: string;
         };
         /** CreateLoanPaymentRequest */
         CreateLoanPaymentRequest: {
@@ -3454,6 +3563,18 @@ export interface components {
              */
             email: string;
         };
+        /**
+         * GroupResponse
+         * @description What the things of a group cost, those without a price aside.
+         */
+        GroupResponse: {
+            /** Name */
+            name: string | null;
+            /** Todo Minor */
+            todo_minor: number;
+            /** Done Minor */
+            done_minor: number;
+        };
         /** GymSettingsBody */
         GymSettingsBody: {
             /**
@@ -3597,10 +3718,96 @@ export interface components {
             /** Revoked At */
             revoked_at: string | null;
         };
+        /** ItemResponse */
+        ItemResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Group Name */
+            group_name: string | null;
+            /** Price Minor */
+            price_minor: number | null;
+            /** Priority */
+            priority: ("high" | "medium" | "low") | null;
+            /** Url */
+            url: string | null;
+            /** Note */
+            note: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "todo" | "doing" | "done";
+            /** Done At */
+            done_at: string | null;
+            /** Transaction Id */
+            transaction_id: string | null;
+            /** Card Purchase Id */
+            card_purchase_id: string | null;
+        };
+        /**
+         * JoinBlocker
+         * @description The error joining would answer.
+         */
+        JoinBlocker: {
+            /** Type */
+            type: string;
+            /** Title */
+            title: string;
+        };
         /** JoinHouseholdRequest */
         JoinHouseholdRequest: {
             /** Code */
             code: string;
+            /**
+             * Move
+             * @default false
+             */
+            move: boolean;
+        };
+        /**
+         * JoinPreviewResponse
+         * @description Counts only, and only of the caller's own records.
+         */
+        JoinPreviewResponse: {
+            /** Household Name */
+            household_name: string;
+            /**
+             * Moves
+             * @default false
+             */
+            moves: boolean;
+            /**
+             * Closes Current
+             * @default false
+             */
+            closes_current: boolean;
+            /** Current Household Name */
+            current_household_name?: string | null;
+            /**
+             * Goes
+             * @default {}
+             */
+            goes: {
+                [key: string]: number;
+            };
+            /**
+             * Stays
+             * @default {}
+             */
+            stays: {
+                [key: string]: number;
+            };
+            /**
+             * New Categories
+             * @default []
+             */
+            new_categories: string[];
+            blocked_by?: components["schemas"]["JoinBlocker"] | null;
         };
         /**
          * LastTimeResponse
@@ -3626,6 +3833,31 @@ export interface components {
             reps: number | null;
             /** Seconds */
             seconds: number | null;
+        };
+        /** ListResponse */
+        ListResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "buy" | "watch" | "plain";
+            /** Icon */
+            icon: string;
+            /** Currency */
+            currency: string;
+            /** To Buy Minor */
+            to_buy_minor: number;
+            /** Groups */
+            groups: components["schemas"]["GroupResponse"][];
+            /** Items */
+            items: components["schemas"]["ItemResponse"][];
         };
         /** LoanDetailResponse */
         LoanDetailResponse: {
@@ -3874,6 +4106,27 @@ export interface components {
              * @description 1 for each set that trains it, 0.5 for each that helps
              */
             sets: number;
+        };
+        /** NewItem */
+        NewItem: {
+            /** Name */
+            name: string;
+            /** Group Name */
+            group_name?: string | null;
+            /** Price Minor */
+            price_minor?: number | null;
+            /** Priority */
+            priority?: ("high" | "medium" | "low") | null;
+            /** Url */
+            url?: string | null;
+            /** Note */
+            note?: string | null;
+            /**
+             * Status
+             * @default todo
+             * @enum {string}
+             */
+            status: "todo" | "doing" | "done";
         };
         /**
          * NoticeResponse
@@ -4330,6 +4583,11 @@ export interface components {
             balance_minor: number;
             /** Currency */
             currency: string;
+        };
+        /** PreviewJoinRequest */
+        PreviewJoinRequest: {
+            /** Code */
+            code: string;
         };
         /** PreviewPlanRequest */
         PreviewPlanRequest: {
@@ -5275,6 +5533,40 @@ export interface components {
             /** Timezone */
             timezone?: string | null;
         };
+        /**
+         * UpdateItemRequest
+         * @description Only the fields sent change. Null clears the optional ones.
+         */
+        UpdateItemRequest: {
+            /** Name */
+            name?: string | null;
+            /** Group Name */
+            group_name?: string | null;
+            /** Price Minor */
+            price_minor?: number | null;
+            /** Priority */
+            priority?: ("high" | "medium" | "low") | null;
+            /** Url */
+            url?: string | null;
+            /** Note */
+            note?: string | null;
+            /** Status */
+            status?: ("todo" | "doing" | "done") | null;
+            /** Transaction Id */
+            transaction_id?: string | null;
+            /** Card Purchase Id */
+            card_purchase_id?: string | null;
+        };
+        /**
+         * UpdateListRequest
+         * @description Only the fields sent change. The kind is for good.
+         */
+        UpdateListRequest: {
+            /** Name */
+            name?: string | null;
+            /** Icon */
+            icon?: string | null;
+        };
         /** UpdateMemberRequest */
         UpdateMemberRequest: {
             /** Role */
@@ -6010,6 +6302,41 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_join_api_v1_households_join_preview_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreviewJoinRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JoinPreviewResponse"];
+                };
             };
             /** @description Validation Error */
             422: {
@@ -9039,6 +9366,249 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlaceResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_lists_api_v1_me_hub_lists_get: {
+        parameters: {
+            query?: {
+                except?: string[];
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_list_api_v1_me_hub_lists_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateListRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_list_api_v1_me_hub_lists__list_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                list_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_list_api_v1_me_hub_lists__list_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                list_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateListRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_items_api_v1_me_hub_lists__list_id__items_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                list_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddItemsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItemResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_item_api_v1_me_hub_lists__list_id__items__item_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                list_id: string;
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_item_api_v1_me_hub_lists__list_id__items__item_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                list_id: string;
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateItemRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItemResponse"];
                 };
             };
             /** @description Validation Error */

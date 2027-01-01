@@ -68,7 +68,10 @@ interface Entry {
   cardId: string | null;
 }
 
-function send({ body, asContribution, cardId, categories }: Entry) {
+/** What was saved: a movement, or a purchase on a card. */
+export type Recorded = { transaction_id: string } | { card_purchase_id: string };
+
+function send({ body, asContribution, cardId, categories }: Entry): Promise<unknown> {
   if (cardId) {
     return clientFetch(`/me/credit-cards/${cardId}/purchases`, {
       method: "POST",
@@ -103,6 +106,8 @@ function unplaced(body: Entry["body"]): Omit<Entry["body"], "plan_line_id" | "su
   return shown;
 }
 
+const DESCRIPTION_MAX = 120;
+
 const subscribeNever = () => () => undefined;
 
 /** Only the browser knows it; the server renders the fallback, then it settles. */
@@ -122,6 +127,7 @@ export function QuickEntry({
   usage,
   onSaved,
   initialKind = "expense",
+  purchase,
 }: {
   /** The month on screen, which is where an unsaved movement can appear. */
   month: string;
@@ -131,6 +137,15 @@ export function QuickEntry({
   onSaved?: () => void;
   /** Which of the two it opens on. */
   initialKind?: Kind;
+  /**
+   * Something bought that is being recorded: an expense of one's own, which
+   * starts with its name and price. `onRecorded` runs even if this has closed.
+   */
+  purchase?: {
+    name: string;
+    amountMinor: number;
+    onRecorded: (saved: Recorded) => void;
+  };
 }) {
   const queryClient = useQueryClient();
   const amountRef = useRef<HTMLInputElement>(null);
@@ -139,10 +154,12 @@ export function QuickEntry({
   const submitting = useRef(false);
 
   const [kind, setKind] = useState<Kind>(initialKind);
-  const [amount, setAmount] = useState(0);
+  const [amount, setAmount] = useState(purchase?.amountMinor ?? 0);
   const [categoryId, setCategoryId] = useState("");
   const [typedDate, setTypedDate] = useState<string | null>(null);
-  const [description, setDescription] = useState("");
+  const [description, setDescription] = useState(
+    () => [...(purchase?.name ?? "")].slice(0, DESCRIPTION_MAX).join(""),
+  );
   const [repeats, setRepeats] = useState(false);
   const [frequency, setFrequency] = useState<Repeat>("monthly");
   const [asContribution, setAsContribution] = useState(false);
@@ -242,7 +259,11 @@ export function QuickEntry({
         (list) => list && { ...list, items: list.items.filter((m) => m.id !== unsaved.id) },
       );
     },
-    onSuccess: (_saved, { body, viewed, cardId }) => {
+    onSuccess: (saved, { body, viewed, cardId }) => {
+      if (purchase) {
+        const { id } = saved as { id: string };
+        purchase.onRecorded(cardId ? { card_purchase_id: id } : { transaction_id: id });
+      }
       const savedIn = body.occurred_on.slice(0, 7);
       if (!cardId) saveLastMethod(body.payment_method);
       pushToast({
@@ -329,19 +350,21 @@ export function QuickEntry({
         amountRef.current?.focus();
       }}
     >
-      <Segmented
-        label="Tipo de movimiento"
-        options={KINDS}
-        value={kind}
-        onChange={(next) => {
-          if (next === kind) return;
-          setKind(next);
-          setCategoryId("");
-          setSubcategoryId(null);
-          setLineId(null);
-          setAsContribution(false);
-        }}
-      />
+      {purchase ? null : (
+        <Segmented
+          label="Tipo de movimiento"
+          options={KINDS}
+          value={kind}
+          onChange={(next) => {
+            if (next === kind) return;
+            setKind(next);
+            setCategoryId("");
+            setSubcategoryId(null);
+            setLineId(null);
+            setAsContribution(false);
+          }}
+        />
+      )}
       <MoneyInput
         label="Monto"
         value={amount}
@@ -453,7 +476,7 @@ export function QuickEntry({
       <Input
         label="Descripción (opcional)"
         placeholder="Netflix, mercado, taxi…"
-        maxLength={120}
+        maxLength={DESCRIPTION_MAX}
         enterKeyHint="done"
         value={description}
         onChange={(event) => setDescription(event.target.value)}
@@ -467,7 +490,7 @@ export function QuickEntry({
         cardId={chosenCard || cards[0]?.id || ""}
         onCard={setChosenCard}
       />
-      {kind === "expense" ? (
+      {kind === "expense" && !purchase ? (
         <label className="flex items-start gap-2 rounded-xl border border-border bg-surface p-4">
           <input
             type="checkbox"
@@ -525,13 +548,15 @@ export function QuickEntry({
             : "Revisa tu conexión e inténtalo de nuevo."}
         </p>
       ) : null}
-      <button
-        type="button"
-        onClick={() => setFullForm(true)}
-        className="hub-press min-h-[44px] text-sm font-semibold text-brand"
-      >
-        Más opciones
-      </button>
+      {purchase ? null : (
+        <button
+          type="button"
+          onClick={() => setFullForm(true)}
+          className="hub-press min-h-[44px] text-sm font-semibold text-brand"
+        >
+          Más opciones
+        </button>
+      )}
       {/* Stays in reach however far the sheet has been scrolled. */}
       <div className="sticky -bottom-4 z-10 -mx-4 flex flex-col border-t border-border bg-bg px-4 py-3">
         <Button type="submit" disabled={save.isPending} className="hub-press !rounded-xl">
