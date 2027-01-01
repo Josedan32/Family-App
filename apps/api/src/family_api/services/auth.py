@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from family_api.config import get_settings
 from family_api.db.models.user import PasswordResetToken, RefreshToken, User
 from family_api.errors import (
-    AlreadyInHouseholdError,
+    EmailTakenError,
     IncorrectPasswordError,
     InvalidCredentialsError,
     InviteRequiredError,
@@ -63,8 +63,7 @@ async def register_user(
         raise InviteRequiredError
     existing = await session.scalar(select(User).where(User.email == email))
     if existing is not None:
-        # Reuses the 409 slug family; the API contract lists this as a conflict.
-        raise AlreadyInHouseholdError
+        raise EmailTakenError
     user = User(
         id=new_id(),
         email=email,

@@ -50,6 +50,12 @@ class AlreadyInHouseholdError(DomainError):
     title = "Ya perteneces a un hogar"
 
 
+class EmailTakenError(DomainError):
+    type_slug = "email_taken"
+    status = 409
+    title = "Ya hay una cuenta con ese correo"
+
+
 class LastAdminError(DomainError):
     type_slug = "last_admin"
     status = 409
