@@ -598,7 +598,9 @@ A revolving debt with a statement cycle. Deliberately **not** a row in `debts`
 - `counts_on` is set on creation, with the card locked: the later of
   `purchased_on` and the start of the open cycle (the day after the last
   statement or, before any, the household's day on which the card was
-  created). Statements, the cycle balance and deletion follow it; budgets and
+  created). When the bank's figures close that statement they already include
+  the entry, so it keeps `purchased_on` and adds nothing, unless it is sent
+  with `billed_next`. Statements, the cycle balance and deletion follow it; budgets and
   the monthly summary follow `purchased_on`.
 - With `monthly_rate_pct`, one installment is billed in each statement from the
   cycle that includes `counts_on`; see *What a purchase bills*. Without it,
@@ -676,6 +678,8 @@ A revolving debt with a statement cycle. Deliberately **not** a row in `debts`
   `confirmed_minimum_minor` (`installments`), or with `confirmed_total_minor`
   minus the installment capital not billed by that statement (`percentage`).
   On time means by `confirmed_due_on`. Only the latest statement takes them.
+  The first time, entries dated by its cut-off that counted in the open cycle
+  go back to their own date, except those listed in `billed_next`.
 - A cycle ends on the first `statement_cutoff_day` from its start. When the day
   has just moved and that is less than 20 days away, it ends a month later.
 - `opening_balance_minor` includes the interest of every earlier statement and
@@ -991,5 +995,5 @@ it, each with a named test.
 | INV-D-12 | A guest is never assigned a chore. |
 | INV-D-13 | A credit card purchase's installment plan is all-or-nothing, identical in shape to the debts installment CHECK. |
 | INV-D-14 | What a `credit_card_statement` calculated is never regenerated or edited once created. Only the figures confirmed by the bank (`confirmed_*`) are added afterwards. |
-| INV-D-15 | A purchase or payment already folded into a generated statement, by its `counts_on`, cannot be deleted. |
+| INV-D-15 | A purchase or payment already folded into a generated statement, by its `counts_on`, cannot be deleted. One recorded after every statement that covers it was generated is in none of them. |
 | INV-D-16 | `credit_card_payments` never write a row to `transactions` and never affect `expenses_minor` in any summary. |

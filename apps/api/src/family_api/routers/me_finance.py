@@ -479,7 +479,7 @@ async def quote_credit_card_purchase(
 ) -> CreditCardQuoteResponse:
     quote = await credit_card_service.quote_purchase(
         session, member, body.card_id, body.amount_minor, body.kind, body.purchased_on,
-        body.installments_total,
+        body.installments_total, billed_next=body.billed_next,
     )
     return quote_response(quote, await _currency(session, member.household_id))
 
@@ -504,7 +504,7 @@ async def confirm_credit_card_bank_figures(
 ) -> OwnCreditCardResponse:
     card = await credit_card_service.confirm_bank_figures(
         session, member, card_id, statement_id, body.minimum_payment_minor,
-        body.total_payment_minor, body.payment_due_on,
+        body.total_payment_minor, body.payment_due_on, billed_next=body.billed_next,
     )
     await session.commit()
     return await _card_response(session, member, card)
@@ -547,7 +547,7 @@ async def add_credit_card_purchase(
         purchase = await credit_card_service.add_purchase(
             session, member, card_id, body.description, body.category_id, body.amount_minor,
             body.purchased_on, body.installments_total, body.installment_amount_minor,
-            body.first_installment_on, kind=body.kind,
+            body.first_installment_on, kind=body.kind, billed_next=body.billed_next,
         )
     except CategoryKindMismatchError:
         raise HTTPException(
@@ -575,7 +575,7 @@ async def add_credit_card_payment(
 ) -> OwnCreditCardResponse:
     await credit_card_service.add_payment(
         session, member, card_id, body.amount_minor, body.paid_on, body.note,
-        settles_all=body.settles_all,
+        settles_all=body.settles_all, billed_next=body.billed_next,
     )
     await session.commit()
     card, *_ = await credit_card_service.get_card_detail(session, member, card_id)

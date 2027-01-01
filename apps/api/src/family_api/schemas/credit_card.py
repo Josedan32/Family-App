@@ -78,6 +78,7 @@ class QuoteCreditCardPurchaseRequest(BaseModel):
     kind: PurchaseKind = "purchase"
     purchased_on: date
     installments_total: int = Field(default=1, gt=0, le=60)
+    billed_next: bool = False
 
     @model_validator(mode="after")
     def plan_fits(self) -> "QuoteCreditCardPurchaseRequest":
@@ -105,6 +106,9 @@ class BankFiguresRequest(BaseModel):
     minimum_payment_minor: AmountOrZero
     total_payment_minor: AmountOrZero
     payment_due_on: date
+    # Purchases and payments dated by the cut-off that the bank left for the
+    # next statement.
+    billed_next: list[UUID] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def total_covers_the_minimum(self) -> "BankFiguresRequest":
@@ -122,6 +126,8 @@ class CreateCreditCardPurchaseRequest(BaseModel):
     installments_total: int | None = Field(default=None, gt=0, le=60)
     installment_amount_minor: PositiveAmount | None = None
     first_installment_on: date | None = None
+    # Dated by a cut-off the bank confirmed, but not in that statement.
+    billed_next: bool = False
 
     @model_validator(mode="after")
     def plan_is_whole(self) -> "CreateCreditCardPurchaseRequest":
@@ -146,6 +152,8 @@ class CreateCreditCardPaymentRequest(BaseModel):
     paid_on: date
     note: str | None = None
     settles_all: bool = False
+    # Dated by a cut-off the bank confirmed, but not in that statement.
+    billed_next: bool = False
 
 
 class CreditCardPurchaseResponse(BaseModel):
