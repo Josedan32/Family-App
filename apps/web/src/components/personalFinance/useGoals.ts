@@ -3,10 +3,11 @@ import { useQuery } from "@tanstack/react-query";
 import type { Goal } from "@/components/finance/GoalCard";
 import { clientFetch } from "@/lib/api/client";
 
-export function useGoals() {
+export function useGoals(enabled = true) {
   return useQuery({
     queryKey: ["savings-goals"],
     queryFn: () => clientFetch<Goal[]>("/me/savings-goals"),
+    enabled,
   });
 }
 
