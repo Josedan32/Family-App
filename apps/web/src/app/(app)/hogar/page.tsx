@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { pageFetch } from "@/lib/api/server";
 
 import { InvitesSection } from "./InvitesSection";
@@ -36,6 +38,12 @@ export default async function HogarPage() {
           isAdmin={isAdmin}
           myMemberId={household.my_member_id}
         />
+        <Link
+          href="/onboarding/hogar?cambiar=1"
+          className="flex min-h-11 items-center self-start text-sm font-semibold text-brand"
+        >
+          Cambiarme a otro hogar con un código
+        </Link>
       </div>
 
       {isAdmin ? (
