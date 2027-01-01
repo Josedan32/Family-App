@@ -8,9 +8,22 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { PasswordInput } from "@/components/ui/PasswordInput";
 import { PasswordStrengthMeter } from "@/components/ui/PasswordStrengthMeter";
+import { Tabs, tabId } from "@/components/ui/Tabs";
 import { INVITE_CODE_LENGTH, toInviteCode } from "@/lib/inviteCode";
 import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from "@/lib/passwordStrength";
 import { pushToast } from "@/lib/toast";
+
+type Path = "create" | "join";
+
+const PATHS = [
+  { id: "create", label: "Crear mi hogar" },
+  { id: "join", label: "Tengo un código" },
+];
+
+const SUBTITLES: Record<Path, string> = {
+  create: "No necesitas código. Primero tu cuenta y luego tu hogar.",
+  join: "Con el código entras directo al hogar de quien te invitó.",
+};
 
 export default function RegistroPage() {
   return (
@@ -25,6 +38,7 @@ function RegistroForm() {
   const searchParams = useSearchParams();
   // A shared invite link brings the code, so its recipient never types it.
   const [code, setCode] = useState(() => toInviteCode(searchParams.get("code")));
+  const [path, setPath] = useState<Path>(code ? "join" : "create");
   const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -66,67 +80,83 @@ function RegistroForm() {
   return (
     <AuthShell
       title="Crear cuenta"
-      subtitle="Únete al hogar y empieza a registrar aportes."
+      subtitle={SUBTITLES[path]}
     >
-      <form onSubmit={submit} className="flex flex-col gap-4">
-        <div className="flex flex-col gap-4">
-          <Input
-            label="Nombre"
-            type="text"
-            autoComplete="name"
-            required
-            maxLength={120}
-            value={displayName}
-            onChange={(e) => setDisplayName(e.target.value)}
-          />
-          <Input
-            label="Correo"
-            type="email"
-            autoComplete="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-          <PasswordInput
-            label="Contraseña"
-            autoComplete="new-password"
-            required
-            minLength={MIN_PASSWORD_LENGTH}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-          <PasswordStrengthMeter password={password} />
-          {/* Not required here: whether one is needed is the API's to say. */}
-          <Input
-            label="Código de invitación"
-            type="text"
-            autoCapitalize="characters"
-            autoComplete="off"
-            maxLength={INVITE_CODE_LENGTH}
-            value={code}
-            onChange={(e) => setCode(toInviteCode(e.target.value))}
-            helperText="Pídeselo a quien administra tu hogar"
-          />
-        </div>
-        {error ? (
-          <p role="alert" className="text-sm text-danger">
-            {error}
-          </p>
-        ) : null}
-        <div className="flex flex-col gap-4">
-          <Button type="submit" className="min-h-[52px] !rounded-xl font-semibold" disabled={busy || !passwordReady}>
-            {busy ? "Creando cuenta…" : "Registrarme"}
-          </Button>
-          <div className="flex justify-center text-sm">
-            <a
-              href={code ? `/login?code=${encodeURIComponent(code)}` : "/login"}
-              className="flex min-h-11 items-center font-semibold text-brand"
-            >
-              Ya tengo cuenta
-            </a>
+      <Tabs
+        tabs={PATHS}
+        active={path}
+        panelId="registro"
+        label="Cómo quieres empezar"
+        onChange={(id) => {
+          setPath(id as Path);
+          // Left behind, it would still be sent without being on screen.
+          if (id === "create") setCode("");
+          setError(null);
+        }}
+      />
+      <div id="registro" role="tabpanel" aria-labelledby={tabId("registro", path)}>
+        <form onSubmit={submit} className="flex flex-col gap-4">
+          <div className="flex flex-col gap-4">
+            {path === "join" ? (
+              <Input
+                label="Código de invitación"
+                type="text"
+                autoCapitalize="characters"
+                autoComplete="off"
+                required
+                maxLength={INVITE_CODE_LENGTH}
+                value={code}
+                onChange={(e) => setCode(toInviteCode(e.target.value))}
+                helperText="Pídeselo a quien administra ese hogar"
+              />
+            ) : null}
+            <Input
+              label="Nombre"
+              type="text"
+              autoComplete="name"
+              required
+              maxLength={120}
+              value={displayName}
+              onChange={(e) => setDisplayName(e.target.value)}
+            />
+            <Input
+              label="Correo"
+              type="email"
+              autoComplete="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+            <PasswordInput
+              label="Contraseña"
+              autoComplete="new-password"
+              required
+              minLength={MIN_PASSWORD_LENGTH}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+            <PasswordStrengthMeter password={password} />
           </div>
-        </div>
-      </form>
+          {error ? (
+            <p role="alert" className="text-sm text-danger">
+              {error}
+            </p>
+          ) : null}
+          <div className="flex flex-col gap-4">
+            <Button type="submit" className="min-h-[52px] !rounded-xl font-semibold" disabled={busy || !passwordReady}>
+              {busy ? "Creando cuenta…" : "Registrarme"}
+            </Button>
+            <div className="flex justify-center text-sm">
+              <a
+                href={code ? `/login?code=${encodeURIComponent(code)}` : "/login"}
+                className="flex min-h-11 items-center font-semibold text-brand"
+              >
+                Ya tengo cuenta
+              </a>
+            </div>
+          </div>
+        </form>
+      </div>
     </AuthShell>
   );
 }
