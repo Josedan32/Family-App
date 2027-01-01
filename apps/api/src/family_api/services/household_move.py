@@ -242,9 +242,13 @@ async def personal_records(session: AsyncSession, member: HouseholdMember) -> di
         "budgets": CategoryBudget, "gym_routines": GymRoutine, "gym_sessions": GymSession,
         "travel_places": TravelPlace, "lists": MemberList, "areas": Area, "notes": Note,
     }
+    # What is in the trash goes too, but the screen counts the pages that are seen.
     return {
         name: await session.scalar(
-            select(func.count()).select_from(model).where(model.member_id == member.id)
+            select(func.count()).select_from(model).where(
+                model.member_id == member.id,
+                *([Note.deleted_at.is_(None)] if model is Note else []),
+            )
         ) or 0
         for name, model in counted.items()
     }

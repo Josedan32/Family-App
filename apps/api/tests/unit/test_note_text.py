@@ -1,25 +1,19 @@
-"""What a note says, without the marks of its Markdown."""
+"""The piece of a note that a list shows."""
 
 import pytest
 
-from family_api.services.note_text import around, plain
+from family_api.services.note_text import around, one_line
 
 
-@pytest.mark.parametrize(("markdown", "expected"), [
+@pytest.mark.parametrize(("text", "expected"), [
     ("", ""),
-    ("&nbsp;\n\nHola", "Hola"),
-    ("# Las capas\n\nTexto", "Las capas. Texto"),
-    ("Uno:\n\n- [x] Máscaras\n- [ ] Tablas\n  1. Dentro", "Uno: Máscaras. Tablas. Dentro"),
-    ("**Media:** suma, *promedio*, ~~no~~ y `TCP`", "Media: suma, promedio, no y TCP"),
-    ("[Guía](https://x.example/a_b?c=1) y [**otra**](http://y.example)", "Guía y otra"),
-    ("2 \\* 3 \\_ \\# 5 &lt; 6 &amp;amp; 7", "2 * 3 _ # 5 < 6 &amp; 7"),
-    ("1\\. No es lista", "1. No es lista"),
-    ("```\na = 1\n```\n\n---\n\n> cita", "a = 1. cita"),
-    ("Cortado en [un enlace](https://larg", "Cortado en un enlace"),
-    ("snake_case y 2 - 1", "snake_case y 2 - 1"),
+    ("\n \n Hola ", "Hola"),
+    ("Las capas\nTexto", "Las capas. Texto"),
+    ("Uno:\nMáscaras\nTablas", "Uno: Máscaras. Tablas"),
+    ("Modelo\tEjemplo\nRed\tIP", "Modelo Ejemplo. Red IP"),
 ])
-def test_plain(markdown: str, expected: str) -> None:
-    assert plain(markdown) == expected
+def test_one_line(text: str, expected: str) -> None:
+    assert one_line(text) == expected
 
 
 def test_around_keeps_the_letters_as_they_were_written() -> None:

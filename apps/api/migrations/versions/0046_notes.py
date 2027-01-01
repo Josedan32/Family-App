@@ -1,4 +1,4 @@
-"""Notes, and the areas that order them.
+"""Notes as pages inside pages, and the areas that order them.
 
 Two new tables; nothing that exists changes. To go back, revert the code and
 keep this migration. Downgrading deletes every note and area.
@@ -9,6 +9,7 @@ Revises: 0045_lists
 
 import sqlalchemy as sa
 from alembic import op
+from sqlalchemy.dialects import postgresql
 
 revision = "0046_notes"
 down_revision = "0045_lists"
@@ -55,17 +56,24 @@ def upgrade() -> None:
         sa.Column(
             "area_id", sa.UUID(), sa.ForeignKey("areas.id", ondelete="SET NULL"), nullable=True
         ),
-        sa.Column("group_name", sa.String(60), nullable=True),
+        # Deleting a page for good takes what is inside of it.
+        sa.Column(
+            "parent_id", sa.UUID(), sa.ForeignKey("notes.id", ondelete="CASCADE"), nullable=True
+        ),
+        sa.Column("position", sa.Integer(), nullable=False),
         sa.Column("title", sa.String(200), server_default="", nullable=False),
-        sa.Column("body", sa.Text(), server_default="", nullable=False),
+        sa.Column("icon", sa.String(30), nullable=True),
+        sa.Column("content", postgresql.JSONB(), nullable=False),
+        sa.Column("content_text", sa.Text(), server_default="", nullable=False),
         sa.Column("pinned", sa.Boolean(), server_default="false", nullable=False),
+        sa.Column("deleted_at", sa.DateTime(timezone=True), nullable=True),
         *_moments("edited_at", "created_at", "updated_at"),
-        sa.CheckConstraint("btrim(title) <> '' OR btrim(body) <> ''", name="ck_note_not_empty"),
-        sa.CheckConstraint("char_length(body) <= 100000", name="ck_note_body"),
-        sa.CheckConstraint("btrim(group_name) <> ''", name="ck_note_group"),
+        sa.CheckConstraint("parent_id <> id", name="ck_note_parent"),
+        sa.CheckConstraint("content @> '{\"type\": \"doc\"}'", name="ck_note_content"),
     )
-    op.create_index("ix_notes_member", "notes", ["member_id", "edited_at"])
+    op.create_index("ix_notes_member", "notes", ["member_id", "position"])
     op.create_index("ix_notes_area", "notes", ["area_id"])
+    op.create_index("ix_notes_parent", "notes", ["parent_id"])
 
 
 def downgrade() -> None:

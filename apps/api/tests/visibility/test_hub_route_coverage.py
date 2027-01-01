@@ -86,6 +86,9 @@ def test_the_guard_sees_every_area_and_note_route() -> None:
         ("PATCH", "/areas/{area_id}"), ("DELETE", "/areas/{area_id}"),
         ("GET", "/notes"), ("POST", "/notes"), ("GET", "/notes/{note_id}"),
         ("PATCH", "/notes/{note_id}"), ("DELETE", "/notes/{note_id}"),
+        ("GET", "/notes/trash"), ("POST", "/notes/{note_id}/move"),
+        ("POST", "/notes/{note_id}/duplicate"), ("POST", "/notes/{note_id}/restore"),
+        ("DELETE", "/notes/{note_id}/permanent"),
     }
 
 
