@@ -1,0 +1,208 @@
+/* From md the index stays beside the note and scrolls on its own. */
+@media (min-width: 768px) {
+  .note-index {
+    position: sticky;
+    top: 0;
+    max-height: calc(100dvh - 2rem);
+    margin: -2px;
+    padding: 2px 2px 24px;
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+}
+
+/* The caret already says where one is writing. */
+:is(.note-doc, .note-title):focus-visible {
+  outline: 0;
+}
+
+.note-title {
+  font-size: inherit;
+}
+
+.note-doc {
+  flex: 1;
+  font-size: 16px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.note-doc > * {
+  margin: 0 0 0.625rem;
+}
+
+.note-doc :is(h1, h2, h3) {
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+
+.note-doc :is(h1, h2) {
+  font-size: 1.375rem;
+}
+
+.note-doc h3 {
+  font-size: 1.125rem;
+}
+
+.note-doc > :is(h1, h2, h3):not(:first-child) {
+  margin-top: 1.25rem;
+}
+
+.note-doc :is(ul, ol) {
+  padding-left: 1.5rem;
+}
+
+.note-doc ul {
+  list-style: disc;
+}
+
+.note-doc ol {
+  list-style: decimal;
+}
+
+.note-doc li {
+  margin: 0.25rem 0;
+}
+
+.note-doc li::marker {
+  color: var(--text-muted);
+}
+
+.note-doc a {
+  color: var(--brand);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.note-doc :is(code, pre) {
+  border-radius: 6px;
+  background: var(--surface-sunken);
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 0.875rem;
+}
+
+.note-doc code {
+  padding: 2px 6px;
+}
+
+.note-doc pre {
+  padding: 0.75rem;
+  border-radius: 12px;
+  white-space: pre-wrap;
+}
+
+.note-doc pre code {
+  padding: 0;
+  background: none;
+}
+
+.note-doc blockquote {
+  border-left: 3px solid var(--border);
+  padding-left: 0.875rem;
+  color: var(--text-muted);
+}
+
+.note-doc hr {
+  margin: 1.25rem 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+
+.note-doc ul[data-type="taskList"] {
+  padding: 0;
+  list-style: none;
+}
+
+.note-doc ul[data-type="taskList"] > li {
+  display: flex;
+  margin: 0;
+}
+
+/* The whole strip is the target of the finger, not only the circle. */
+.note-doc ul[data-type="taskList"] > li > label {
+  flex: none;
+  width: 2.25rem;
+  padding-top: 0.625rem;
+  cursor: pointer;
+  user-select: none;
+}
+
+.note-doc ul[data-type="taskList"] > li > div {
+  flex: 1;
+  min-width: 0;
+  padding: 0.5625rem 0;
+}
+
+.note-doc ul[data-type="taskList"] > li input {
+  display: block;
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  border: 1.5px solid var(--outline);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.note-doc ul[data-type="taskList"] > li input:checked {
+  border-color: var(--brand);
+  background: var(--brand);
+}
+
+.note-doc ul[data-type="taskList"] > li input:checked::after {
+  content: "";
+  display: block;
+  width: 6px;
+  height: 11px;
+  margin: 3px 0 0 7.5px;
+  border: solid var(--brand-contrast);
+  border-width: 0 2px 2px 0;
+  rotate: 42deg;
+}
+
+.note-doc li[data-checked="true"] > div > p {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+
+.note-chips button {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+/* On a phone the paper is the page, and the tools are over the keyboard. */
+@media (max-width: 767px) {
+  .note-paper.hub-card {
+    margin-inline: -16px;
+    padding: 4px 16px 40px;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .note-tools {
+    display: none;
+  }
+
+  .note-tools[data-writing] {
+    display: flex;
+    position: fixed;
+    inset: auto 0 var(--keyboard, 0px);
+    z-index: 11;
+    border-top-width: 1px;
+    padding: 8px 12px max(8px, calc(env(safe-area-inset-bottom, 0px) - var(--keyboard, 0px)));
+  }
+
+  /* While writing, the tools take the place of the menu. */
+  [data-space="personal"]:has(.note-tools[data-writing]) nav.fixed {
+    visibility: hidden;
+  }
+
+  .note-paper :is(.note-doc, .note-title) {
+    scroll-margin-bottom: 5rem;
+  }
+}

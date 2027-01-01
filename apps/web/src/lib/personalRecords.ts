@@ -10,6 +10,8 @@ const RECORDS: [key: string, one: string, many: string][] = [
   ["gym_sessions", "entrenamiento", "entrenamientos"],
   ["travel_places", "lugar en Viajes", "lugares en Viajes"],
   ["lists", "lista", "listas"],
+  ["notes", "nota", "notas"],
+  ["areas", "área", "áreas"],
 ];
 
 export function personalRecords(counts: Record<string, number>): { key: string; text: string }[] {

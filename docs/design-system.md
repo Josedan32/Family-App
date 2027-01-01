@@ -83,6 +83,7 @@ modules a member sees.
 | Espacio | Gym | `/personal/gym` | `/personal/gym/*` |
 | Espacio | Viajes | `/personal/viajes` | |
 | Espacio | Listas | `/personal/listas` | |
+| Espacio | Notas | `/personal/notas` | |
 
 A group with a single module leads straight to it, and one with none is not
 drawn. The mark is on the module, or on its group while that one is closed.
@@ -377,7 +378,7 @@ One set: [Phosphor](https://phosphoricons.com) 2.1.1 (MIT), copied as paths into
 - Arrows are icons too, never the characters `›`, `‹` or `▾`.
 - No two modules of a space, nor two groups, share an icon: Finanzas wallet, Espacio heart, Resumen
   rising line, Ahorros piggy bank, Deudas hand
-  with coins, Préstamos handshake, Gym dumbbell, Viajes map, Listas checklist,
+  with coins, Préstamos handshake, Gym dumbbell, Viajes map, Listas checklist, Notas sheet,
   Inicio house, Pozo coins, Tareas checklist, Hogar people.
 - Each category can choose its icon from `ui/categoryIcons.ts` (stored in
   `category.icon`). Without a choice, `CategoryIcon` picks by the category's
@@ -409,6 +410,7 @@ One set: [Phosphor](https://phosphoricons.com) 2.1.1 (MIT), copied as paths into
 | `/personal/gym/progreso` | The last 12 weeks: trainings of each one, sets per muscle on a map of the body with the same in a list, and the records broken |
 | `/personal/viajes` | A world map of where one was and wants to go, the figures, and the list with the same places (see §9D) |
 | `/personal/listas` | One's own lists and, with `?lista=<id>`, what is in one: to buy, to watch or read, or only to tick (see §9F) |
+| `/personal/notas` | One's own notes: pinned, areas and recent. `?area=<id>` opens an area and `?nota=<id>` a note (see §9G) |
 | `/finanzas?tab=savings`, `/finanzas?tab=debts` | Own savings goals; own debts, cards and loans |
 | `/finanzas/movimientos/[id]` | One movement: detail, edit, delete |
 | `/finanzas/prestamos` | Loans between members, both perspectives |
@@ -567,6 +569,28 @@ has and nothing else.
   notice closes or on leaving the page. Only one notice at a time.
 - **Ticking never records an expense.** The notice offers it, and the same
   `QuickEntry` opens filled. With Finanzas off it is not offered.
+
+---
+
+## 9G. Notes
+
+- On a phone the index, an area and a note take turns; from md up the index stays
+  beside the note. Both are in the address, so Back and reloading work.
+- **Saves by itself**, a second after the last key and on leaving. Only one save
+  of a note at a time, and the next one waits for its answer. It says
+  "Guardando…", "Guardado" or "No se pudo guardar", with what was written still
+  there.
+- **Another screen saved first: it asks.** Keep this one, use the other, or save
+  this one apart. Never replaced in silence.
+- **Opening is not writing.** A note that was only read or touched saves nothing.
+- A new note exists from its first letter. One left without text offers to be
+  deleted.
+- The text is Markdown, read and written through the schema of the editor, so no
+  HTML of a note or of the clipboard is ever inserted. Links are only http and
+  https.
+- The editor loads when a note opens, never with the index.
+- On a phone the format bar takes the place of the module bar while writing, over
+  the keyboard, and touching it does not close the keyboard.
 
 ---
 

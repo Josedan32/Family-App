@@ -163,6 +163,21 @@ export const TOUR: Record<ModuleId, ModuleTour> = {
       },
     ],
   },
+  notes: {
+    pitch: MODULE_ABOUT.notes,
+    steps: [
+      {
+        anchor: "notes.create",
+        title: "Escribe una nota",
+        text: "Con títulos, listas y casillas. Se guarda sola mientras escribes.",
+      },
+      {
+        anchor: "notes.area",
+        title: "Crea un área",
+        text: "Estudio, trabajo, recetas: lo que necesites para ordenar tus notas.",
+      },
+    ],
+  },
   home: {
     pitch: "El mes de tu hogar, de un vistazo.",
     steps: [
