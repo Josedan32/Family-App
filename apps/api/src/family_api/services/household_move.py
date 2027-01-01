@@ -38,6 +38,7 @@ from family_api.db.models.gym import (
 )
 from family_api.db.models.household import Household, HouseholdMember, InviteCode
 from family_api.db.models.household_expense import HouseholdExpense
+from family_api.db.models.lists import MemberList
 from family_api.db.models.loan import MemberLoan
 from family_api.db.models.notice import NoticeLog
 from family_api.db.models.plan import PlanLine, PlanSection, Subcategory
@@ -60,8 +61,9 @@ PERSONAL: tuple[Any, ...] = (
     Transaction, RecurringRule, CategoryBudget, CreditCard, Debt, SavingsGoal,
     PlanSection, PlanLine, Subcategory,
     GymSettings, GymCustomExercise, GymRoutine, GymRoutineExercise, GymRoutineSet,
-    GymSession, GymSessionExercise, GymSet, TravelPlace, NoticeLog,
+    GymSession, GymSessionExercise, GymSet, TravelPlace, MemberList, NoticeLog,
 )
+# `list_items` names neither household nor member, so it goes with its list.
 # Rows that only name the one they are part of.
 PARTS: tuple[tuple[Any, InstrumentedAttribute[UUID]], ...] = (
     (TransactionCategory, TransactionCategory.transaction_id),
@@ -237,7 +239,7 @@ async def luggage(
         "movements": Transaction, "credit_cards": CreditCard, "debts": Debt,
         "savings_goals": SavingsGoal, "recurring_rules": RecurringRule,
         "budgets": CategoryBudget, "gym_routines": GymRoutine, "gym_sessions": GymSession,
-        "travel_places": TravelPlace,
+        "travel_places": TravelPlace, "lists": MemberList,
     }
     goes = {
         name: await session.scalar(

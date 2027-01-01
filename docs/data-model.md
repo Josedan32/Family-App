@@ -47,6 +47,9 @@ CREATE TYPE gym_weight_unit     AS ENUM ('lb','kg');
 CREATE TYPE gym_measure         AS ENUM ('reps','time');
 CREATE TYPE gym_set_kind        AS ENUM ('warmup','working','drop');
 CREATE TYPE travel_status       AS ENUM ('visited','wish','home');
+CREATE TYPE list_kind           AS ENUM ('buy','watch','plain');
+CREATE TYPE list_item_status    AS ENUM ('todo','doing','done');
+CREATE TYPE list_item_priority  AS ENUM ('high','medium','low');
 ```
 
 ---
@@ -975,6 +978,55 @@ writes it together with the map the web draws, so both have the same ones.
 
 ---
 
+## 8G. Lists (personal hub)
+
+Private to each member: no other member reads any of it, whatever their role.
+
+### `lists`
+
+| Column | Type | Notes |
+| ------ | ---- | ----- |
+| `id` | `UUID PK` | |
+| `household_id` | `UUID NOT NULL REFERENCES households ON DELETE CASCADE` | |
+| `member_id` | `UUID NOT NULL REFERENCES household_members ON DELETE CASCADE` | |
+| `name` | `VARCHAR(60) NOT NULL` | Never blank. |
+| `kind` | `list_kind NOT NULL` | Set when the list is created, and never changed. |
+| `icon` | `VARCHAR(30) NOT NULL` | A key the web draws. |
+| `position` | `INTEGER NOT NULL` | A new list goes last. |
+| `created_at`, `updated_at` | `TIMESTAMPTZ` | |
+
+- Index: `(member_id, position)`
+
+### `list_items`
+
+It has neither `household_id` nor `member_id`: its list says whose it is, so it
+also goes along with the list when its owner moves to another household.
+
+| Column | Type | Notes |
+| ------ | ---- | ----- |
+| `id` | `UUID PK` | |
+| `list_id` | `UUID NOT NULL REFERENCES lists ON DELETE CASCADE` | |
+| `name` | `VARCHAR(200) NOT NULL` | Never blank. |
+| `group_name` | `VARCHAR(60)` | A label of its own, such as a room. Not a category. |
+| `price_minor` | `BIGINT CHECK (> 0)` | A guess, in the household's currency. Only in `buy`. |
+| `priority` | `list_item_priority` | Only in `buy`. |
+| `url` | `VARCHAR(2000)` | Only `http` or `https`. |
+| `note` | `VARCHAR(500)` | |
+| `status` | `list_item_status NOT NULL DEFAULT 'todo'` | `doing` only in `watch`. |
+| `done_at` | `TIMESTAMPTZ` | Set exactly while `done`. |
+| `transaction_id` | `UUID REFERENCES transactions ON DELETE SET NULL` | The expense it became. |
+| `card_purchase_id` | `UUID REFERENCES credit_card_purchases ON DELETE SET NULL` | The same, paid by card. At most one of the two. |
+| `created_at`, `updated_at` | `TIMESTAMPTZ` | |
+
+- Index: `(list_id)`, and partial ones on `transaction_id` and `card_purchase_id`
+- The service holds what a constraint cannot: the fields of each kind, that the
+  expense is the member's own, at most 100 lists for each member and 1,000 things
+  for each list.
+- **A list is never money.** Its prices are in no total of the ledger. Only the
+  expense the member records is, and deleting it leaves the thing in its list.
+
+---
+
 ## 9. Migration order
 
 Alembic revisions, in dependency order. One concern per revision.
@@ -1007,6 +1059,8 @@ Alembic revisions, in dependency order. One concern per revision.
 26. `travel_places` — `travel_status`, `travel_places`
 27. `modules_and_welcome` — `users.disabled_modules`, `households.disabled_modules`, `users.welcome`
 28. `monthly_plan` — `plan_sections`, `subcategories`, `plan_lines`, and where each movement sits
+29. `one_current_household` — one membership at a time that is not inactive
+30. `lists` — `list_kind`, `list_item_status`, `list_item_priority`, `lists`, `list_items`
 
 Every revision must have a working `downgrade()`. Every revision is applied and
 rolled back once in CI against an empty database before it is considered done.

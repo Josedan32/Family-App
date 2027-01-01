@@ -24,7 +24,7 @@ from .test_notices import _debt
 from .test_personal_hub_access import set_hub_access
 
 MODULES = "/api/v1/modules"
-PERSONAL = ["finances", "savings", "debts", "cards", "budgets", "loans", "gym", "travel"]
+PERSONAL = ["finances", "savings", "debts", "cards", "budgets", "loans", "gym", "travel", "lists"]
 HOUSEHOLD = ["pot", "chores"]
 
 
@@ -160,6 +160,7 @@ async def test_a_module_off_changes_no_permission_or_figure(client: AsyncClient)
         "/api/v1/me/hub/finance-overview?period=2026-09",
         "/api/v1/me/hub/gym/routines",
         "/api/v1/me/hub/travel/places",
+        "/api/v1/me/hub/lists",
         "/api/v1/chores",
     ]
     before = [await client.get(path, headers=admin) for path in reads]

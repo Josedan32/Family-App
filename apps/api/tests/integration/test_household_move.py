@@ -21,6 +21,7 @@ from family_api.db.models.budget import CategoryBudget
 from family_api.db.models.credit_card import CreditCard, CreditCardPayment, CreditCardPurchase
 from family_api.db.models.gym import GymRoutine, GymRoutineExercise, GymSettings
 from family_api.db.models.household import Household, HouseholdMember
+from family_api.db.models.lists import MemberList
 from family_api.db.models.notice import NoticeLog
 from family_api.db.models.plan import PlanLine, PlanSection, Subcategory
 from family_api.db.models.recurring import RecurringRule, RecurringRuleCategory
@@ -512,6 +513,7 @@ async def test_nothing_personal_is_left_behind_in_any_module(world: World) -> No
             GymSettings(id=new_id(), weight_unit="kg", **own),
             GymRoutine(id=routine, name="Pierna", **own),
             TravelPlace(id=new_id(), status="visited", country_code="JP", **own),
+            MemberList(id=new_id(), name="Compras", kind="buy", icon="cart", position=0, **own),
             NoticeLog(id=new_id(), notice_key="k", stage="soon", **own),
         ],
         [
@@ -552,6 +554,32 @@ async def test_nothing_personal_is_left_behind_in_any_module(world: World) -> No
         select(RecurringRuleCategory.category_id).where(RecurringRuleCategory.rule_id == rule)
     ) == theirs
     assert await _misplaced(session) == []
+
+
+@pytest.mark.asyncio
+async def test_lists_go_along_with_their_things_and_their_expense(world: World) -> None:
+    lists = "/me/hub/lists"
+    mine = await world.ok(
+        "POST", lists, world.ana, {"name": "Compras", "kind": "buy", "icon": "cart"}
+    )
+    [item, _] = await world.ok(
+        "POST", f"{lists}/{mine['id']}/items", world.ana,
+        {"items": [{"name": "Lámpara", "price_minor": 89_000}, {"name": "Cable"}]},
+    )
+    spent = await world.spend(world.ana, "Comida", 89_000, "Lámpara")
+    await world.ok(
+        "PATCH", f"{lists}/{mine['id']}/items/{item['id']}", world.ana,
+        {"status": "done", "transaction_id": spent["id"]},
+    )
+    before = await world.ok("GET", lists, world.ana)
+    assert before[0]["items"][0]["transaction_id"] == spent["id"]
+    assert (await world.preview(world.ana, world.daniel))["goes"]["lists"] == 1
+
+    await world.move(world.ana, world.daniel)
+
+    assert await world.ok("GET", lists, world.ana) == before
+    assert await world.ok("GET", lists, world.daniel) == []
+    assert await _misplaced(world.session) == []
 
 
 @pytest.mark.asyncio
