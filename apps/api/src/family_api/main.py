@@ -5,6 +5,7 @@ from family_api.config import get_settings
 from family_api.errors import register_error_handlers
 from family_api.routers import (
     account,
+    areas,
     auth,
     categories,
     chores,
@@ -21,6 +22,7 @@ from family_api.routers import (
     me_finance,
     member_finance,
     modules,
+    notes,
     notices,
     personal_hub,
     plan,
@@ -71,6 +73,8 @@ def create_app() -> FastAPI:
     app.include_router(gym.router, prefix=API_PREFIX)
     app.include_router(travel.router, prefix=API_PREFIX)
     app.include_router(lists.router, prefix=API_PREFIX)
+    app.include_router(areas.router, prefix=API_PREFIX)
+    app.include_router(notes.router, prefix=API_PREFIX)
     app.include_router(loans.router, prefix=API_PREFIX)
     app.include_router(visibility.router, prefix=API_PREFIX)
     app.include_router(member_finance.router, prefix=API_PREFIX)

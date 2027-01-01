@@ -148,7 +148,7 @@ the same membership again, and they may move to another household or create one.
 in one transaction. Without it, `409 already_in_household`.
 
 - **Goes along**: movements, recurring rules, cards, debts, savings, budgets, the
-  plan, gym, travel, lists and the log of notices. Categories are matched by kind and name,
+  plan, gym, travel, lists, areas, notes and the log of notices. Categories are matched by kind and name,
   and the ones in use that are missing are created in the new household.
 - **Stays**: the pot, household expenses, chores and family loans. The movement
   each of them wrote stays too, and a manual copy of it goes along, so neither
@@ -168,7 +168,7 @@ Which modules of the app the caller sees.
 | `PUT` | `/modules/{key}` | `{enabled}` → `204`, also when repeated. `403 forbidden_role` for a household module without being an administrator. `404` for an unknown key, or a personal one without the hub. |
 
 - **Personal**, each person's own: `finances`, `savings`, `debts`, `cards`,
-  `budgets`, `loans`, `gym`, `travel`, `lists`. Nobody else learns what someone turned off.
+  `budgets`, `loans`, `gym`, `travel`, `lists`, `notes`. Nobody else learns what someone turned off.
 - **Household**, for everyone: `pot`, `chores`. Only an administrator switches them.
 - Home, the household and the settings are not modules and are never off.
 - Off is presentation only: every endpoint answers the same, and no figure,
@@ -269,6 +269,15 @@ route here answers them `404 not_found`.
 | `POST` | `/me/hub/lists/{id}/items` | `{items: [{name, group_name?, price_minor?, priority?, url?, note?, status?}]}`, from 1 to 200, all or none → `201`, the new items in the same order. `422 not_for_this_list`, `422 too_many_items` past 1,000. |
 | `PATCH` | `/me/hub/lists/{id}/items/{item_id}` | Only the fields sent; null clears the optional ones. Also `transaction_id` or `card_purchase_id`, one at a time. `422 not_for_this_list`. |
 | `DELETE` | `/me/hub/lists/{id}/items/{item_id}` | `204`. |
+| `GET` | `/me/hub/areas` | `[{id, name, icon}]`, in their order. |
+| `POST` | `/me/hub/areas` | `{name, icon}` → `201`. `422 too_many_areas` past 50. |
+| `PATCH` | `/me/hub/areas/{id}` | `name` and `icon`, only the ones sent. |
+| `DELETE` | `/me/hub/areas/{id}` | `204`. Its notes stay, without area or group. |
+| `GET` | `/me/hub/notes` | `[{id, title, excerpt, area_id, group_name, pinned, edited_at}]`, the last edited first. Never the whole text. `?q=`, up to 200 characters, searches the title and the text. |
+| `POST` | `/me/hub/notes` | `{id?, title?, body?, area_id?, group_name?, pinned?}` → `201`, the whole note. `422 empty_note`, `422 too_many_notes` past 2,000, `422 notes_full` past 5 million characters. |
+| `GET` | `/me/hub/notes/{id}` | `{id, title, body, area_id, group_name, pinned, edited_at}`. |
+| `PATCH` | `/me/hub/notes/{id}` | Only the fields sent; null clears the area and the group. With `title` or `body`, `edited_at` is required: `409 note_changed` when it is not the saved one. `422 empty_note`, `422 notes_full`. |
+| `DELETE` | `/me/hub/notes/{id}` | `204`. |
 
 #### Travel places
 
@@ -293,6 +302,19 @@ route here answers them `404 not_found`.
 - Marking something as bought records no expense. The web creates the movement with
   the usual endpoint, once the person confirms it, and then sends its id here.
   Linking one takes the place of the one before.
+
+#### Areas and notes
+
+- Someone else's note or area answers `404 not_found`, like one that does not
+  exist, also when a note is moved to it.
+- `body` is Markdown. The API keeps it as it came and never turns it into HTML.
+- `edited_at` is the version of the note. It changes with the title or the text,
+  never by moving or pinning. `409 note_changed` writes nothing, so the screen can
+  ask which version stays.
+- Repeating a creation with the same `id` answers the note as it is saved and
+  creates nothing.
+- The search ignores accents and capitals, and reads `%` and `_` as letters. Notes
+  with it in the title go first, and `excerpt` is the piece of text where it is.
 
 #### The daily email
 

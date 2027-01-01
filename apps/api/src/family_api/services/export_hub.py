@@ -1,10 +1,11 @@
-"""A person's gym, travels and lists, sheet by sheet. Nobody else ever sees them."""
+"""A person's gym, travels, lists and notes, sheet by sheet. Nobody else ever sees them."""
 
 import json
 from collections.abc import Sequence
 from decimal import Decimal
 from functools import lru_cache
 from importlib import resources
+from uuid import UUID
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
@@ -20,11 +21,13 @@ from family_api.db.models.gym import (
 )
 from family_api.db.models.household import HouseholdMember
 from family_api.db.models.lists import ListItem, MemberList
+from family_api.db.models.notes import Note
+from family_api.services import areas as areas_service
 from family_api.services import export_labels as labels
 from family_api.services import gym as gym_service
 from family_api.services import travel as travel_service
 from family_api.services.gym_plan import planned_sets
-from family_api.services.workbook import Money, Sheet, Value
+from family_api.services.workbook import Money, Sheet, Value, in_cells
 
 _GRAMS = {"kg": Decimal(1000), "lb": Decimal("453.59237")}
 
@@ -186,6 +189,36 @@ async def _lists(
     )
 
 
+async def _notes(session: AsyncSession, member: HouseholdMember, timezone: str) -> Sheet:
+    """An area without notes is there too. A long text goes on in the next row."""
+    zone = ZoneInfo(timezone)
+    areas = await areas_service.list_areas(session, member)
+    notes: dict[UUID | None, list[Note]] = {}
+    for note in await session.scalars(
+        select(Note).where(Note.member_id == member.id).order_by(Note.created_at, Note.id)
+    ):
+        notes.setdefault(note.area_id, []).append(note)
+    rows: list[Sequence[Value]] = []
+    for area in [*areas, None]:
+        found = notes.get(area.id if area else None, [])
+        name = area.name if area else None
+        if area and not found:
+            rows.append((name, *(None,) * 7))
+        for note in found:
+            rows.extend(
+                (
+                    name, note.group_name, note.title, text, part, note.pinned,
+                    note.created_at.astimezone(zone).date(), note.edited_at.astimezone(zone).date(),
+                )
+                for part, text in enumerate(in_cells(note.body), start=1)
+            )
+    return Sheet(
+        "Notas",
+        ("Área", "Grupo", "Título", "Texto", "Parte", "Fijada", "Creada el", "Editada el"),
+        rows,
+    )
+
+
 async def hub_sheets(
     session: AsyncSession, member: HouseholdMember, currency: str, timezone: str
 ) -> list[Sheet]:
@@ -196,4 +229,5 @@ async def hub_sheets(
         await _own_exercises(session, member),
         await _travels(session, member),
         await _lists(session, member, currency, timezone),
+        await _notes(session, member, timezone),
     ]

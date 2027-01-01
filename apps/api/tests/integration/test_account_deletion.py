@@ -14,10 +14,12 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from family_api.db.base import Base
+from family_api.db.models.areas import Area
 from family_api.db.models.chore import MemberAbsence
 from family_api.db.models.contribution import Contribution
 from family_api.db.models.household import Household, HouseholdMember
 from family_api.db.models.household_expense import HouseholdExpense
+from family_api.db.models.notes import Note
 from family_api.db.models.seeded import VisibilitySetting
 from family_api.db.models.transaction import Transaction
 from family_api.db.models.user import PasswordResetToken, RefreshToken, User
@@ -350,3 +352,20 @@ async def test_why_someone_was_away_goes_with_them(world: World) -> None:
     await _deleted(world, world.papa)
     left = select(func.count()).select_from(MemberAbsence).where(MemberAbsence.member_id == papa)
     assert await world.session.scalar(left) == 0
+
+
+@pytest.mark.asyncio
+async def test_notes_and_areas_go_and_those_of_others_stay(world: World) -> None:
+    areas, notes = "/me/hub/areas", "/me/hub/notes"
+    for who in (world.papa, world.daniel):
+        area = await world.ok("POST", areas, who, {"name": "Trabajo", "icon": "briefcase"})
+        await world.ok("POST", notes, who, {"title": "Reunión", "area_id": area["id"]})
+    before = [await world.ok("GET", path, world.daniel) for path in (areas, notes)]
+    papa = UUID(await world.member_id(world.papa))
+
+    await _deleted(world, world.papa)
+
+    for model in (Area, Note):
+        owners = (await world.session.scalars(select(model.member_id))).all()
+        assert len(owners) == 1 and papa not in owners
+    assert [await world.ok("GET", path, world.daniel) for path in (areas, notes)] == before

@@ -16,6 +16,8 @@ from openpyxl.worksheet._write_only import WriteOnlyWorksheet
 from family_api.money import minor_units
 
 _WIDEST = 48
+# What a cell of Excel holds, in UTF-16 units. `openpyxl` cuts the rest without a word.
+_CELL = 32_767
 
 
 @dataclass(frozen=True)
@@ -33,6 +35,18 @@ class Sheet:
     name: str
     columns: tuple[str, ...]
     rows: Sequence[Sequence[Value]]
+
+
+def in_cells(text: str) -> list[str]:
+    """In as many pieces as cells it takes. An emoji counts twice and is never split."""
+    pieces, start, size = [], 0, 0
+    for at, letter in enumerate(text):
+        units = 2 if ord(letter) > 0xFFFF else 1
+        if size + units > _CELL:
+            pieces.append(text[start:at])
+            start, size = at, 0
+        size += units
+    return [*pieces, text[start:]]
 
 
 def _plain(sheet: WriteOnlyWorksheet, value: Any) -> Cell:

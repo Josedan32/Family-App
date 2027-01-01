@@ -598,3 +598,22 @@ async def test_a_plan_follows_the_copy_and_comes_back_with_it(world: World) -> N
             select(Transaction.source).where(Transaction.plan_month.is_not(None))
         )).all()
         assert list(planned) == [source]
+
+
+@pytest.mark.asyncio
+async def test_notes_go_along_in_their_area(world: World) -> None:
+    areas, notes = "/me/hub/areas", "/me/hub/notes"
+    area = await world.ok("POST", areas, world.ana, {"name": "Recetas", "icon": "fork-knife"})
+    note = await world.ok("POST", notes, world.ana, {
+        "title": "Pasta", "body": "Con **limón**", "area_id": area["id"], "group_name": "Cenas",
+    })
+    goes = (await world.preview(world.ana, world.daniel))["goes"]
+    assert (goes["areas"], goes["notes"]) == (1, 1)
+
+    await world.move(world.ana, world.daniel)
+
+    assert await world.ok("GET", areas, world.ana) == [area]
+    assert await world.ok("GET", f"{notes}/{note['id']}", world.ana) == note
+    for path in (areas, notes):
+        assert await world.ok("GET", path, world.daniel) == []
+    assert await _misplaced(world.session) == []

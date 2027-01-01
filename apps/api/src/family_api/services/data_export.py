@@ -38,7 +38,7 @@ EXPORTED = frozenset({
     "debts", "debt_payments", "savings_goals", "savings_entries",
     "gym_settings", "gym_custom_exercises", "gym_routines", "gym_routine_exercises",
     "gym_routine_sets", "gym_sessions", "gym_session_exercises", "gym_sets",
-    "travel_places", "lists", "list_items",
+    "travel_places", "lists", "list_items", "areas", "notes",
     "contribution_periods", "contribution_pledges", "contributions", "household_expenses",
     "member_loans", "member_loan_payments",
     "chores", "chore_assignments", "member_absences", "effort_adjustments",
