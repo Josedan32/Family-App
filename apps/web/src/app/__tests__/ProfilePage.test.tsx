@@ -30,3 +30,11 @@ it("lets you take your data with you", async () => {
   await renderPage();
   expect(screen.getByRole("button", { name: /Descargar mis datos/ })).toBeInTheDocument();
 });
+
+it("leads to deleting the account", async () => {
+  await renderPage();
+  expect(screen.getByRole("link", { name: "Eliminar mi cuenta" })).toHaveAttribute(
+    "href",
+    "/cuenta/eliminar",
+  );
+});

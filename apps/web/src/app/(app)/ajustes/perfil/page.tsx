@@ -1,7 +1,9 @@
+import Link from "next/link";
+
+import { DataExportRow } from "@/components/account/DataExportRow";
 import { pageFetch } from "@/lib/api/server";
 
 import { CategoriesRow } from "./CategoriesRow";
-import { DataExportRow } from "./DataExportRow";
 import { ProfileForm } from "./ProfileForm";
 import { SettingsPage } from "../SettingsPage";
 
@@ -30,6 +32,12 @@ export default async function ProfilePage() {
           </span>
         </div>
       </ProfileForm>
+      <Link
+        href="/cuenta/eliminar"
+        className="flex min-h-11 items-center justify-center font-semibold text-danger lg:self-start"
+      >
+        Eliminar mi cuenta
+      </Link>
     </SettingsPage>
   );
 }
