@@ -19,6 +19,7 @@ a synonym in passing.
 | Usuario | `user` | An authentication account. A user *has* a membership; they are not the same thing. |
 | Código de invitación | `invite_code` | |
 | Enlace de recuperación | `reset_link` / `password_reset_token` | Emailed to someone who forgot their password. The token is what the link carries. |
+| Descargar mis datos | `data_export` | The file with everything a person keeps in Orbit. |
 | Rol | `role` | |
 | Administrador | `admin` | Logistics role. **Not** a superuser. |
 | Adulto | `adult` | |

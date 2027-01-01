@@ -119,6 +119,7 @@ counts by connection. The browser's own copies of both headers are dropped.
 | `PATCH` | `/households/current/members/{member_id}` | admin | `{role?, relationship?}`. `409 last_admin`. |
 | `DELETE` | `/households/current/members/{member_id}` | admin | Deactivates (FR-M1-08). `409 last_admin`. See below. |
 | `PATCH` | `/me/profile` | self | `{display_name?, photo_url?, birth_date?}`. `photo_url` is a JPEG, PNG or WebP as a base64 `data:` URL, never an address: `400 photo_not_an_image`, `400 photo_too_large`. |
+| `GET` | `/me/export` | self | An `.xlsx` with one sheet per module that has something: the caller's own data and the shared records they can already see. Works without a household. `429 rate_limited` after 5 in an hour. Rules in `visibility-rules.md` §5.7. |
 
 **A removed member** gets `404 not_found` from every household route on their next
 request, open sessions included. Nothing they recorded is deleted or renamed and
