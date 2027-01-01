@@ -50,7 +50,7 @@ describe("removing a member", () => {
 
     expect(
       screen.getByText(
-        "¿Retirar a Papá? Sus registros se conservan, pero ya no podrá entrar a este hogar ni volver con la misma cuenta.",
+        "¿Retirar a Papá? Sus registros se conservan, pero solo podrá volver a este hogar con una invitación nueva.",
       ),
     ).toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
