@@ -49,6 +49,7 @@ Related: `docs/visibility-rules.md`, `docs/data-model.md`
 | `forbidden_role` | 403 | The action requires a role the member lacks. |
 | `not_found` | 404 | Resource absent, and its absence is not itself sensitive. |
 | `already_in_household` | 409 | FR-M1-02. |
+| `email_taken` | 409 | Registering with the email of an existing account. |
 | `last_admin` | 409 | INV-R-01. |
 | `member_inactive` | 409 | A chore, a new pledge, a new loan or a new household expense was given to someone removed from the household. |
 | `derived_record` | 409 | FR-M2-05 — edit or delete a contribution-generated transaction. |
