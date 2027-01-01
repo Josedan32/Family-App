@@ -2,7 +2,7 @@ from datetime import date, datetime
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from family_api.schemas.amounts import AmountOrZero, PositiveAmount
 from family_api.schemas.transaction import PlanPlaceFields
@@ -79,6 +79,7 @@ class QuoteCreditCardPurchaseRequest(BaseModel):
     kind: PurchaseKind = "purchase"
     purchased_on: date
     installments_total: int = Field(default=1, gt=0, le=60)
+    billed_next: bool = False
 
     @model_validator(mode="after")
     def plan_fits(self) -> "QuoteCreditCardPurchaseRequest":
@@ -106,6 +107,9 @@ class BankFiguresRequest(BaseModel):
     minimum_payment_minor: AmountOrZero
     total_payment_minor: AmountOrZero
     payment_due_on: date
+    # Purchases and payments dated by the cut-off that the bank left for the
+    # next statement.
+    billed_next: list[UUID] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def total_covers_the_minimum(self) -> "BankFiguresRequest":
@@ -123,6 +127,8 @@ class CreateCreditCardPurchaseRequest(PlanPlaceFields):
     installments_total: int | None = Field(default=None, gt=0, le=60)
     installment_amount_minor: PositiveAmount | None = None
     first_installment_on: date | None = None
+    # Dated by a cut-off the bank confirmed, but not in that statement.
+    billed_next: bool = False
 
     @model_validator(mode="after")
     def plan_is_whole(self) -> "CreateCreditCardPurchaseRequest":
@@ -147,6 +153,8 @@ class CreateCreditCardPaymentRequest(BaseModel):
     paid_on: date
     note: str | None = None
     settles_all: bool = False
+    # Dated by a cut-off the bank confirmed, but not in that statement.
+    billed_next: bool = False
 
 
 class CreditCardPurchaseResponse(BaseModel):
@@ -199,6 +207,35 @@ class CreditCardStatementResponse(BaseModel):
     confirmed_at: datetime | None
 
 
+class StatementCategoryResponse(BaseModel):
+    """`category_id` is null for what has no category."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    category_id: UUID | None
+    name: str
+    amount_minor: int
+    share_bp: int
+
+
+class StatementBreakdownResponse(BaseModel):
+    """What the cycle added. Payments and the balance before it are not here,
+    so it does not add up to the statement's total."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    spent_minor: int
+    bank_minor: int
+    interest_minor: int
+    fees_minor: int
+    categories: list[StatementCategoryResponse]
+
+
+class CreditCardStatementDetailResponse(CreditCardStatementResponse):
+    # Null when the entries recorded do not explain the statement.
+    breakdown: StatementBreakdownResponse | None
+
+
 class CreditCardResponse(BaseModel):
     id: UUID
     nickname: str
@@ -245,7 +282,7 @@ class OwnCreditCardResponse(CreditCardResponse):
 class CreditCardDetailResponse(OwnCreditCardResponse):
     purchases: list[CreditCardPurchaseResponse]
     payments: list[CreditCardPaymentResponse]
-    statements: list[CreditCardStatementResponse]
+    statements: list[CreditCardStatementDetailResponse]
 
 
 class CreditCardSummaryResponse(BaseModel):

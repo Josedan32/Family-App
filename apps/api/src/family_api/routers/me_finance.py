@@ -18,7 +18,7 @@ from family_api.routers.credit_card_views import (
     own_card_response,
     purchase_response,
     quote_response,
-    statement_response,
+    statement_detail_response,
 )
 from family_api.routers.debt_views import debt_response
 from family_api.schemas.credit_card import (
@@ -500,7 +500,7 @@ async def quote_credit_card_purchase(
 ) -> CreditCardQuoteResponse:
     quote = await credit_card_service.quote_purchase(
         session, member, body.card_id, body.amount_minor, body.kind, body.purchased_on,
-        body.installments_total,
+        body.installments_total, billed_next=body.billed_next,
     )
     return quote_response(quote, await _currency(session, member.household_id))
 
@@ -525,7 +525,7 @@ async def confirm_credit_card_bank_figures(
 ) -> OwnCreditCardResponse:
     card = await credit_card_service.confirm_bank_figures(
         session, member, card_id, statement_id, body.minimum_payment_minor,
-        body.total_payment_minor, body.payment_due_on,
+        body.total_payment_minor, body.payment_due_on, billed_next=body.billed_next,
     )
     await session.commit()
     return await _card_response(session, member, card)
@@ -539,6 +539,7 @@ async def get_credit_card(
         session, member, card_id
     )
     figures = await _card_figures(session, member, card)
+    breakdowns = await credit_card_service.statement_breakdowns(session, card, statements)
     base = own_card_response(card, figures, await _currency(session, member.household_id))
     return CreditCardDetailResponse(
         **base.model_dump(),
@@ -550,7 +551,7 @@ async def get_credit_card(
             )
             for p in payments
         ],
-        statements=[statement_response(s) for s in statements],
+        statements=[statement_detail_response(s, breakdowns.get(s.id)) for s in statements],
     )
 
 
@@ -568,7 +569,7 @@ async def add_credit_card_purchase(
         purchase = await credit_card_service.add_purchase(
             session, member, card_id, body.description, body.category_id, body.amount_minor,
             body.purchased_on, body.installments_total, body.installment_amount_minor,
-            body.first_installment_on, kind=body.kind,
+            body.first_installment_on, kind=body.kind, billed_next=body.billed_next,
         )
         # Apart from the card's own rules, and in the same transaction.
         await plan_link_service.place_purchase(session, member, purchase, _place(body))
@@ -598,7 +599,7 @@ async def add_credit_card_payment(
 ) -> OwnCreditCardResponse:
     await credit_card_service.add_payment(
         session, member, card_id, body.amount_minor, body.paid_on, body.note,
-        settles_all=body.settles_all,
+        settles_all=body.settles_all, billed_next=body.billed_next,
     )
     await session.commit()
     card, *_ = await credit_card_service.get_card_detail(session, member, card_id)

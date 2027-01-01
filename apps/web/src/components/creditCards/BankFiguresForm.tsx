@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
@@ -11,12 +11,68 @@ import {
   bankDifference,
   billedMinimum,
   type CreditCard,
+  type CreditCardDetail,
   type CreditCardStatement,
 } from "@/lib/creditCards";
-import { formatDayLongMonth } from "@/lib/dates";
+import { formatDayLongMonth, formatDayMonth } from "@/lib/dates";
+import { formatMoney } from "@/lib/money";
 import { pushToast } from "@/lib/toast";
 
 import { isIsoDate } from "./decimal";
+
+interface LateEntry {
+  id: string;
+  name: string;
+  day: string;
+  amountMinor: number;
+}
+
+/** Dated by the cut-off but counted after it, because that statement had
+ *  already closed. Confirming its figures puts them back in it. */
+function lateEntries(detail: CreditCardDetail, cutoff: string): LateEntry[] {
+  return [
+    ...detail.purchases.map((p) => ({ ...p, name: p.description, day: p.purchased_on })),
+    ...detail.payments.map((p) => ({ ...p, name: "Pago", day: p.paid_on })),
+  ]
+    .filter((entry) => entry.day <= cutoff && entry.counts_on > cutoff)
+    .map(({ id, name, day, amount_minor }) => ({ id, name, day, amountMinor: amount_minor }));
+}
+
+function LateEntries({
+  entries,
+  currency,
+  next,
+  onToggle,
+}: {
+  entries: LateEntry[];
+  currency: string;
+  next: ReadonlySet<string>;
+  onToggle: (id: string) => void;
+}) {
+  return (
+    <fieldset className="flex flex-col gap-1">
+      <legend className="pb-1 text-sm font-medium">¿Cuáles de estas salen en tu extracto?</legend>
+      {entries.map(({ id, name, day, amountMinor }) => (
+        <label key={id} className="flex min-h-11 items-center gap-3 text-sm">
+          <input
+            type="checkbox"
+            checked={!next.has(id)}
+            onChange={() => onToggle(id)}
+            className="h-5 w-5 flex-none accent-brand"
+          />
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="truncate font-medium">{name}</span>
+            <span className="text-text-muted">{formatDayMonth(day)}</span>
+          </span>
+          <span className="tabular whitespace-nowrap font-semibold">
+            {formatMoney(amountMinor, currency)}
+          </span>
+        </label>
+      ))}
+      <p className="text-xs text-text-muted">Las que desmarques cuentan para el próximo.</p>
+    </fieldset>
+  );
+}
 
 /** The bank's figures for the latest statement, beside the estimated ones. */
 export function BankFiguresForm({
@@ -35,6 +91,25 @@ export function BankFiguresForm({
   );
   const [dueOn, setDueOn] = useState(statement.confirmed_due_on ?? statement.payment_due_on);
 
+  const [next, setNext] = useState<ReadonlySet<string>>(new Set());
+
+  // Only the first confirmation moves entries.
+  const asks = statement.confirmed_at === null;
+  const detail = useQuery({
+    queryKey: ["credit-card", card.id],
+    queryFn: () => clientFetch<CreditCardDetail>(`/me/credit-cards/${card.id}`),
+    enabled: asks,
+  });
+  const late = asks && detail.data ? lateEntries(detail.data, statement.cycle_ends_on) : [];
+
+  function toggle(id: string) {
+    setNext((current) => {
+      const changed = new Set(current);
+      if (!changed.delete(id)) changed.add(id);
+      return changed;
+    });
+  }
+
   const save = useMutation({
     mutationFn: () =>
       clientFetch(`/me/credit-cards/${card.id}/statements/${statement.id}/bank-figures`, {
@@ -43,6 +118,7 @@ export function BankFiguresForm({
           minimum_payment_minor: minimum,
           total_payment_minor: total,
           payment_due_on: dueOn,
+          billed_next: [...next],
         }),
       }),
     onSuccess: async () => {
@@ -54,7 +130,8 @@ export function BankFiguresForm({
   });
 
   const totalTooLow = total < minimum;
-  const canSubmit = !totalTooLow && isIsoDate(dueOn);
+  // Without the list, the ones for the next statement would move unasked.
+  const canSubmit = !totalTooLow && isIsoDate(dueOn) && (!asks || detail.isSuccess);
 
   return (
     <form
@@ -88,6 +165,21 @@ export function BankFiguresForm({
         value={dueOn}
         onChange={(event) => setDueOn(event.target.value)}
       />
+      {late.length ? (
+        <LateEntries entries={late} currency={card.currency} next={next} onToggle={toggle} />
+      ) : null}
+      {detail.isError ? (
+        <p role="alert" className="text-sm text-danger">
+          No pudimos cargar tus compras.{" "}
+          <button
+            type="button"
+            onClick={() => void detail.refetch()}
+            className="min-h-11 font-semibold underline"
+          >
+            Reintentar
+          </button>
+        </p>
+      ) : null}
       <p role="status" className="rounded-xl bg-surface-sunken p-3 text-sm">
         {bankDifference(
           { minimumMinor: minimum, totalMinor: total, dueOn },

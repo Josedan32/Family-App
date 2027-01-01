@@ -2052,6 +2052,8 @@ export interface components {
              * Format: date
              */
             payment_due_on: string;
+            /** Billed Next */
+            billed_next?: string[];
         };
         /**
          * BestResponse
@@ -2392,6 +2394,11 @@ export interface components {
              * @default false
              */
             settles_all: boolean;
+            /**
+             * Billed Next
+             * @default false
+             */
+            billed_next: boolean;
         };
         /** CreateCreditCardPurchaseRequest */
         CreateCreditCardPurchaseRequest: {
@@ -2424,6 +2431,11 @@ export interface components {
             installment_amount_minor?: number | null;
             /** First Installment On */
             first_installment_on?: string | null;
+            /**
+             * Billed Next
+             * @default false
+             */
+            billed_next: boolean;
         };
         /** CreateCreditCardRequest */
         CreateCreditCardRequest: {
@@ -2872,7 +2884,7 @@ export interface components {
             /** Payments */
             payments: components["schemas"]["CreditCardPaymentResponse"][];
             /** Statements */
-            statements: components["schemas"]["CreditCardStatementResponse"][];
+            statements: components["schemas"]["CreditCardStatementDetailResponse"][];
         };
         /** CreditCardPaymentResponse */
         CreditCardPaymentResponse: {
@@ -3006,6 +3018,56 @@ export interface components {
             /** Next Statement Minor */
             next_statement_minor: number;
             latest_statement: components["schemas"]["CreditCardStatementResponse"] | null;
+        };
+        /** CreditCardStatementDetailResponse */
+        CreditCardStatementDetailResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Cycle Starts On
+             * Format: date
+             */
+            cycle_starts_on: string;
+            /**
+             * Cycle Ends On
+             * Format: date
+             */
+            cycle_ends_on: string;
+            /** Opening Balance Minor */
+            opening_balance_minor: number;
+            /** Purchases Total Minor */
+            purchases_total_minor: number;
+            /** Installments Due Minor */
+            installments_due_minor: number;
+            /** Interest Charged Minor */
+            interest_charged_minor: number;
+            /** Payments Total Minor */
+            payments_total_minor: number;
+            /** Closing Balance Minor */
+            closing_balance_minor: number;
+            /** Minimum Payment Minor */
+            minimum_payment_minor: number;
+            /**
+             * Payment Due On
+             * Format: date
+             */
+            payment_due_on: string;
+            /** Fees Total Minor */
+            fees_total_minor: number;
+            /** Credit Balance Minor */
+            credit_balance_minor: number;
+            /** Confirmed Minimum Minor */
+            confirmed_minimum_minor: number | null;
+            /** Confirmed Total Minor */
+            confirmed_total_minor: number | null;
+            /** Confirmed Due On */
+            confirmed_due_on: string | null;
+            /** Confirmed At */
+            confirmed_at: string | null;
+            breakdown: components["schemas"]["StatementBreakdownResponse"] | null;
         };
         /** CreditCardStatementResponse */
         CreditCardStatementResponse: {
@@ -4325,6 +4387,11 @@ export interface components {
              * @default 1
              */
             installments_total: number;
+            /**
+             * Billed Next
+             * @default false
+             */
+            billed_next: boolean;
         };
         /** QuotedInstallmentResponse */
         QuotedInstallmentResponse: {
@@ -4933,6 +5000,37 @@ export interface components {
             period: string;
             /** Lines */
             lines: components["schemas"]["StartLineRequest"][];
+        };
+        /**
+         * StatementBreakdownResponse
+         * @description What the cycle added. Payments and the balance before it are not here,
+         *     so it does not add up to the statement's total.
+         */
+        StatementBreakdownResponse: {
+            /** Spent Minor */
+            spent_minor: number;
+            /** Bank Minor */
+            bank_minor: number;
+            /** Interest Minor */
+            interest_minor: number;
+            /** Fees Minor */
+            fees_minor: number;
+            /** Categories */
+            categories: components["schemas"]["StatementCategoryResponse"][];
+        };
+        /**
+         * StatementCategoryResponse
+         * @description `category_id` is null for what has no category.
+         */
+        StatementCategoryResponse: {
+            /** Category Id */
+            category_id: string | null;
+            /** Name */
+            name: string;
+            /** Amount Minor */
+            amount_minor: number;
+            /** Share Bp */
+            share_bp: number;
         };
         /** SubcategoryResponse */
         SubcategoryResponse: {
