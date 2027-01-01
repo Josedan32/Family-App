@@ -203,6 +203,33 @@ test("a list is made, filled, bought, paid once and survives the module going of
   expect(failures).toEqual([]);
 });
 
+test("on a computer one list gives way to another", async ({ page }, info) => {
+  test.skip(onPhone(page), "On a phone a list is closed before opening another");
+  await join(page, `lists-switch-${info.project.name}-${Date.now()}@example.com`);
+  for (const name of ["Compras", "Ideas"]) {
+    await api(page, "/me/hub/lists", "POST", { name, kind: "plain", icon: "cart" });
+  }
+  await page.goto("/personal/gym", { waitUntil: "networkidle" });
+  await openModule(page, "Espacio", "Listas");
+  for (const name of ["Compras", "Ideas", "Compras", "Ideas"]) {
+    await page.getByRole("button", { name: new RegExp(`^${name}`) }).click();
+    await expect(page.getByRole("region", { name, exact: true })).toBeVisible();
+    const other = name === "Ideas" ? "Compras" : "Ideas";
+    await expect(page.getByRole("region", { name: other, exact: true })).toHaveCount(0);
+  }
+
+  await page.getByRole("button", { name: "Nueva lista" }).click();
+  await page.getByRole("dialog").getByLabel("Nombre").fill("Regalos");
+  await page.getByRole("button", { name: "Crear lista" }).click();
+  await expect(page.getByRole("region", { name: "Regalos", exact: true })).toBeVisible();
+
+  // All of them took one step.
+  await page.goBack();
+  await expect(page).toHaveURL(/\/personal\/listas$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/personal\/gym$/);
+});
+
 test("the hardest lists neither cut nor overflow, and stay quick", async ({ page }, info) => {
   test.setTimeout(150_000);
   page.setDefaultTimeout(20_000);
