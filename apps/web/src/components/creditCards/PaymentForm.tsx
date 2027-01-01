@@ -7,11 +7,12 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { MoneyInput } from "@/components/ui/MoneyInput";
 import { clientFetch } from "@/lib/api/client";
-import { moneyGap, type CreditCard } from "@/lib/creditCards";
+import { inConfirmedStatement, moneyGap, type CreditCard } from "@/lib/creditCards";
 import { formatDayLongMonth, todayLocal } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
 import { pushToast } from "@/lib/toast";
 
+import { BilledNextQuestion } from "./BilledNextQuestion";
 import { isIsoDate } from "./decimal";
 
 type Choice = "month" | "all" | "other";
@@ -53,7 +54,11 @@ export function PaymentForm({ card, onDone }: { card: CreditCard; onDone: () => 
   const [amountTouched, setAmountTouched] = useState(false);
   const [paidOn, setPaidOn] = useState(today);
   const [note, setNote] = useState("");
+  const [billedNext, setBilledNext] = useState(false);
   const amount = choice === "month" ? month : choice === "all" ? debt : typed;
+
+  // Settling everything pays the open cycle too, whatever its date.
+  const asks = choice !== "all" && inConfirmedStatement(card, paidOn);
 
   const create = useMutation({
     mutationFn: () =>
@@ -64,6 +69,7 @@ export function PaymentForm({ card, onDone }: { card: CreditCard; onDone: () => 
           paid_on: paidOn,
           note: note || null,
           settles_all: choice === "all",
+          billed_next: asks && billedNext,
         }),
       }),
     onSuccess: async () => {
@@ -135,7 +141,9 @@ export function PaymentForm({ card, onDone }: { card: CreditCard; onDone: () => 
         />
       ) : null}
       <p role="status" className="rounded-xl bg-surface-sunken p-3 text-sm font-medium">
-        {effectOf(card, choice, amount, today)}
+        {asks && !billedNext && amount > 0
+          ? "Ya está en las cifras de tu banco: tu deuda no cambia."
+          : effectOf(card, choice, amount, today)}
       </p>
 
       <Input
@@ -145,6 +153,9 @@ export function PaymentForm({ card, onDone }: { card: CreditCard; onDone: () => 
         value={paidOn}
         onChange={(event) => setPaidOn(event.target.value)}
       />
+      {asks ? (
+        <BilledNextQuestion card={card} day={paidOn} value={billedNext} onChange={setBilledNext} />
+      ) : null}
       <Input
         label="Nota (opcional)"
         value={note}

@@ -21,6 +21,7 @@ from family_api.services import finance_summary as finance_summary_service
 from family_api.services import savings as savings_service
 from family_api.services.budgets import BudgetFigures
 from family_api.services.finance_summary import MonthlySummaryFigures
+from family_api.services.shares import basis_points
 
 MONTHS_SHOWN = 6
 USAGE_WINDOW = timedelta(days=90)
@@ -53,18 +54,6 @@ class FinanceOverview:
     category_usage: list[UUID]
 
 
-def _shares(amounts: list[int]) -> list[int]:
-    """Basis points that always add up to 10_000, by largest remainder."""
-    total = sum(amounts)
-    points = [amount * 10_000 // total for amount in amounts]
-    by_remainder = sorted(
-        range(len(amounts)), key=lambda i: amounts[i] * 10_000 % total, reverse=True
-    )
-    for i in by_remainder[: 10_000 - sum(points)]:
-        points[i] += 1
-    return points
-
-
 def slices(rows: list[tuple[UUID, str, int]], keep: int = 6) -> list[Slice]:
     """Largest first, with the tail grouped once it holds two or more."""
     if not rows:
@@ -76,7 +65,7 @@ def slices(rows: list[tuple[UUID, str, int]], keep: int = 6) -> list[Slice]:
     if len(ordered) > keep + 1:
         rest = sum(amount for _, _, amount in ordered[keep:])
         ordered = [*ordered[:keep], (None, OTHERS_LABEL, rest)]
-    shares = _shares([amount for _, _, amount in ordered])
+    shares = basis_points([amount for _, _, amount in ordered])
     return [
         Slice(category_id, name, amount, share)
         for (category_id, name, amount), share in zip(ordered, shares, strict=True)

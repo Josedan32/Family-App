@@ -7,6 +7,8 @@ type Schemas = components["schemas"];
 export type CreditCard = Schemas["OwnCreditCardResponse"];
 export type CreditCardDetail = Schemas["CreditCardDetailResponse"];
 export type CreditCardStatement = Schemas["CreditCardStatementResponse"];
+export type CreditCardStatementDetail = Schemas["CreditCardStatementDetailResponse"];
+export type CreditCardStatementBreakdown = Schemas["StatementBreakdownResponse"];
 export type CreditCardPurchase = Schemas["CreditCardPurchaseResponse"];
 export type CreditCardPayment = Schemas["CreditCardPaymentResponse"];
 export type CreditCardQuote = Schemas["CreditCardQuoteResponse"];
@@ -31,6 +33,24 @@ export function cardStanding(card: CreditCard, today: string): CardStanding {
 /** What the latest statement asks for: the bank's figure once confirmed. */
 export function billedMinimum(statement: CreditCardStatement): number {
   return statement.confirmed_minimum_minor ?? statement.minimum_payment_minor;
+}
+
+/** The bank's total once confirmed, or the calculated one. */
+export function statementTotal(statement: CreditCardStatement): number {
+  return statement.confirmed_total_minor ?? statement.closing_balance_minor;
+}
+
+/** Dated by the cut-off of a statement whose figures the bank confirmed: they
+ *  already include it, unless the bank left it for the next one. */
+export function inConfirmedStatement(card: CreditCard, day: string): boolean {
+  const last = card.latest_statement;
+  return last !== null && last.confirmed_at !== null && day !== "" && day <= last.cycle_ends_on;
+}
+
+export function newestFirst<Statement extends CreditCardStatement>(
+  statements: Statement[],
+): Statement[] {
+  return [...statements].sort((a, b) => b.cycle_ends_on.localeCompare(a.cycle_ends_on));
 }
 
 export function standingLabel(card: CreditCard, today: string): string {
@@ -62,8 +82,8 @@ export function byNearestDue(cards: CreditCard[]): CreditCard[] {
 
 /**
  * The only arithmetic on money in the client, and only to be read: what is
- * missing to be up to date, the difference with the bank, and the debt due
- * later. The API sends both amounts, as integers, but not how far apart they
+ * missing to be up to date, the difference with the bank or with the statement
+ * before, and the debt due later. The API sends both amounts, as integers, but not how far apart they
  * are. Never send its result back.
  */
 export function moneyGap(amountMinor: number, otherMinor: number): number {

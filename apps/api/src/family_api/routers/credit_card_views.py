@@ -13,10 +13,13 @@ from family_api.schemas.credit_card import (
     CreditCardPurchaseResponse,
     CreditCardQuoteResponse,
     CreditCardResponse,
+    CreditCardStatementDetailResponse,
     CreditCardStatementResponse,
     OwnCreditCardResponse,
     QuotedInstallmentResponse,
+    StatementBreakdownResponse,
 )
+from family_api.services.credit_card_breakdowns import StatementBreakdown
 from family_api.services.credit_cards import CardFigures, PurchaseProgress, Quote
 
 
@@ -71,6 +74,15 @@ def statement_response(statement: CreditCardStatement) -> CreditCardStatementRes
         confirmed_total_minor=statement.confirmed_total_minor,
         confirmed_due_on=statement.confirmed_due_on,
         confirmed_at=statement.confirmed_at,
+    )
+
+
+def statement_detail_response(
+    statement: CreditCardStatement, breakdown: StatementBreakdown | None
+) -> CreditCardStatementDetailResponse:
+    return CreditCardStatementDetailResponse(
+        **statement_response(statement).model_dump(),
+        breakdown=StatementBreakdownResponse.model_validate(breakdown) if breakdown else None,
     )
 
 

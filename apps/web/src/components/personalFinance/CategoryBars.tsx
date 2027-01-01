@@ -14,21 +14,20 @@ const FIRST = 4;
 const percent = new Intl.NumberFormat("es-CO", { style: "percent", maximumFractionDigits: 1 });
 
 /** In the server's order: the largest first, and what it grouped at the end. */
-export function CategoryRanking({ overview }: { overview: FinanceOverview }) {
+export function CategoryList({
+  label,
+  categories,
+  currency,
+}: {
+  label: string;
+  categories: FinanceOverview["categories"];
+  currency: string;
+}) {
   const listId = useId();
   const [expanded, setExpanded] = useState(false);
-  const { categories, currency } = overview;
-
-  if (categories.length === 0) {
-    return (
-      <p className="flex flex-1 items-center justify-center text-sm text-text-muted">
-        Sin gastos este mes
-      </p>
-    );
-  }
   return (
     <>
-      <ul id={listId} aria-label="Gastos por categoría" className="flex flex-col gap-4">
+      <ul id={listId} aria-label={label} className="flex flex-col gap-4">
         {(expanded ? categories : categories.slice(0, FIRST)).map((category) => (
           <li key={category.category_id ?? "others"} className="flex min-w-0 flex-col gap-2">
             <div className="flex flex-wrap items-center justify-end gap-x-2 text-sm">
@@ -67,6 +66,20 @@ export function CategoryRanking({ overview }: { overview: FinanceOverview }) {
         </button>
       ) : null}
     </>
+  );
+}
+
+export function CategoryRanking({ overview }: { overview: FinanceOverview }) {
+  const { categories, currency } = overview;
+  if (categories.length === 0) {
+    return (
+      <p className="flex flex-1 items-center justify-center text-sm text-text-muted">
+        Sin gastos este mes
+      </p>
+    );
+  }
+  return (
+    <CategoryList label="Gastos por categoría" categories={categories} currency={currency} />
   );
 }
 
