@@ -89,7 +89,7 @@ test("a new member records an expense and sees a budget exceeded", async ({ page
   await expect(movements.getByRole("button", { name: /987\.654\.321/ })).toBeEnabled();
 
   // Set a limit below it, on the budgets page.
-  await page.goto("/personal/presupuestos", { waitUntil: "networkidle" });
+  await page.goto("/personal/presupuestos?vista=categorias", { waitUntil: "networkidle" });
   const budgets = page.getByRole("region", { name: "Presupuestos" });
   await budgets.getByRole("button", { name: new RegExp(`Poner límite a ${LONG_NAME}`) }).click();
   await budgets.getByLabel(`Límite mensual de ${LONG_NAME}`).fill("100000");
