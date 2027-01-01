@@ -1,6 +1,7 @@
 import { pageFetch } from "@/lib/api/server";
 
 import { CategoriesRow } from "./CategoriesRow";
+import { DataExportRow } from "./DataExportRow";
 import { ProfileForm } from "./ProfileForm";
 import { SettingsPage } from "../SettingsPage";
 
@@ -19,6 +20,7 @@ export default async function ProfilePage() {
   return (
     <SettingsPage>
       <CategoriesRow />
+      <DataExportRow />
       <ProfileForm initial={me}>
         <div className="flex flex-col gap-1">
           <span className="text-sm font-medium text-text-muted">Correo de la cuenta</span>
