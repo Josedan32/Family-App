@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { expectSound, join } from "./helpers";
+import { expectSound, join, onPhone } from "./helpers";
 
 const SHOTS = process.env.E2E_SHOTS;
 
@@ -55,7 +55,8 @@ test("a month is planned once, paid line by line and repeats", async ({ page }) 
   await expect(page.getByRole("button", { name: "Pagar: Arriendo" })).toHaveCount(0);
 
   // A movement of its category lands in the line by itself.
-  await page.goto("/personal/presupuestos?registrar=1", { waitUntil: "networkidle" });
+  const record = onPhone(page) ? "Registrar movimiento" : "Nuevo movimiento";
+  await page.getByRole("button", { name: record }).click();
   await expect(sheet).toBeVisible();
   await sheet.getByLabel("Monto").fill("150000");
   await sheet.getByRole("radio", { name: "Comida" }).click();
