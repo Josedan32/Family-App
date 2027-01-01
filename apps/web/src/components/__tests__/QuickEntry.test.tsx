@@ -479,3 +479,56 @@ describe("QuickEntry", () => {
     ]);
   });
 });
+
+describe("QuickEntry for something bought", () => {
+  const bought = (onRecorded = vi.fn(), name = "Lámpara") => {
+    setup({ purchase: { name, amountMinor: 89000, onRecorded } });
+    return onRecorded;
+  };
+
+  it("starts with its name and price, as an expense and nothing else", async () => {
+    bought();
+    expect(await screen.findByLabelText("Monto")).toHaveValue("89.000");
+    expect(screen.getByLabelText("Descripción (opcional)")).toHaveValue("Lámpara");
+    expect(screen.queryByRole("radio", { name: "Ingreso" })).toBeNull();
+    expect(screen.queryByText("Fue mi aporte al hogar")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Más opciones" })).toBeNull();
+  });
+
+  it("cuts a long name where the description ends", async () => {
+    bought(undefined, "a".repeat(200));
+    expect(await screen.findByLabelText("Descripción (opcional)")).toHaveValue("a".repeat(120));
+  });
+
+  it("saves one movement however many times it is pressed, and says which", async () => {
+    const onRecorded = bought();
+    fireEvent.click(await screen.findByRole("radio", { name: "Comida" }));
+    const save = screen.getByRole("button", { name: "Agregar" });
+    fireEvent.click(save);
+    fireEvent.click(save);
+    await waitFor(() => expect(onRecorded).toHaveBeenCalledExactlyOnceWith({ transaction_id: "new" }));
+    expect(post).toHaveBeenCalledOnce();
+    expect(sent()[0]).toMatchObject({ kind: "expense", amount_minor: 89000, name: "Lámpara" });
+  });
+
+  it("says which purchase, when it went on a card", async () => {
+    cards = [{ id: "k1", nickname: "Visa", status: "active" }];
+    const onRecorded = bought();
+    fireEvent.click(await screen.findByRole("radio", { name: "Comida" }));
+    fireEvent.click(await screen.findByRole("radio", { name: "Tarjeta" }));
+    submit();
+    await waitFor(() => expect(onRecorded).toHaveBeenCalledWith({ card_purchase_id: "new" }));
+  });
+
+  it("says nothing when it was not saved, and keeps what was typed", async () => {
+    post.mockResolvedValue({
+      ok: false, status: 500, json: async () => ({ type: "x", title: "No se pudo", status: 500 }),
+    });
+    const onRecorded = bought();
+    fireEvent.click(await screen.findByRole("radio", { name: "Comida" }));
+    submit();
+    expect(await screen.findByRole("alert")).toHaveTextContent("No se guardó");
+    expect(screen.getByLabelText("Monto")).toHaveValue("89.000");
+    expect(onRecorded).not.toHaveBeenCalled();
+  });
+});
