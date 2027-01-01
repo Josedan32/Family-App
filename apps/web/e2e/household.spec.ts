@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
 
-import { expectSound, join } from "./helpers";
+import { expectSound, join, skipWelcome } from "./helpers";
 
 const PASSWORD = "correct-horse-battery";
 /** Where to leave a picture of each screen, when someone wants to look at them. */
@@ -75,6 +75,7 @@ async function joinAs(admin: Page, browser: Browser, role: string, name: string,
   await page.getByLabel("Nombre").fill(name);
   await page.getByLabel("Contraseña").fill(PASSWORD);
   await page.getByRole("button", { name: "Registrarme" }).click();
+  await skipWelcome(page);
   await expect(page.getByRole("heading", { name: "Inicio" })).toBeVisible();
   await page.waitForLoadState("networkidle");
   return page;

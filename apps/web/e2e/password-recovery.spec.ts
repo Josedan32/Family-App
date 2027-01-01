@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
+import { skipWelcome } from "./helpers";
+
 /**
  * Needs an API in development with the three email variables set (any value,
  * WEB_BASE_URL on localhost) and its console written to E2E_API_LOG: that is
@@ -185,6 +187,7 @@ test("the profile shows the account's email", async ({ page }) => {
   await register(page, email);
   await page.getByLabel("Nombre del hogar").fill("Familia E2E");
   await page.getByRole("button", { name: "Crear" }).click();
+  await skipWelcome(page);
   await expect(page.getByRole("heading", { name: "Inicio" })).toBeVisible();
 
   // A tab of its own: the first one may still be refreshing, which cancels a goto.

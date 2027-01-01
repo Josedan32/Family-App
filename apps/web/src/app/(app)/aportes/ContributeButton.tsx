@@ -72,7 +72,7 @@ export function ContributeButton({
 
   return (
     <>
-      <Button className="w-full" onClick={() => setOpen(true)}>
+      <Button data-tour="pot.contribute" className="w-full" onClick={() => setOpen(true)}>
         Registrar mi aporte
       </Button>
 

@@ -68,7 +68,7 @@ export default async function AportesPage() {
         </span>
       </div>
 
-      <div className="lg:col-span-2 lg:row-start-3">
+      <div data-tour="pot.period" className="lg:col-span-2 lg:row-start-3">
         <ContributionProgress
           goalMinor={period.goal_amount_minor}
           collectedMinor={period.collected_minor}

@@ -5,6 +5,7 @@ import { useId } from "react";
 /** A titled card that loads and fails on its own. */
 export function Panel({
   id,
+  tour,
   title,
   note,
   action,
@@ -18,6 +19,8 @@ export function Panel({
 }: {
   /** To link to it from another page. */
   id?: string;
+  /** Its `data-tour`, for the guided tour to point at. */
+  tour?: string;
   title: string;
   /** What matters about it, next to the title. */
   note?: string;
@@ -36,6 +39,7 @@ export function Panel({
   return (
     <section
       id={id}
+      data-tour={tour}
       aria-labelledby={titleId}
       aria-busy={loading || undefined}
       tabIndex={focusable ? -1 : undefined}

@@ -5,6 +5,8 @@ import { AppShell } from "@/components/layout/AppShell";
 import { InstallPrompt } from "@/components/layout/InstallPrompt";
 import { ModuleGate } from "@/components/layout/ModuleGate";
 import { ModulesProvider } from "@/components/layout/ModulesProvider";
+import { TourOffer } from "@/components/tour/TourOffer";
+import { TourRunner } from "@/components/tour/TourRunner";
 import { requireAppUser } from "@/lib/appUser";
 import { modulesOrAll } from "@/lib/fetchModules";
 import { Providers } from "@/lib/query";
@@ -20,8 +22,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <GymSync userId={user.id}>
         <ModulesProvider states={modules}>
           <AppShell user={user} sidebarCollapsed={sidebarCollapsed}>
+            <TourOffer userId={user.id} welcome={user.welcome} />
             <ModuleGate>{children}</ModuleGate>
           </AppShell>
+          <TourRunner userId={user.id} />
         </ModulesProvider>
       </GymSync>
       <InstallPrompt />

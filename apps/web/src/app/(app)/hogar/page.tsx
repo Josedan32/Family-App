@@ -27,7 +27,7 @@ export default async function HogarPage() {
         {isAdmin ? <RenameHouseholdButton name={household.name} /> : null}
       </div>
 
-      <div className="flex flex-col gap-2">
+      <div data-tour="household.members" className="flex flex-col gap-2">
         <h2 className="text-xs font-semibold uppercase tracking-wide text-text-muted">
           Miembros
         </h2>
@@ -38,7 +38,11 @@ export default async function HogarPage() {
         />
       </div>
 
-      {isAdmin ? <InvitesSection /> : null}
+      {isAdmin ? (
+        <div data-tour="household.invites">
+          <InvitesSection />
+        </div>
+      ) : null}
     </div>
   );
 }

@@ -70,6 +70,7 @@ export function CardsPanel({ holder }: { holder?: string }) {
             <button
               type="button"
               aria-label="Nueva tarjeta"
+              data-tour="cards.add"
               onClick={() => setSheet({ kind: "new" })}
               className="hub-press flex h-11 w-11 flex-none items-center justify-center rounded-full bg-brand-tint text-lg text-brand"
             >
@@ -92,7 +93,9 @@ export function CardsPanel({ holder }: { holder?: string }) {
               <p className="max-w-[17rem] text-sm text-text-muted">
                 Regístrala con los datos de tu extracto y verás cuánto pagar y hasta cuándo.
               </p>
-              <Button onClick={() => setSheet({ kind: "new" })}>Registra tu primera tarjeta</Button>
+              <Button data-tour="cards.add" onClick={() => setSheet({ kind: "new" })}>
+                Registra tu primera tarjeta
+              </Button>
             </>
           }
         />
@@ -117,14 +120,16 @@ export function CardsPanel({ holder }: { holder?: string }) {
             </p>
           </div>
           <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-3 xl:grid-cols-2 xl:grid-rows-[auto_auto_1fr]">
-            <PaymentPanel
-              card={selected}
-              today={today}
-              onPay={() => setSheet({ kind: "payment", cardId: selected.id })}
-              onBuy={() => setSheet({ kind: "purchase", cardId: selected.id })}
-              onOpening={() => setSheet({ kind: "opening", cardId: selected.id })}
-              onCompare={() => setSheet({ kind: "compare", cardId: selected.id })}
-            />
+            <div data-tour="cards.payment" className="min-w-0">
+              <PaymentPanel
+                card={selected}
+                today={today}
+                onPay={() => setSheet({ kind: "payment", cardId: selected.id })}
+                onBuy={() => setSheet({ kind: "purchase", cardId: selected.id })}
+                onOpening={() => setSheet({ kind: "opening", cardId: selected.id })}
+                onCompare={() => setSheet({ kind: "compare", cardId: selected.id })}
+              />
+            </div>
             <CreditPanel card={selected} />
             <NextStatementPanel card={selected} />
             <div className="min-w-0 xl:col-start-2 xl:row-span-3 xl:row-start-1">

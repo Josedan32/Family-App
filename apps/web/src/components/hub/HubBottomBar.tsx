@@ -48,13 +48,19 @@ function RecordMovement() {
     <button
       type="button"
       aria-label="Registrar movimiento"
+      data-tour="finances.record"
       onClick={entry.show}
       className={tabClass(false)}
     >
       {content}
     </button>
   ) : (
-    <Link href={ENTRY_HREF} aria-label="Registrar movimiento" className={tabClass(false)}>
+    <Link
+      href={ENTRY_HREF}
+      aria-label="Registrar movimiento"
+      data-tour="finances.record"
+      className={tabClass(false)}
+    >
       {content}
     </Link>
   );
