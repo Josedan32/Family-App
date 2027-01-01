@@ -314,6 +314,24 @@ with dumbbells, one of them; on a machine or cable, what it marks.
 
 ---
 
+## 5E. Lists (personal hub)
+
+| Spanish (UI) | English (code) | Notes |
+| ------------ | -------------- | ----- |
+| Listas | `lists` | `MemberList` in Python, where `list` is taken. |
+| Cosa | `list_item` | |
+| Para comprar | `kind`: `buy` | |
+| Para ver, leer o jugar | `kind`: `watch` | |
+| Sencilla | `kind`: `plain` | Only to tick off. |
+| Por comprar, Pendiente | `status`: `todo` | |
+| En curso | `status`: `doing` | Only in `watch`. |
+| Comprado, Terminado, Hecho | `status`: `done` | One word for each kind. |
+| Grupo | `group_name` | Free text. Not a `category`. |
+| Precio aproximado | `price_minor` | |
+| Gasto registrado | `transaction_id`, `card_purchase_id` | |
+
+---
+
 ## 6. Terms with no translation
 
 Kept in Spanish everywhere, code included:

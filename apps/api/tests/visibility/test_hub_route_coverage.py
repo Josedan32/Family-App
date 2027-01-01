@@ -60,6 +60,20 @@ def test_the_guard_sees_every_travel_route() -> None:
     }
 
 
+def test_the_guard_sees_every_list_route() -> None:
+    lists = "/api/v1/me/hub/lists"
+    found = {
+        (method, r.path.removeprefix(lists))
+        for r in _effective_routes() if r.path.startswith(lists)
+        for method in r.methods
+    }
+    assert found == {
+        ("GET", ""), ("POST", ""), ("PATCH", "/{list_id}"), ("DELETE", "/{list_id}"),
+        ("POST", "/{list_id}/items"),
+        ("PATCH", "/{list_id}/items/{item_id}"), ("DELETE", "/{list_id}/items/{item_id}"),
+    }
+
+
 def test_the_guard_sees_every_plan_route() -> None:
     plan = "/api/v1/me/hub/plan"
     found = {
