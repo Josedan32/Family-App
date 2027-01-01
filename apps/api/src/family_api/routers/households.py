@@ -17,7 +17,13 @@ from family_api.schemas.household import (
     HouseholdResponse,
     UpdateHouseholdRequest,
 )
-from family_api.schemas.invite import CreateInviteRequest, InviteResponse, JoinHouseholdRequest
+from family_api.schemas.invite import (
+    CreateInviteRequest,
+    InviteResponse,
+    JoinHouseholdRequest,
+    JoinPreviewResponse,
+    PreviewJoinRequest,
+)
 from family_api.schemas.member import MemberResponse, UpdateMemberRequest
 from family_api.security.client_key import client_key
 from family_api.security.deps import CurrentUser
@@ -117,15 +123,26 @@ async def revoke_invite(
     await session.commit()
 
 
+def _limit_codes(request: Request) -> None:
+    """The household's front door. Rate limited hard."""
+    limit = get_settings().rate_limit_invite_per_hour
+    check_rate_limit(f"join:{client_key(request)}", limit, 3600)
+
+
+@router.post("/join/preview")
+async def preview_join(
+    body: PreviewJoinRequest, user: CurrentUser, session: SessionDep, request: Request
+) -> JoinPreviewResponse:
+    _limit_codes(request)
+    return await invite_service.preview_invite(session, user, body.code)
+
+
 @router.post("/join", status_code=status.HTTP_201_CREATED)
 async def join(
     body: JoinHouseholdRequest, user: CurrentUser, session: SessionDep, request: Request
 ) -> HouseholdResponse:
-    # The household's front door. Rate limited hard.
-    limit = get_settings().rate_limit_invite_per_hour
-    check_rate_limit(f"join:{client_key(request)}", limit, 3600)
-
-    member = await invite_service.redeem_invite(session, user, body.code)
+    _limit_codes(request)
+    member = await invite_service.redeem_invite(session, user, body.code, body.move)
     household = await session.get(Household, member.household_id)
     assert household is not None
     await session.commit()

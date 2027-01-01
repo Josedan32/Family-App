@@ -23,3 +23,31 @@ class InviteResponse(BaseModel):
 
 class JoinHouseholdRequest(BaseModel):
     code: str = Field(min_length=8, max_length=8)
+    # Leaves the household they are in and takes what is theirs along.
+    move: bool = False
+
+
+class PreviewJoinRequest(BaseModel):
+    code: str = Field(min_length=8, max_length=8)
+
+
+class JoinBlocker(BaseModel):
+    """The error joining would answer."""
+
+    type: str
+    title: str
+
+
+class JoinPreviewResponse(BaseModel):
+    """Counts only, and only of the caller's own records."""
+
+    household_name: str
+    moves: bool = False
+    # False for someone already removed: there is nothing left to leave.
+    closes_current: bool = False
+    current_household_name: str | None = None
+    goes: dict[str, int] = {}
+    stays: dict[str, int] = {}
+    # Created in the new household, where everyone sees their names.
+    new_categories: list[str] = []
+    blocked_by: JoinBlocker | None = None

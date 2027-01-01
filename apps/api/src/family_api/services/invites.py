@@ -5,16 +5,22 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from family_api.db.models.household import HouseholdMember, InviteCode
+from family_api.db.models.household import Household, HouseholdMember, InviteCode
+from family_api.db.models.seeded import VisibilitySetting
 from family_api.db.models.user import User
 from family_api.errors import (
+    AlreadyInHouseholdError,
+    DomainError,
     InviteExhaustedError,
     InviteExpiredError,
     InviteNotFoundError,
     InviteRevokedError,
+    MoveUnconfirmedError,
     NotFoundError,
 )
 from family_api.ids import new_id
+from family_api.schemas.invite import JoinBlocker, JoinPreviewResponse
+from family_api.services import household_move
 from family_api.services.assignment import deal_in
 from family_api.services.households import assert_not_in_household, seed_visibility
 from family_api.services.members import require_admin
@@ -79,11 +85,21 @@ async def revoke_invite(
 
 async def lock_valid_invite(session: AsyncSession, code: str) -> InviteCode:
     """The invite, held until the transaction ends, or why it cannot be used."""
+    # The household first, as in a move: the two never wait for each other.
+    household_id = await _household_of(session, code)
+    await session.execute(
+        select(Household.id)
+        .where(Household.id == household_id)
+        .with_for_update(read=True, key_share=True)
+    )
     # FOR UPDATE serializes concurrent redemptions of the same code (INV-D-05).
     # The CHECK constraint on (uses <= max_uses) is the backstop if this is
     # ever bypassed.
     invite = await session.scalar(
-        select(InviteCode).where(InviteCode.code == code.upper()).with_for_update()
+        select(InviteCode)
+        .where(InviteCode.code == code.upper())
+        .with_for_update()
+        .execution_options(populate_existing=True)
     )
     if invite is None:
         raise InviteNotFoundError
@@ -96,22 +112,85 @@ async def lock_valid_invite(session: AsyncSession, code: str) -> InviteCode:
     return invite
 
 
-async def redeem_invite(session: AsyncSession, user: User, code: str) -> HouseholdMember:
-    await assert_not_in_household(session, user)
+async def _household_of(session: AsyncSession, code: str) -> UUID:
+    household_id: UUID | None = await session.scalar(
+        select(InviteCode.household_id).where(InviteCode.code == code.upper())
+    )
+    if household_id is None:
+        raise InviteNotFoundError
+    return household_id
+
+
+async def redeem_invite(
+    session: AsyncSession, user: User, code: str, move: bool = False
+) -> HouseholdMember:
+    """Enter the household of the code. With `move`, leaving the one they are in."""
+    if not move:
+        await assert_not_in_household(session, user)
+    # Two requests of the same person take turns.
+    await session.execute(
+        select(User.id).where(User.id == user.id).with_for_update(key_share=True)
+    )
+    before = await household_move.last_membership(session, user.id)
+    if before is not None:
+        household_id = await _household_of(session, code)
+        await household_move.lock_households(session, before.household_id, household_id)
+        await session.refresh(before)
+        if before.status != "inactive" and (not move or before.household_id == household_id):
+            raise AlreadyInHouseholdError
     invite = await lock_valid_invite(session, code)
+    carries = before is not None and before.household_id != invite.household_id
+    if before is not None and carries:
+        if not move:
+            raise MoveUnconfirmedError
+        household = await session.get_one(Household, invite.household_id)
+        refusal = await household_move.why_not(session, before, household.currency)
+        if refusal is not None:
+            raise refusal
+        await household_move.leave(session, before)
 
     invite.uses += 1
-    member = HouseholdMember(
-        id=new_id(),
-        household_id=invite.household_id,
-        user_id=user.id,
-        role=invite.role_granted,
-        status="active",
+    member = await household_move.take_place(
+        session, user.id, invite.household_id, invite.role_granted
     )
-    session.add(member)
-    await session.flush()
-
-    seed_visibility(session, member)
-    await session.flush()
+    known = await session.scalar(
+        select(VisibilitySetting.id).where(VisibilitySetting.member_id == member.id).limit(1)
+    )
+    if known is None:
+        seed_visibility(session, member)
+        await session.flush()
+    if before is not None and carries:
+        await household_move.carry(session, before, member)
     await deal_in(session, member)
     return member
+
+
+async def preview_invite(
+    session: AsyncSession, user: User, code: str
+) -> JoinPreviewResponse:
+    """What entering with this code would do. Changes nothing."""
+    invite = await lock_valid_invite(session, code)
+    household = await session.get_one(Household, invite.household_id)
+    before = await household_move.last_membership(session, user.id)
+    preview = JoinPreviewResponse(household_name=household.name)
+    if before is None:
+        return preview
+    if before.household_id == household.id:
+        if before.status != "inactive":
+            preview.blocked_by = _blocker(AlreadyInHouseholdError())
+        return preview
+    current = await session.get_one(Household, before.household_id)
+    refusal = await household_move.why_not(session, before, household.currency)
+    luggage = await household_move.luggage(session, before, household.id)
+    preview.moves = True
+    preview.current_household_name = current.name
+    preview.closes_current = await household_move.leaves_it_empty(session, before)
+    preview.goes = luggage.goes
+    preview.stays = await household_move.shared_records(session, before)
+    preview.new_categories = luggage.new_categories
+    preview.blocked_by = _blocker(refusal) if refusal is not None else None
+    return preview
+
+
+def _blocker(error: DomainError) -> JoinBlocker:
+    return JoinBlocker(type=error.type_slug, title=error.title)

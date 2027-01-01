@@ -5,12 +5,14 @@ from sqlalchemy import (
     CheckConstraint,
     DateTime,
     ForeignKey,
+    Index,
     Integer,
     SmallInteger,
     String,
     Text,
     UniqueConstraint,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.dialects.postgresql import ENUM as PgEnum
@@ -55,8 +57,11 @@ class HouseholdMember(Base):
     __tablename__ = "household_members"
     __table_args__ = (
         UniqueConstraint("household_id", "user_id", name="uq_member_household_user"),
-        # Enforces FR-M1-02. Dropping this is the whole multi-household migration.
-        UniqueConstraint("user_id", name="uq_member_user"),
+        # Enforces FR-M1-02: one household at a time. The ones left stay inactive.
+        Index(
+            "uq_member_user_current", "user_id",
+            unique=True, postgresql_where=text("status <> 'inactive'"),
+        ),
     )
 
     id: Mapped[UUID] = mapped_column(PgUUID(as_uuid=True), primary_key=True)
