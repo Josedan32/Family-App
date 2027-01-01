@@ -61,7 +61,7 @@ export const MODULES = [
     href: "/finanzas/tarjetas", paths: ["/finanzas/tarjetas"],
   },
   {
-    id: "budgets", label: "Presupuestos", Icon: IconChartPieSlice, space: "personal", group: "money",
+    id: "budgets", label: "Presupuesto", Icon: IconChartPieSlice, space: "personal", group: "money",
     href: "/personal/presupuestos", paths: ["/personal/presupuestos"],
   },
   {

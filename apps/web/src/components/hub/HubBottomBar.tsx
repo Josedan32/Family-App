@@ -34,9 +34,12 @@ function Raised({ item, active }: { item: Pick<Module, "Icon" | "label">; active
   );
 }
 
-/** In place on the finances page, so the month stays; from anywhere else, by its address. */
+/** The pages that hold the entry form themselves. */
+const WITH_ENTRY = [ENTRY_HREF.split("?")[0], "/personal/presupuestos"];
+
+/** In place on those pages, so the month stays; from anywhere else, by its address. */
 function RecordMovement() {
-  const onFinances = usePathname() === ENTRY_HREF.split("?")[0];
+  const inPlace = WITH_ENTRY.includes(usePathname());
   const entry = useEntryPanel();
   const content = (
     <>
@@ -44,7 +47,7 @@ function RecordMovement() {
       <span aria-hidden>Registrar</span>
     </>
   );
-  return onFinances ? (
+  return inPlace ? (
     <button
       type="button"
       aria-label="Registrar movimiento"

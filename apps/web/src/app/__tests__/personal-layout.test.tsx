@@ -88,7 +88,7 @@ describe("personal space layout", () => {
     await expect(PersonalLayout({ children: null })).rejects.toThrow("REDIRECT /onboarding/hogar");
   });
 
-  const MONEY = ["Resumen", "Ahorros", "Deudas", "Tarjetas", "Presupuestos", "Préstamos"];
+  const MONEY = ["Resumen", "Ahorros", "Deudas", "Tarjetas", "Presupuesto", "Préstamos"];
   const LIFE = ["Gym", "Viajes"];
 
   it.each([
@@ -97,7 +97,7 @@ describe("personal space layout", () => {
     ["/finanzas/deudas/d1", "", "Deudas"],
     ["/finanzas/prestamos", "", "Préstamos"],
     ["/finanzas/tarjetas/c1", "", "Tarjetas"],
-    ["/personal/presupuestos", "", "Presupuestos"],
+    ["/personal/presupuestos", "", "Presupuesto"],
     ["/personal/gym/ejercicios", "", "Gym"],
     ["/personal/viajes", "", "Viajes"],
   ])("marks only its section on %s?%s", async (path, query, current) => {
