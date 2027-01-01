@@ -27,6 +27,8 @@ async def test_register_rejects_a_duplicate_email(client: AsyncClient) -> None:
     response = await client.post("/api/v1/auth/register", json=REGISTRATION)
 
     assert response.status_code == 409
+    assert response.json()["type"] == "email_taken"
+    assert response.json()["title"] == "Ya hay una cuenta con ese correo"
 
 
 @pytest.mark.asyncio
