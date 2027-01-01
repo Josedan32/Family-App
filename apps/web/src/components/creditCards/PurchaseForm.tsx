@@ -8,12 +8,13 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { MoneyInput } from "@/components/ui/MoneyInput";
 import { clientFetch } from "@/lib/api/client";
-import type { CreditCard, CreditCardQuote } from "@/lib/creditCards";
+import { inConfirmedStatement, type CreditCard, type CreditCardQuote } from "@/lib/creditCards";
 import { formatDayLongMonth, todayLocal } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
 import { pushToast } from "@/lib/toast";
 
 import { FigureRow } from "./CardSection";
+import { BilledNextQuestion } from "./BilledNextQuestion";
 import { Chips } from "./Chips";
 import { isDay, isIsoDate } from "./decimal";
 
@@ -94,6 +95,8 @@ export function PurchaseForm({
   const [customCount, setCustomCount] = useState("");
   const [description, setDescription] = useState("");
   const [categoryId, setCategoryId] = useState("");
+  const [billedNext, setBilledNext] = useState(false);
+  const asks = inConfirmedStatement(card, purchasedOn);
 
   const categories = useQuery({
     queryKey: ["categories", "expense"],
@@ -113,6 +116,7 @@ export function PurchaseForm({
     kind,
     purchased_on: purchasedOn,
     installments_total: installments,
+    billed_next: asks && billedNext,
   });
   const settledPlan = useSettled(plan);
   const settled = settledPlan === plan;
@@ -137,6 +141,7 @@ export function PurchaseForm({
           purchased_on: purchasedOn,
           kind,
           installments_total: installments,
+          billed_next: asks && billedNext,
         }),
       }),
     onSuccess: async () => {
@@ -183,6 +188,12 @@ export function PurchaseForm({
         value={purchasedOn}
         onChange={(event) => setPurchasedOn(event.target.value)}
       />
+      <BilledNextQuestion
+        card={card}
+        day={purchasedOn}
+        value={billedNext}
+        onChange={setBilledNext}
+      />
       {kind !== "charge" ? (
         <Chips label="Cuotas" options={COUNTS} value={count} onChange={setCount} />
       ) : null}
@@ -208,6 +219,8 @@ export function PurchaseForm({
           "El valor no alcanza para tantas cuotas."
         ) : !valid ? (
           "Escribe el valor y verás cuánto pagas."
+        ) : asks && !billedNext && installments === 1 ? (
+          "Ya está en las cifras de tu banco: tu deuda no cambia."
         ) : settled && quote.data ? (
           <QuoteFigures quote={quote.data} />
         ) : settled && quote.isError ? (

@@ -246,6 +246,7 @@ describe("CardsPanel", () => {
       expect(call[1].method).toBe("PUT");
       expect(JSON.parse(call[1].body)).toEqual({
         minimum_payment_minor: 200_000, total_payment_minor: 1_842_300, payment_due_on: "2099-10-02",
+        billed_next: [],
       });
     });
 
