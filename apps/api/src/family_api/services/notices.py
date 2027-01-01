@@ -23,6 +23,7 @@ from family_api.services import budgets as budget_service
 from family_api.services import credit_cards as credit_card_service
 from family_api.services import debts as debt_service
 from family_api.services import modules as module_service
+from family_api.services import plan_month as plan_service
 from family_api.services.debt_standing import DUE_SOON_DAYS
 
 NoticeKind = Literal["card_payment", "debt_installment", "budget"]
@@ -106,9 +107,26 @@ async def _budget_notices(
 ) -> list[Notice]:
     month = f"{today.year:04d}-{today.month:02d}"
     lines, _ = await budget_service.budget_figures(session, member, *month_bounds(month))
+    planned = await plan_service.spending_lines(session, member, today)
     found = []
+    for spending in planned:
+        if spending.used_bp >= NEAR_LIMIT_BP:
+            reached: NoticeState = "exceeded" if spending.over_minor else "near"
+            found.append(
+                Notice(
+                    key=f"plan_{reached}:{spending.source_id}:{month}", kind="budget",
+                    state=reached, subject_id=spending.source_id, name=spending.name,
+                    due_on=None, days_left=None,
+                )
+            )
+    # A category with a line in the plan warns once, through its line.
+    covered = {
+        spending.line.category_id
+        for spending in planned
+        if spending.line and spending.line.subcategory_id is None
+    }
     for line in lines:
-        if line.used_bp is None or line.used_bp < NEAR_LIMIT_BP:
+        if line.used_bp is None or line.used_bp < NEAR_LIMIT_BP or line.category_id in covered:
             continue
         state: NoticeState = "exceeded" if line.exceeded else "near"
         found.append(

@@ -176,7 +176,7 @@ a member always sees their own data in full.
 | ------ | ---- | ----- |
 | `GET` | `/me/transactions?kind=&category_id=&from=&to=&limit=&cursor=` | |
 | `POST` | `/me/transactions` | `{kind, category_id, amount_minor, occurred_on, note?}`. Owner is always the caller (FR-M2-03). |
-| `PATCH` | `/me/transactions/{id}` | `409 derived_record` if `source <> 'manual'`. |
+| `PATCH` | `/me/transactions/{id}` | `409 derived_record` if `source <> 'manual'`. Both writes also take `plan_line_id`, `plan_month` (`YYYY-MM`) and `subcategory_id`, and the caller's own rows answer with `plan_line`, `plan_month` and `subcategory`. `422 plan_line_mismatch` when the line does not take it that month, `422 subcategory_mismatch`. A card purchase takes the same three; `422 purchase_not_planned` in installments, which count when the card is paid. |
 | `DELETE` | `/me/transactions/{id}` | Same. |
 | `GET` | `/me/recurring-rules` | The caller's own, the next one first and the paused ones last: `{id, kind, categories, amount_minor, currency, name, note, payment_method, frequency, starts_on, next_on, is_active}`. |
 | `PATCH` | `/me/recurring-rules/{id}` | Only the fields sent: `amount_minor`, `category_ids`, `name`, `note`, `payment_method`, `frequency` (`monthly`, `biweekly`), `next_on`. A null `name` or `note` takes it away. Changes no movement. Another `next_on` becomes the day that repeats; `422 next_date_in_the_past` before today. |
@@ -224,7 +224,17 @@ route here answers them `404 not_found`.
 | `GET` | `/me/hub/upcoming` | `{items: [{kind: debt\|card\|recurring, source_id, name, due_on, amount_minor, currency, category, frequency, overdue}]}`, by date: overdue debts and cards, then what falls due in 30 days. A recurring expense is an active rule on its `next_on`, with `source_id` the id of the rule. |
 | `PUT` | `/me/hub/budgets/{category_id}` | `{amount_minor}` → creates or replaces the monthly limit. `422` for an income category. |
 | `DELETE` | `/me/hub/budgets/{category_id}` | `204`, whether or not there was a limit. |
-| `GET` | `/me/hub/notices` | `{notices: [...]}`, most urgent first, without the dismissed ones. Each has `key`, `kind` (`card_payment`, `debt_installment`, `budget`), `state` (`overdue`, `soon`, `exceeded`, `near`), `subject_id` (the card, the debt or the category), `name`, `due_on`, `days_left` and `can_dismiss`. No amounts. Payments warn from 5 days before, budgets from 80 %. |
+| `GET` | `/me/hub/plan?period=YYYY-MM` | The month of the plan: `starts_month` (null without a plan), `sections` (each with `kind`, `total_minor` and `lines`), `unplanned` movements, `left_minor`, `done_count`, `total_count`, `pending_minor` and `next`. A line's `source` is `plan`, `debt`, `card` or `goal`; only the first is changed here. Every amount is worked out by the server. Rules in `data-model.md` §8D2. |
+| `POST` | `/me/hub/plan/start` | `{period, lines: [{kind, name, amount_minor, …, recurring_rule_id?}]}` → `201`, the month. `409 plan_exists`. |
+| `POST` | `/me/hub/plan/preview` | `{period, income_minor, out_minor: [...]}` → `{left_minor, debts_minor, currency}`. Writes nothing. |
+| `POST` | `/me/hub/plan/lines` | `{section_id, starts_month, name, amount_minor, due_day?, ends_month?, months?, category_id?, subcategory_id?, goal_id?, counts_next_month?, is_reserved?, recurring_rule_id?}` → `201 {id}`. With a rule, the rule is paused and its movements of those months go to the line. `422 debt_section`, `422 plan_category_required`, `422 plan_months`. |
+| `PUT` | `/me/hub/plan/lines/{id}` | The whole line, plus `period` and `scope` (`onward`, `only`) → `{id}`, which may be new: the months before keep the old one. |
+| `DELETE` | `/me/hub/plan/lines/{id}?period=YYYY-MM` | `204`. From that month on. Its movements stay. |
+| `PUT` | `/me/hub/plan/sections` | `{sections: [{id?, name, kind}]}`, all of them in order. `409 last_section` without one of each kind, `409 section_in_use`. |
+| `PUT` | `/me/hub/plan/movements/{transaction\|card_purchase}/{id}` | `{plan_line_id, period?}` → `204`. Places a movement in a line, derived ones included; null takes it out. |
+| `GET` / `POST` | `/me/hub/plan/subcategories` | The caller's own. `{category_id, name}`; `409 duplicate_subcategory`. |
+| `PATCH` / `DELETE` | `/me/hub/plan/subcategories/{id}` | `{name}`. Deleting keeps the category of what had it. |
+| `GET` | `/me/hub/notices` | `{notices: [...]}`, most urgent first, without the dismissed ones. Each has `key`, `kind` (`card_payment`, `debt_installment`, `budget`), `state` (`overdue`, `soon`, `exceeded`, `near`), `subject_id` (the card, the debt, the category or the plan line), `name`, `due_on`, `days_left` and `can_dismiss`. No amounts. Payments warn from 5 days before, budgets from 80 %. A category with a line in the plan warns once, through the line. |
 | `POST` | `/me/hub/notices/dismiss` | `{key}` → `204`, also when repeated. `409 notice_overdue` for an overdue payment; one dismissed earlier comes back when it is overdue. `404` for a key that is not the caller's. |
 | `GET` / `PUT` | `/me/hub/notices/settings` | `{emails_enabled}`. Off by default. |
 | `GET` | `/me/hub/travel/places` | All of them, as they were added: `{id, status, country_code, city, latitude, longitude, year}`. |

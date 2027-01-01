@@ -84,6 +84,10 @@ Hermana, Abuelo, Abuela, Tío, Tía, Otro.
 | Cupo disponible | `available_minor` | What is left of the card's limit. Derived. |
 | Capital por cobrar | `deferred_minor` | The part of installment purchases that has not fallen due yet. It takes up credit limit. Derived. |
 | Presupuesto | `budget` (`category_budgets`) | A monthly limit for one expense category, in the personal hub. Card purchases count in full on the purchase date. |
+| Plan del mes | `plan` (`plan_sections`, `plan_lines`) | What a member means to do with their money each month. Private. |
+| Te queda | `left_minor` | The month's income minus everything else. Derived. |
+| Sin presupuesto | `unplanned` | A movement that belongs to no line of the plan. |
+| Subcategoría | `subcategory` | The member's own split of a household category. Private. |
 | Aviso | `notice` | A payment falling due or a budget running out, shown in the app and optionally emailed. Derived, never stored. |
 | Descartar | `dismiss` | Hide a notice in the app. An overdue payment cannot be dismissed. |
 

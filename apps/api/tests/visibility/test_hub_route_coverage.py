@@ -58,3 +58,20 @@ def test_the_guard_sees_every_travel_route() -> None:
         ("GET", "/places"), ("POST", "/places"),
         ("PATCH", "/places/{place_id}"), ("DELETE", "/places/{place_id}"),
     }
+
+
+def test_the_guard_sees_every_plan_route() -> None:
+    plan = "/api/v1/me/hub/plan"
+    found = {
+        (method, r.path.removeprefix(plan))
+        for r in _effective_routes() if r.path.startswith(plan)
+        for method in r.methods
+    }
+    assert found == {
+        ("GET", ""), ("POST", "/start"), ("POST", "/preview"),
+        ("POST", "/lines"), ("PUT", "/lines/{line_id}"), ("DELETE", "/lines/{line_id}"),
+        ("PUT", "/sections"), ("PUT", "/movements/{source}/{movement_id}"),
+        ("GET", "/subcategories"), ("POST", "/subcategories"),
+        ("PATCH", "/subcategories/{subcategory_id}"),
+        ("DELETE", "/subcategories/{subcategory_id}"),
+    }
