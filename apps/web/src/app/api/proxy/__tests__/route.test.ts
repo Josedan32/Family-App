@@ -54,6 +54,26 @@ describe("proxy route", () => {
     expect(await response.text()).toBe("Internal Server Error");
   });
 
+  it("hands a file over byte by byte, with its name and without a copy kept", async () => {
+    // Not valid UTF-8: read as text, it would come out broken.
+    const bytes = new Uint8Array([0x50, 0x4b, 0x03, 0x04, 0xff, 0xfe, 0x00, 0x80]);
+    const file = {
+      "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "Content-Disposition": 'attachment; filename="orbit.xlsx"',
+      "Cache-Control": "no-store",
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(bytes, { headers: { ...file, "X-Internal": "1" } })),
+    );
+    const response = await GET(new Request(url), ctx);
+    expect(new Uint8Array(await response.arrayBuffer())).toEqual(bytes);
+    for (const [name, value] of Object.entries(file)) {
+      expect(response.headers.get(name)).toBe(value);
+    }
+    expect(response.headers.get("X-Internal")).toBeNull();
+  });
+
   it("forwards the query string and the body", async () => {
     const fetchMock = apiAnswers(201, { id: "t1" });
     await POST(new Request(`${url}?a=1`, { method: "POST", body: '{"name":"x"}' }), ctx);
