@@ -5,6 +5,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from family_api.schemas.amounts import AmountOrZero, PositiveAmount
+from family_api.schemas.transaction import PlanPlaceFields
 
 MinimumMethod = Literal["installments", "percentage"]
 PurchaseKind = Literal["purchase", "advance", "charge", "opening"]
@@ -117,7 +118,7 @@ class BankFiguresRequest(BaseModel):
         return self
 
 
-class CreateCreditCardPurchaseRequest(BaseModel):
+class CreateCreditCardPurchaseRequest(PlanPlaceFields):
     description: str = Field(min_length=1, max_length=200)
     category_id: UUID | None = None
     amount_minor: PositiveAmount

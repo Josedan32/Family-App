@@ -36,7 +36,7 @@ describe("groupModules", () => {
 
   it("gathers the personal modules by what they are about", () => {
     expect(labels(modulesOf("personal"))).toEqual([
-      ["Finanzas", ["Resumen", "Ahorros", "Deudas", "Tarjetas", "Presupuestos", "Préstamos"]],
+      ["Finanzas", ["Resumen", "Ahorros", "Deudas", "Tarjetas", "Presupuesto", "Préstamos"]],
       ["Espacio", ["Gym", "Viajes"]],
     ]);
   });

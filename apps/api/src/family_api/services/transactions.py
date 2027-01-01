@@ -1,5 +1,6 @@
+from collections.abc import Mapping
 from datetime import date
-from typing import NamedTuple
+from typing import Any, NamedTuple
 from uuid import UUID
 
 from sqlalchemy import delete, func, literal, select, tuple_
@@ -13,7 +14,8 @@ from family_api.db.models.transaction_category import TransactionCategory
 from family_api.errors import DerivedRecordError, DomainError, NotFoundError
 from family_api.ids import new_id
 from family_api.recurring_dates import FREQUENCIES
-from family_api.services import recurring_start
+from family_api.services import plan_links, recurring_start
+from family_api.services.plan_links import Place
 
 
 class RecurrenceWithoutFrequencyError(DomainError):
@@ -88,6 +90,8 @@ async def create_transaction(
     is_recurring: bool = False,
     frequency: str | None = None,
     payment_method: str = "cash",
+    *,
+    place: Place | None = None,
 ) -> Transaction:
     """The owner is always the caller. A member cannot write into another's ledger."""
     categories = await resolve_categories(session, member, category_ids, kind)
@@ -100,6 +104,10 @@ async def create_transaction(
     session.add(transaction)
     await session.flush()
     await _link_categories(session, member.household_id, transaction.id, categories)
+    if place is not None:
+        await plan_links.place_transaction(
+            session, member, transaction, [category.id for category in categories], place
+        )
     if frequency in FREQUENCIES:
         await recurring_start.start_from(
             session, member, transaction, [category.id for category in categories]
@@ -270,7 +278,10 @@ async def update_transaction(
     is_recurring: bool | None = None,
     frequency: str | None = None,
     payment_method: str | None = None,
+    *,
+    place_changes: Mapping[str, Any] | None = None,
 ) -> Transaction:
+    """`place_changes` holds only what was sent about the plan: null takes it away."""
     transaction = await _own_transaction(session, member, transaction_id)
 
     recurring = transaction.is_recurring if is_recurring is None else is_recurring
@@ -296,6 +307,7 @@ async def update_transaction(
         await _link_categories(session, member.household_id, transaction.id, categories)
     if amount_minor is not None:
         transaction.amount_minor = amount_minor
+    moved = occurred_on is not None and occurred_on != transaction.occurred_on
     if occurred_on is not None:
         transaction.occurred_on = occurred_on
     if name is not None:
@@ -303,6 +315,12 @@ async def update_transaction(
     if note is not None:
         transaction.note = note
     await session.flush()
+    if moved or category_ids is not None or place_changes:
+        _, current = await get_own_transaction(session, member, transaction.id)
+        await plan_links.follow_changes(
+            session, member, transaction, [category_id for category_id, _ in current],
+            place_changes or {}, moved=moved,
+        )
     # Saying it again is what starts one saved before the rules existed.
     if (
         is_recurring

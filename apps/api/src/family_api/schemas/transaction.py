@@ -5,6 +5,7 @@ from uuid import UUID
 from pydantic import BaseModel, Field, model_validator
 
 from family_api.schemas.amounts import PositiveAmount
+from family_api.schemas.months import Month
 
 
 class CategoryRef(BaseModel):
@@ -12,7 +13,15 @@ class CategoryRef(BaseModel):
     name: str
 
 
-class CreateTransactionRequest(BaseModel):
+class PlanPlaceFields(BaseModel):
+    """Where it sits in the owner's plan. Without a month, the one of its date."""
+
+    plan_line_id: UUID | None = None
+    plan_month: Month | None = None
+    subcategory_id: UUID | None = None
+
+
+class CreateTransactionRequest(PlanPlaceFields):
     kind: Literal["income", "expense"]
     category_ids: list[UUID] = Field(min_length=1)
     amount_minor: PositiveAmount
@@ -32,8 +41,9 @@ class CreateTransactionRequest(BaseModel):
         return self
 
 
-class UpdateTransactionRequest(BaseModel):
-    """Every field optional: an omitted field is left as it is.
+class UpdateTransactionRequest(PlanPlaceFields):
+    """Every field optional: an omitted field is left as it is, and a null one
+    about the plan takes it out.
 
     Recurrence is validated against the resulting row in the service, since
     `is_recurring: true` alone is valid for a row that already has a
@@ -71,13 +81,17 @@ class TransactionListResponse(BaseModel):
 
 
 class OwnTransactionResponse(TransactionResponse):
-    """What only the owner is told: the rules are private, whatever they share.
+    """What only the owner is told: the rules and the plan are private, whatever
+    they share.
 
     `recurring_on` alone means that its rule was deleted.
     """
 
     recurring_rule_id: UUID | None
     recurring_on: date | None
+    plan_line: CategoryRef | None
+    plan_month: Month | None
+    subcategory: CategoryRef | None
 
 
 class OwnTransactionListResponse(BaseModel):

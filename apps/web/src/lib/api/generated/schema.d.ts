@@ -863,6 +863,171 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/hub/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Month */
+        get: operations["get_month_api_v1_me_hub_plan_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/hub/plan/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start */
+        post: operations["start_api_v1_me_hub_plan_start_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/hub/plan/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview
+         * @description What a plan not saved yet would leave. Writes nothing.
+         */
+        post: operations["preview_api_v1_me_hub_plan_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/hub/plan/lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Line */
+        post: operations["add_line_api_v1_me_hub_plan_lines_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/hub/plan/lines/{line_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change Line
+         * @description The months before keep the old line, so the answer may bring a new id.
+         */
+        put: operations["change_line_api_v1_me_hub_plan_lines__line_id__put"];
+        post?: never;
+        /**
+         * Remove Line
+         * @description From `period` on.
+         */
+        delete: operations["remove_line_api_v1_me_hub_plan_lines__line_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/hub/plan/sections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Sections */
+        put: operations["save_sections_api_v1_me_hub_plan_sections_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/hub/plan/movements/{source}/{movement_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Place Movement */
+        put: operations["place_movement_api_v1_me_hub_plan_movements__source___movement_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/hub/plan/subcategories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Subcategories */
+        get: operations["list_subcategories_api_v1_me_hub_plan_subcategories_get"];
+        put?: never;
+        /** Add Subcategory */
+        post: operations["add_subcategory_api_v1_me_hub_plan_subcategories_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/hub/plan/subcategories/{subcategory_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Subcategory */
+        delete: operations["remove_subcategory_api_v1_me_hub_plan_subcategories__subcategory_id__delete"];
+        options?: never;
+        head?: never;
+        /** Rename Subcategory */
+        patch: operations["rename_subcategory_api_v1_me_hub_plan_subcategories__subcategory_id__patch"];
+        trace?: never;
+    };
     "/api/v1/me/hub/notices": {
         parameters: {
             query?: never;
@@ -2030,6 +2195,45 @@ export interface components {
             /** Share Bp */
             share_bp: number;
         };
+        /**
+         * ChangeLineRequest
+         * @description Whole, not only what changed. `period` is the month it is changed from.
+         */
+        ChangeLineRequest: {
+            /** Name */
+            name: string;
+            /** Amount Minor */
+            amount_minor: number;
+            /** Due Day */
+            due_day?: number | null;
+            /** Ends Month */
+            ends_month?: string | null;
+            /** Months */
+            months?: number[] | null;
+            /** Category Id */
+            category_id?: string | null;
+            /** Subcategory Id */
+            subcategory_id?: string | null;
+            /** Goal Id */
+            goal_id?: string | null;
+            /**
+             * Counts Next Month
+             * @default false
+             */
+            counts_next_month: boolean;
+            /**
+             * Is Reserved
+             * @default false
+             */
+            is_reserved: boolean;
+            /** Period */
+            period: string;
+            /**
+             * Scope
+             * @enum {string}
+             */
+            scope: "onward" | "only";
+        };
         /** ChangePasswordRequest */
         ChangePasswordRequest: {
             /** Current Password */
@@ -2198,6 +2402,12 @@ export interface components {
         };
         /** CreateCreditCardPurchaseRequest */
         CreateCreditCardPurchaseRequest: {
+            /** Plan Line Id */
+            plan_line_id?: string | null;
+            /** Plan Month */
+            plan_month?: string | null;
+            /** Subcategory Id */
+            subcategory_id?: string | null;
             /** Description */
             description: string;
             /** Category Id */
@@ -2444,6 +2654,44 @@ export interface components {
              */
             max_uses: number;
         };
+        /** CreateLineRequest */
+        CreateLineRequest: {
+            /** Name */
+            name: string;
+            /** Amount Minor */
+            amount_minor: number;
+            /** Due Day */
+            due_day?: number | null;
+            /** Ends Month */
+            ends_month?: string | null;
+            /** Months */
+            months?: number[] | null;
+            /** Category Id */
+            category_id?: string | null;
+            /** Subcategory Id */
+            subcategory_id?: string | null;
+            /** Goal Id */
+            goal_id?: string | null;
+            /**
+             * Counts Next Month
+             * @default false
+             */
+            counts_next_month: boolean;
+            /**
+             * Is Reserved
+             * @default false
+             */
+            is_reserved: boolean;
+            /**
+             * Section Id
+             * Format: uuid
+             */
+            section_id: string;
+            /** Starts Month */
+            starts_month: string;
+            /** Recurring Rule Id */
+            recurring_rule_id?: string | null;
+        };
         /** CreateLoanPaymentRequest */
         CreateLoanPaymentRequest: {
             /** Amount Minor */
@@ -2508,8 +2756,24 @@ export interface components {
             /** Year */
             year?: number | null;
         };
+        /** CreateSubcategoryRequest */
+        CreateSubcategoryRequest: {
+            /**
+             * Category Id
+             * Format: uuid
+             */
+            category_id: string;
+            /** Name */
+            name: string;
+        };
         /** CreateTransactionRequest */
         CreateTransactionRequest: {
+            /** Plan Line Id */
+            plan_line_id?: string | null;
+            /** Plan Month */
+            plan_month?: string | null;
+            /** Subcategory Id */
+            subcategory_id?: string | null;
             /**
              * Kind
              * @enum {string}
@@ -2541,6 +2805,14 @@ export interface components {
              * @enum {string}
              */
             payment_method: "cash" | "nequi" | "bancolombia";
+        };
+        /** CreatedLineResponse */
+        CreatedLineResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
         };
         /** CreditCardDetailResponse */
         CreditCardDetailResponse: {
@@ -3519,6 +3791,37 @@ export interface components {
             /** Currency */
             currency: string;
         };
+        /** MonthPlanResponse */
+        MonthPlanResponse: {
+            /** Period */
+            period: string;
+            /** Currency */
+            currency: string;
+            /**
+             * Today
+             * Format: date
+             */
+            today: string;
+            /** Starts Month */
+            starts_month: string | null;
+            /** Sections */
+            sections: components["schemas"]["PlanSectionResponse"][];
+            /** Unplanned */
+            unplanned: components["schemas"]["PlanMovementResponse"][];
+            /** Unplanned Income Minor */
+            unplanned_income_minor: number;
+            /** Unplanned Expenses Minor */
+            unplanned_expenses_minor: number;
+            /** Left Minor */
+            left_minor: number;
+            /** Done Count */
+            done_count: number;
+            /** Total Count */
+            total_count: number;
+            /** Pending Minor */
+            pending_minor: number;
+            next: components["schemas"]["PlanNextResponse"] | null;
+        };
         /** MonthPoint */
         MonthPoint: {
             /** Period */
@@ -3574,7 +3877,7 @@ export interface components {
         };
         /**
          * NoticeResponse
-         * @description `subject_id` is the card, the debt or the budget's category.
+         * @description `subject_id` is the card, the debt, or the category or plan line of a budget.
          */
         NoticeResponse: {
             /** Key */
@@ -3691,7 +3994,8 @@ export interface components {
         };
         /**
          * OwnTransactionResponse
-         * @description What only the owner is told: the rules are private, whatever they share.
+         * @description What only the owner is told: the rules and the plan are private, whatever
+         *     they share.
          *
          *     `recurring_on` alone means that its rule was deleted.
          */
@@ -3730,6 +4034,10 @@ export interface components {
             recurring_rule_id: string | null;
             /** Recurring On */
             recurring_on: string | null;
+            plan_line: components["schemas"]["CategoryRef"] | null;
+            /** Plan Month */
+            plan_month: string | null;
+            subcategory: components["schemas"]["CategoryRef"] | null;
         };
         /**
          * PeriodDetailResponse
@@ -3799,6 +4107,13 @@ export interface components {
             /** Currency */
             currency: string;
         };
+        /** PlaceMovementRequest */
+        PlaceMovementRequest: {
+            /** Plan Line Id */
+            plan_line_id: string | null;
+            /** Period */
+            period?: string | null;
+        };
         /** PlaceResponse */
         PlaceResponse: {
             /**
@@ -3821,6 +4136,160 @@ export interface components {
             longitude: number | null;
             /** Year */
             year: number | null;
+        };
+        /** PlanCategoryRef */
+        PlanCategoryRef: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Icon */
+            icon: string | null;
+        };
+        /** PlanGoalResponse */
+        PlanGoalResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Target Minor */
+            target_minor: number;
+            /** Balance Minor */
+            balance_minor: number;
+        };
+        /**
+         * PlanLineResponse
+         * @description `source_id` is the line, the debt, the card or the goal. Only a line of
+         *     `source` "plan" is changed here; the others change in their own module.
+         */
+        PlanLineResponse: {
+            /** Key */
+            key: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "plan" | "debt" | "card" | "goal";
+            /**
+             * Source Id
+             * Format: uuid
+             */
+            source_id: string;
+            /** Name */
+            name: string;
+            /** Planned Minor */
+            planned_minor: number;
+            /** Real Minor */
+            real_minor: number;
+            /** Remaining Minor */
+            remaining_minor: number;
+            /** Over Minor */
+            over_minor: number;
+            /** Used Bp */
+            used_bp: number;
+            /** Counted Minor */
+            counted_minor: number;
+            /** Due On */
+            due_on: string | null;
+            /** Done */
+            done: boolean;
+            /** Done On */
+            done_on: string | null;
+            /** Late */
+            late: boolean;
+            /** Near */
+            near: boolean;
+            /** Is Estimate */
+            is_estimate: boolean;
+            /** Movements */
+            movements: components["schemas"]["PlanMovementResponse"][];
+            goal: components["schemas"]["PlanGoalResponse"] | null;
+            /** Due Day */
+            due_day?: number | null;
+            /** Starts Month */
+            starts_month?: string | null;
+            /** Ends Month */
+            ends_month?: string | null;
+            /** Months */
+            months?: number[] | null;
+            /**
+             * Counts Next Month
+             * @default false
+             */
+            counts_next_month: boolean;
+            /**
+             * Is Reserved
+             * @default false
+             */
+            is_reserved: boolean;
+            category?: components["schemas"]["PlanCategoryRef"] | null;
+            subcategory?: components["schemas"]["CategoryRef"] | null;
+        };
+        /** PlanMovementResponse */
+        PlanMovementResponse: {
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "transaction" | "card_purchase" | "debt_payment" | "card_payment" | "savings_entry";
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "income" | "expense";
+            /** Name */
+            name: string;
+            /** Amount Minor */
+            amount_minor: number;
+            /**
+             * Occurred On
+             * Format: date
+             */
+            occurred_on: string;
+            /** Payment Method */
+            payment_method: ("cash" | "nequi" | "bancolombia" | "card") | null;
+            category: components["schemas"]["CategoryRef"] | null;
+            subcategory: components["schemas"]["CategoryRef"] | null;
+        };
+        /** PlanNextResponse */
+        PlanNextResponse: {
+            /** Name */
+            name: string;
+            /**
+             * Due On
+             * Format: date
+             */
+            due_on: string;
+        };
+        /** PlanSectionResponse */
+        PlanSectionResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "income" | "bill" | "debt" | "spend" | "save";
+            /** Total Minor */
+            total_minor: number;
+            /** Lines */
+            lines: components["schemas"]["PlanLineResponse"][];
         };
         /** PlannedSetBody */
         PlannedSetBody: {
@@ -3859,6 +4328,24 @@ export interface components {
             spent_minor: number;
             /** Balance Minor */
             balance_minor: number;
+            /** Currency */
+            currency: string;
+        };
+        /** PreviewPlanRequest */
+        PreviewPlanRequest: {
+            /** Period */
+            period: string;
+            /** Income Minor */
+            income_minor: number;
+            /** Out Minor */
+            out_minor: number[];
+        };
+        /** PreviewPlanResponse */
+        PreviewPlanResponse: {
+            /** Left Minor */
+            left_minor: number;
+            /** Debts Minor */
+            debts_minor: number;
             /** Currency */
             currency: string;
         };
@@ -4032,6 +4519,11 @@ export interface components {
             /** Invite Code */
             invite_code?: string | null;
         };
+        /** RenameSubcategoryRequest */
+        RenameSubcategoryRequest: {
+            /** Name */
+            name: string;
+        };
         /** ResetPasswordRequest */
         ResetPasswordRequest: {
             /** Token */
@@ -4148,6 +4640,14 @@ export interface components {
             /** Exercises */
             exercises: components["schemas"]["RoutineExerciseBody"][];
         };
+        /**
+         * SaveSectionsRequest
+         * @description All of them, in order.
+         */
+        SaveSectionsRequest: {
+            /** Sections */
+            sections: components["schemas"]["SectionRequest"][];
+        };
         /** SaveSessionRequest */
         SaveSessionRequest: {
             /**
@@ -4240,6 +4740,33 @@ export interface components {
             total_balance_minor: number;
             /** Currency */
             currency: string;
+        };
+        /** SectionRequest */
+        SectionRequest: {
+            /** Id */
+            id?: string | null;
+            /** Name */
+            name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "income" | "bill" | "debt" | "spend" | "save";
+        };
+        /** SectionResponse */
+        SectionResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "income" | "bill" | "debt" | "spend" | "save";
         };
         /**
          * SessionExerciseBody
@@ -4431,6 +4958,49 @@ export interface components {
             /** Pledges */
             pledges: components["schemas"]["PledgeItem"][];
         };
+        /** StartLineRequest */
+        StartLineRequest: {
+            /** Name */
+            name: string;
+            /** Amount Minor */
+            amount_minor: number;
+            /** Due Day */
+            due_day?: number | null;
+            /** Ends Month */
+            ends_month?: string | null;
+            /** Months */
+            months?: number[] | null;
+            /** Category Id */
+            category_id?: string | null;
+            /** Subcategory Id */
+            subcategory_id?: string | null;
+            /** Goal Id */
+            goal_id?: string | null;
+            /**
+             * Counts Next Month
+             * @default false
+             */
+            counts_next_month: boolean;
+            /**
+             * Is Reserved
+             * @default false
+             */
+            is_reserved: boolean;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "income" | "bill" | "spend" | "save";
+            /** Recurring Rule Id */
+            recurring_rule_id?: string | null;
+        };
+        /** StartPlanRequest */
+        StartPlanRequest: {
+            /** Period */
+            period: string;
+            /** Lines */
+            lines: components["schemas"]["StartLineRequest"][];
+        };
         /**
          * StatementBreakdownResponse
          * @description What the cycle added. Payments and the balance before it are not here,
@@ -4461,6 +5031,21 @@ export interface components {
             amount_minor: number;
             /** Share Bp */
             share_bp: number;
+        };
+        /** SubcategoryResponse */
+        SubcategoryResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Category Id
+             * Format: uuid
+             */
+            category_id: string;
+            /** Name */
+            name: string;
         };
         /** SwitchModuleRequest */
         SwitchModuleRequest: {
@@ -4743,13 +5328,20 @@ export interface components {
         };
         /**
          * UpdateTransactionRequest
-         * @description Every field optional: an omitted field is left as it is.
+         * @description Every field optional: an omitted field is left as it is, and a null one
+         *     about the plan takes it out.
          *
          *     Recurrence is validated against the resulting row in the service, since
          *     `is_recurring: true` alone is valid for a row that already has a
          *     frequency and invalid for one that does not.
          */
         UpdateTransactionRequest: {
+            /** Plan Line Id */
+            plan_line_id?: string | null;
+            /** Plan Month */
+            plan_month?: string | null;
+            /** Subcategory Id */
+            subcategory_id?: string | null;
             /** Category Ids */
             category_ids?: string[] | null;
             /** Amount Minor */
@@ -7174,6 +7766,419 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_month_api_v1_me_hub_plan_get: {
+        parameters: {
+            query?: {
+                period?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonthPlanResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_api_v1_me_hub_plan_start_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartPlanRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonthPlanResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_api_v1_me_hub_plan_preview_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreviewPlanRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviewPlanResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_line_api_v1_me_hub_plan_lines_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateLineRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedLineResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_line_api_v1_me_hub_plan_lines__line_id__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                line_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeLineRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedLineResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_line_api_v1_me_hub_plan_lines__line_id__delete: {
+        parameters: {
+            query: {
+                period: string;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                line_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_sections_api_v1_me_hub_plan_sections_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveSectionsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SectionResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    place_movement_api_v1_me_hub_plan_movements__source___movement_id__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                source: "transaction" | "card_purchase";
+                movement_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlaceMovementRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_subcategories_api_v1_me_hub_plan_subcategories_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubcategoryResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_subcategory_api_v1_me_hub_plan_subcategories_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateSubcategoryRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubcategoryResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_subcategory_api_v1_me_hub_plan_subcategories__subcategory_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                subcategory_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rename_subcategory_api_v1_me_hub_plan_subcategories__subcategory_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                subcategory_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RenameSubcategoryRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubcategoryResponse"];
+                };
             };
             /** @description Validation Error */
             422: {

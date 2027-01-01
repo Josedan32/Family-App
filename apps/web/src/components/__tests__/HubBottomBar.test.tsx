@@ -92,7 +92,7 @@ describe("HubBottomBar", () => {
       "Ahorros",
       "Deudas",
       "Tarjetas",
-      "Presupuestos",
+      "Presupuesto",
       "Préstamos",
     ]);
   });
@@ -101,7 +101,7 @@ describe("HubBottomBar", () => {
     ["/finanzas/tarjetas/c1", "Tarjetas"],
     ["/finanzas/prestamos", "Préstamos"],
     ["/finanzas/deudas/d1", "Deudas"],
-    ["/personal/presupuestos", "Presupuestos"],
+    ["/personal/presupuestos", "Presupuesto"],
     ["/personal/finanzas", "Resumen"],
   ])("marks the circle and the section on %s", (at, section) => {
     path = at;

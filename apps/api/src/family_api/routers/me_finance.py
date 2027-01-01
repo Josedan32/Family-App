@@ -55,15 +55,18 @@ from family_api.schemas.transaction import (
     CreateTransactionRequest,
     OwnTransactionListResponse,
     OwnTransactionResponse,
+    PlanPlaceFields,
     UpdateTransactionRequest,
 )
 from family_api.services import credit_cards as credit_card_service
 from family_api.services import debts as debt_service
 from family_api.services import finance_summary as finance_summary_service
+from family_api.services import plan_links as plan_link_service
 from family_api.services import savings as savings_service
 from family_api.services import transactions as transaction_service
 from family_api.services.credit_cards import CardFigures
 from family_api.services.members import CurrentMember
+from family_api.services.plan_links import Place
 from family_api.services.transactions import (
     CategoryKindMismatchError,
     Position,
@@ -85,8 +88,17 @@ async def _timezone(session: AsyncSession, household_id: UUID) -> str:
     return household.timezone
 
 
+def _named(ref_id: UUID | None, names: dict[UUID, str]) -> CategoryRef | None:
+    return CategoryRef(id=ref_id, name=names[ref_id]) if ref_id in names else None
+
+
+def _place(body: PlanPlaceFields) -> Place:
+    return Place(body.plan_line_id, body.plan_month, body.subcategory_id)
+
+
 def _transaction_response(
-    transaction: Transaction, categories: list[tuple[UUID, str]], currency: str
+    transaction: Transaction, categories: list[tuple[UUID, str]], currency: str,
+    names: dict[UUID, str],
 ) -> OwnTransactionResponse:
     return OwnTransactionResponse(
         id=transaction.id, kind=transaction.kind,
@@ -97,6 +109,8 @@ def _transaction_response(
         frequency=transaction.frequency, payment_method=transaction.payment_method,
         recurring_rule_id=transaction.recurring_rule_id,
         recurring_on=transaction.recurring_on,
+        plan_line=_named(transaction.plan_line_id, names), plan_month=transaction.plan_month,
+        subcategory=_named(transaction.subcategory_id, names),
     )
 
 
@@ -124,10 +138,11 @@ async def list_transactions(
     # The extra row only tells whether there is more.
     more = len(rows) > page
     rows = rows[:page]
+    names = await plan_link_service.names_for(session, [t for t, _ in rows])
     last = rows[-1][0] if more and rows else None
     return OwnTransactionListResponse(
         items=[
-            _transaction_response(t, categories, currency)
+            _transaction_response(t, categories, currency, names)
             for t, categories in rows
         ],
         next_cursor=(
@@ -146,7 +161,7 @@ async def create_transaction(
         transaction = await transaction_service.create_transaction(
             session, member, body.kind, body.category_ids,
             body.amount_minor, body.occurred_on, body.name, body.note,
-            body.is_recurring, body.frequency, body.payment_method,
+            body.is_recurring, body.frequency, body.payment_method, place=_place(body),
         )
     except CategoryKindMismatchError:
         raise HTTPException(
@@ -159,7 +174,8 @@ async def create_transaction(
     )
     categories = next(c for t, c in rows if t.id == transaction.id)
     return _transaction_response(
-        transaction, categories, await _currency(session, member.household_id)
+        transaction, categories, await _currency(session, member.household_id),
+        await plan_link_service.names_for(session, [transaction]),
     )
 
 
@@ -172,7 +188,8 @@ async def get_transaction(
         session, member, transaction_id
     )
     return _transaction_response(
-        transaction, categories, await _currency(session, member.household_id)
+        transaction, categories, await _currency(session, member.household_id),
+        await plan_link_service.names_for(session, [transaction]),
     )
 
 
@@ -188,6 +205,9 @@ async def update_transaction(
             session, member, transaction_id, body.category_ids,
             body.amount_minor, body.occurred_on, body.name, body.note,
             body.is_recurring, body.frequency, body.payment_method,
+            place_changes=body.model_dump(
+                include=set(PlanPlaceFields.model_fields), exclude_unset=True, mode="python"
+            ),
         )
     except CategoryKindMismatchError:
         raise HTTPException(status_code=422, detail="Category kind mismatch") from None
@@ -196,7 +216,8 @@ async def update_transaction(
         session, member, transaction_id
     )
     return _transaction_response(
-        transaction, categories, await _currency(session, member.household_id)
+        transaction, categories, await _currency(session, member.household_id),
+        await plan_link_service.names_for(session, [transaction]),
     )
 
 
@@ -550,6 +571,8 @@ async def add_credit_card_purchase(
             body.purchased_on, body.installments_total, body.installment_amount_minor,
             body.first_installment_on, kind=body.kind, billed_next=body.billed_next,
         )
+        # Apart from the card's own rules, and in the same transaction.
+        await plan_link_service.place_purchase(session, member, purchase, _place(body))
     except CategoryKindMismatchError:
         raise HTTPException(
             status_code=422, detail="A card purchase needs an expense category"

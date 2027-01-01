@@ -211,6 +211,9 @@ user's row first, as every password change does.
 | `source_id` | `UUID NULL` | The `contributions.id` when `source = 'contribution'`. |
 | `recurring_rule_id` | `UUID NULL REFERENCES recurring_rules ON DELETE SET NULL` | The rule it comes from. |
 | `recurring_on` | `DATE NULL` | The date of the rule it stands for. It stays when `occurred_on` is edited and when the rule is deleted. |
+| `plan_line_id` | `UUID NULL REFERENCES plan_lines ON DELETE SET NULL` | The line of the plan the owner chose. Private (§8D2). |
+| `plan_month` | `DATE NULL`, first of a month | The month it counts in. Null means the one of its date. |
+| `subcategory_id` | `UUID NULL REFERENCES subcategories ON DELETE SET NULL` | Private. |
 | `created_at`, `updated_at` | `TIMESTAMPTZ` | |
 
 - `UNIQUE (recurring_rule_id, recurring_on)`: a rule never has two movements for
@@ -591,6 +594,9 @@ A revolving debt with a statement cycle. Deliberately **not** a row in `debts`
 | `monthly_rate_pct` | `NUMERIC(5,2) NULL CHECK (IS NULL OR >= 0)` | The rate copied when it was recorded. `NULL`: it bills `installment_amount_minor` with no interest on top. |
 | `settled_by_payment_id` | `UUID NULL REFERENCES credit_card_payments ON DELETE SET NULL` | The payment that settled the whole card. |
 | `created_at`, `updated_at` | `TIMESTAMPTZ` | |
+| `plan_line_id` | `UUID NULL REFERENCES plan_lines ON DELETE SET NULL` | The line of the plan the owner chose. Private (§8D2). |
+| `plan_month` | `DATE NULL`, first of a month | The month it counts in. Null means the one of its date. |
+| `subcategory_id` | `UUID NULL REFERENCES subcategories ON DELETE SET NULL` | Private. |
 
 - `CHECK ((installments_total IS NULL AND installment_amount_minor IS NULL AND first_installment_on IS NULL) OR (installments_total IS NOT NULL AND installment_amount_minor IS NOT NULL AND first_installment_on IS NOT NULL))`
   — same all-or-nothing shape as the `debts` installment `CHECK` (INV-D-13).
@@ -742,6 +748,36 @@ The personal hub's monthly limits. Each member sees only their own.
 - **No spent column.** Spending is the ledger's expenses by primary category plus
   card purchases, in full, by purchase date. The `opening` and `advance` kinds
   are not spending.
+
+### 8D2. The monthly plan
+
+Private to each member, like the rest of the hub. `plan_sections`, `plan_lines`
+and `subcategories` carry `id`, `household_id`, `member_id` (both `ON DELETE
+CASCADE`), `created_at` and `updated_at`; only the rest is listed here.
+
+| Table | Columns |
+| ----- | ------- |
+| `plan_sections` | `kind VARCHAR(10)` (`income`, `bill`, `debt`, `spend`, `save`), `name VARCHAR(40)`, `position` |
+| `plan_lines` | `section_id`, `name VARCHAR(80)`, `amount_minor > 0`, `due_day` 1 to 31, `starts_month`, `ends_month`, `months SMALLINT[]` (null is every month), `category_id` (`RESTRICT`), `subcategory_id` and `goal_id` (`SET NULL`), `counts_next_month`, `is_reserved`, `position` |
+| `subcategories` | `category_id` (`CASCADE`), `name VARCHAR(40)`. Unique `(member_id, category_id, name)`, ignoring case in the service |
+
+- **Nothing paid, left or done is stored.** All of it is derived from the ledger,
+  the cards, the debts and the savings.
+- A line repeats by itself. Changing it from a month on closes the row and starts
+  another, and its movements of those months follow; the months before never change.
+- Debts and cards are never lines: they come from their modules on every read.
+- What is left is the income minus the rest. A bill counts what was paid, or its
+  plan until then. Spending and savings count the higher of plan and real.
+  Reserved money counts its plan.
+- A card purchase paid in one go counts the month it was bought. Its statement is
+  due in full, but takes away only what was not counted yet: installments,
+  interest, fees and what was bought before the plan. A purchase in installments
+  counts only there.
+- A movement without a chosen line goes to the only one with its subcategory or,
+  for income and spending, with its category. Two that fit, or none, leave it
+  unplanned. A bill is never called paid because of its category alone.
+- Income with `counts_next_month` belongs to the month about to start, or to the
+  one that just did when it arrives by the 15th.
 
 ### `notice_log`
 
@@ -967,6 +1003,7 @@ Alembic revisions, in dependency order. One concern per revision.
 25. `gym_sessions` — `gym_set_kind`, `gym_sessions`, `gym_session_exercises`, `gym_sets`, `gym_routine_sets`
 26. `travel_places` — `travel_status`, `travel_places`
 27. `modules_and_welcome` — `users.disabled_modules`, `households.disabled_modules`, `users.welcome`
+28. `monthly_plan` — `plan_sections`, `subcategories`, `plan_lines`, and where each movement sits
 
 Every revision must have a working `downgrade()`. Every revision is applied and
 rolled back once in CI against an empty database before it is considered done.

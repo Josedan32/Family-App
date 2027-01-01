@@ -92,14 +92,14 @@ export const TOUR: Record<ModuleId, ModuleTour> = {
     pitch: MODULE_ABOUT.budgets,
     steps: [
       {
-        anchor: "budgets.limits",
-        title: "Pon un límite",
-        text: "Define cuánto quieres gastar por categoría y mira cuánto te queda.",
+        anchor: "budgets.plan",
+        title: "Tu plan del mes",
+        text: "Lo armas una vez y se repite. Cada mes ves qué pagaste, qué falta y cuánto te queda.",
       },
       {
         anchor: "budgets.categories",
-        title: "Tus categorías",
-        text: "Crea las tuyas y elige su ícono.",
+        title: "A tu manera",
+        text: "Cambia las secciones y divide tus categorías en subcategorías.",
       },
     ],
   },
