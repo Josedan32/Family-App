@@ -8,6 +8,7 @@ import { IconClose, IconLock } from "@/components/ui/Icons";
 import { clientFetch } from "@/lib/api/client";
 import {
   isBilled,
+  newestFirst,
   type CreditCardDetail,
   type CreditCardPayment,
   type CreditCardPurchase,
@@ -255,16 +256,14 @@ export function PaymentsTab({ card, editable, onDelete }: ListProps) {
 
 /** Every closed statement, newest first. */
 export function StatementsTab({ card, today }: Pick<ListProps, "card" | "today">) {
-  const newestFirst = [...card.statements].sort((a, b) =>
-    b.cycle_ends_on.localeCompare(a.cycle_ends_on),
-  );
-  if (!newestFirst.length) {
+  const statements = newestFirst(card.statements);
+  if (!statements.length) {
     return <p className="text-sm text-text-muted">Aún no hay extractos cerrados.</p>;
   }
   return (
     <div className="@container">
       <div className="grid grid-cols-1 items-start gap-2.5 @2xl:grid-cols-2 @5xl:grid-cols-3">
-        {newestFirst.map((statement, index) => (
+        {statements.map((statement, index) => (
           <StatementListItem
             key={statement.id}
             statement={statement}

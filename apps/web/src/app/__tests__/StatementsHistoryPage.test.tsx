@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const clientFetch = vi.fn();
@@ -8,7 +8,7 @@ vi.mock("@/lib/api/client", () => ({
 }));
 
 import { StatementsHistoryPage } from "@/app/(personal)/finanzas/tarjetas/StatementsHistoryPage";
-import { makeDetail, makeStatement } from "@/test/creditCards";
+import { makeBreakdown, makeDetail, makeStatement } from "@/test/creditCards";
 
 const statement = makeStatement({ id: "s-sep" });
 
@@ -43,6 +43,18 @@ describe("StatementsHistoryPage", () => {
     expect(screen.getByText(/16 jul – 15 ago 2026/)).toBeInTheDocument();
     expect(screen.getByText(/Visa del día a día/)).toBeInTheDocument();
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
+  });
+
+  it("opens the latest and folds the detail of the ones before", async () => {
+    clientFetch.mockResolvedValue({
+      ...detail,
+      statements: detail.statements.map((each) => ({ ...each, breakdown: makeBreakdown() })),
+    });
+    renderPage();
+    expect(await screen.findByRole("heading", { name: "Cómo va cambiando" })).toBeInTheDocument();
+    expect(screen.getAllByRole("heading", { name: "En qué se fue" })).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Ver en qué se fue" }));
+    expect(screen.getAllByRole("heading", { name: "En qué se fue" })).toHaveLength(2);
   });
 
   it("offers a retry when the card cannot be loaded", async () => {

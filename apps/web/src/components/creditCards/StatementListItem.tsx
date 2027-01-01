@@ -1,7 +1,9 @@
+import type { ReactNode } from "react";
+
 import { MoneyDisplay } from "@/components/finance/MoneyDisplay";
 import { IconLock } from "@/components/ui/Icons";
 import { daysBetween, formatDateRange, formatDayMonthYear } from "@/lib/dates";
-import { billedMinimum, type CreditCardStatement } from "@/lib/creditCards";
+import { billedMinimum, statementTotal, type CreditCardStatement } from "@/lib/creditCards";
 
 /** One row of the statement history. Latest is tagged; older limit dates go grey. */
 export function StatementListItem({
@@ -9,11 +11,15 @@ export function StatementListItem({
   currency,
   today,
   latest,
+  className = "rounded-2xl border border-border bg-surface-sunken",
+  children,
 }: {
   statement: CreditCardStatement;
   currency: string;
   today: string;
   latest?: boolean;
+  className?: string;
+  children?: ReactNode;
 }) {
   // What the bank confirmed goes before the estimate.
   const dueOn = statement.confirmed_due_on ?? statement.payment_due_on;
@@ -24,7 +30,7 @@ export function StatementListItem({
       ? `${formatDayMonthYear(dueOn)} · ${days === 0 ? "hoy" : `en ${days} ${days === 1 ? "día" : "días"}`}`
       : formatDayMonthYear(dueOn);
   return (
-    <div className="flex flex-col gap-2 rounded-2xl border border-border bg-surface-sunken px-4 py-3.5">
+    <div className={`flex min-w-0 flex-col gap-2 px-4 py-3.5 ${className}`}>
       <div className="flex items-center gap-2">
         <span className="tabular flex-1 text-base font-bold">
           {formatDateRange(statement.cycle_starts_on, statement.cycle_ends_on)}
@@ -41,11 +47,11 @@ export function StatementListItem({
         )}
       </div>
       <MoneyDisplay
-        amountMinor={statement.confirmed_total_minor ?? statement.closing_balance_minor}
+        amountMinor={statementTotal(statement)}
         currency={currency}
         className="text-lg font-bold tracking-tight"
       />
-      <dl className="tabular grid grid-cols-[1fr_auto] gap-y-1 text-sm">
+      <dl className="tabular grid grid-cols-[1fr_auto] gap-y-1 text-sm [&>dd]:text-right">
         <dt className="text-text-muted">Pago mínimo</dt>
         <dd><MoneyDisplay amountMinor={billedMinimum(statement)} currency={currency} /></dd>
         <dt className="text-text-muted">Interés cobrado</dt>
@@ -62,6 +68,7 @@ export function StatementListItem({
       {confirmed ? (
         <span className="text-xs text-text-muted">Con las cifras de tu banco</span>
       ) : null}
+      {children}
     </div>
   );
 }
