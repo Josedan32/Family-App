@@ -291,6 +291,31 @@ A movement a rule created is a normal transaction and follows its owner's
 settings. To others it says that it is recurring, as it always did, and never
 which rule it comes from: that is only in `OwnTransactionResponse`.
 
+### 5.7 The file with your data
+
+`GET /me/export` has the caller's own data, and of the shared records the ones of
+§5.2 and §5.3 in the household they are in now. Of a household they left, only
+what names them. Of chores, only their own.
+
+It never has another member's data, not even what that member left `public`: a
+setting can be changed tomorrow and a downloaded file cannot. For the same
+reason a loan is there only for its two parties. Tokens, the password and
+invitation codes are never in it.
+
+`data_export.EXPORTED` and `data_export.LEFT_OUT` sort every table, and a test
+fails when a new one is in neither.
+
+### 5.8 A deleted account
+
+Everything in `household_move.PERSONAL` is deleted, and so are the person's
+absences. Contributions, household expenses, settled loans, chores and effort
+adjustments stay, because the household's totals depend on them, and name
+"Miembro eliminado": the user row keeps its id and nothing else. The movement
+behind a contribution or a household expense stays too, as `private`.
+
+A household is deleted only when nobody with an account was ever in it besides
+the person leaving. Someone who was removed still has their things there.
+
 ---
 
 ## 6. No totals of personal money
