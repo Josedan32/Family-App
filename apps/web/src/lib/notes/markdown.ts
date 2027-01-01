@@ -81,6 +81,16 @@ const OrbitMarkdown = Markdown.extend({
   },
 });
 
+/** At the edge of a list Shift+Tab leaves the note, instead of undoing the list. */
+const isInsideAnother = (editor: Editor, item: string) => {
+  const { $from } = editor.state.selection;
+  let items = 0;
+  for (let depth = $from.depth; depth > 0; depth--) {
+    if ($from.node(depth).type.name === item) items++;
+  }
+  return items > 1;
+};
+
 const WrittenForOrbit: Record<string, (extension: AnyExtension) => AnyExtension> = {
   paragraph: (extension) =>
     (extension as Node).extend({
@@ -92,7 +102,32 @@ const WrittenForOrbit: Record<string, (extension: AnyExtension) => AnyExtension>
         return helpers.renderChildren(content).split("\n").map(escapeLineStart).join("\n");
       },
     }),
+  listItem: (extension) =>
+    (extension as Node).extend({
+      addKeyboardShortcuts() {
+        return {
+          ...this.parent?.(),
+          "Shift-Tab": () =>
+            isInsideAnother(this.editor, this.name) && this.editor.commands.liftListItem(this.name),
+        };
+      },
+    }),
 };
+
+const Task = TaskItem.extend({
+  addKeyboardShortcuts() {
+    return {
+      ...this.parent?.(),
+      "Shift-Tab": () => isInsideAnother(this.editor, this.name) && this.editor.commands.liftListItem(this.name),
+      // The browser never takes the focus to a box inside the text.
+      "Mod-Enter": () =>
+        this.editor.isActive(this.name) &&
+        this.editor.commands.updateAttributes(this.name, {
+          checked: !this.editor.getAttributes(this.name).checked,
+        }),
+    };
+  },
+});
 
 const Kit = StarterKit.extend({
   addExtensions() {
@@ -112,7 +147,7 @@ export const extensions = [
     },
   }),
   TaskList,
-  TaskItem.configure({
+  Task.configure({
     nested: true,
     a11y: { checkboxLabel: ({ textContent }) => textContent || "Casilla sin texto" },
   }),

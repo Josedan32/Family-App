@@ -588,6 +588,8 @@ has and nothing else.
 - The text is Markdown, read and written through the schema of the editor, so no
   HTML of a note or of the clipboard is ever inserted. Links are only http and
   https.
+- **All of it from the keyboard.** Shift+Tab leaves a list without changing it, and
+  Ctrl+Enter ticks the box of its line.
 - The editor loads when a note opens, never with the index.
 - On a phone the format bar takes the place of the module bar while writing, over
   the keyboard, and touching it does not close the keyboard.

@@ -142,6 +142,7 @@ const TOOLS = [
   },
   {
     label: "Casillas",
+    hint: "Casillas. Ctrl + Enter marca la de tu línea",
     Icon: IconListChecks,
     on: (editor: Editor) => editor.isActive("taskList"),
     run: (editor: Editor) => editor.chain().focus().toggleTaskList().run(),
@@ -183,8 +184,10 @@ function FormatBar({
     selector: ({ editor: now }) => [...TOOLS.map(({ on }) => on(now)), now.isActive("link")],
   });
   const buttons = [
-    ...TOOLS.map(({ label, Icon, run }) => ({ label, Icon, act: () => void run(editor) })),
-    { label: "Enlace", Icon: IconLink, act: onLink },
+    ...TOOLS.map(({ label, Icon, run, ...tool }) => ({
+      label, Icon, hint: "hint" in tool ? tool.hint : label, act: () => void run(editor),
+    })),
+    { label: "Enlace", hint: "Enlace", Icon: IconLink, act: onLink },
   ];
   return (
     <div
@@ -196,12 +199,12 @@ function FormatBar({
       style={{ "--keyboard": `${covered}px` } as React.CSSProperties}
       className="note-tools flex gap-1 border-border bg-surface p-1 md:sticky md:top-0 md:z-[2] md:w-fit md:rounded-[14px] md:border"
     >
-      {buttons.map(({ label, Icon, act }, at) => (
+      {buttons.map(({ label, hint, Icon, act }, at) => (
         <button
           key={label}
           type="button"
           aria-label={label}
-          title={label}
+          title={hint}
           aria-pressed={pressed[at]}
           onClick={act}
           className="flex h-11 flex-1 items-center justify-center rounded-[10px] text-[1.375rem] text-text active:bg-surface-sunken aria-pressed:bg-brand-tint aria-pressed:text-brand md:w-12 md:flex-none"
