@@ -162,8 +162,9 @@ Requirement IDs are stable and referenced by the implementation plan.
 (default `COP`) and timezone (default `America/Bogota`). The creator becomes
 its administrator with an active membership.
 
-**FR-M1-02** A user may belong to at most one household. Creating or joining a
-second is rejected with `409 already_in_household`.
+**FR-M1-02** A user may belong to at most one household at a time. Creating or
+joining a second is rejected with `409 already_in_household`, unless they confirm
+moving: what is personal goes along and what is shared stays.
 
 **FR-M1-03** An administrator can generate an invite code. A code carries: the
 role it grants, an expiry (default 7 days), and a maximum use count (default

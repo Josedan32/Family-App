@@ -3,10 +3,13 @@ import type {
   CreditCardDetail,
   CreditCardPayment,
   CreditCardPurchase,
-  CreditCardStatement,
+  CreditCardStatementBreakdown,
+  CreditCardStatementDetail,
 } from "@/lib/creditCards";
 
-export function makeStatement(over: Partial<CreditCardStatement> = {}): CreditCardStatement {
+export function makeStatement(
+  over: Partial<CreditCardStatementDetail> = {},
+): CreditCardStatementDetail {
   return {
     id: "s1",
     cycle_starts_on: "2026-08-16",
@@ -25,6 +28,7 @@ export function makeStatement(over: Partial<CreditCardStatement> = {}): CreditCa
     confirmed_total_minor: null,
     confirmed_due_on: null,
     confirmed_at: null,
+    breakdown: null,
     ...over,
   };
 }
@@ -94,6 +98,29 @@ export function makeDetail(
     ...card,
     purchases: over.purchases ?? [],
     payments: over.payments ?? ([] as CreditCardPayment[]),
-    statements: over.statements ?? (card.latest_statement ? [card.latest_statement] : []),
+    statements: over.statements ?? (card.latest_statement ? [{ breakdown: null, ...card.latest_statement }] : []),
+  };
+}
+
+export function makeBreakdown(
+  over: Partial<CreditCardStatementBreakdown> = {},
+): CreditCardStatementBreakdown {
+  const category = (name: string, amount_minor: number, share_bp: number) => ({
+    category_id: name, name, amount_minor, share_bp,
+  });
+  return {
+    spent_minor: 447_000,
+    bank_minor: 33_000,
+    interest_minor: 18_000,
+    fees_minor: 15_000,
+    categories: [
+      category("Mercado", 170_000, 3_803),
+      category("Restaurantes", 94_000, 2_103),
+      category("Suscripciones", 62_000, 1_387),
+      category("Transporte", 49_000, 1_096),
+      category("Hogar", 40_000, 895),
+      category("Salud", 32_000, 716),
+    ],
+    ...over,
   };
 }

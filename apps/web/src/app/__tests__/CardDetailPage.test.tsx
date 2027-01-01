@@ -16,13 +16,13 @@ vi.mock("@/lib/api/client", () => ({
 
 import { CardDetailPage } from "@/app/(personal)/finanzas/tarjetas/CardDetailPage";
 import { ApiError } from "@/lib/api/errors";
-import type { CreditCardDetail, CreditCardStatement } from "@/lib/creditCards";
+import type { CreditCardDetail, CreditCardStatementDetail } from "@/lib/creditCards";
 import { subscribeToast, type ToastEvent } from "@/lib/toast";
 import { makeDetail, makePurchase, makeStatement } from "@/test/creditCards";
 
 const statementSep = makeStatement({ id: "s-sep", payment_due_on: "2099-10-02" });
 
-const statementAug: CreditCardStatement = {
+const statementAug: CreditCardStatementDetail = {
   ...statementSep,
   id: "s-aug",
   cycle_starts_on: "2026-07-16",
@@ -32,7 +32,7 @@ const statementAug: CreditCardStatement = {
   payment_due_on: "2026-09-01",
 };
 
-const statementOct: CreditCardStatement = {
+const statementOct: CreditCardStatementDetail = {
   ...statementSep,
   id: "s-oct",
   cycle_starts_on: "2026-09-16",

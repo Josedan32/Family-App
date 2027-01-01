@@ -281,21 +281,21 @@ async def test_their_pledge_of_an_open_period_can_stay_but_not_change(family: Fa
 
 
 @pytest.mark.asyncio
-async def test_they_cannot_return_with_a_new_invitation(client: AsyncClient) -> None:
-    """How it works today, not a goal: a membership is never taken up again."""
+async def test_they_return_with_a_new_invitation(client: AsyncClient) -> None:
+    """The same membership is taken up again. More in `test_household_move`."""
     admin, papa, papa_id = await _admin_and_papa(client)
     await client.delete(f"{API}/households/current/members/{papa_id}", headers=admin)
     invite = await client.post(
-        f"{API}/households/current/invites", json={"role_granted": "adult"}, headers=admin
+        f"{API}/households/current/invites", json={"role_granted": "teen"}, headers=admin
     )
 
     rejoin = await client.post(
         f"{API}/households/join", json={"code": invite.json()["code"]}, headers=papa
     )
-    own = await client.post(f"{API}/households", json={"name": "Mi casa"}, headers=papa)
 
-    assert (rejoin.status_code, rejoin.json()["type"]) == (409, "already_in_household")
-    assert (own.status_code, own.json()["type"]) == (409, "already_in_household")
+    assert (rejoin.status_code, rejoin.json()["my_role"]) == (201, "teen")
+    home = (await client.get(f"{API}/households/current", headers=papa)).json()
+    assert home["my_member_id"] == papa_id
 
 
 @pytest.mark.asyncio

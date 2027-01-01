@@ -8,8 +8,9 @@ vi.mock("@/lib/api/client", () => ({
 }));
 
 import { todayLocal } from "@/lib/dates";
-import { makeCard, makeStatement } from "@/test/creditCards";
+import { makeCard, makeDetail, makePurchase, makeStatement } from "@/test/creditCards";
 
+import { BankFiguresForm } from "../creditCards/BankFiguresForm";
 import { CardForm } from "../creditCards/CardForm";
 import { PaymentForm } from "../creditCards/PaymentForm";
 import { PurchaseForm } from "../creditCards/PurchaseForm";
@@ -260,7 +261,7 @@ describe("PurchaseForm", () => {
     const quotes = clientFetch.mock.calls.filter(([path]) => path === "/me/credit-cards/quote");
     expect(JSON.parse(quotes.at(-1)![1].body)).toEqual({
       card_id: "c1", amount_minor: 600_000, kind: "purchase",
-      purchased_on: todayLocal(), installments_total: 6,
+      purchased_on: todayLocal(), installments_total: 6, billed_next: false,
     });
   });
 
@@ -276,7 +277,7 @@ describe("PurchaseForm", () => {
     await waitFor(() => expect(done).toHaveBeenCalled());
     expect(sent("/me/credit-cards/c1/purchases")!.body).toEqual({
       description: "Colchón", category_id: null, amount_minor: 1_080_000,
-      purchased_on: todayLocal(), kind: "purchase", installments_total: 6,
+      purchased_on: todayLocal(), kind: "purchase", installments_total: 6, billed_next: false,
     });
   });
 
@@ -380,7 +381,7 @@ describe("PaymentForm", () => {
     press("Guardar pago");
     await waitFor(() => expect(done).toHaveBeenCalled());
     expect(sent("/me/credit-cards/c1/payments")!.body).toEqual({
-      amount_minor: 184_230, paid_on: todayLocal(), note: null, settles_all: false,
+      amount_minor: 184_230, paid_on: todayLocal(), note: null, settles_all: false, billed_next: false,
     });
   });
 
@@ -472,5 +473,99 @@ describe("PaymentForm", () => {
       />,
     );
     expect(screen.getByRole("radio", { name: /Este mes/ })).toHaveTextContent("200.000");
+  });
+});
+
+describe("after the bank confirmed a statement", () => {
+  const confirmed = makeCard({
+    latest_statement: makeStatement({
+      cycle_ends_on: "2026-09-15",
+      confirmed_at: "2026-09-20T12:00:00Z",
+      confirmed_minimum_minor: 184_230,
+      confirmed_total_minor: 1_842_300,
+      confirmed_due_on: "2026-10-02",
+    }),
+  });
+  const question = /¿Ya salió en tu extracto del 15 de septiembre\?/;
+
+  it("asks only for a date the statement covers", () => {
+    wrap(<PaymentForm card={confirmed} onDone={() => {}} />);
+    expect(screen.queryByRole("radiogroup", { name: question })).not.toBeInTheDocument();
+    type("Fecha", "2026-09-16");
+    expect(screen.queryByRole("radiogroup", { name: question })).not.toBeInTheDocument();
+    type("Fecha", "2026-09-15");
+    expect(screen.getByRole("radiogroup", { name: question })).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent(/tu deuda no cambia/);
+    pick(/Toda la deuda/);
+    expect(screen.queryByRole("radiogroup", { name: question })).not.toBeInTheDocument();
+  });
+
+  it("does not ask when the figures are only estimated", () => {
+    wrap(<PaymentForm card={makeCard()} onDone={() => {}} />);
+    type("Fecha", "2026-09-10");
+    expect(screen.queryByText(/¿Ya salió/)).not.toBeInTheDocument();
+  });
+
+  it("sends a payment the bank left for the next one", async () => {
+    wrap(<PaymentForm card={confirmed} onDone={() => {}} />);
+    type("Fecha", "2026-09-15");
+    pick("No, sale en el próximo");
+    press("Guardar pago");
+    await waitFor(() => expect(sent("/payments")?.body.billed_next).toBe(true));
+  });
+
+  it("quotes and sends a purchase the same way", async () => {
+    const quote = {
+      currency: "COP", monthly_rate_pct: 0, total_interest_minor: 0, total_minor: 50_000,
+      installments: [
+        {
+          number: 1, due_on: "2026-10-15", capital_minor: 50_000, interest_minor: 0,
+          total_minor: 50_000,
+        },
+      ],
+    };
+    clientFetch.mockImplementation((path: string) =>
+      Promise.resolve(path.startsWith("/categories") ? [] : quote),
+    );
+    wrap(<PurchaseForm card={confirmed} onDone={() => {}} />);
+    type("Valor", "50000");
+    type("Fecha", "2026-09-15");
+    expect(screen.getByRole("status")).toHaveTextContent(/tu deuda no cambia/);
+    pick("No, sale en el próximo");
+    await waitFor(() => expect(sent("/quote")?.body.billed_next).toBe(true));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Guardar" })).toBeEnabled());
+    press("Guardar");
+    await waitFor(() => expect(sent("/purchases")?.body.billed_next).toBe(true));
+  });
+});
+
+describe("BankFiguresForm", () => {
+  const statement = makeStatement({ cycle_ends_on: "2026-09-15" });
+  const card = makeCard({ latest_statement: statement });
+  const detail = makeDetail({
+    latest_statement: statement,
+    purchases: [
+      makePurchase({
+        id: "late", description: "Cine", purchased_on: "2026-09-14", counts_on: "2026-09-16",
+      }),
+      makePurchase({ id: "billed", description: "Libro", purchased_on: "2026-09-01" }),
+      makePurchase({ id: "new", description: "Pan", purchased_on: "2026-09-20" }),
+    ],
+  });
+
+  it("asks which late entries the statement has and sends the ones it has not", async () => {
+    clientFetch.mockResolvedValue(detail);
+    wrap(<BankFiguresForm card={card} statement={statement} onDone={() => {}} />);
+    fireEvent.click(await screen.findByRole("checkbox", { name: /Cine/ }));
+    expect(screen.getAllByRole("checkbox")).toHaveLength(1);
+    press("Guardar");
+    await waitFor(() => expect(sent("/bank-figures", "PUT")?.body.billed_next).toEqual(["late"]));
+  });
+
+  it("does not save blind when the entries cannot be read", async () => {
+    clientFetch.mockRejectedValue(new Error("boom"));
+    wrap(<BankFiguresForm card={card} statement={statement} onDone={() => {}} />);
+    expect(await screen.findByText(/No pudimos cargar tus compras/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Guardar" })).toBeDisabled();
   });
 });
