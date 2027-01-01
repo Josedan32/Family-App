@@ -305,6 +305,17 @@ invitation codes are never in it.
 `data_export.EXPORTED` and `data_export.LEFT_OUT` sort every table, and a test
 fails when a new one is in neither.
 
+### 5.8 A deleted account
+
+Everything in `household_move.PERSONAL` is deleted, and so are the person's
+absences. Contributions, household expenses, settled loans, chores and effort
+adjustments stay, because the household's totals depend on them, and name
+"Miembro eliminado": the user row keeps its id and nothing else. The movement
+behind a contribution or a household expense stays too, as `private`.
+
+A household is deleted only when nobody with an account was ever in it besides
+the person leaving. Someone who was removed still has their things there.
+
 ---
 
 ## 6. No totals of personal money

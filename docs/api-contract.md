@@ -120,6 +120,8 @@ counts by connection. The browser's own copies of both headers are dropped.
 | `DELETE` | `/households/current/members/{member_id}` | admin | Deactivates (FR-M1-08). `409 last_admin`. See below. |
 | `PATCH` | `/me/profile` | self | `{display_name?, photo_url?, birth_date?}`. `photo_url` is a JPEG, PNG or WebP as a base64 `data:` URL, never an address: `400 photo_not_an_image`, `400 photo_too_large`. |
 | `GET` | `/me/export` | self | An `.xlsx` with one sheet per module that has something: the caller's own data and the shared records they can already see. Works without a household. `429 rate_limited` after 5 in an hour. Rules in `visibility-rules.md` §5.7. |
+| `GET` | `/me/account/deletion` | self | What deleting the account would do, changing nothing: `{household_name, household, deletes, blocked_by}`. `household` is `none`, `left` (was removed from it), `stays`, `closes` (nobody is left, but someone who was there may keep things in it) or `deleted`. |
+| `POST` | `/me/account/deletion` | self | `{password}`. Deletes the account at once, for good; `204`. `400 incorrect_password`, `409 last_admin` while others depend on the only administrator, `409 open_family_loan`, `429 rate_limited` after 5 tries in an hour. Rules in `visibility-rules.md` §5.8. |
 
 **A removed member** gets `404 not_found` from every household route on their next
 request, open sessions included. Nothing they recorded is deleted or renamed and

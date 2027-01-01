@@ -18,6 +18,9 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from family_api.db.base import Base, TimestampMixin
 
+# In place of the hash of an account its owner deleted. No password matches it.
+NO_PASSWORD = ""
+
 
 class User(Base, TimestampMixin):
     __tablename__ = "users"

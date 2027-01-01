@@ -5,7 +5,7 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from family_api.config import get_settings
-from family_api.db.models.user import PasswordResetToken, RefreshToken, User
+from family_api.db.models.user import NO_PASSWORD, PasswordResetToken, RefreshToken, User
 from family_api.errors import (
     EmailTakenError,
     IncorrectPasswordError,
@@ -99,7 +99,10 @@ async def lock_user(session: AsyncSession, user_id: UUID) -> User:
         .with_for_update(key_share=True)
         .execution_options(populate_existing=True)
     )
-    return result.one()
+    user = result.one_or_none()
+    if user is None or user.password_hash == NO_PASSWORD:
+        raise TokenExpiredError
+    return user
 
 
 async def _lock_token(session: AsyncSession, raw_token: str) -> RefreshToken | None:
