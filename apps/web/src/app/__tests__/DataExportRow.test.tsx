@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const { pushToast } = vi.hoisted(() => ({ pushToast: vi.fn() }));
 vi.mock("@/lib/toast", () => ({ pushToast }));
 
-import { DataExportRow } from "../(app)/ajustes/perfil/DataExportRow";
+import { DataExportRow } from "@/components/account/DataExportRow";
 
 const saved: { name: string; href: string }[] = [];
 const row = () => screen.getByRole("button", { name: /Descargar mis datos/ });

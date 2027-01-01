@@ -210,6 +210,16 @@ function OnboardingForm() {
           ) : null}
         </form>
       </div>
+
+      {/* Settings belong to a household, so without one this is the way. */}
+      {changing ? null : (
+        <Link
+          href="/cuenta/eliminar"
+          className="flex min-h-11 items-center justify-center text-sm font-semibold text-text-muted"
+        >
+          Eliminar mi cuenta
+        </Link>
+      )}
     </main>
   );
 }
