@@ -209,7 +209,7 @@ test("an administrator runs the household, and nobody else does", async ({
   await reach(page, page.getByRole("button", { name: "Retirar del hogar" }));
   await expect(
     page.getByText(
-      "¿Retirar a Papá? Sus registros se conservan, pero ya no podrá entrar a este hogar ni volver con la misma cuenta.",
+      "¿Retirar a Papá? Sus registros se conservan, pero solo podrá volver a este hogar con una invitación nueva.",
     ),
   ).toBeVisible();
   await inspect(page, "hogar-retirar", info.project.name);
@@ -234,4 +234,58 @@ test("an administrator runs the household, and nobody else does", async ({
   await expect(borrowers.getByRole("option", { name: "Papá" })).toHaveCount(0);
   await inspect(page, "prestamo-nuevo", info.project.name);
   expect((await page.request.post("/api/proxy/loans", loan("Papá"))).status()).toBe(409);
+});
+
+test("someone with their own household moves to another with a code", async ({
+  page, browser,
+}, info) => {
+  test.setTimeout(240_000);
+  const stamp = `${Date.now()}${info.project.name}`;
+  await join(page, `move-admin${stamp}@example.com`);
+  const invite = await page.request.post("/api/proxy/households/current/invites", {
+    data: { role_granted: "adult" },
+  });
+  const { code } = await invite.json();
+
+  const context = await browser.newContext({
+    ignoreHTTPSErrors: true, serviceWorkers: "block",
+    baseURL: new URL(page.url()).origin, viewport: page.viewportSize(),
+  });
+  const ana = await context.newPage();
+  await join(ana, `move-ana${stamp}@example.com`);
+  await ana.request.patch("/api/proxy/households/current", { data: { name: "Casa de Ana" } });
+  const mine = await ana.request.get("/api/proxy/categories?kind=expense");
+  const [category] = await mine.json();
+  const spent = await ana.request.post("/api/proxy/me/transactions", {
+    data: {
+      kind: "expense", category_ids: [category.id], amount_minor: 45_000,
+      // The household's day, not the one in UTC.
+      occurred_on: new Date().toLocaleDateString("sv-SE", { timeZone: "America/Bogota" }),
+      name: "Almuerzo",
+    },
+  });
+  expect(spent.ok()).toBe(true);
+
+  await visit(ana, "/hogar");
+  await ana.getByRole("link", { name: "Cambiarme a otro hogar con un código" }).click();
+  await expect(ana.getByRole("heading", { name: "Cambiarme de hogar" })).toBeVisible();
+  await ana.waitForLoadState("networkidle");
+  await expectSound(ana);
+  await ana.getByLabel("Código del hogar").fill(code);
+  await ana.getByRole("button", { name: "Continuar" }).click();
+
+  await expect(ana.getByRole("heading", { name: "Cambiarte a Hogar de prueba" })).toBeVisible();
+  await expect(ana.getByText("1 movimiento", { exact: true })).toBeVisible();
+  await expect(ana.getByText(/Nadie más queda en Casa de Ana/)).toBeVisible();
+  await expectSound(ana);
+  if (SHOTS) await ana.screenshot({ path: `${SHOTS}/${info.project.name}-move.png`, fullPage: true });
+  await ana.getByRole("button", { name: "Cambiarme a Hogar de prueba" }).click();
+
+  await expect(ana.getByRole("heading", { name: "Inicio" })).toBeVisible();
+  await expect(ana.getByText("Casa de Ana")).toHaveCount(0);
+  await visit(ana, "/hogar");
+  await expect(ana.getByRole("heading", { name: "Hogar de prueba" })).toBeVisible();
+  const kept = await ana.request.get("/api/proxy/me/transactions");
+  expect((await kept.json()).items).toMatchObject([{ name: "Almuerzo", amount_minor: 45_000 }]);
+  await context.close();
 });
