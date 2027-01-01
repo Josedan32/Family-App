@@ -163,8 +163,8 @@ const map = {
 };
 await writeFile(join(travel, "map.v1.json"), JSON.stringify(map));
 await writeFile(join(travel, "cities.v1.json"), JSON.stringify(cities));
-await writeFile(
-  join(root, "..", "api", "src", "family_api", "data", "countries.json"),
-  `${JSON.stringify([...known].sort())}\n`,
-);
+const api = join(root, "..", "api", "src", "family_api", "data");
+await writeFile(join(api, "countries.json"), `${JSON.stringify([...known].sort())}\n`);
+const names = countries.map(({ code, name }) => [code, name]).sort(([a], [b]) => (a < b ? -1 : 1));
+await writeFile(join(api, "country_names.json"), `${JSON.stringify(Object.fromEntries(names))}\n`);
 console.log(`${countries.length} countries (${countries.filter((c) => !c.path).length} points), ${cities.length} cities`);
