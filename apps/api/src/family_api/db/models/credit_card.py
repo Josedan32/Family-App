@@ -23,6 +23,7 @@ from sqlalchemy.dialects.postgresql import UUID as PgUUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from family_api.db.base import Base, TimestampMixin
+from family_api.db.models.plan import PlanLinked
 
 credit_card_status = PgEnum("active", "cancelled", name="credit_card_status", create_type=False)
 credit_card_minimum_method = PgEnum(
@@ -100,7 +101,7 @@ class CreditCard(Base, TimestampMixin):
     expires: Mapped[str | None] = mapped_column(String(5), nullable=True)
 
 
-class CreditCardPurchase(Base, TimestampMixin):
+class CreditCardPurchase(PlanLinked, Base, TimestampMixin):
     __tablename__ = "credit_card_purchases"
     __table_args__ = (
         CheckConstraint("amount_minor > 0", name="ck_ccp_amount_positive"),
@@ -122,6 +123,7 @@ class CreditCardPurchase(Base, TimestampMixin):
         CheckConstraint(
             "monthly_rate_pct IS NULL OR monthly_rate_pct >= 0", name="ck_ccp_rate_nonneg"
         ),
+        CheckConstraint("extract(day FROM plan_month) = 1", name="ck_ccp_plan_month"),
         Index("ix_ccp_card_purchased_on", "card_id", "purchased_on"),
     )
 
