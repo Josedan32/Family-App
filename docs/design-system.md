@@ -83,6 +83,7 @@ modules a member sees.
 | Espacio | Gym | `/personal/gym` | `/personal/gym/*` |
 | Espacio | Viajes | `/personal/viajes` | |
 | Espacio | Listas | `/personal/listas` | |
+| Espacio | Notas | `/personal/notas` | |
 
 A group with a single module leads straight to it, and one with none is not
 drawn. The mark is on the module, or on its group while that one is closed.
@@ -377,7 +378,7 @@ One set: [Phosphor](https://phosphoricons.com) 2.1.1 (MIT), copied as paths into
 - Arrows are icons too, never the characters `›`, `‹` or `▾`.
 - No two modules of a space, nor two groups, share an icon: Finanzas wallet, Espacio heart, Resumen
   rising line, Ahorros piggy bank, Deudas hand
-  with coins, Préstamos handshake, Gym dumbbell, Viajes map, Listas checklist,
+  with coins, Préstamos handshake, Gym dumbbell, Viajes map, Listas checklist, Notas sheet,
   Inicio house, Pozo coins, Tareas checklist, Hogar people.
 - Each category can choose its icon from `ui/categoryIcons.ts` (stored in
   `category.icon`). Without a choice, `CategoryIcon` picks by the category's
@@ -409,6 +410,7 @@ One set: [Phosphor](https://phosphoricons.com) 2.1.1 (MIT), copied as paths into
 | `/personal/gym/progreso` | The last 12 weeks: trainings of each one, sets per muscle on a map of the body with the same in a list, and the records broken |
 | `/personal/viajes` | A world map of where one was and wants to go, the figures, and the list with the same places (see §9D) |
 | `/personal/listas` | One's own lists and, with `?lista=<id>`, what is in one: to buy, to watch or read, or only to tick (see §9F) |
+| `/personal/notas` | One's own pages in a tree: favourites, areas, and pages inside pages. `?nota=<id>` opens a page (see §9G) |
 | `/finanzas?tab=savings`, `/finanzas?tab=debts` | Own savings goals; own debts, cards and loans |
 | `/finanzas/movimientos/[id]` | One movement: detail, edit, delete |
 | `/finanzas/prestamos` | Loans between members, both perspectives |
@@ -567,6 +569,40 @@ has and nothing else.
   notice closes or on leaving the page. Only one notice at a time.
 - **Ticking never records an expense.** The notice offers it, and the same
   `QuickEntry` opens filled. With Finanzas off it is not offered.
+
+---
+
+## 9G. Notes
+
+- On a phone the tree and a page take turns; from md up the tree stays beside the
+  page. Which one is open is in the address, so Back and reloading work.
+- **A page is inside an area or inside another page**, up to 20 levels. The tree
+  remembers which branches were open. From md up a page is dragged, between two
+  others or onto one; "Mover a" does the same from a phone and the keyboard.
+- **Saves by itself**, a second after the last key and on leaving. Only one save
+  of a page at a time, and the next one waits for its answer. It says
+  "Guardando…", "Guardado" or "No se pudo guardar", with what was written still
+  there. Nothing moves, deletes or changes page until what is pending is saved.
+- **Another screen saved first: it asks.** Keep this one, use the other, or save
+  this one apart. Never replaced in silence.
+- **Opening is not writing.** A page that was only read or touched saves nothing.
+- **Deleting goes to the trash**, with the pages inside, for 30 days. Taking the
+  block of a page away from the text deletes that page, so it says so, with
+  "Deshacer".
+- The text is blocks, never HTML: whatever is pasted goes through the schema of
+  the editor, and what does not fit becomes text. Links are only http and https.
+  A page with a block this version does not know opens to be read, not written.
+- The six colors (`--note-*`) are backgrounds under the normal text color, for a
+  block, a row of a table or some words. None of them means anything by itself.
+- `/` opens the blocks and `@` the pages, from md up over the text and on a phone
+  over the keyboard. The options of a block are in its handle at the left, in the
+  bar of a phone and in Ctrl+/.
+- **All of it from the keyboard.** Shift+Tab leaves a list without changing it, and
+  Ctrl+Enter ticks the box of its line or opens its toggle.
+- The editor loads when a page opens, never with the tree.
+- On a phone the format bar takes the place of the module bar while writing, over
+  the keyboard, and touching it does not close the keyboard.
+- A wide table scrolls in its own box. Nothing else moves sideways.
 
 ---
 
