@@ -276,6 +276,11 @@ linking someone else's expense. An expense recorded from a list is a normal
 transaction and follows its owner's settings. It does not say which list it came
 from.
 
+**Areas and notes** (`/me/hub/areas/*`, `/me/hub/notes/*`) follow the same rule: what
+someone writes has no visibility setting and no administrator sees it. An id of
+another member answers `404 not_found`, also as the parent, the area, a block or a
+mention of a page of one's own. The text never goes to a log line.
+
 **Modules** (`/modules`) say what a person chose to see. Each one reads only
 their own list plus the household's; no administrator sees what another member
 turned off. Turning a module off grants and removes no access.

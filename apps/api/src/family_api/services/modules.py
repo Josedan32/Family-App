@@ -33,6 +33,7 @@ MODULES: Mapping[str, Scope] = {
     "gym": "personal",
     "travel": "personal",
     "lists": "personal",
+    "notes": "personal",
     "pot": "household",
     "chores": "household",
 }

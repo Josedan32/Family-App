@@ -1,16 +1,18 @@
-"""A person's gym, travels and lists, sheet by sheet. Nobody else ever sees them."""
+"""A person's gym, travels, lists and notes, sheet by sheet. Nobody else ever sees them."""
 
 import json
 from collections.abc import Sequence
 from decimal import Decimal
 from functools import lru_cache
 from importlib import resources
+from uuid import UUID
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from family_api import note_document
 from family_api.db.models.gym import (
     GymCustomExercise,
     GymRoutine,
@@ -20,11 +22,13 @@ from family_api.db.models.gym import (
 )
 from family_api.db.models.household import HouseholdMember
 from family_api.db.models.lists import ListItem, MemberList
+from family_api.db.models.notes import Note
+from family_api.services import areas as areas_service
 from family_api.services import export_labels as labels
 from family_api.services import gym as gym_service
 from family_api.services import travel as travel_service
 from family_api.services.gym_plan import planned_sets
-from family_api.services.workbook import Money, Sheet, Value
+from family_api.services.workbook import Money, Sheet, Value, in_cells
 
 _GRAMS = {"kg": Decimal(1000), "lb": Decimal("453.59237")}
 
@@ -186,6 +190,52 @@ async def _lists(
     )
 
 
+async def _notes(session: AsyncSession, member: HouseholdMember, timezone: str) -> Sheet:
+    """Each page after the one it is in, and then the trash. A long text takes more rows.
+
+    An area without pages is there too.
+    """
+    zone = ZoneInfo(timezone)
+    pages = {note.id: note for note in await session.scalars(
+        select(Note).where(Note.member_id == member.id).order_by(Note.position, Note.id)
+    )}
+    titles = {note.id: note.title.strip() or "Sin título" for note in pages.values()}
+    inside: dict[UUID | None, list[Note]] = {}
+    for note in pages.values():
+        inside.setdefault(note.parent_id, []).append(note)
+    rows: list[Sequence[Value]] = []
+    trash: list[Sequence[Value]] = []
+
+    def add(area: str | None, note: Note, above: str) -> None:
+        path = f"{above}{titles[note.id]}"
+        (trash if note.deleted_at else rows).extend(
+            (
+                area, path, note.title, text, part, note.pinned, note.deleted_at is not None,
+                note.created_at.astimezone(zone).date(), note.edited_at.astimezone(zone).date(),
+            )
+            for part, text in enumerate(
+                in_cells(note_document.text_of(note.content, titles)), start=1
+            )
+        )
+        for child in inside.get(note.id, []):
+            add(area, child, f"{path} / ")
+
+    for area in [*await areas_service.list_areas(session, member), None]:
+        found = [note for note in inside.get(None, []) if note.area_id == (area and area.id)]
+        if area and not found:
+            rows.append((area.name, *(None,) * 8))
+        for note in found:
+            add(area.name if area else None, note, "")
+    return Sheet(
+        "Notas",
+        (
+            "Área", "Ruta", "Título", "Texto", "Parte", "Favorita", "En papelera", "Creada el",
+            "Editada el",
+        ),
+        [*rows, *trash],
+    )
+
+
 async def hub_sheets(
     session: AsyncSession, member: HouseholdMember, currency: str, timezone: str
 ) -> list[Sheet]:
@@ -196,4 +246,5 @@ async def hub_sheets(
         await _own_exercises(session, member),
         await _travels(session, member),
         await _lists(session, member, currency, timezone),
+        await _notes(session, member, timezone),
     ]
