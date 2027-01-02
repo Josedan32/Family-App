@@ -68,6 +68,7 @@ describe("the groups of the sidebar", () => {
       ["Gym", "/personal/gym"],
       ["Viajes", "/personal/viajes"],
       ["Listas", "/personal/listas"],
+      ["Notas", "/personal/notas"],
     ]);
     expect(link("Ahorros")).toBeInTheDocument();
     fireEvent.click(group("Espacio"));

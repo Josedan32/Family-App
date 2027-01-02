@@ -64,7 +64,9 @@ describe("every icon", () => {
   it("is never a bare shape", () => {
     expect(Object.keys(Icons).filter((name) => /Circle|Square|Diamond/.test(name)).sort()).toEqual([
       "IconAlertCircle",
+      "IconCaretCircleRight",
       "IconCheckCircle",
+      "IconCheckSquare",
     ]);
   });
 });

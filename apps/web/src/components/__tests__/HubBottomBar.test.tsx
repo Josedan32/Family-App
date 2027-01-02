@@ -38,6 +38,7 @@ describe("HubBottomBar", () => {
       within(menu).getAllByRole("link").map((a) => [a.textContent, a.getAttribute("href")]),
     ).toEqual([
       ["Gym", "/personal/gym"], ["Viajes", "/personal/viajes"], ["Listas", "/personal/listas"],
+      ["Notas", "/personal/notas"],
     ]);
   });
 

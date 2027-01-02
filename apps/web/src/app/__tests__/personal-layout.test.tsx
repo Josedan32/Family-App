@@ -89,7 +89,7 @@ describe("personal space layout", () => {
   });
 
   const MONEY = ["Resumen", "Ahorros", "Deudas", "Tarjetas", "Presupuesto", "Préstamos"];
-  const LIFE = ["Gym", "Viajes", "Listas"];
+  const LIFE = ["Gym", "Viajes", "Listas", "Notas"];
 
   it.each([
     ["/personal/finanzas", "", "Resumen"],
@@ -101,6 +101,7 @@ describe("personal space layout", () => {
     ["/personal/gym/ejercicios", "", "Gym"],
     ["/personal/viajes", "", "Viajes"],
     ["/personal/listas", "", "Listas"],
+    ["/personal/notas", "", "Notas"],
   ])("marks only its section on %s?%s", async (path, query, current) => {
     pathname = path;
     search = query;
