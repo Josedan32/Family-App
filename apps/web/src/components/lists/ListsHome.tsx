@@ -34,8 +34,9 @@ function useOpenList() {
       const open = new URLSearchParams(window.location.search).get("lista");
       if (next === open) return;
       // With one already open it takes its place, so Back leaves in one step.
-      if (open) window.history.replaceState(window.history.state, "", addressWith({ lista: next }));
-      else window.history.pushState({ [OPENED_HERE]: true }, "", addressWith({ lista: next }));
+      // Next ignores a change that hands over its own state: only the mark goes.
+      const mark = { [OPENED_HERE]: open ? window.history.state?.[OPENED_HERE] : true };
+      window.history[open ? "replaceState" : "pushState"](mark, "", addressWith({ lista: next }));
     },
     close() {
       if (window.history.state?.[OPENED_HERE]) window.history.back();
