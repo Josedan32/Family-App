@@ -17,6 +17,7 @@ from sqlalchemy.dialects.postgresql import UUID as PgUUID
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import InstrumentedAttribute
 
+from family_api.db.models.areas import Area
 from family_api.db.models.budget import CategoryBudget
 from family_api.db.models.contribution import Contribution
 from family_api.db.models.credit_card import (
@@ -40,6 +41,7 @@ from family_api.db.models.household import Household, HouseholdMember, InviteCod
 from family_api.db.models.household_expense import HouseholdExpense
 from family_api.db.models.lists import MemberList
 from family_api.db.models.loan import MemberLoan
+from family_api.db.models.notes import Note
 from family_api.db.models.notice import NoticeLog
 from family_api.db.models.plan import PlanLine, PlanSection, Subcategory
 from family_api.db.models.recurring import RecurringRule, RecurringRuleCategory
@@ -61,7 +63,8 @@ PERSONAL: tuple[Any, ...] = (
     Transaction, RecurringRule, CategoryBudget, CreditCard, Debt, SavingsGoal,
     PlanSection, PlanLine, Subcategory,
     GymSettings, GymCustomExercise, GymRoutine, GymRoutineExercise, GymRoutineSet,
-    GymSession, GymSessionExercise, GymSet, TravelPlace, MemberList, NoticeLog,
+    GymSession, GymSessionExercise, GymSet, TravelPlace, MemberList, Area, Note,
+    NoticeLog,
 )
 # `list_items` names neither household nor member, so it goes with its list.
 # Rows that only name the one they are part of.
@@ -237,11 +240,15 @@ async def personal_records(session: AsyncSession, member: HouseholdMember) -> di
         "movements": Transaction, "credit_cards": CreditCard, "debts": Debt,
         "savings_goals": SavingsGoal, "recurring_rules": RecurringRule,
         "budgets": CategoryBudget, "gym_routines": GymRoutine, "gym_sessions": GymSession,
-        "travel_places": TravelPlace, "lists": MemberList,
+        "travel_places": TravelPlace, "lists": MemberList, "areas": Area, "notes": Note,
     }
+    # What is in the trash goes too, but the screen counts the pages that are seen.
     return {
         name: await session.scalar(
-            select(func.count()).select_from(model).where(model.member_id == member.id)
+            select(func.count()).select_from(model).where(
+                model.member_id == member.id,
+                *([Note.deleted_at.is_(None)] if model is Note else []),
+            )
         ) or 0
         for name, model in counted.items()
     }

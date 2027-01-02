@@ -1027,6 +1027,57 @@ also goes along with the list when its owner moves to another household.
 
 ---
 
+## 8H. Areas and notes (personal hub)
+
+Private to each member: no other member reads any of it, whatever their role.
+
+### `areas`
+
+A part of someone's life, such as their studies. It belongs to no module: notes
+use it today, and another one can use the same table.
+
+| Column | Type | Notes |
+| ------ | ---- | ----- |
+| `id` | `UUID PK` | |
+| `household_id` | `UUID NOT NULL REFERENCES households ON DELETE CASCADE` | |
+| `member_id` | `UUID NOT NULL REFERENCES household_members ON DELETE CASCADE` | |
+| `name` | `VARCHAR(60) NOT NULL` | Never blank. |
+| `icon` | `VARCHAR(30) NOT NULL` | A key the web draws. |
+| `position` | `INTEGER NOT NULL` | A new area goes last. |
+| `created_at`, `updated_at` | `TIMESTAMPTZ` | |
+
+- Index: `(member_id, position)`
+
+### `notes`
+
+Pages inside pages.
+
+| Column | Type | Notes |
+| ------ | ---- | ----- |
+| `id` | `UUID PK` | The web can choose it, so a retry creates nothing. |
+| `household_id` | `UUID NOT NULL REFERENCES households ON DELETE CASCADE` | |
+| `member_id` | `UUID NOT NULL REFERENCES household_members ON DELETE CASCADE` | |
+| `area_id` | `UUID REFERENCES areas ON DELETE SET NULL` | Always the one of the page at the top of the branch. |
+| `parent_id` | `UUID REFERENCES notes ON DELETE CASCADE` | The page it is in. |
+| `position` | `INTEGER NOT NULL` | Among its siblings. |
+| `title` | `VARCHAR(200) NOT NULL DEFAULT ''` | Empty is shown as «Sin título». |
+| `icon` | `VARCHAR(30)` | A key the web draws, or an emoji. |
+| `content` | `JSONB NOT NULL` | The document of the editor, with the version of its format. At most 500 KB. |
+| `content_text` | `TEXT NOT NULL DEFAULT ''` | What `content` says, for the search. Only the API writes it. |
+| `pinned` | `BOOLEAN NOT NULL DEFAULT false` | A favorite. |
+| `deleted_at` | `TIMESTAMPTZ` | In the trash since then. The same moment for all that went in one action. |
+| `edited_at` | `TIMESTAMPTZ NOT NULL` | Of the title, the icon or the content. It is also the version of the page. |
+| `created_at`, `updated_at` | `TIMESTAMPTZ` | |
+
+- `CHECK`: not its own parent, and `content` is a document
+- Indexes: `(member_id, position)`, `(area_id)` and `(parent_id)`
+- The service holds what a constraint cannot, with the member locked: that the area
+  and the parent are the member's own, that no page ends up inside itself, and at
+  most 20 levels, 50 areas, 2,000 pages and 10 MB for each member, trash included.
+- Deleting an area leaves its pages without area, in one transaction.
+
+---
+
 ## 9. Migration order
 
 Alembic revisions, in dependency order. One concern per revision.
@@ -1061,6 +1112,7 @@ Alembic revisions, in dependency order. One concern per revision.
 28. `monthly_plan` — `plan_sections`, `subcategories`, `plan_lines`, and where each movement sits
 29. `one_current_household` — one membership at a time that is not inactive
 30. `lists` — `list_kind`, `list_item_status`, `list_item_priority`, `lists`, `list_items`
+31. `notes` — `areas`, `notes`
 
 Every revision must have a working `downgrade()`. Every revision is applied and
 rolled back once in CI against an empty database before it is considered done.
