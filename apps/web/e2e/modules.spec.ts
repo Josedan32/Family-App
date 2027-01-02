@@ -11,7 +11,7 @@ test("a module goes off, says so at its address and comes back", async ({ page }
   }).toPass();
   await expectSound(page);
 
-  for (const name of ["Gym", "Listas", "Tareas"]) {
+  for (const name of ["Gym", "Listas", "Notas", "Tareas"]) {
     const toggle = page.getByRole("switch", { name });
     const saved = page.waitForResponse((r) => r.request().method() === "PUT");
     await toggle.click();

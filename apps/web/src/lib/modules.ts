@@ -10,6 +10,7 @@ import {
   IconHome,
   IconListChecks,
   IconMap,
+  IconNote,
   IconPiggyBank,
   IconUsers,
   IconWallet,
@@ -79,6 +80,10 @@ export const MODULES = [
   {
     id: "lists", label: "Listas", Icon: IconListChecks, space: "personal", group: "life",
     href: "/personal/listas", paths: ["/personal/listas"],
+  },
+  {
+    id: "notes", label: "Notas", Icon: IconNote, space: "personal", group: "life",
+    href: "/personal/notas", paths: ["/personal/notas"],
   },
   { id: "home", label: "Inicio", Icon: IconHome, space: "family", href: "/", paths: [] },
   {
