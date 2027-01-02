@@ -8,18 +8,25 @@ import { ToastStack } from "@/components/ui/ToastStack";
 import type { ModuleState } from "@/lib/moduleInfo";
 import { item, list, listsServer } from "@/test/listsServer";
 
-// What Next does: the address and the page go together.
+// What Next does: the address and the page go together, unless the state handed
+// over is already one of its own (`__NA`).
 vi.mock("next/navigation", async () => {
   const { useSyncExternalStore } = await import("react");
   const listeners = new Set<() => void>();
+  let search = window.location.search;
+  const follow = () => {
+    search = window.location.search;
+    for (const tell of listeners) tell();
+  };
   for (const name of ["pushState", "replaceState"] as const) {
     const original = window.history[name].bind(window.history);
-    window.history[name] = (...args) => {
-      original(...args);
-      for (const tell of listeners) tell();
+    window.history[name] = (state, title, url) => {
+      if (state?.__NA) return original(state, title, url);
+      original({ ...state, __NA: true }, title, url);
+      follow();
     };
   }
-  window.addEventListener("popstate", () => listeners.forEach((tell) => tell()));
+  window.addEventListener("popstate", follow);
   return {
     useSearchParams: () =>
       new URLSearchParams(
@@ -28,7 +35,7 @@ vi.mock("next/navigation", async () => {
             listeners.add(tell);
             return () => listeners.delete(tell);
           },
-          () => window.location.search,
+          () => search,
         ),
       ),
   };
@@ -115,6 +122,23 @@ describe("the lists", () => {
     await detail("Compras");
     expect(screen.getByRole("button", { name: /Compras3 por comprar/ })).toHaveAttribute("aria-current", "true");
     expect(window.location.search).toBe("");
+  });
+
+  it("changes from one to another beside them, and Back leaves in one step", async () => {
+    wide = true;
+    listsServer([BUY(), WATCH()]);
+    show();
+    for (const name of ["Series", "Compras", "Series"]) {
+      fireEvent.click(await screen.findByRole("button", { name: new RegExp(`^${name}`) }));
+      await detail(name);
+      const other = name === "Series" ? "Compras" : "Series";
+      expect(screen.queryByRole("region", { name: other })).toBeNull();
+    }
+    expect(window.location.search).toBe("?lista=l2");
+
+    act(() => window.history.back());
+    await waitFor(() => expect(window.location.search).toBe(""));
+    await detail("Compras");
   });
 
   it("forgets a list that is not there", async () => {
