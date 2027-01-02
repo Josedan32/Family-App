@@ -168,13 +168,13 @@ export const TOUR: Record<ModuleId, ModuleTour> = {
     steps: [
       {
         anchor: "notes.create",
-        title: "Escribe una nota",
-        text: "Con títulos, listas y casillas. Se guarda sola mientras escribes.",
+        title: "Crea una página",
+        text: "Escribe / para agregar tablas, casillas u otra página adentro. Se guarda sola.",
       },
       {
         anchor: "notes.area",
         title: "Crea un área",
-        text: "Estudio, trabajo, recetas: lo que necesites para ordenar tus notas.",
+        text: "Estudio, trabajo, recetas: lo que necesites para ordenar tus páginas.",
       },
     ],
   },

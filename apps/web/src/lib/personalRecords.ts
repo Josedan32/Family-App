@@ -10,7 +10,7 @@ const RECORDS: [key: string, one: string, many: string][] = [
   ["gym_sessions", "entrenamiento", "entrenamientos"],
   ["travel_places", "lugar en Viajes", "lugares en Viajes"],
   ["lists", "lista", "listas"],
-  ["notes", "nota", "notas"],
+  ["notes", "página", "páginas"],
   ["areas", "área", "áreas"],
 ];
 

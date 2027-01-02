@@ -1,58 +1,74 @@
 import { ApiError } from "@/lib/api/errors";
 
-import { isBlank, type Note, type Place, type Written } from "./notes";
+import { emptyDoc, isSame, pagesIn, withoutPages, withPages, type Doc } from "./document";
+import type { Note, Place, Written } from "./notes";
 
 /** How long after the last letter it is saved. */
 export const WAIT_MS = 1_000;
 
-/**
- * `idle`: nothing to save yet. `changed`: another screen saved it, and someone
- * has to choose. `empty`: nothing is left of it, and the API keeps no such note.
- */
-export type SaveState = "idle" | "saving" | "saved" | "failed" | "changed" | "empty";
+/** `idle`: nothing to save. `changed`: another screen saved it, and someone has to choose. */
+export type SaveState = "idle" | "saving" | "saved" | "failed" | "changed";
 
-/** The API of one note. */
+/** The API of one page. */
 export interface NoteWire {
   create: (fields: { id: string } & Written & Place, leaving: boolean) => Promise<Note>;
   write: (
     id: string, fields: Partial<Written> & { edited_at: string }, leaving: boolean,
   ) => Promise<Note>;
-  place: (id: string, fields: Partial<Place>) => Promise<Note>;
   read: (id: string) => Promise<Note>;
+  /** Which of these blocks are of a page that is no longer inside. */
+  strays: (id: string, pages: string[]) => Promise<string[]>;
+}
+
+/** What is on the screen, and how to change it without drawing it again. */
+export interface Screen {
+  read: () => Written;
+  /** Takes away some blocks of pages, and puts others where `like` has them. */
+  movePages: (gone: string[], added: string[], like: Doc) => void;
 }
 
 const isType = (error: unknown, type: string) => error instanceof ApiError && error.type === type;
-/** Only where it is kept, even if it comes with a whole note. */
-const placeOf = ({ area_id, group_name, pinned }: Place): Place => ({ area_id, group_name, pinned });
 const same = (one: Written, other: Written) =>
-  one.title === other.title && one.body === other.body;
+  one.title === other.title && one.icon === other.icon && isSame(one.content, other.content);
+const writtenIn = ({ title, icon, content }: Written): Written => ({ title, icon, content });
+/** Without the blocks of its pages, which also change from the tree. */
+const bare = ({ title, icon, content }: Written): Written => ({
+  title, icon, content: withoutPages(content, pagesIn(content)),
+});
+const missing = (from: Doc, all: Doc) => {
+  const there = new Set(pagesIn(from));
+  return pagesIn(all).filter((id) => !there.has(id));
+};
 
 /**
- * A note being written: what is on the screen against what the API has. It
+ * A page being written: what is on the screen against what the API has. It
  * saves itself, one request at a time, and outlives the screen that shows it
  * until everything is saved.
  */
 export class NoteDraft {
   state: SaveState = "idle";
+  /** Where it was created. After that, the tree knows. */
   placed: Place;
-  /** What the other screen saved, while `changed`. Null when it deleted the note. */
+  /** What the other screen saved, while `changed`. Null when it deleted the page. */
   other: Note | null = null;
   /** Goes up when what is on the screen has to be drawn again from `written`. */
   version = 0;
 
-  /** As the API has it. Null until the first letter is saved. */
+  /** As the API has it. Null until it is created. */
   private note: Note | null;
   /** The saved text in the words of the editor, which may write the same another way. */
-  private canonical: string;
+  private canonical: Doc;
   private held: Written;
-  private reader: (() => Written) | null = null;
+  private screen: Screen | null = null;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private busy: Promise<unknown> | null = null;
+  private holds = 0;
   private again = false;
-  private tried = false;
+  private closed = false;
   private edits = 0;
   /** Sent without an answer: any of them may have been saved. */
   private unanswered: Written[] = [];
+  private waiting: (() => void)[] = [];
 
   constructor(
     readonly id: string,
@@ -60,142 +76,195 @@ export class NoteDraft {
     place: Place,
     private wire: NoteWire,
     private tell: (draft: NoteDraft, saved?: Note) => void,
-    first: Written = { title: "", body: "" },
+    first: Written = { title: "", icon: null, content: emptyDoc() },
   ) {
     this.note = note;
-    this.placed = placeOf(note ?? place);
-    this.held = note ?? first;
-    this.canonical = this.held.body;
+    this.placed = place;
+    this.held = writtenIn(note ?? first);
+    this.canonical = this.held.content;
   }
 
   get exists() {
     return this.note !== null;
   }
   get onScreen() {
-    return this.reader !== null;
+    return this.screen !== null;
   }
   /** Something would be lost by closing the page now. */
   get unsaved() {
     return this.state === "saving" || this.state === "failed" || this.state === "changed";
   }
   get written(): Written {
-    return this.reader ? this.reader() : this.held;
+    return this.screen ? this.screen.read() : this.held;
   }
-  get editedAt() {
-    return this.note?.edited_at ?? null;
+  /** Pages whose block was taken away here, and the API does not know yet. */
+  get takenAway(): string[] {
+    return this.note && this.unsaved ? missing(this.written.content, this.note.content) : [];
   }
 
   private set(state: SaveState, saved?: Note) {
     this.state = state;
+    if (state === "failed") this.answer();
     this.tell(this, saved);
   }
 
+  private answer() {
+    for (const tell of this.waiting.splice(0)) tell();
+  }
+
   /** The screen that shows it, which knows what is written. */
-  attach(reader: () => Written) {
-    this.reader = reader;
+  attach(screen: Screen) {
+    this.screen = screen;
   }
 
   /** That screen is gone: what it had is kept, and saved. */
-  detach(reader: () => Written) {
-    if (this.reader !== reader) return;
-    this.held = reader();
-    this.reader = null;
+  detach(screen: Screen) {
+    if (this.screen !== screen) return;
+    this.held = screen.read();
+    this.screen = null;
     void this.flush();
     this.tell(this);
   }
 
   /** The editor opened `source` and would write it back as `canonical`. */
-  opened(source: string, canonical: string) {
-    if (source === this.note?.body) this.canonical = canonical;
+  opened(source: Doc, canonical: Doc) {
+    if (source === this.note?.content) this.canonical = canonical;
+  }
+
+  /** A page is there from the start, even with nothing written. */
+  create() {
+    if (this.note || this.state !== "idle") return;
+    this.set("saving");
+    void this.flush();
+  }
+
+  /** Waits until the API has it, and says whether it does. */
+  created(): Promise<boolean> {
+    if (this.note || this.closed) return Promise.resolve(this.exists);
+    return new Promise((resolve) => {
+      this.waiting.push(() => resolve(this.exists));
+      if (!this.busy) void this.flush();
+    });
   }
 
   /** Something was typed. */
   touch() {
-    if (this.state === "changed") return;
+    if (this.state === "changed" || this.closed) return;
     this.edits++;
     clearTimeout(this.timer);
-    if (!this.note && !this.busy && isBlank(this.written)) {
-      this.set("idle");
-      return;
-    }
     if (this.state !== "saving") this.set("saving");
-    // The first letter creates it. After that, each pause saves it.
-    if (!this.note && !this.tried) void this.flush();
-    else this.timer = setTimeout(() => void this.flush(), WAIT_MS);
+    this.timer = setTimeout(() => void this.flush(), WAIT_MS);
   }
 
   /** Saves now what is waiting to be saved. */
   async flush(leaving = false): Promise<void> {
     clearTimeout(this.timer);
-    if (this.state !== "saving" && this.state !== "failed") return;
-    if (this.busy) {
+    if (this.closed || (this.state !== "saving" && this.state !== "failed")) return;
+    if (this.busy || this.holds) {
       this.again = true;
       return;
     }
-    await this.run(() => this.save(leaving));
-  }
-
-  /** One request at a time: two at once would take each other for another screen. */
-  private async run(job: () => Promise<void>) {
-    const turn = job();
+    const turn = this.save(leaving);
     this.busy = turn;
     try {
       await turn;
     } finally {
       this.busy = null;
-      if (this.again) {
-        this.again = false;
-        void this.flush();
-      }
+      this.resume();
     }
+  }
+
+  private resume() {
+    if (!this.again || this.holds || this.busy) return;
+    this.again = false;
+    void this.flush();
+  }
+
+  /** Saves what is waiting, and says whether the API has all of it. */
+  async settled(): Promise<boolean> {
+    if (!this.busy) void this.flush();
+    while (this.busy) await this.busy.catch(() => undefined);
+    return !this.unsaved;
+  }
+
+  /** Nothing is sent until it is let go: two at once would take each other for another screen. */
+  async hold(): Promise<() => void> {
+    this.holds++;
+    while (this.busy) await this.busy.catch(() => undefined);
+    return () => {
+      this.holds--;
+      this.resume();
+    };
+  }
+
+  /** It was deleted here: nothing of it is sent again. */
+  close() {
+    this.closed = true;
+    this.state = "idle";
+    clearTimeout(this.timer);
+    this.answer();
   }
 
   private pending(now: Written): Partial<Written> {
     if (!this.note) return now;
     return {
       ...(now.title !== this.note.title && { title: now.title }),
-      ...(now.body !== this.canonical && { body: now.body }),
+      ...(now.icon !== this.note.icon && { icon: now.icon }),
+      ...(!isSame(now.content, this.canonical) && { content: now.content }),
     };
   }
 
   private accept(saved: Note) {
-    if (saved.body !== this.note?.body) this.canonical = saved.body;
+    if (!isSame(saved.content, this.note?.content)) this.canonical = saved.content;
     this.note = saved;
     this.unanswered = [];
+    this.answer();
   }
 
   private async save(leaving = false): Promise<void> {
     const now = this.written;
     const edits = this.edits;
-    if (isBlank(now)) return this.set(this.note ? "empty" : "idle");
     const fields = this.pending(now);
     if (this.note && !Object.keys(fields).length) return this.set("saved");
 
     if (this.state !== "saving") this.set("saving");
-    this.tried = true;
     const { note } = this;
-    const sent = { title: now.title, body: fields.body ?? note?.body ?? now.body };
+    // The pages inside it can only be created once this one is.
+    const first = note || !pagesIn(now.content).length ? now : { ...now, content: emptyDoc() };
+    const sent = { ...first, content: note && !fields.content ? note.content : first.content };
     try {
       const saved = note
         ? await this.wire.write(this.id, { ...fields, edited_at: note.edited_at }, leaving)
-        : await this.wire.create({ id: this.id, ...now, ...this.placed }, leaving);
+        : await this.wire.create({ id: this.id, ...first, ...this.placed }, leaving);
       this.accept(saved);
-      // It had been created by a request whose answer never came.
-      if (!same(saved, sent)) return await this.save(leaving);
+      // It was created without its pages, or by a request whose answer never came.
+      if (Object.keys(this.pending(now)).length) {
+        this.tell(this, saved);
+        return await this.save(leaving);
+      }
       this.set(edits === this.edits ? "saved" : "saving", saved);
     } catch (error) {
       if (isType(error, "note_changed")) return this.compare(now);
+      if (isType(error, "page_not_inside") && note) return this.dropStrays(now);
       if (isType(error, "not_found")) {
         if (note) return this.ask(null);
-        if (this.placed.area_id) {
-          // Its area was deleted meanwhile. The note matters more.
-          this.placed = { ...this.placed, area_id: null, group_name: null };
+        if (this.placed.area_id || this.placed.parent_id) {
+          // Where it was going was deleted meanwhile. The page matters more.
+          this.placed = { ...this.placed, area_id: null, parent_id: null };
           return this.save(leaving);
         }
       }
       if (!(error instanceof ApiError) || error.status >= 500) this.unanswered.push(sent);
       this.set("failed");
     }
+  }
+
+  /** A page that is inside another one by now, or in none, cannot keep its block here. */
+  private async dropStrays(now: Written): Promise<void> {
+    const strays = await this.wire.strays(this.id, pagesIn(now.content)).catch(() => []);
+    if (!strays.length) return this.set("failed");
+    this.movePages(strays, [], now.content);
+    return this.save();
   }
 
   /** The API has another version. It may be this one, saved without an answer. */
@@ -206,7 +275,12 @@ export class NoteDraft {
     } catch (error) {
       return isType(error, "not_found") ? this.ask(null) : this.set("failed");
     }
-    if (![now, ...this.unanswered].some((mine) => same(mine, other))) return this.ask(other);
+    if (![now, ...this.unanswered].some((mine) => same(mine, other))) {
+      if (!this.note || !same(bare(other), bare(this.note))) return this.ask(other);
+      // Nobody wrote on it: a page was created, moved or deleted in the tree.
+      this.rebase(other);
+      return this.save();
+    }
     this.accept(other);
     this.tell(this, other);
     return this.save();
@@ -218,10 +292,34 @@ export class NoteDraft {
     this.set("changed");
   }
 
+  private movePages(gone: string[], added: string[], like: Doc) {
+    if (!gone.length && !added.length) return;
+    if (this.screen) this.screen.movePages(gone, added, like);
+    else {
+      const content = withPages(withoutPages(this.held.content, gone), added, like);
+      this.held = { ...this.held, content };
+    }
+  }
+
+  /** The tree changed which pages are in it, and only that: what is written here stays. */
+  rebase(saved: Note) {
+    if (!this.note) return;
+    const before = this.note.content;
+    const clean = !this.unsaved;
+    this.movePages(missing(saved.content, before), missing(before, saved.content), saved.content);
+    this.note = saved;
+    this.canonical = clean ? this.written.content : saved.content;
+    if (clean) this.tell(this);
+    else this.touch();
+  }
+
   /** What is written here takes the place of the other version. */
   keepMine() {
     if (this.state !== "changed" || !this.other) return;
-    this.accept(this.other);
+    const { other } = this;
+    // The pages that were created inside it over there are not thrown away.
+    this.movePages([], missing(this.note?.content ?? emptyDoc(), other.content), other.content);
+    this.accept(other);
     this.other = null;
     this.set("saving");
     void this.flush();
@@ -238,44 +336,18 @@ export class NoteDraft {
 
   /** The API has a newer one, and nothing was written here since. */
   adopt(note: Note) {
-    if (this.unsaved || this.busy || this.state === "empty") return;
+    if (this.unsaved || this.busy || this.holds || this.closed) return;
     if (!this.note || Date.parse(note.edited_at) <= Date.parse(this.note.edited_at)) return;
-    this.placed = placeOf(note);
     this.show(note);
     this.tell(this);
   }
 
   private show(note: Note) {
     this.accept(note);
-    this.canonical = note.body;
-    this.held = note;
+    this.canonical = note.content;
+    this.held = writtenIn(note);
     // Still on the screen, which reads this until it is drawn again.
-    this.reader = () => note;
+    if (this.screen) this.screen = { read: () => this.held, movePages: () => undefined };
     this.version++;
-  }
-
-  /** Moves or pins it. It is not editing: nobody is asked about versions. */
-  async place(fields: Partial<Place>): Promise<void> {
-    const before = this.placed;
-    this.placed = { ...before, ...fields };
-    this.tell(this);
-    while (this.busy) await this.busy.catch(() => undefined);
-    // Without a note yet, it goes along with the first letter.
-    if (!this.note) return;
-    try {
-      await this.run(async () => {
-        const saved = await this.wire.place(this.id, fields);
-        this.tell(this, { ...saved, title: this.note!.title, body: this.note!.body });
-      });
-    } catch (error) {
-      this.placed = before;
-      this.tell(this);
-      throw error;
-    }
-  }
-
-  /** Once whatever is on its way has arrived. */
-  async settled(): Promise<void> {
-    while (this.busy) await this.busy.catch(() => undefined);
   }
 }

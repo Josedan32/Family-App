@@ -1,18 +1,8 @@
 import {
-  IconBookOpen,
-  IconBriefcase,
-  IconDumbbell,
-  IconForkKnife,
-  IconGraduationCap,
-  IconHeart,
-  IconLaptop,
-  IconMap,
-  IconMusicNotes,
-  IconNote,
-  IconPopcorn,
-  IconSparkle,
-  IconUser,
-  type IconComponent,
+  IconAtom, IconBookOpen, IconBriefcase, IconCalculator, IconCamera, IconCloud, IconDatabase,
+  IconDumbbell, IconFlask, IconForkKnife, IconGameController, IconGlobe, IconGraduationCap,
+  IconHeart, IconLaptop, IconLightbulb, IconMap, IconMusicNotes, IconNote, IconPage, IconPopcorn,
+  IconSparkle, IconStar, IconUser, type IconComponent,
 } from "@/components/ui/Icons";
 import type { components } from "@/lib/api/generated/schema";
 import { addDays, formatDayMonth, formatDayMonthYear, todayIn } from "@/lib/dates";
@@ -20,15 +10,16 @@ import { addDays, formatDayMonth, formatDayMonthYear, todayIn } from "@/lib/date
 export type Area = components["schemas"]["AreaResponse"];
 export type Note = components["schemas"]["NoteResponse"];
 export type NoteSummary = components["schemas"]["NoteSummaryResponse"];
-export type Written = Pick<Note, "title" | "body">;
-export type Place = Pick<Note, "area_id" | "group_name" | "pinned">;
+export type TreeChange = components["schemas"]["NoteTreeChangeResponse"];
+export type TrashedNote = components["schemas"]["TrashedNoteResponse"];
+export type Written = Pick<Note, "title" | "icon" | "content">;
+export type Place = Pick<Note, "parent_id" | "area_id">;
 
-/** A note as the screen lists it. */
+/** A page as the screen lists it. */
 export type NoteRow = NoteSummary & { unsaved?: boolean };
 
 export const TITLE_MAX = 200;
-export const BODY_MAX = 100_000;
-/** In the address, the notes that are in no area. */
+/** In the tree, the pages that are in no area. */
 export const NO_AREA = "ninguna";
 
 /** What the API keeps is the key, so a drawing can change. */
@@ -48,45 +39,36 @@ export const AREA_ICONS: Record<string, { label: string; Icon: IconComponent }> 
 };
 export const FIRST_ICON = "book";
 
+export const PAGE_ICONS: typeof AREA_ICONS = {
+  page: { label: "Página", Icon: IconPage },
+  note: { label: "Nota", Icon: IconNote },
+  ...AREA_ICONS,
+  games: { label: "Juegos", Icon: IconGameController },
+  cloud: { label: "Nube", Icon: IconCloud },
+  database: { label: "Base de datos", Icon: IconDatabase },
+  globe: { label: "Mundo", Icon: IconGlobe },
+  calculator: { label: "Calculadora", Icon: IconCalculator },
+  flask: { label: "Laboratorio", Icon: IconFlask },
+  atom: { label: "Átomo", Icon: IconAtom },
+  camera: { label: "Cámara", Icon: IconCamera },
+  lightbulb: { label: "Idea", Icon: IconLightbulb },
+  star: { label: "Estrella", Icon: IconStar },
+};
+export const EMOJI = ["📘", "📁", "🏠", "🌍", "🎬", "✈️", "🍳", "💡", "🎁", "🚀", "🧠", "🎮"];
+
+/** One emoji, which is the other thing an icon can be. */
+export const isEmoji = (text: string) =>
+  text.length <= 30 && /^(?=.*\p{Extended_Pictographic})[\p{So}\p{Sk}\p{Mn}\p{Cf}]+$/u.test(text);
+
+export const isIcon = (text: string) =>
+  (text.length <= 30 && /^[a-z][a-z0-9-]*$/.test(text)) || isEmoji(text);
+
 export const areaIcon = (area: Area | undefined): IconComponent =>
   area ? (AREA_ICONS[area.icon] ?? AREA_ICONS[FIRST_ICON]).Icon : IconNote;
 
-export const isBlank = ({ title, body }: Written) =>
-  !title.trim() && !body.replaceAll("&nbsp;", " ").trim();
+export const noteName = ({ title }: Pick<Note, "title">) => title.trim() || "Sin título";
 
-const ENTITIES: Record<string, string> = { nbsp: " ", lt: "<", gt: ">", amp: "&", quot: '"' };
-
-function plainLine(line: string): string {
-  return line
-    .replace(/^\s*(?:>\s*)*(?:#{1,6}\s+|[-+*]\s+(?:\[[ xX]\]\s+)?|\d{1,9}[.)]\s+)?/, "")
-    .replace(/!?\[((?:\\.|[^\]\\])*)\]\([^)\s]*\)/g, "$1")
-    .replace(/\\([!-/:-@[-`{-~])|[*`]|~~/g, (_, letter?: string) => letter ?? "")
-    .replace(/&(nbsp|lt|gt|amp|quot);/g, (_, name: string) => ENTITIES[name])
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-/** What a text says, line by line and without the marks of its Markdown. */
-export const plainLines = (body: string): string[] =>
-  body
-    .split("\n")
-    .filter((line) => !/^\s*(?:```.*|(?:-\s*){3,}|(?:\*\s*){3,})$/.test(line))
-    .map(plainLine)
-    .filter(Boolean);
-
-/** How a text begins, as the API says it in its list. */
-export function excerptOf(body: string): string {
-  const lines = plainLines(body.slice(0, 600));
-  return lines
-    .map((line, at) => (at === lines.length - 1 || /[.:;,?!…]$/.test(line) ? line : `${line}.`))
-    .join(" ")
-    .slice(0, 160);
-}
-
-export const noteName = ({ title, excerpt }: Pick<NoteSummary, "title" | "excerpt">) =>
-  title.trim() || excerpt.slice(0, 60).trim() || "Nota nueva";
-
-export const noteCount = (count: number) => (count === 1 ? "1 nota" : `${count} notas`);
+export const pageCount = (count: number) => (count === 1 ? "1 página" : `${count} páginas`);
 
 /** "Hoy, 10:20", "Ayer", "30 dic" or, in another year, "30 dic 2025". */
 export function whenLabel(moment: string, timeZone: string, now = new Date()): string {
@@ -103,42 +85,61 @@ export function whenLabel(moment: string, timeZone: string, now = new Date()): s
   return day.slice(0, 4) === today.slice(0, 4) ? formatDayMonth(day) : formatDayMonthYear(day);
 }
 
-const lastEditedFirst = (a: NoteRow, b: NoteRow) =>
-  Date.parse(b.edited_at) - Date.parse(a.edited_at);
-const pinnedFirst = (a: NoteRow, b: NoteRow) =>
-  Number(b.pinned) - Number(a.pinned) || lastEditedFirst(a, b);
+/** The pages by where they are, in the order the API gives them. */
+export class NoteTree {
+  private rows = new Map<string, NoteRow>();
+  private children = new Map<string, NoteRow[]>();
 
-export const inArea = (area: string) => (note: NoteRow) => (note.area_id ?? NO_AREA) === area;
+  constructor(readonly notes: readonly NoteRow[]) {
+    for (const note of notes) this.rows.set(note.id, note);
+    for (const note of notes) {
+      const key = note.parent_id && this.rows.has(note.parent_id) ? note.parent_id : topOf(note.area_id);
+      const level = this.children.get(key);
+      if (level) level.push(note);
+      else this.children.set(key, [note]);
+    }
+  }
 
-export const pinnedOf = (notes: readonly NoteRow[]) =>
-  notes.filter(({ pinned }) => pinned).sort(lastEditedFirst);
-export const recentOf = (notes: readonly NoteRow[]) =>
-  notes.filter(({ pinned }) => !pinned).sort(lastEditedFirst);
+  get = (id: string | null | undefined) => (id ? this.rows.get(id) : undefined);
+  inside = (id: string): NoteRow[] => this.children.get(id) ?? [];
+  /** At the top of an area, or of none. */
+  top = (area: string | null): NoteRow[] => this.children.get(topOf(area)) ?? [];
+  siblings = (note: NoteRow) => (this.get(note.parent_id) ? this.inside(note.parent_id!) : this.top(note.area_id));
 
-/** The names of the groups in use in an area: the last semester first, the rest from A to Z. */
-export const groupsOf = (notes: readonly NoteRow[]): string[] =>
-  [...new Set(notes.flatMap(({ group_name }) => group_name ?? []))].sort((a, b) => {
-    const order = a.localeCompare(b, "es", { numeric: true });
-    return /\d/.test(a) && /\d/.test(b) ? -order : order;
-  });
+  /** The pages it is in, from the top. */
+  above(id: string | null): NoteRow[] {
+    const found: NoteRow[] = [];
+    for (let one = this.get(this.get(id)?.parent_id); one && !found.includes(one); one = this.get(one.parent_id)) {
+      found.unshift(one);
+    }
+    return found;
+  }
 
-export interface NoteBlock {
-  title: string | null;
-  notes: NoteRow[];
+  /** All that is inside, at any depth. */
+  below(id: string): NoteRow[] {
+    return this.inside(id).flatMap((one) => [one, ...this.below(one.id)]);
+  }
+
+  /** "Universidad / Semestre 5" */
+  path(note: NoteRow, areas: readonly Area[]): string {
+    const area = areas.find(({ id }) => id === note.area_id)?.name;
+    return [area, ...this.above(note.id).map(noteName)].filter(Boolean).join(" / ") || "Sin área";
+  }
 }
+const topOf = (area: string | null) => `area:${area ?? NO_AREA}`;
 
-/** An area as it is read: a card for each group, and what has none at the end. */
-export function blocksOf(notes: readonly NoteRow[]): NoteBlock[] {
-  const groups = groupsOf(notes);
-  return [...groups, null]
-    .map((group) => ({
-      title: group ?? (groups.length ? "Sin grupo" : null),
-      notes: notes.filter(({ group_name }) => group_name === group).sort(pinnedFirst),
-    }))
-    .filter((block) => block.notes.length > 0);
+export const fold = (text: string) =>
+  text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+
+/** The ones with that in the title, first those that begin with it. */
+export function named<T extends Pick<Note, "title">>(notes: readonly T[], query: string): T[] {
+  const wanted = fold(query.trim());
+  return notes
+    .map((note) => ({ note, at: fold(noteName(note)).indexOf(wanted) }))
+    .filter(({ at }) => at >= 0)
+    .sort((a, b) => Number(a.at > 0) - Number(b.at > 0))
+    .map(({ note }) => note);
 }
-
-const fold = (text: string) => text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
 /** A text in three pieces, around the first place where the query is. */
 export function aroundHit(text: string, query: string): [string, string, string] | null {

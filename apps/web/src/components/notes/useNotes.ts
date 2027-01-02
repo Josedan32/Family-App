@@ -4,73 +4,83 @@ import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { clientFetch } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import { newId } from "@/lib/newId";
+import { excerptOf, pagesAsMentions, pagesIn } from "@/lib/notes/document";
 import { NoteDraft, type NoteWire } from "@/lib/notes/draft";
 import {
-  BODY_MAX, excerptOf,
-  type Area, type Note, type NoteRow, type NoteSummary, type Place, type Written,
+  NoteTree, pageCount,
+  type Area, type Note, type NoteRow, type NoteSummary, type Place, type TrashedNote,
+  type TreeChange, type Written,
 } from "@/lib/notes/notes";
 import { dismissToast, pushToast } from "@/lib/toast";
 
 const NOTES = "/me/hub/notes";
 const AREAS = "/me/hub/areas";
 const LIST = ["notes", "list"];
+const TRASH = ["notes", "trash"];
 const AREA_LIST = ["areas"];
 const noteKey = (id: string) => ["notes", "note", id];
 /** One notice at a time: what the one before held back is done when it goes. */
 const NOTICE = "notes";
 /** A request that outlives its page cannot carry more than 64 KB. */
 const KEEPALIVE_MAX = 60_000;
-/** What the screen of the note already says. */
-const SAID_ON_SCREEN = ["note_changed", "not_found", "unavailable"];
+/** What the screen of the page already says, or settles by itself. */
+const SAID_ON_SCREEN = ["note_changed", "not_found", "unavailable", "page_not_inside", "note_too_long"];
 
 const isGone = (error: unknown) => error instanceof ApiError && error.type === "not_found";
 
-function send<T>(path: string, method: string, fields: object, leaving = false): Promise<T> {
-  const body = JSON.stringify(fields);
-  return clientFetch<T>(
-    path,
-    { method, body, keepalive: leaving && new Blob([body]).size < KEEPALIVE_MAX },
-    { quietOn: SAID_ON_SCREEN },
-  );
+/** Something written could not be saved, so what came after it was not done. */
+class NotSavedError extends Error {}
+
+async function send<T>(path: string, method: string, fields?: object, leaving = false): Promise<T> {
+  const body = fields && JSON.stringify(fields);
+  const keepalive = leaving && new Blob([body ?? ""]).size < KEEPALIVE_MAX;
+  try {
+    return await clientFetch<T>(path, { method, body, keepalive }, { quietOn: SAID_ON_SCREEN });
+  } catch (error) {
+    if (error instanceof ApiError && error.type === "note_too_long") {
+      pushToast({ message: error.message, type: "danger", key: `${NOTICE}-long` });
+    }
+    throw error;
+  }
+}
+const readNote = (id: string) => clientFetch<Note>(`${NOTES}/${id}`, undefined, { quiet: true });
+const readList = () => clientFetch<NoteSummary[]>(NOTES, undefined, { quiet: true });
+
+const summaryOf = ({ content, ...note }: Note): NoteSummary => ({ ...note, excerpt: excerptOf(content) });
+
+export interface Spot extends Place {
+  /** Counting the other ones there. Without it, it goes last. */
+  position?: number;
 }
 
-async function checkLength({ body }: Partial<Written>) {
-  if (body === undefined || body.length <= BODY_MAX) return;
-  const title = "La nota pasó de 100.000 caracteres. Divídela en dos para guardarla.";
-  pushToast({ message: title, type: "danger", key: `${NOTICE}-long` });
-  throw new ApiError({ type: "too_long", title, status: 422 });
-}
-
-const wire: NoteWire = {
-  create: async (fields, leaving) => {
-    await checkLength(fields);
-    return send<Note>(NOTES, "POST", fields, leaving);
-  },
-  write: async (id, fields, leaving) => {
-    await checkLength(fields);
-    return send<Note>(`${NOTES}/${id}`, "PATCH", fields, leaving);
-  },
-  place: (id, fields) => send<Note>(`${NOTES}/${id}`, "PATCH", fields),
-  read: (id) => clientFetch<Note>(`${NOTES}/${id}`, undefined, { quiet: true }),
-};
-
-const summaryOf = ({ body, ...note }: Note): NoteSummary => ({ ...note, excerpt: excerptOf(body) });
-
-interface Leaving {
-  path: string;
-  sent?: boolean;
+/** The list with a page, and all that is inside, in another place. */
+function moved(rows: NoteSummary[], id: string, to: Spot): NoteSummary[] {
+  const tree = new NoteTree(rows);
+  const page = tree.get(id);
+  if (!page) return rows;
+  const area_id = to.parent_id ? (tree.get(to.parent_id)?.area_id ?? null) : to.area_id;
+  const branch = new Set([id, ...tree.below(id).map((one) => one.id)]);
+  const rest = rows.filter((one) => one.id !== id).map((one) => (branch.has(one.id) ? { ...one, area_id } : one));
+  const there = (to.parent_id ? tree.inside(to.parent_id) : tree.top(area_id)).filter((one) => one.id !== id);
+  const next = to.position === undefined ? undefined : there[to.position];
+  const at = next ? rest.findIndex((one) => one.id === next.id) : rest.length;
+  return [...rest.slice(0, at), { ...page, parent_id: to.parent_id, area_id }, ...rest.slice(at)];
 }
 
 /**
- * The notes being written and what is on its way out, which the API does not
- * know of yet. One for each query client, so it goes with the session.
+ * The pages being written and what the tree is changing. One for each query
+ * client, so it goes with the session.
  */
 class NoteStore {
   drafts = new Map<string, NoteDraft>();
-  /** Taken off the screen, but not deleted: each waits for its notice to close. */
-  leaving = new Map<string, Leaving>();
+  /** Areas taken off the screen, but not deleted: each waits for its notice to close. */
+  leaving = new Map<string, { path: string; sent?: boolean }>();
   version = 0;
   private listeners = new Set<() => void>();
+  /** Created from the text of their parent, which writes their block itself. */
+  private inText = new Set<string>();
+  /** One change of the tree at a time. */
+  private queue: Promise<unknown> = Promise.resolve();
 
   constructor(private client: QueryClient) {}
 
@@ -79,31 +89,74 @@ class NoteStore {
     return () => void this.listeners.delete(listener);
   };
 
-  tell() {
+  tell = () => {
     this.version++;
     for (const listener of this.listeners) listener();
-  }
+  };
+
+  private wire: NoteWire = {
+    create: async (fields, leaving) => {
+      const { id, parent_id } = fields;
+      const block_in_parent = !this.inText.has(id);
+      const parent = parent_id ? this.drafts.get(parent_id) : undefined;
+      if (parent && !(await parent.created())) throw new NotSavedError();
+      const post = async () => {
+        const made = await send<TreeChange>(NOTES, "POST", { ...fields, block_in_parent }, leaving);
+        // Sent twice, it does not say how its parent was left.
+        if (!parent || !block_in_parent || made.parents.length) return made;
+        return { ...made, parents: [await readNote(parent.id)] };
+      };
+      const { note } = parent && block_in_parent ? await this.change([parent.id], post) : await post();
+      return note!;
+    },
+    write: async (id, fields, leaving) => {
+      for (const page of fields.content ? pagesIn(fields.content) : []) {
+        const child = this.drafts.get(page);
+        if (child && !(await child.created())) throw new NotSavedError();
+      }
+      return send<Note>(`${NOTES}/${id}`, "PATCH", fields, leaving);
+    },
+    read: readNote,
+    strays: async (id, pages) => {
+      const rows = await readList();
+      this.client.setQueryData(LIST, rows);
+      return pages.filter((page) => !rows.some((row) => row.id === page && row.parent_id === id));
+    },
+  };
 
   private onDraft = (draft: NoteDraft, saved?: Note) => {
-    if (saved) {
-      this.client.setQueryData(noteKey(saved.id), saved);
-      this.paintNotes((notes) => {
-        const row = summaryOf(saved);
-        return notes.some(({ id }) => id === saved.id)
-          ? notes.map((one) => (one.id === saved.id ? row : one))
-          : [row, ...notes];
-      });
-    }
+    if (saved) this.keep(saved);
     if (!draft.onScreen && !draft.unsaved) this.drafts.delete(draft.id);
-    if (!draft.onScreen && draft.state === "failed" && !this.leaving.has(draft.id)) {
+    if (!draft.onScreen && (draft.state === "failed" || draft.state === "changed")) {
       pushToast({
-        message: "Una nota quedó sin guardar. Ábrela para reintentar.",
+        message: "Una página quedó sin guardar. Ábrela para reintentar.",
         type: "danger",
         key: `${NOTICE}-failed`,
       });
     }
     this.tell();
   };
+
+  /** What the API has of a page now. */
+  private keep(saved: Note) {
+    const before = this.client.getQueryData<Note>(noteKey(saved.id));
+    this.client.setQueryData(noteKey(saved.id), saved);
+    this.paintNotes((notes) => {
+      const row = summaryOf(saved);
+      return notes.some(({ id }) => id === saved.id)
+        ? notes.map((one) => (one.id === saved.id ? row : one))
+        : [...notes, row];
+    });
+    // Its text sent pages to the trash, or brought them back.
+    if (before && String(pagesIn(before.content).sort()) !== String(pagesIn(saved.content).sort())) {
+      this.refresh();
+    }
+  }
+
+  refresh() {
+    void this.client.invalidateQueries({ queryKey: LIST });
+    void this.client.invalidateQueries({ queryKey: TRASH });
+  }
 
   paintNotes(update: (notes: NoteSummary[]) => NoteSummary[]) {
     this.client.setQueryData<NoteSummary[]>(LIST, (notes) => notes && update(notes));
@@ -112,33 +165,73 @@ class NoteStore {
     this.client.setQueryData<Area[]>(AREA_LIST, (areas) => areas && update(areas));
   }
 
-  /** The one being written already, or the same note ready to be. */
+  /** The one being written already, or the same page ready to be. */
   draftOf(note: Note): NoteDraft {
-    return this.drafts.get(note.id) ?? new NoteDraft(note.id, note, note, wire, this.onDraft);
+    return this.drafts.get(note.id) ?? new NoteDraft(note.id, note, note, this.wire, this.onDraft);
   }
 
-  start(place: Partial<Place>, written?: Written): NoteDraft {
-    const draft = new NoteDraft(
-      newId(), null, { area_id: null, group_name: null, pinned: false, ...place },
-      wire, this.onDraft, written,
-    );
+  /** A page of its own from now on. `inText`: the one that creates it writes its block. */
+  start(place: Place, { inText = false, written }: { inText?: boolean; written?: Written } = {}) {
+    const { parent_id, area_id } = place;
+    const draft = new NoteDraft(newId(), null, { parent_id, area_id }, this.wire, this.onDraft, written);
+    if (inText) this.inText.add(draft.id);
     this.drafts.set(draft.id, draft);
+    draft.create();
     return draft;
   }
 
-  show(draft: NoteDraft, reader: () => Written) {
+  show(draft: NoteDraft) {
     this.drafts.set(draft.id, draft);
-    draft.attach(reader);
   }
 
-  /** Its text is no longer wanted. */
-  drop(id: string) {
-    this.drafts.delete(id);
+  /** Nothing of these is sent again. */
+  drop(ids: string[]) {
+    for (const id of ids) {
+      this.drafts.get(id)?.close();
+      this.drafts.delete(id);
+      this.client.removeQueries({ queryKey: noteKey(id) });
+    }
     this.tell();
   }
 
   flush(leaving = false) {
     for (const draft of this.drafts.values()) void draft.flush(leaving);
+  }
+
+  /**
+   * Changes the tree once what is written on those pages is saved, and keeps
+   * them from saving meanwhile: the API changes their text too.
+   */
+  change(
+    ids: (string | null | undefined)[],
+    request: () => Promise<TreeChange>,
+    paint?: (rows: NoteSummary[]) => NoteSummary[],
+  ): Promise<TreeChange> {
+    const before = this.client.getQueryData<NoteSummary[]>(LIST);
+    if (paint) this.paintNotes(paint);
+    const turn = this.queue.then(async () => {
+      const drafts = [...new Set(ids)].flatMap((id) => (id ? (this.drafts.get(id) ?? []) : []));
+      const saved = await Promise.all(drafts.map((draft) => draft.settled()));
+      if (saved.includes(false)) throw new NotSavedError();
+      const letGo = await Promise.all(drafts.map((draft) => draft.hold()));
+      try {
+        const answer = await request();
+        for (const parent of answer.parents) {
+          this.keep(parent);
+          this.drafts.get(parent.id)?.rebase(parent);
+        }
+        if (answer.note) this.keep(answer.note);
+        this.refresh();
+        return answer;
+      } finally {
+        for (const go of letGo) go();
+      }
+    });
+    this.queue = turn.catch(() => {
+      if (paint) this.client.setQueryData(LIST, before);
+      this.refresh();
+    });
+    return turn;
   }
 }
 
@@ -155,9 +248,7 @@ export function useNoteStore(): NoteStore {
 /** What the person has, with what is being written and without what is leaving. */
 export function useNotes() {
   const store = useNoteStore();
-  const notes = useQuery({
-    queryKey: LIST, queryFn: () => clientFetch<NoteSummary[]>(NOTES, undefined, { quiet: true }),
-  });
+  const notes = useQuery({ queryKey: LIST, queryFn: readList });
   const areas = useQuery({
     queryKey: AREA_LIST, queryFn: () => clientFetch<Area[]>(AREAS, undefined, { quiet: true }),
   });
@@ -176,53 +267,48 @@ export function useNotes() {
   };
 }
 
-/** What was in an area that is gone is in none. */
-const withoutArea = <T extends Pick<NoteRow, "area_id" | "group_name">>(
-  note: T, isGoneArea: (id: string) => boolean,
-): T =>
-  note.area_id && isGoneArea(note.area_id) ? { ...note, area_id: null, group_name: null } : note;
-
-function visible(store: NoteStore, notes: NoteSummary[], areas: Area[]) {
-  const { drafts, leaving } = store;
+function visible({ drafts, leaving }: NoteStore, notes: NoteSummary[], areas: Area[]) {
   const known = new Set(notes.map(({ id }) => id));
   const written = (draft: NoteDraft, row: NoteSummary): NoteRow => {
-    const { title, body } = draft.unsaved ? draft.written : { title: row.title, body: null };
+    if (!draft.unsaved) return row;
+    const { title, icon, content } = draft.written;
     return {
-      ...row, ...draft.placed, id: row.id, title,
-      excerpt: body === null ? row.excerpt : excerptOf(body),
-      edited_at: draft.unsaved ? new Date().toISOString() : row.edited_at,
+      ...row, title, icon, excerpt: excerptOf(content),
       unsaved: draft.state === "failed" || draft.state === "changed",
     };
   };
-  const rows: NoteRow[] = [
-    ...[...drafts.values()]
-      .filter((draft) => !known.has(draft.id) && draft.unsaved)
-      .map((draft) =>
-        written(draft, { id: draft.id, title: "", excerpt: "", ...draft.placed, edited_at: "" })),
+  const left = areas.filter(({ id }) => !leaving.has(id));
+  const live = new Set(left.map(({ id }) => id));
+  const all = new NoteTree([
     ...notes.map((row) => {
       const draft = drafts.get(row.id);
       return draft ? written(draft, row) : row;
     }),
-  ];
-  const left = areas.filter(({ id }) => !leaving.has(id));
-  const live = new Set(left.map(({ id }) => id));
-  return {
-    notes: rows
-      .filter(({ id }) => !leaving.has(id))
-      .map((row) => withoutArea(row, (area) => !live.has(area))),
-    areas: left,
-  };
+    ...[...drafts.values()]
+      .filter((draft) => !known.has(draft.id) && !draft.exists)
+      .map((draft) => written(draft, {
+        id: draft.id, title: "", icon: null, excerpt: "", ...draft.placed,
+        position: 0, pinned: false, edited_at: new Date().toISOString(),
+      })),
+  ].map((row) => (row.area_id && !live.has(row.area_id) ? { ...row, area_id: null } : row)));
+  const gone = new Set(
+    [...drafts.values()].flatMap((draft) => draft.takenAway)
+      .filter((id) => all.get(id) && drafts.has(all.get(id)!.parent_id ?? ""))
+      .flatMap((id) => [id, ...all.below(id).map((one) => one.id)]),
+  );
+  const tree = gone.size ? new NoteTree(all.notes.filter(({ id }) => !gone.has(id))) : all;
+  return { tree, areas: left };
 }
 
-/** The note to write on: the one being written, or what the API has. */
+/** The page to write on: the one being written, or what the API has. */
 export function useNoteDraft(id: string | null) {
   const store = useNoteStore();
   const known = id ? store.drafts.get(id) : undefined;
   const isNew = known !== undefined && !known.exists;
   const query = useQuery({
     queryKey: noteKey(id ?? ""),
-    queryFn: () => wire.read(id!),
-    enabled: id !== null && !isNew && !store.leaving.has(id),
+    queryFn: () => readNote(id!),
+    enabled: id !== null && !isNew,
     retry: (count, error) => !isGone(error) && count < 2,
   });
   const note = query.data;
@@ -254,72 +340,139 @@ export function useNoteSearch(text: string) {
   });
 }
 
+export function useTrash(open: boolean) {
+  return useQuery({
+    queryKey: TRASH,
+    queryFn: () => clientFetch<TrashedNote[]>(`${NOTES}/trash`, undefined, { quiet: true }),
+    enabled: open,
+    staleTime: 0,
+  });
+}
+
 export function useNoteChanges() {
   const client = useQueryClient();
   const store = useNoteStore();
-  const refresh = () => {
-    void client.invalidateQueries({ queryKey: LIST });
-    void client.invalidateQueries({ queryKey: AREA_LIST });
-  };
-  const notSaved = (error: unknown) => {
+  const tree = () => new NoteTree(client.getQueryData<NoteSummary[]>(LIST) ?? []);
+
+  function notSaved(error: unknown) {
     // The rest were already announced by clientFetch.
     if (error instanceof ApiError && !SAID_ON_SCREEN.includes(error.type)) return;
     pushToast({
-      message: isGone(error)
-        ? "Ya no está: se borró en otra pantalla."
-        : "No se guardó. Revisa tu conexión e inténtalo de nuevo.",
+      message: error instanceof NotSavedError
+        ? "Hay cambios sin guardar en esa página. Guárdalos primero e inténtalo de nuevo."
+        : isGone(error)
+          ? "Ya no está: se borró en otra pantalla."
+          : "No se guardó. Revisa tu conexión e inténtalo de nuevo.",
       type: "danger",
     });
-  };
-
-  /** Off the screen now, and deleted when its notice closes without undoing. */
-  function holdRemoval(
-    id: string, path: string, message: string, act: () => Promise<void>, onUndo: () => void,
-  ) {
-    store.leaving.set(id, { path });
-    store.tell();
-    pushToast({
-      message,
-      key: NOTICE,
-      action: {
-        label: "Deshacer",
-        run: () => {
-          store.leaving.delete(id);
-          store.tell();
-          onUndo();
-        },
-      },
-      onClose: () => {
-        const held = store.leaving.get(id);
-        if (!held || held.sent) return;
-        held.sent = true;
-        act()
-          .catch(notSaved)
-          .finally(() => {
-            store.leaving.delete(id);
-            store.tell();
-            refresh();
-          });
-      },
-    });
   }
-
-  const remove = (path: string) =>
-    clientFetch<void>(path, { method: "DELETE" }, { quietOn: SAID_ON_SCREEN }).catch((error) => {
-      if (!isGone(error)) throw error;
+  /** False when it was not done, which the person was told. */
+  const done = (work: Promise<unknown>) =>
+    work.then(() => true, (error) => {
+      notSaved(error);
+      return false;
     });
+  const notice = (message: string, undo?: () => void) =>
+    pushToast({ message, key: NOTICE, action: undo && { label: "Deshacer", run: undo } });
+
+  const move = (id: string, to: Spot) =>
+    done(store.change(
+      [tree().get(id)?.parent_id, to.parent_id, id],
+      () => send<TreeChange>(`${NOTES}/${id}/move`, "POST", to),
+      (rows) => moved(rows, id, to),
+    ));
+
+  const restore = (id: string) =>
+    done(store.change(
+      [...store.drafts.values()].filter((draft) => draft.onScreen).map((draft) => draft.id),
+      () => send<TreeChange>(`${NOTES}/${id}/restore`, "POST"),
+    ));
 
   return {
-    start: (place: Partial<Place>, written?: Written) => store.start(place, written),
+    start: store.start.bind(store),
+    restore,
 
-    /** Moving and pinning show at the touch, and come back if they were not saved. */
-    async place(draft: NoteDraft, fields: Partial<Place>) {
-      try {
-        await draft.place(fields);
-      } catch (error) {
-        notSaved(error);
-        throw error;
-      }
+    /** Saves what is written on a page, and says whether it can be left. */
+    async canLeave(id: string | null) {
+      const draft = id ? store.drafts.get(id) : undefined;
+      if (!draft || (await draft.settled())) return true;
+      pushToast({
+        message: "Esta página tiene cambios sin guardar. Guárdalos antes de seguir.",
+        type: "danger",
+        key: `${NOTICE}-failed`,
+      });
+      return false;
+    },
+
+    async move(id: string, to: Spot) {
+      const now = tree();
+      const page = now.get(id);
+      if (!page) return false;
+      const { parent_id, area_id } = page;
+      const position = now.siblings(page).findIndex((one) => one.id === id);
+      if (!(await move(id, to))) return false;
+      notice("Página movida", () => void move(id, { parent_id, area_id, position }));
+      return true;
+    },
+
+    async pin(id: string, pinned: boolean) {
+      const paint = (value: boolean) =>
+        store.paintNotes((notes) => notes.map((one) => (one.id === id ? { ...one, pinned: value } : one)));
+      paint(pinned);
+      const sent = async () => {
+        if (store.drafts.get(id) && !(await store.drafts.get(id)!.created())) throw new NotSavedError();
+        await send(`${NOTES}/${id}`, "PATCH", { pinned });
+        store.refresh();
+      };
+      if (await done(sent())) notice(pinned ? "Está en Favoritas" : "Ya no está en Favoritas");
+      else paint(!pinned);
+    },
+
+    /** The id of the copy, or null. */
+    async duplicate(id: string) {
+      const copy = newId();
+      const made = store.change(
+        [id, tree().get(id)?.parent_id],
+        () => send<TreeChange>(`${NOTES}/${id}/duplicate`, "POST", { id: copy }),
+      );
+      return (await done(made)) ? copy : null;
+    },
+
+    /** To the trash, with all that is inside. */
+    async remove(id: string, onUndo: () => void) {
+      const now = tree();
+      const branch = [id, ...now.below(id).map((one) => one.id)];
+      // What it offered to undo may be of a page that is no longer there.
+      dismissToast(NOTICE);
+      const gone = await done(store.change(
+        [...branch, now.get(id)?.parent_id],
+        async () => {
+          const answer = await send<TreeChange>(`${NOTES}/${id}`, "DELETE");
+          store.drop(branch);
+          return answer;
+        },
+        (rows) => rows.filter((row) => !branch.includes(row.id)),
+      ));
+      if (!gone) return false;
+      const inside = branch.length - 1;
+      notice(
+        inside ? `Página y ${inside} adentro, a la papelera` : "Página a la papelera",
+        () => void restore(id).then((back) => back && onUndo()),
+      );
+      return true;
+    },
+
+    removeForever: (id: string) =>
+      done(send(`${NOTES}/${id}/permanent`, "DELETE").finally(() => store.refresh())),
+
+    /** Their blocks were taken out of a text. `bringBack` is false once that text is not there. */
+    saidRemoved(names: string[], ids: string[], bringBack: () => boolean) {
+      notice(
+        names.length === 1 ? `«${names[0]}» pasó a la papelera` : `${pageCount(names.length)} pasaron a la papelera`,
+        () => {
+          if (!bringBack()) for (const id of ids) void restore(id);
+        },
+      );
     },
 
     async createArea(fields: Pick<Area, "name" | "icon">) {
@@ -343,10 +496,41 @@ export function useNoteChanges() {
       }
     },
 
-    /** What is written goes to a note of its own, and the other version stays as it is. */
-    saveApart(draft: NoteDraft) {
-      const fresh = store.start(draft.placed, draft.written);
-      fresh.touch();
+    /** Off the screen now, and deleted when its notice closes without undoing. */
+    removeArea({ id }: Area, pages: number) {
+      const path = `${AREAS}/${id}`;
+      const bringBack = () => {
+        store.leaving.delete(id);
+        store.tell();
+      };
+      store.leaving.set(id, { path });
+      store.tell();
+      pushToast({
+        message: pages ? `Área borrada. ${pageCount(pages)} en Sin área` : "Área borrada",
+        key: NOTICE,
+        action: { label: "Deshacer", run: bringBack },
+        onClose: () => {
+          const held = store.leaving.get(id);
+          if (!held || held.sent) return;
+          held.sent = true;
+          send(path, "DELETE")
+            .then(
+              () => store.paintAreas((areas) => areas.filter((area) => area.id !== id)),
+              (error) => (isGone(error) ? undefined : notSaved(error)),
+            )
+            .finally(() => {
+              bringBack();
+              store.refresh();
+              void client.invalidateQueries({ queryKey: AREA_LIST });
+            });
+        },
+      });
+    },
+
+    /** What is written goes to a page of its own, and the other version stays as it is. */
+    saveApart(draft: NoteDraft, place: Place) {
+      const { title, icon, content } = draft.written;
+      const fresh = store.start(place, { written: { title, icon, content: pagesAsMentions(content) } });
       if (draft.other) draft.takeOther();
       else this.forget(draft.id);
       return fresh;
@@ -354,37 +538,8 @@ export function useNoteChanges() {
 
     /** Another screen deleted it already. */
     forget(id: string) {
-      store.drop(id);
-      store.paintNotes((notes) => notes.filter((note) => note.id !== id));
-      client.removeQueries({ queryKey: noteKey(id) });
-    },
-
-    removeNote(id: string, onUndo: () => void) {
-      const draft = store.drafts.get(id);
-      holdRemoval(
-        id, `${NOTES}/${id}`, "Nota borrada",
-        async () => {
-          await draft?.settled();
-          // Written without a connection, and never created.
-          if (!draft || draft.exists) await remove(`${NOTES}/${id}`);
-          this.forget(id);
-        },
-        onUndo,
-      );
-    },
-
-    removeArea({ id }: Area, onUndo: () => void) {
-      holdRemoval(
-        id, `${AREAS}/${id}`, "Área borrada. Sus notas siguen en Sin área",
-        async () => {
-          await remove(`${AREAS}/${id}`);
-          store.paintNotes((notes) => 
-            notes.map((note) => withoutArea(note, (area) => area === id)));
-          store.paintAreas((areas) => areas.filter((area) => area.id !== id));
-          client.removeQueries({ queryKey: ["notes", "note"], type: "inactive" });
-        },
-        onUndo,
-      );
+      store.drop([id]);
+      store.refresh();
     },
   };
 }

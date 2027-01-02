@@ -1,43 +1,318 @@
-/* From md the index stays beside the note and scrolls on its own. */
-@media (min-width: 768px) {
-  .note-index {
-    position: sticky;
-    top: 0;
-    max-height: calc(100dvh - 2rem);
-    margin: -2px;
-    padding: 2px 2px 24px;
-    overflow-y: auto;
-    scrollbar-width: none;
+:root {
+  --note-gray: #ebebee;
+  --note-yellow: #fbf0cc;
+  --note-green: #ddf1e1;
+  --note-blue: #ddebfa;
+  --note-purple: #eae3f8;
+  --note-pink: #fadfea;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --note-gray: #2c2c30;
+    --note-yellow: #40371a;
+    --note-green: #1c3a26;
+    --note-blue: #1b3350;
+    --note-purple: #34294f;
+    --note-pink: #472438;
   }
 }
 
-/* The caret already says where one is writing. */
+:root[data-theme="dark"] {
+  --note-gray: #2c2c30;
+  --note-yellow: #40371a;
+  --note-green: #1c3a26;
+  --note-blue: #1b3350;
+  --note-purple: #34294f;
+  --note-pink: #472438;
+}
+
+/* The tree beside the page, or one of the two on a phone. */
+.note-home {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 768px) {
+  .note-home[data-two] {
+    grid-template-columns: 13.5rem minmax(0, 1fr);
+    gap: 1rem;
+  }
+
+  /* It scrolls on its own, from edge to edge. */
+  .note-home[data-two] > .note-index {
+    position: sticky;
+    top: -1rem;
+    height: 100dvh;
+    margin: -1rem 0 -1rem -1.5rem;
+    padding: 1rem 0.75rem 1.5rem 1rem;
+    overflow-y: auto;
+    border-right: 1px solid var(--border);
+    scrollbar-width: thin;
+  }
+}
+
+@media (min-width: 1000px) {
+  .note-home[data-two] {
+    grid-template-columns: 19.5rem minmax(0, 1fr);
+    gap: 1.75rem;
+  }
+}
+
+.note-bar {
+  position: sticky;
+  top: -1rem;
+  z-index: 3;
+  background: var(--bg);
+}
+
+@media (max-width: 767px) {
+  .note-bar {
+    position: static;
+  }
+}
+
+/* Room beside the text for what holds its blocks. */
+@media (min-width: 1000px) {
+  .note-paper {
+    padding-inline: 2rem;
+  }
+}
+
+/* The tree. */
+.note-find {
+  display: flex;
+  min-height: 44px;
+  width: 100%;
+  align-items: center;
+  gap: 10px;
+  border-radius: 12px;
+  padding: 0 12px;
+  color: var(--text-muted);
+  text-align: left;
+}
+
+.note-group {
+  margin-top: 12px;
+  min-height: 40px;
+  gap: 8px;
+  padding-left: 8px;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+}
+
+h2.note-group {
+  display: flex;
+  align-items: center;
+}
+
+.note-leaf {
+  position: relative;
+  display: flex;
+  align-items: center;
+  border-radius: 10px;
+}
+
+.note-leaf[data-current] {
+  background: var(--brand-tint);
+}
+
+.note-leaf[data-current] :is(.note-open, .note-open svg) {
+  color: var(--brand);
+}
+
+.note-leaf[data-side="inside"] {
+  outline: 2px solid var(--brand);
+  outline-offset: -2px;
+}
+
+.note-leaf:is([data-side="before"], [data-side="after"])::before {
+  content: "";
+  position: absolute;
+  inset: -1px 0 auto;
+  height: 2px;
+  background: var(--brand);
+}
+
+.note-leaf[data-side="after"]::before {
+  inset: auto 0 -1px;
+}
+
+.note-open {
+  display: flex;
+  min-height: 44px;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  border-radius: 10px;
+  color: var(--text);
+  font-weight: 500;
+  text-align: left;
+}
+
+.note-open:focus-visible {
+  outline-offset: -2px;
+}
+
+.note-caret {
+  width: 32px;
+  min-width: 0;
+  min-height: 44px;
+}
+
+.note-more {
+  width: 44px;
+  min-width: 0;
+  min-height: 44px;
+}
+
+@media (hover: hover) and (pointer: fine) and (min-width: 768px) {
+  .note-leaf .note-open,
+  .note-leaf .note-caret,
+  .note-leaf .note-more,
+  .note-group {
+    min-height: 36px;
+  }
+
+  .note-open {
+    font-size: 0.875rem;
+  }
+
+  .note-leaf .note-more {
+    width: 28px;
+    opacity: 0;
+  }
+
+  .note-leaf:is(:hover, :focus-within) .note-more {
+    opacity: 1;
+  }
+
+  .note-leaf:not(.note-group, [data-current]):hover {
+    background: var(--surface-sunken);
+  }
+}
+
+/* The menus. */
+.note-pop {
+  position: fixed;
+  z-index: 15;
+  width: 280px;
+  max-height: min(360px, 60dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  padding: 6px;
+  box-shadow: 0 12px 40px rgb(0 0 0 / 0.18);
+}
+
+.note-pop[data-docked] {
+  position: absolute;
+  inset: auto 0 100%;
+  width: auto;
+  max-height: min(300px, 40dvh);
+  border-width: 1px 0;
+  border-radius: 16px 16px 0 0;
+  box-shadow: 0 -8px 28px rgb(0 0 0 / 0.12);
+}
+
+.note-bubble {
+  position: fixed;
+  z-index: 14;
+  display: flex;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  padding: 4px;
+  box-shadow: 0 8px 28px rgb(0 0 0 / 0.18);
+}
+
+.note-handle {
+  display: flex;
+  padding-right: 6px;
+}
+
+.note-handle button {
+  display: grid;
+  width: 24px;
+  height: 28px;
+  min-width: 0;
+  min-height: 0;
+  place-items: center;
+  border-radius: 6px;
+  color: var(--text-muted);
+  font-size: 1rem;
+}
+
+@media (hover: hover) {
+  .note-handle button:hover {
+    background: var(--surface-sunken);
+  }
+}
+
+.note-tools {
+  position: fixed;
+  inset: auto 0 var(--keyboard, 0px);
+  z-index: 11;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  padding: 6px 8px max(6px, calc(env(safe-area-inset-bottom, 0px) - var(--keyboard, 0px)));
+}
+
+/* While writing, the tools take the place of the menu. */
+[data-space="personal"]:has(.note-tools[data-writing]) nav.fixed {
+  visibility: hidden;
+}
+
+/* The text. The caret already says where one is writing. */
 :is(.note-doc, .note-title):focus-visible {
   outline: 0;
 }
 
 .note-title {
   font-size: inherit;
+  letter-spacing: inherit;
 }
 
 .note-doc {
   flex: 1;
-  font-size: 16px;
-  line-height: 1.6;
+  min-height: 8rem;
+  font-size: 1rem;
+  line-height: 1.55;
   overflow-wrap: anywhere;
 }
 
+@media (max-width: 767px) {
+  .note-doc {
+    scroll-padding-bottom: 5rem;
+    scroll-margin-bottom: 5rem;
+  }
+}
+
 .note-doc > * {
-  margin: 0 0 0.625rem;
+  margin: 0 0 8px;
 }
 
 .note-doc :is(h1, h2, h3) {
+  margin: 8px 0;
   font-weight: 700;
-  line-height: 1.3;
-  letter-spacing: -0.01em;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
 }
 
-.note-doc :is(h1, h2) {
+.note-doc > :is(h1, h2, h3):not(:first-child) {
+  margin-top: 26px;
+}
+
+.note-doc h1 {
+  font-size: 1.75rem;
+}
+
+.note-doc h2 {
   font-size: 1.375rem;
 }
 
@@ -45,12 +320,23 @@
   font-size: 1.125rem;
 }
 
-.note-doc > :is(h1, h2, h3):not(:first-child) {
-  margin-top: 1.25rem;
+/* On a phone the title is smaller, and nothing in the page is as large as it. */
+@media (max-width: 767px) {
+  .note-doc h1 {
+    font-size: 1.375rem;
+  }
+
+  .note-doc h2 {
+    font-size: 1.125rem;
+  }
+
+  .note-doc h3 {
+    font-size: 1rem;
+  }
 }
 
 .note-doc :is(ul, ol) {
-  padding-left: 1.5rem;
+  padding-left: 26px;
 }
 
 .note-doc ul {
@@ -61,15 +347,19 @@
   list-style: decimal;
 }
 
+.note-doc ol ol {
+  list-style: lower-alpha;
+}
+
 .note-doc li {
-  margin: 0.25rem 0;
+  margin: 3px 0;
 }
 
 .note-doc li::marker {
   color: var(--text-muted);
 }
 
-.note-doc a {
+.note-doc a[href] {
   color: var(--brand);
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -77,37 +367,44 @@
 }
 
 .note-doc :is(code, pre) {
-  border-radius: 6px;
-  background: var(--surface-sunken);
   font-family: ui-monospace, Menlo, Consolas, monospace;
   font-size: 0.875rem;
 }
 
-.note-doc code {
+.note-doc :not(pre) > code {
+  border-radius: 6px;
+  background: var(--surface-sunken);
   padding: 2px 6px;
 }
 
 .note-doc pre {
-  padding: 0.75rem;
+  overflow-x: auto;
+  border: 1px solid var(--border);
   border-radius: 12px;
-  white-space: pre-wrap;
+  background: var(--surface);
+  padding: 14px 16px;
+  line-height: 1.6;
+  overflow-wrap: normal;
 }
 
 .note-doc pre code {
-  padding: 0;
-  background: none;
+  white-space: pre;
 }
 
 .note-doc blockquote {
-  border-left: 3px solid var(--border);
-  padding-left: 0.875rem;
-  color: var(--text-muted);
+  border-left: 3px solid var(--text);
+  padding-left: 14px;
 }
 
 .note-doc hr {
-  margin: 1.25rem 0;
+  margin: 20px 0;
   border: 0;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--outline);
+}
+
+.note-doc hr.ProseMirror-selectednode {
+  outline: 2px solid var(--brand);
+  outline-offset: 4px;
 }
 
 .note-doc ul[data-type="taskList"] {
@@ -123,8 +420,8 @@
 /* The whole strip is the target of the finger, not only the circle. */
 .note-doc ul[data-type="taskList"] > li > label {
   flex: none;
-  width: 2.25rem;
-  padding-top: 0.625rem;
+  width: 2rem;
+  padding-top: 5px;
   cursor: pointer;
   user-select: none;
 }
@@ -132,7 +429,7 @@
 .note-doc ul[data-type="taskList"] > li > div {
   flex: 1;
   min-width: 0;
-  padding: 0.5625rem 0;
+  padding: 4px 0;
 }
 
 .note-doc ul[data-type="taskList"] > li input {
@@ -166,43 +463,250 @@
   text-decoration: line-through;
 }
 
-.note-chips button {
-  max-width: 100%;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  text-align: left;
+/* Colors: of a block, a row, a callout or some words. */
+:is([data-bg], [data-callout], [data-swatch], mark[data-color]) {
+  background: var(--note-color);
 }
 
-/* On a phone the paper is the page, and the tools are over the keyboard. */
-@media (max-width: 767px) {
-  .note-paper.hub-card {
-    margin-inline: -16px;
-    padding: 4px 16px 40px;
-    border: 0;
-    border-radius: 0;
-    background: none;
-    box-shadow: none;
-  }
+:is([data-bg="gray"], [data-callout="gray"], [data-swatch="gray"], mark[data-color="gray"]) { --note-color: var(--note-gray); }
+:is([data-bg="yellow"], [data-callout="yellow"], [data-swatch="yellow"], mark[data-color="yellow"]) { --note-color: var(--note-yellow); }
+:is([data-bg="green"], [data-callout="green"], [data-swatch="green"], mark[data-color="green"]) { --note-color: var(--note-green); }
+:is([data-bg="blue"], [data-callout="blue"], [data-swatch="blue"], mark[data-color="blue"]) { --note-color: var(--note-blue); }
+:is([data-bg="purple"], [data-callout="purple"], [data-swatch="purple"], mark[data-color="purple"]) { --note-color: var(--note-purple); }
+:is([data-bg="pink"], [data-callout="pink"], [data-swatch="pink"], mark[data-color="pink"]) { --note-color: var(--note-pink); }
+[data-swatch="none"] { --note-color: transparent; }
 
-  .note-tools {
-    display: none;
-  }
+.note-doc mark {
+  border-radius: 4px;
+  padding: 1px 3px;
+  color: inherit;
+}
 
-  .note-tools[data-writing] {
-    display: flex;
-    position: fixed;
-    inset: auto 0 var(--keyboard, 0px);
-    z-index: 11;
-    border-top-width: 1px;
-    padding: 8px 12px max(8px, calc(env(safe-area-inset-bottom, 0px) - var(--keyboard, 0px)));
-  }
+.note-doc :is(p, h1, h2, h3, blockquote)[data-bg] {
+  border-radius: 8px;
+  padding: 6px 10px;
+}
 
-  /* While writing, the tools take the place of the menu. */
-  [data-space="personal"]:has(.note-tools[data-writing]) nav.fixed {
-    visibility: hidden;
-  }
+.note-doc :is([data-bg], [data-callout]) :is(.is-empty::before, a),
+.note-doc :is([data-bg], [data-callout]).is-empty::before {
+  color: var(--text);
+}
 
-  .note-paper :is(.note-doc, .note-title) {
-    scroll-margin-bottom: 5rem;
+.note-doc .callout {
+  display: flex;
+  gap: 8px;
+  border-radius: 14px;
+  padding: 12px 16px 12px 8px;
+}
+
+.note-doc .callout > button {
+  display: grid;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  min-width: 0;
+  min-height: 0;
+  margin-top: -4px;
+  place-items: center;
+  border-radius: 10px;
+  color: var(--text);
+  font-size: 1.375rem;
+}
+
+.note-doc .callout-text {
+  flex: 1;
+  min-width: 0;
+}
+
+:is(.note-doc .callout-text > div, .note-doc div[data-type="detailsContent"], .note-doc blockquote, .note-doc li > div) > * + * {
+  margin-top: 6px;
+}
+
+.note-doc div[data-type="details"] {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.note-doc div[data-type="details"] > button {
+  display: grid;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  min-width: 0;
+  min-height: 0;
+  margin: -3px 0 0 -6px;
+  place-items: center;
+  border-radius: 8px;
+  color: var(--text);
+}
+
+.note-doc div[data-type="details"] > button::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  rotate: -45deg;
+  transition: rotate 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.note-doc div[data-type="details"].is-open > button::before {
+  rotate: 45deg;
+}
+
+.note-doc div[data-type="details"] > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.note-doc div[data-type="details"] summary {
+  display: block;
+  font-weight: 600;
+  list-style: none;
+}
+
+.note-doc div[data-type="detailsContent"] {
+  padding-top: 4px;
+}
+
+/* A wide table scrolls in its own box. */
+.note-doc .tableWrapper {
+  overflow-x: auto;
+  margin: 10px 0 14px;
+}
+
+.note-doc table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 0.875rem;
+}
+
+.note-doc :is(th, td) {
+  position: relative;
+  border: 1px solid var(--outline);
+  padding: 8px 10px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.note-doc th {
+  background: var(--surface-sunken);
+  font-weight: 600;
+}
+
+.note-doc tr[data-bg] > th {
+  background: none;
+}
+
+.note-doc .selectedCell::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--brand);
+  opacity: 0.15;
+  pointer-events: none;
+}
+
+.note-doc .column-resize-handle {
+  position: absolute;
+  inset: 0 -2px -1px auto;
+  width: 4px;
+  background: var(--brand);
+  pointer-events: none;
+}
+
+.note-doc.resize-cursor {
+  cursor: col-resize;
+}
+
+.note-doc .page-block {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 10px;
+  margin: 0 -8px;
+  border-radius: 10px;
+  padding: 4px 8px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.note-doc .page-mention {
+  border-radius: 4px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.note-doc .page-mention > :first-child {
+  display: inline-block;
+  margin-right: 4px;
+  vertical-align: -0.125em;
+}
+
+.note-doc :is(.page-block, .page-mention) > :first-child {
+  color: var(--brand);
+}
+
+.note-doc .page-block > :first-child {
+  font-size: 1.375rem;
+}
+
+.note-doc :is(.page-block, .page-mention) > :last-child {
+  min-width: 0;
+  text-decoration: underline;
+  text-decoration-color: var(--outline);
+  text-underline-offset: 4px;
+}
+
+.note-doc [aria-disabled="true"] {
+  cursor: default;
+}
+
+.note-doc [aria-disabled="true"] > * {
+  color: var(--text-muted) !important;
+  text-decoration: none !important;
+}
+
+.note-doc .ProseMirror-selectednode > .page-block {
+  background: var(--brand-tint);
+}
+
+@media (hover: hover) {
+  .note-doc .page-block:not([aria-disabled]):hover {
+    background: var(--surface-sunken);
+  }
+}
+
+/* What a line is for, while it is empty. */
+.note-doc .is-empty::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.note-doc :is(td, th) .is-empty::before {
+  content: none;
+}
+
+.note-doc .ProseMirror-gapcursor {
+  position: relative;
+}
+
+.note-doc .ProseMirror-gapcursor::after {
+  content: "";
+  position: absolute;
+  top: -2px;
+  display: block;
+  width: 20px;
+  border-top: 1px solid var(--text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .note-doc div[data-type="details"] > button::before {
+    transition: none;
   }
 }

@@ -1513,6 +1513,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/hub/notes/trash": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Trash */
+        get: operations["list_trash_api_v1_me_hub_notes_trash_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/hub/notes/{note_id}": {
         parameters: {
             query?: never;
@@ -1530,6 +1547,74 @@ export interface paths {
         head?: never;
         /** Update Note */
         patch: operations["update_note_api_v1_me_hub_notes__note_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/me/hub/notes/{note_id}/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Move Note */
+        post: operations["move_note_api_v1_me_hub_notes__note_id__move_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/hub/notes/{note_id}/duplicate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Duplicate Note */
+        post: operations["duplicate_note_api_v1_me_hub_notes__note_id__duplicate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/hub/notes/{note_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore Note */
+        post: operations["restore_note_api_v1_me_hub_notes__note_id__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/hub/notes/{note_id}/permanent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Note Forever */
+        delete: operations["delete_note_forever_api_v1_me_hub_notes__note_id__permanent_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/loans": {
@@ -2980,20 +3065,26 @@ export interface components {
              * @default
              */
             title: string;
-            /**
-             * Body
-             * @default
-             */
-            body: string;
+            /** Icon */
+            icon?: string | null;
+            /** Content */
+            content?: {
+                [key: string]: unknown;
+            };
             /** Area Id */
             area_id?: string | null;
-            /** Group Name */
-            group_name?: string | null;
+            /** Parent Id */
+            parent_id?: string | null;
             /**
              * Pinned
              * @default false
              */
             pinned: boolean;
+            /**
+             * Block In Parent
+             * @default true
+             */
+            block_in_parent: boolean;
         };
         /** CreatePeriodRequest */
         CreatePeriodRequest: {
@@ -3619,6 +3710,14 @@ export interface components {
         DismissNoticeRequest: {
             /** Key */
             key: string;
+        };
+        /** DuplicateNoteRequest */
+        DuplicateNoteRequest: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
         };
         /** EffortBalanceRow */
         EffortBalanceRow: {
@@ -4281,6 +4380,18 @@ export interface components {
              */
             status: "healthy" | "tight" | "overspent";
         };
+        /**
+         * MoveNoteRequest
+         * @description Inside another page, or at the top of an area. Without a position, it goes last.
+         */
+        MoveNoteRequest: {
+            /** Parent Id */
+            parent_id?: string | null;
+            /** Area Id */
+            area_id?: string | null;
+            /** Position */
+            position?: number | null;
+        };
         /** MuscleSetsResponse */
         MuscleSetsResponse: {
             /**
@@ -4324,12 +4435,18 @@ export interface components {
             id: string;
             /** Title */
             title: string;
-            /** Body */
-            body: string;
+            /** Icon */
+            icon: string | null;
+            /** Content */
+            content: {
+                [key: string]: unknown;
+            };
+            /** Parent Id */
+            parent_id: string | null;
             /** Area Id */
             area_id: string | null;
-            /** Group Name */
-            group_name: string | null;
+            /** Position */
+            position: number;
             /** Pinned */
             pinned: boolean;
             /**
@@ -4340,7 +4457,7 @@ export interface components {
         };
         /**
          * NoteSummaryResponse
-         * @description A note in a list: a piece of its text, never all of it.
+         * @description A page in the tree: a piece of its text, never all of it.
          */
         NoteSummaryResponse: {
             /**
@@ -4350,12 +4467,16 @@ export interface components {
             id: string;
             /** Title */
             title: string;
+            /** Icon */
+            icon: string | null;
             /** Excerpt */
             excerpt: string;
+            /** Parent Id */
+            parent_id: string | null;
             /** Area Id */
             area_id: string | null;
-            /** Group Name */
-            group_name: string | null;
+            /** Position */
+            position: number;
             /** Pinned */
             pinned: boolean;
             /**
@@ -4363,6 +4484,15 @@ export interface components {
              * Format: date-time
              */
             edited_at: string;
+        };
+        /**
+         * NoteTreeChangeResponse
+         * @description The page, and the ones whose text changed with it.
+         */
+        NoteTreeChangeResponse: {
+            note: components["schemas"]["NoteResponse"] | null;
+            /** Parents */
+            parents: components["schemas"]["NoteResponse"][];
         };
         /**
          * NoticeResponse
@@ -5599,6 +5729,28 @@ export interface components {
             payment_method: string;
         };
         /**
+         * TrashedNoteResponse
+         * @description What was deleted in one action, by the page on top of it.
+         */
+        TrashedNoteResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /** Icon */
+            icon: string | null;
+            /**
+             * Deleted At
+             * Format: date-time
+             */
+            deleted_at: string;
+            /** Pages Inside */
+            pages_inside: number;
+        };
+        /**
          * UpcomingItemResponse
          * @description Only ever the caller's own: there is no summary variant to leak.
          */
@@ -5827,14 +5979,14 @@ export interface components {
         UpdateNoteRequest: {
             /** Title */
             title?: string | null;
-            /** Body */
-            body?: string | null;
+            /** Icon */
+            icon?: string | null;
+            /** Content */
+            content?: {
+                [key: string]: unknown;
+            } | null;
             /** Edited At */
             edited_at?: string | null;
-            /** Area Id */
-            area_id?: string | null;
-            /** Group Name */
-            group_name?: string | null;
             /** Pinned */
             pinned?: boolean | null;
         };
@@ -10169,7 +10321,38 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["NoteResponse"];
+                    "application/json": components["schemas"]["NoteTreeChangeResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_trash_api_v1_me_hub_notes_trash_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrashedNoteResponse"][];
                 };
             };
             /** @description Validation Error */
@@ -10230,11 +10413,13 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Successful Response */
-            204: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["NoteTreeChangeResponse"];
+                };
             };
             /** @description Validation Error */
             422: {
@@ -10272,6 +10457,144 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["NoteResponse"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    move_note_api_v1_me_hub_notes__note_id__move_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                note_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoveNoteRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoteTreeChangeResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    duplicate_note_api_v1_me_hub_notes__note_id__duplicate_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                note_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DuplicateNoteRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoteTreeChangeResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    restore_note_api_v1_me_hub_notes__note_id__restore_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                note_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoteTreeChangeResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_note_forever_api_v1_me_hub_notes__note_id__permanent_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                note_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

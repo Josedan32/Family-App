@@ -1,40 +1,45 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { AddButton } from "@/components/ui/AddButton";
 import { Button } from "@/components/ui/Button";
-import { IconChevronLeft, IconDotsThree, IconNote, IconPlus } from "@/components/ui/Icons";
+import {
+  IconCopy, IconFilePlus, IconFolder, IconNote, IconStar, IconTrash,
+} from "@/components/ui/Icons";
 import { LoadError } from "@/components/ui/LoadError";
 import { Sheet } from "@/components/ui/Sheet";
 import { useLeaveGuard } from "@/lib/leaveGuard";
 import type { NoteDraft } from "@/lib/notes/draft";
-import {
-  blocksOf, inArea, NO_AREA, noteName, pinnedOf, recentOf, type Area, type NoteRow, type Place,
-} from "@/lib/notes/notes";
+import type { Area, NoteRow, Place } from "@/lib/notes/notes";
 import { pushToast } from "@/lib/toast";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 
-import { AreaForm, MoveForm, VersionChoice } from "./NoteForms";
-import { NoteIndex } from "./NoteIndex";
-import { NoteView } from "./NoteView";
+import { ActionMenu, type Menu } from "./ActionMenu";
+import { AreaForm, VersionChoice } from "./NoteForms";
+import { MovePage, SearchPages } from "./PagePicker";
+import { PageTree } from "./PageTree";
+import { PageView } from "./PageView";
+import { TrashList } from "./TrashList";
 import { useNoteChanges, useNoteDraft, useNotes, useNoteStore, useSaveOnLeaving } from "./useNotes";
 import { useNotesAddress } from "./useNotesAddress";
 
 import "./notes.css";
 
 type Panel =
+  | { show: "search" }
+  | { show: "trash" }
   | { show: "new" }
   | { show: "area"; area: Area }
-  | { show: "move"; draft: NoteDraft; place: Place };
+  | { show: "move"; id: string };
 
 const TITLE: Record<Panel["show"], string> = {
-  new: "Nueva área", area: "Editar el área", move: "Mover la nota",
+  search: "Buscar", trash: "Papelera", new: "Nueva área", area: "Editar el área", move: "Mover a",
 };
 
 /**
  * iOS opens the keyboard only for a focus that happens within the touch, and the
- * note to write on is not drawn yet. This field holds it until it is.
+ * page to write on is not drawn yet. This field holds it until it is.
  */
 function holdKeyboard() {
   const field = document.createElement("input");
@@ -56,11 +61,6 @@ function Notice({ title, children }: { title: string; children?: React.ReactNode
   );
 }
 
-const first = (notes: readonly NoteRow[], area: string | null) =>
-  area
-    ? blocksOf(notes.filter(inArea(area)))[0]?.notes[0]
-    : (pinnedOf(notes)[0] ?? recentOf(notes)[0]);
-
 export function NotesHome({ timeZone }: { timeZone: string }) {
   const query = useNotes();
   const changes = useNoteChanges();
@@ -68,38 +68,35 @@ export function NotesHome({ timeZone }: { timeZone: string }) {
   useSaveOnLeaving();
   const address = useNotesAddress();
   const wide = useMediaQuery("(min-width: 768px)", false);
+  const touch = useMediaQuery("(max-width: 767px), (pointer: coarse)", false);
 
-  const notes = query.data?.notes;
-  const areas = query.data?.areas ?? [];
-  const openArea = areas.find(({ id }) => id === address.area);
-  // An area that is gone leaves its address behind.
-  const area = openArea?.id ?? (address.area === NO_AREA ? NO_AREA : null);
-  const areaName = openArea?.name ?? "Sin área";
+  const { tree, areas = [] } = query.data ?? {};
 
-  // Beside the index there is always a note. The one first shown stays, even if
+  // Beside the tree there is always a page. The one first shown stays, even if
   // writing on another screen changes which one is first.
-  const [beside, setBeside] = useState<{ area: string | null; id: string } | null>(null);
-  const asked = address.note && !store.leaving.has(address.note) ? address.note : null;
+  const [beside, setBeside] = useState<string | null>(null);
+  const asked = address.note;
   let noteId = asked;
-  if (!asked && wide && notes) {
-    const kept = beside?.area === area && notes.some(({ id }) => id === beside.id);
-    noteId = kept ? beside.id : (first(notes, area)?.id ?? null);
-    if (!kept && noteId) setBeside({ area, id: noteId });
+  if (!asked && wide && tree) {
+    const kept = tree.get(beside);
+    const first = kept ?? tree.notes.find(({ pinned }) => pinned) ??
+      [...areas.map(({ id }) => id), null].flatMap((area) => tree.top(area))[0];
+    noteId = first?.id ?? null;
+    if (!kept && noteId) setBeside(noteId);
   }
-  const { draft, gone, failed, retry } = useNoteDraft(notes ? noteId : null);
+  const { draft, gone, failed, retry } = useNoteDraft(tree ? noteId : null);
   const [newest, setNewest] = useState<string | null>(null);
-
-  const row = notes?.find(({ id }) => id === noteId);
+  const row = tree?.get(noteId);
   const place: Place | undefined = row ?? draft?.placed;
-  const noteArea = areas.find(({ id }) => id === place?.area_id);
 
   const [panel, setPanel] = useState<Panel | null>(null);
   /** What is leaving the screen stays drawn until it has. */
   const [last, setLast] = useState<Panel | null>(null);
   if (panel && panel !== last) setLast(panel);
   const close = () => setPanel(null);
+  const [menu, setMenu] = useState<{ menu: Menu; anchor: DOMRect } | null>(null);
 
-  /** The note whose question about versions was put off. */
+  /** The page whose question about versions was put off. */
   const [putOff, setPutOff] = useState<NoteDraft | null>(null);
   const choosing = draft?.state === "changed" && putOff !== draft;
   const [lastChoice, setLastChoice] = useState<NoteDraft | null>(null);
@@ -114,264 +111,282 @@ export function NotesHome({ timeZone }: { timeZone: string }) {
   const section = useRef<HTMLElement>(null);
   const root = useRef<HTMLDivElement>(null);
   const scrolled = useRef(0);
-  const before = useRef<{ note: string | null; area: string | null; wide: boolean } | undefined>(undefined);
-  const loaded = notes !== undefined;
+  const before = useRef<{ note: string | null; wide: boolean } | undefined>(undefined);
+  const loaded = tree !== undefined;
   const ready = draft !== undefined || gone || failed;
   useEffect(() => {
     if (!loaded) return;
     const was = before.current;
-    if (asked && !wide && !ready) return;
-    before.current = { note: asked, area, wide };
+    if (asked && !ready) return;
+    before.current = { note: asked, wide };
     // Turning the phone or resizing the window opens nothing.
-    if (!was || was.wide !== wide) return;
-    const find = (name: string, id: string) =>
-      root.current?.querySelector<HTMLElement>(`[data-${name}="${CSS.escape(id)}"]`);
-    if (was.note !== asked && !wide) {
-      if (asked) {
-        if (asked !== newest) section.current?.focus({ preventScroll: true });
-        window.scrollTo?.(0, 0);
-        return;
-      }
-      if (was.area === area) {
-        window.scrollTo?.(0, scrolled.current);
-        (find("note", was.note!) ?? heading.current)?.focus({ preventScroll: true });
-        return;
-      }
+    if (!was || was.wide !== wide || was.note === asked) return;
+    if (!asked && !wide) {
+      window.scrollTo?.(0, scrolled.current);
+      const back = root.current?.querySelector<HTMLElement>(`[data-note="${CSS.escape(was.note!)}"]`);
+      return (back ?? heading.current)?.focus({ preventScroll: true });
     }
-    if (was.area !== area) {
-      const back = was.area && !area ? find("area", was.area) : null;
-      (back ?? heading.current)?.focus({ preventScroll: !back });
-      if (!back && !wide) window.scrollTo?.(0, 0);
+    if (wide) root.current?.closest("main")?.scrollTo?.(0, 0);
+    else window.scrollTo?.(0, 0);
+    if (asked !== newest && !root.current?.querySelector(".note-index")?.contains(document.activeElement)) {
+      section.current?.focus({ preventScroll: true });
     }
-  }, [asked, area, wide, loaded, ready, newest]);
+  }, [asked, wide, loaded, ready, newest]);
 
-  function openNote(id: string) {
-    if (!address.note) scrolled.current = window.scrollY;
-    setNewest(null);
-    address.openNote(id);
+  /** Nothing else is opened until what is written here is saved. The last one asked for wins. */
+  const turn = useRef(0);
+  async function leaveTo(go: () => void) {
+    const mine = ++turn.current;
+    if ((await changes.canLeave(noteId)) && mine === turn.current) go();
   }
-
-  function write() {
-    holdKeyboard();
-    const fresh = changes.start({ area_id: openArea?.id ?? null });
-    scrolled.current = window.scrollY;
-    setNewest(fresh.id);
-    address.openNote(fresh.id);
-  }
-
-  function removeNote(id: string) {
+  function openPage(id: string) {
     close();
-    changes.removeNote(id, () => openNote(id));
-    address.closeNote();
+    if (id === asked) return;
+    void leaveTo(() => {
+      if (!address.note) scrolled.current = window.scrollY;
+      setNewest(null);
+      address.open(id);
+    });
+  }
+  const goUp = (id: string | null) => void leaveTo(() => address.up(id));
+
+  /** It was just created, and is opened at once to write on it. */
+  function openNew(id: string) {
+    holdKeyboard();
+    if (!address.note) scrolled.current = window.scrollY;
+    turn.current++;
+    setNewest(id);
+    address.open(id);
+  }
+  function write(to: Place) {
+    if (draft?.state === "failed" || draft?.state === "changed") return void changes.canLeave(draft.id);
+    openNew(changes.start(to).id);
   }
 
-  async function togglePin(one: NoteDraft, pinned: boolean) {
-    await changes.place(one, { pinned }).then(
-      () => pushToast({ message: pinned ? "Nota fijada" : "Ya no está fijada", type: "success" }),
-      () => undefined,
-    );
+  async function remove(page: NoteRow) {
+    const leaves = page.id === noteId || tree?.above(noteId).some(({ id }) => id === page.id);
+    if (!(await changes.remove(page.id, () => openPage(page.id)))) return;
+    if (leaves && asked) address.replace(page.parent_id);
   }
+
+  async function duplicate(page: NoteRow) {
+    const copy = await changes.duplicate(page.id);
+    if (copy) openPage(copy);
+  }
+
+  const showMenu = (page: NoteRow, anchor: DOMRect) =>
+    setMenu({
+      anchor,
+      menu: {
+        title: "Opciones de la página",
+        actions: [
+          {
+            label: page.pinned ? "Quitar de favoritas" : "Agregar a favoritas", Icon: IconStar,
+            run: () => void changes.pin(page.id, !page.pinned),
+          },
+          {
+            label: "Página nueva adentro", Icon: IconFilePlus,
+            run: () => write({ parent_id: page.id, area_id: page.area_id }),
+          },
+          { label: "Duplicar", Icon: IconCopy, run: () => void duplicate(page) },
+          { label: "Mover a", Icon: IconFolder, run: () => setPanel({ show: "move", id: page.id }) },
+          { label: "Borrar", Icon: IconTrash, danger: true, run: () => void remove(page) },
+        ],
+      },
+    });
+
+  const openSearch = useCallback(() => setPanel({ show: "search" }), []);
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key.toLowerCase() !== "k" || !(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      if (!document.querySelector("[role=dialog]")) openSearch();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [openSearch]);
 
   function body(content: Panel) {
+    if (!tree) return null;
     switch (content.show) {
+      case "search":
+        return <SearchPages tree={tree} areas={areas} timeZone={timeZone} onOpen={openPage} />;
+      case "trash":
+        return (
+          <TrashList
+            timeZone={timeZone}
+            onRestore={async (id) => {
+              if (await changes.restore(id)) {
+                pushToast({ message: "Página recuperada", type: "success", action: { label: "Abrir", run: () => openPage(id) } });
+              }
+            }}
+            onRemove={changes.removeForever}
+          />
+        );
       case "new":
         return (
           <AreaForm
             onSave={async (fields) => {
-              const saved = await changes.createArea(fields);
+              await changes.createArea(fields);
               close();
-              address.openArea(saved.id);
             }}
           />
         );
       case "area": {
-        const { area: one } = content;
+        const { area } = content;
+        const pages = tree.top(area.id).length;
         return (
           <AreaForm
-            area={one}
-            noteCount={notes?.filter(inArea(one.id)).length}
+            area={area}
+            pages={pages}
             onSave={async (fields) => {
-              await changes.editArea(one, fields);
+              await changes.editArea(area, fields);
               close();
             }}
             onRemove={() => {
               close();
-              changes.removeArea(one, () => address.openArea(one.id));
-              address.closeArea();
+              changes.removeArea(area, pages);
             }}
           />
         );
       }
       case "move": {
-        const { draft: one } = content;
-        return (
-          <MoveForm
-            place={content.place}
+        const page = tree.get(content.id);
+        return page ? (
+          <MovePage
+            page={page}
+            tree={tree}
             areas={areas}
-            notes={notes ?? []}
-            onSave={async (fields) => {
-              await changes.place(one, fields);
-              close();
+            onMove={async (to) => {
+              const moved = await changes.move(page.id, to);
+              if (moved) close();
+              return moved;
             }}
-            onRemove={() => removeNote(one.id)}
           />
-        );
+        ) : null;
       }
     }
   }
 
   const content = panel ?? last;
-  const empty = notes?.length === 0 && areas.length === 0;
+  const empty = tree?.notes.length === 0 && areas.length === 0;
   const twoSides = !empty || noteId !== null;
-  const edit = openArea ? () => setPanel({ show: "area", area: openArea }) : undefined;
+  const top = { parent_id: null, area_id: null };
   return (
     <>
-      <div
-        ref={root}
-        className="grid grid-cols-1 items-start gap-x-5 gap-y-4 md:grid-cols-[15rem_minmax(0,1fr)] lg:grid-cols-[minmax(16rem,22.5rem)_minmax(0,1fr)] lg:gap-x-8"
-      >
-        <div
-          className={`note-index flex min-w-0 flex-col gap-4 ${twoSides ? "" : "md:col-span-2"} ${
-            asked ? "max-md:hidden" : ""
-          }`}
-        >
-          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-2">
-            {area ? (
-              <button
-                type="button"
-                aria-label="Volver a Notas"
-                onClick={address.closeArea}
-                className="hub-press -ml-3 -mr-2 flex h-11 w-11 flex-none items-center justify-center text-[1.375rem] text-brand"
-              >
-                <IconChevronLeft />
-              </button>
-            ) : null}
-            <h1
-              ref={heading}
-              tabIndex={-1}
-              className={`font-bold tracking-tight outline-none [overflow-wrap:anywhere] ${
-                area ? "min-w-0 flex-1 text-[1.375rem] leading-7 lg:text-[1.75rem] lg:leading-9" : "flex-none text-[1.75rem] leading-9"
-              }`}
-            >
-              {area ? areaName : "Notas"}
+      <div ref={root} data-two={twoSides || undefined} className="note-home">
+        <div className={`note-index flex min-w-0 flex-col gap-2.5 ${asked ? "max-md:hidden" : ""}`}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h1 ref={heading} tabIndex={-1} className="flex-none text-[1.75rem] font-bold leading-9 tracking-tight outline-none md:text-[1.375rem]">
+              Notas
             </h1>
-            {area ? (
-              <>
-                {edit ? (
-                  <button
-                    type="button"
-                    aria-label="Editar el área"
-                    onClick={edit}
-                    className="hub-press flex h-11 w-11 flex-none items-center justify-center text-[1.75rem] text-text-muted"
-                  >
-                    <IconDotsThree />
-                  </button>
-                ) : null}
-                <button
-                  type="button"
-                  aria-label="Nueva nota en esta área"
-                  onClick={write}
-                  className="hub-press flex h-11 w-11 flex-none items-center justify-center rounded-full bg-brand-tint text-lg text-brand"
-                >
-                  <IconPlus />
-                </button>
-              </>
-            ) : (
-              <AddButton tour="notes.create" onClick={write}>Nueva nota</AddButton>
-            )}
+            <AddButton tour="notes.create" label="Página nueva" onClick={() => write(top)}>Página</AddButton>
           </div>
-          {!notes ? (
+          {!tree ? (
             query.isError ? (
               <LoadError onRetry={query.retry} />
             ) : (
-              <div aria-busy="true" aria-label="Cargando tus notas" role="status" className="flex flex-col gap-4">
+              <div aria-busy="true" aria-label="Cargando tus páginas" role="status" className="flex flex-col gap-4">
                 <div className="h-11 animate-pulse rounded-xl bg-surface-sunken" />
-                <div className="h-64 animate-pulse rounded-[20px] bg-surface-sunken" />
+                <div className="h-64 animate-pulse rounded-xl bg-surface-sunken" />
               </div>
             )
-          ) : empty ? (
-            <>
-              <Notice title="Tu primera nota">
-                <p className="text-text-muted">
-                  Apuntes, ideas y recetas en un solo sitio. Las áreas las creas cuando las necesites.
-                </p>
-                <Button type="button" onClick={write} className="hub-press mt-1.5 w-full max-w-80 !rounded-xl">
-                  Escribir una nota
-                </Button>
-                <button
-                  type="button"
-                  data-tour="notes.area"
-                  onClick={() => setPanel({ show: "new" })}
-                  className="hub-press px-2 font-semibold text-brand"
-                >
+          ) : empty && !noteId ? (
+            <Notice title="Tu primera página">
+              <p className="text-text-muted">
+                Escribe, y usa / para agregar títulos, casillas, tablas u otra página adentro.
+              </p>
+              <Button type="button" onClick={() => write(top)} className="hub-press mt-1.5 w-full max-w-80 !rounded-xl">
+                Crear una página
+              </Button>
+              <div className="flex flex-wrap justify-center">
+                <button type="button" data-tour="notes.area" onClick={() => setPanel({ show: "new" })} className="hub-press min-h-11 px-3 font-semibold text-brand">
                   Nueva área
                 </button>
-              </Notice>
-            </>
+                <button type="button" onClick={() => setPanel({ show: "trash" })} className="hub-press min-h-11 px-3 font-semibold text-brand">
+                  Papelera
+                </button>
+              </div>
+            </Notice>
           ) : (
-            <NoteIndex
-              key={area ?? ""}
-              notes={notes}
+            <PageTree
+              tree={tree}
               areas={areas}
-              area={area}
-              areaName={areaName}
-              timeZone={timeZone}
-              openId={wide ? noteId : null}
-              onOpen={openNote}
-              onArea={address.openArea}
+              openId={noteId}
+              onOpen={openPage}
+              onMenu={showMenu}
+              onMove={(id, to) => void changes.move(id, to)}
+              onSearch={openSearch}
+              onNew={(area) => write({ parent_id: null, area_id: area })}
+              onArea={(area) => setPanel({ show: "area", area })}
               onNewArea={() => setPanel({ show: "new" })}
+              onTrash={() => setPanel({ show: "trash" })}
             />
           )}
         </div>
-        {!notes || !noteId ? (
-          notes && !empty && wide ? (
-            <Notice title="Escoge una nota" />
+        {!tree || !noteId ? (
+          tree && !empty && wide ? (
+            <Notice title="Crea una página o escoge una" />
           ) : null
         ) : draft && place ? (
-          <NoteView
+          <PageView
             key={draft.id}
             draft={draft}
-            name={row ? noteName(row) : "Nota nueva"}
-            area={noteArea}
+            page={row}
             place={place}
+            tree={tree}
+            areas={areas}
             isNew={draft.id === newest}
             sectionRef={section}
-            onBack={address.closeNote}
-            onPin={() => void togglePin(draft, !place.pinned)}
-            onMove={() => setPanel({ show: "move", draft, place })}
-            onRemove={() => removeNote(draft.id)}
+            onUp={goUp}
+            onOpen={openPage}
+            onNew={openNew}
+            onSearch={openSearch}
+            onPin={(pinned) => void changes.pin(draft.id, pinned)}
+            onMenu={(anchor) => row && showMenu(row, anchor)}
             onChoose={() => setPutOff(null)}
           />
         ) : (
-          <section ref={section} tabIndex={-1} aria-label="Nota" className="outline-none">
-            <h1 className="sr-only md:hidden">Nota</h1>
+          <section ref={section} tabIndex={-1} aria-label="Página" className="outline-none">
+            <h1 className="sr-only md:hidden">Página</h1>
             {gone ? (
-              <Notice title="Esta nota ya no está">
-                <Button type="button" variant="secondary" onClick={address.closeNote} className="hub-press !rounded-xl">
+              <Notice title="Esta página ya no está">
+                <p className="text-text-muted">Puede estar en la papelera.</p>
+                <Button type="button" variant="secondary" onClick={() => address.replace(null)} className="hub-press !rounded-xl">
                   Volver a Notas
                 </Button>
               </Notice>
             ) : failed ? (
               <LoadError onRetry={retry} />
             ) : (
-              <div role="status" aria-label="Cargando la nota" className="h-80 animate-pulse rounded-[20px] bg-surface-sunken" />
+              <div role="status" aria-label="Cargando la página" className="mx-auto h-80 max-w-[760px] animate-pulse rounded-[20px] bg-surface-sunken" />
             )}
           </section>
         )}
       </div>
-      <Sheet animated side open={panel !== null} onClose={close} title={content ? TITLE[content.show] : ""}>
-        {content ? (
-          <div key={`${content.show}:${content.show === "area" ? content.area.id : content.show === "move" ? content.draft.id : ""}`}>
-            {body(content)}
-          </div>
-        ) : null}
+      <ActionMenu
+        menu={menu?.menu ?? null}
+        anchor={menu?.anchor ?? null}
+        touch={touch}
+        onMenu={(next) => setMenu((now) => now && { ...now, menu: next })}
+        onClose={() => setMenu(null)}
+      />
+      <Sheet
+        animated
+        side={content?.show !== "search"}
+        tall={content?.show === "search" || content?.show === "move"}
+        open={panel !== null}
+        onClose={close}
+        title={content ? TITLE[content.show] : ""}
+      >
+        {content ? <div key={content.show}>{body(content)}</div> : null}
       </Sheet>
       <Sheet
         animated
         side
         open={choosing}
         onClose={() => setPutOff(draft ?? null)}
-        title={lastChoice?.other === null ? "Esta nota se borró" : "Hay otra versión"}
+        title={lastChoice?.other === null ? "Esta página se borró" : "Hay otra versión"}
       >
         {lastChoice ? (
           <VersionChoice
@@ -381,13 +396,18 @@ export function NotesHome({ timeZone }: { timeZone: string }) {
             onOther={() => {
               if (lastChoice.other) return lastChoice.takeOther();
               changes.forget(lastChoice.id);
-              address.closeNote();
+              address.replace(null);
             }}
-            onApart={() => openNote(changes.saveApart(lastChoice).id)}
+            onApart={() => {
+              const at = tree?.get(lastChoice.id);
+              const { id } = changes.saveApart(lastChoice, at ?? lastChoice.placed);
+              setNewest(null);
+              address.open(id);
+            }}
           />
         ) : null}
       </Sheet>
-      <Sheet animated open={guard.asking} onClose={guard.stay} title="Hay una nota sin guardar">
+      <Sheet animated open={guard.asking} onClose={guard.stay} title="Hay una página sin guardar">
         <p className="text-sm text-text-muted">Si sales ahora, se pierde lo último que escribiste.</p>
         <div className="mt-4 flex flex-wrap justify-end gap-2">
           <Button type="button" variant="secondary" onClick={guard.stay}>Seguir aquí</Button>

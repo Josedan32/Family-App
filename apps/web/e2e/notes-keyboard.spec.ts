@@ -34,8 +34,9 @@ async function reach(page: Page, name: string, key = "Tab") {
   throw new Error(`Never reached ${name}: ${seen.join(" | ")}`);
 }
 
-test("the notes are used with nothing but the keyboard", async ({ page }, info) => {
+test("the pages are used with nothing but the keyboard", async ({ page }, info) => {
   test.skip(onPhone(page), "A phone has no keyboard of its own");
+  test.setTimeout(90_000);
   await join(page, `keys-${info.project.name}-${Date.now()}@example.com`);
   await page.goto("/personal/notas", { waitUntil: "networkidle" });
 
@@ -49,14 +50,14 @@ test("the notes are used with nothing but the keyboard", async ({ page }, info) 
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("Enter");
   await expect(sheet).toBeHidden();
-  await expect(page.getByRole("heading", { level: 1, name: "Recetas" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Recetas" })).toBeVisible();
 
-  await reach(page, "Nueva nota en esta área");
+  await reach(page, "Página nueva en Recetas");
   await page.keyboard.press("Enter");
   await expect(page.getByRole("textbox", { name: "Título" })).toBeFocused();
   await page.keyboard.type("Pan");
   await page.keyboard.press("Enter");
-  const body = page.getByRole("textbox", { name: "Texto de la nota" });
+  const body = page.getByRole("textbox", { name: "Texto de la página" });
   await expect(body).toBeFocused();
   await page.keyboard.type("Con ");
   await page.keyboard.press("Control+b");
@@ -64,33 +65,63 @@ test("the notes are used with nothing but the keyboard", async ({ page }, info) 
   await page.keyboard.press("Control+b");
   await page.keyboard.press("Enter");
 
-  // The bar comes before the paper, and gives the focus back to the text.
-  await reach(page, "Casillas", "Shift+Tab");
-  await page.keyboard.press("Enter");
-  await expect(body).toBeFocused();
+  await page.keyboard.type("/casillas");
+  await page.keyboard.press("Tab");
   await page.keyboard.type("Comprar levadura");
   await page.keyboard.press("Enter");
   await page.keyboard.type("Hornear");
-  await expect(page.locator("[data-save]")).toHaveText("Guardado");
-
   await page.keyboard.press("Control+Enter");
   await expect(page.getByRole("checkbox", { name: "Hornear" })).toBeChecked();
 
+  // The options of the block, and back to the text.
+  await page.keyboard.press("Control+/");
+  const options = page.getByRole("menu", { name: "Opciones del bloque" });
+  await expect(options.getByRole("menuitem", { name: "Convertir en" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(body).toBeFocused();
+  await page.keyboard.press("Control+Shift+ArrowUp");
+  await expect(page.getByRole("checkbox").first()).toHaveAccessibleName("Hornear");
+
+  // Some words, with the bar that appears over them.
+  await page.keyboard.press("Shift+Home");
+  await page.keyboard.press("Control+k");
+  await expect(page.getByRole("dialog", { name: "Enlace" }).getByRole("textbox")).toBeFocused();
+  await page.keyboard.type("curso.example");
+  await page.keyboard.press("Enter");
+  await expect(body.getByRole("link", { name: "Hornear" })).toBeVisible();
+  await expect(page.locator("[data-save]")).toHaveText("Guardado");
+
   // Leaving a list does not change it.
-  await reach(page, "Opciones de la nota", "Shift+Tab");
+  await reach(page, "Opciones de la página", "Shift+Tab");
   await expect(page.getByRole("checkbox")).toHaveCount(2);
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("dialog", { name: "Mover la nota" })).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog")).toBeHidden();
-  await expect(page.getByRole("button", { name: "Opciones de la nota" })).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("textbox", { name: "Título" })).toHaveValue("");
+  await expect(page.getByRole("textbox", { name: "Título" })).toBeFocused();
+  await page.keyboard.type("Masa madre");
+  await expect(page.locator("[data-save]")).toHaveText("Guardado");
 
+  // The tree: a branch is closed and opened with the arrows, and a page moved with its menu.
+  await reach(page, "Opciones de Masa madre", "Shift+Tab");
   await page.keyboard.press("Enter");
-  await reach(page, "Borrar nota");
+  await page.keyboard.press("End");
+  await page.keyboard.press("ArrowUp");
   await page.keyboard.press("Enter");
-  await expect(page.locator("[data-note]")).toHaveCount(0);
+  const move = page.getByRole("dialog", { name: "Mover a" });
+  await expect(move.getByRole("searchbox")).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(move.getByRole("button", { name: "Recetas" }).first()).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(move).toBeHidden();
+  await expect(page.getByText("Página movida")).toBeVisible();
+
+  await reach(page, "Opciones de Masa madre", "Shift+Tab");
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("End");
+  await page.keyboard.press("Enter");
+  await expect(page.locator("[data-note]", { hasText: "Masa madre" })).toHaveCount(0);
   await reach(page, "Deshacer");
   await page.keyboard.press("Enter");
-  await expect(page.locator("[data-note]", { hasText: "Pan" })).toBeVisible();
-  await expect(body).toContainText("Con harina");
+  await expect(page.locator("[data-note]", { hasText: "Masa madre" })).toBeVisible();
 });
